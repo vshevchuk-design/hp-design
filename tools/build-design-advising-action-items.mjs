@@ -1,4 +1,4 @@
-// Designs → Advising → Action Items (advisor).
+// Designs → Advisor → Action Items (advisor).
 // The page mockup (exports/page-mockups/advising-action-items.html — the handoff file
 // with the page note + ui-next notes) is the source; this copies it into
 // docs/designs/ as the "app" file and wraps it in the design viewer.

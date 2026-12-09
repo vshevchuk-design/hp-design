@@ -131,6 +131,11 @@ export const DESIGN_PRODUCTS = {
       "cx-advising-history": { label: "History", href: "designs/cx-advising-history.html" },
       "advising-post-session-survey": { label: "Post-session Survey", href: "designs/advising-post-session-survey.html" },
       "advising-advisors": { label: "Advisors", href: "designs/advising-advisors.html" },
+    },
+  },
+  advisor: {
+    label: "Advisor",
+    items: {
       "advising-action-items": { label: "Action Items", href: "designs/advising-action-items.html" },
     },
   },
