@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<!--
+PAGE: Action Items
+FOR: advisor / staff (signed in) — the CX "Advisor > Action Items" page, also opened from PIA (HighPoint > Advisee Relationship Mgmt > Advisor > Action Items)
+PURPOSE: Lets an advisor see the action items of their department (or only theirs), create new ones for a student, follow up in comments, and close, reassign or delete them.
+URL: ?tab=open|overdue|closed (default open), ?scope=department|assigned|created (default department), ?q=<text> (student search), ?type=<id>,<id>, ?dept=<id>,<id>, ?assignee=<id>,<id> (filters), ?item=<id> (the action item open in the Sheet; the old /action-items/items/<id>/details address redirects here). Sort, page and rows per page are not kept.
+KNOWN BEFORE LOAD: who the advisor is and which departments they belong to — from the sign-in session, never from the address.
+DATA:
+  - Signed-in advisor: name, ID, their departments. Source: the sign-in session.
+  - Action items for the selected tab and scope: id, student (name, ID, photo), type, department, assigned to (a person or a whole department), created by, created on, due date (can be empty), status (open / closed), closed on + closed by (closed only), whether the signed-in advisor may change it (see the row menu note), comment count. Source: ARM action items (same as the live page).
+  - Counts for the Open and Overdue tabs (follow the scope, search and filters).
+  - Comments of the open item: author, "Initial" flag (the comment written when the item was created), date and time with time zone, text, whether the signed-in advisor may edit / delete it.
+  - Action item types for the New dialog: name, department, instructions for staff (can be empty), visible to students (yes / no). Source: ARM action item type setup.
+  - Students for the New dialog search; departments and people for Reassign; filter options (types, departments, people).
+ACTIONS:
+  - Switch tabs: Open, Overdue, Closed. Pick the scope: Department, Assigned to me, Created by me.
+  - Search by student name or ID; filter by type, department, assignee (Filters popover); remove one filter chip or clear all.
+  - Sort by Action item, Student, Created, Due (Closed: Closed instead of Due); rows per page; page through.
+  - Open an action item in a Sheet (click the row): see details and comments, add a comment, edit / delete own comments, Close, Reassign, Delete.
+  - From a row's menu: Close, Reassign, Delete.
+  - Select rows (Open / Overdue tabs) and close them together.
+  - New action item (top bar button): DialogWindow → creates the item.
+  - Settings button in the top bar: the app's global Preferences menu (Institutions, About).
+  - Nothing saves automatically: everything saves on its button.
+ITEMS:
+  - Action item row — Table row (768px+) / card (below 768px): Checkbox (Open and Overdue tabs, only when the advisor may change the item), type + department, student (Avatar, name, ID), assigned to (Avatar + name, "You", or a department), created (date + "by <name>" / "by you"), due (date + how far off / "No due date"; overdue in red), row menu. Closed tab: "Closed" (date + by) instead of Due, no checkbox, no menu.
+  - Comment — in the Sheet, oldest first: author, "Initial" Badge on the first one, date and time, text (keeps line breaks), Edit / Delete IconButtons when allowed. Messages in the Comments note.
+  - Filter option — a Checkbox row per type / department / person; any number.
+  - Filter chip — FilterChip per picked filter value, with a remove X.
+  - Type option (New dialog) — one per type the advisor may create, A→Z.
+OPEN QUESTIONS:
+  1. Who may change an item: the mockup lets the advisor Close / Reassign / Delete items of their own department(s) and items assigned to them — items they only created for another department are view + comment only (that matches the live page's rows without a menu). Confirm.
+  2. Closed items: can they be reopened, commented on or deleted? The mockup shows them read only (no menu, no comment box) because the live page has nothing for them.
+  3. Comment in the New dialog: required or optional? The mockup makes it required, as editing a comment requires text on the live page.
+  4. "Notify student" for a type that isn't visible to students: should the switch be hidden? The mockup shows it for every type, as the live page does.
+  5. Reassign: the mockup asks for a department and then, optionally, a person in it ("Everyone in <department>" = the whole department). Is that how the live reassign works?
+  6. Phone-width rows (below 768px): the ui-next Table doesn't stack rows; the mockup shows cards. Which component should the cards be? (Same question as on Advisors.)
+STATES NOT SHOWN: student view (students see their own action items on the Records page, not here).
+-->
+<!--
+STATES (switcher order):
+  Default: Open tab, Department scope, 66 open items, sorted by Created (newest first).
+  Overdue: the 4 open items whose due date has passed.
+  Closed: closed items; read-only rows.
+  Filters open: the Filters popover.
+  Filtered: Type "Advising Referral" + search "Adelson"; chips under the toolbar.
+  Selected: three rows ticked; the bulk bar shows "3 selected · Close".
+  Row menu: the menu of a row the advisor may change.
+  Details: the Sheet of an overdue item with two comments (the advisor's own is editable).
+  Editing a comment: the advisor's own comment in edit mode.
+  New: the New action item dialog, empty.
+  New, type picked: "Submit Official Transcripts" — department hint, instructions and the "visible to students" warning.
+  New, errors: Create pressed with nothing filled in.
+  After create: dialog closed, success toast, the new item on top, highlighted.
+  Reassign: the Reassign dialog for one item.
+  Delete: the delete ConfirmDialog.
+  Loading, Nothing open, No results, Error loading.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Action Items — mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* Mockup styling only — developers use ui-next components, not this CSS.
+   Values are copied from the HighPoint design system (hp-design tokens and the Advisors / History / Survey page mockups), not new ones. */
+:root {
+  --page: #f9fafb; --surface: #ffffff; --surface-dim: #f4f5f7; --surface-dim-hover: #e6e8eb; --sunken: #e6e8eb;
+  --border: #dadde0; --border-strong: #adb5be; --text: #121921; --text-2: #5d6a7a; --text-muted: #758191; --text-disabled: #adb5be;
+  --icon: #485462; --icon-2: #758191; --primary: #077fec; --primary-hover: #0468c4; --primary-text: #0468c4;
+  --primary-tint: #d9eaff; --focus: #0468c4; --row-selected: #eef6ff;
+  --neutral-hover: #e6e8eb; --counter-bg: #cdd1d6; --counter-text: #485462;
+  --info-bg: #eef6ff; --info-border: #b3d6fe; --warn-bg: #fff3e7; --warn-border: #ffc68c; --warn-icon: #c17702;
+  --danger-bg: #ffdfde; --danger-border: #febebd; --danger-text: #c11435; --danger-fill: #e0173d; --danger-fill-hover: #c11435;
+  --success-bg: #d4f1da; --success-text: #057e3f;
+  --overlay: rgba(21, 25, 30, 0.5); --radius: 8px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font-family: "Sora", system-ui, sans-serif; font-size: 14px; line-height: 1.4; color: var(--text); background: var(--page); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg { width: 20px; height: 20px; flex-shrink: 0; fill: currentColor; }
+a { color: var(--primary-text); text-decoration: none; }
+a:hover { text-decoration: underline; }
+html.locked, html.locked body { overflow: hidden; }
+
+/* mockup-only state switcher */
+.mk { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #242c36; color: #fff; font-size: 12px; line-height: 16px; }
+.mk b { margin-right: 4px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #d9eaff; }
+.mk button { padding: 4px 12px; border: 1px solid #485462; border-radius: 999px; background: transparent; color: #fff; font-size: 12px; cursor: pointer; }
+.mk button[aria-pressed="true"] { background: #fff; color: #121921; border-color: #fff; }
+
+/* TopBar */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar h1 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 600; }
+.topbar__end { display: flex; align-items: center; gap: 12px; }
+.iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
+.iconbtn:hover, .iconbtn[aria-expanded="true"] { background: var(--neutral-hover); }
+.iconbtn svg { width: 20px; height: 20px; }
+.wrap { container-type: inline-size; max-width: 1280px; margin: 0 auto; padding: 32px 32px 48px; display: flex; flex-direction: column; gap: 16px; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--neutral-hover); }
+.btn svg { width: 20px; height: 20px; }
+.btn--sm { height: 32px; padding: 0 12px; font-size: 12px; }
+.btn--sm svg { width: 16px; height: 16px; }
+.btn--primary { border: 0; background: var(--primary); color: #fff; }
+.btn--primary:hover { background: var(--primary-hover); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; }
+.btn--danger:hover { background: var(--danger-fill-hover); }
+.btn--ghost { border-color: transparent; background: none; }
+.btn--danger-ghost { border-color: transparent; background: none; color: var(--danger-text); }
+.btn--danger-ghost:hover { background: var(--danger-bg); }
+.btn:disabled { background: var(--sunken); color: var(--text-disabled); border-color: transparent; cursor: default; }
+.linkbtn { padding: 0; border: 0; background: none; color: var(--primary-text); font-size: 14px; font-weight: 600; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+
+/* SegmentedTabs */
+.seg { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px; border-radius: 12px; background: var(--sunken); overflow-x: auto; scrollbar-width: none; }
+.tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 14px; line-height: 1.2; font-weight: 400; white-space: nowrap; cursor: pointer; }
+.tab:not([aria-selected="true"]):hover { background: #cdd1d6; color: var(--text); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
+.count { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 10px; line-height: 1; font-weight: 700; }
+.tab[aria-selected="true"] .count { background: var(--primary); color: #fff; }
+.count--danger, .tab[aria-selected="true"] .count--danger { background: var(--danger-fill); color: #fff; }
+
+/* Toolbar */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.toolbar__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.search { display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
+.search:hover { background: var(--surface-dim-hover); border-color: var(--border-strong); }
+.search:focus-within { border-color: var(--focus); }
+.search__icon { color: var(--icon); }
+.search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; font-size: 14px; }
+.search input::placeholder { color: var(--text-muted); }
+.search input::-webkit-search-cancel-button { display: none; }
+.search .clear { display: none; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--icon); cursor: pointer; }
+.search.has-value .clear { display: inline-flex; }
+.is-disabled { opacity: .5; pointer-events: none; }
+.pos { position: relative; display: flex; }
+.select { display: flex; align-items: center; gap: 8px; width: 200px; height: 40px; padding: 0 8px 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
+.select:hover { background: var(--surface-dim-hover); border-color: var(--border-strong); }
+.select[aria-expanded="true"] { border-color: var(--focus); }
+.select > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select > span.ph { color: var(--text-muted); }
+.select > svg { width: 16px; height: 16px; color: var(--icon); transition: transform .12s; }
+.select[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.select.is-invalid { border-color: var(--danger-text); }
+.filters-btn { height: 40px; background: var(--surface-dim); border-color: var(--border); font-weight: 400; }
+.filters-btn svg { color: var(--icon); }
+.filters-btn[aria-expanded="true"] { border-color: var(--focus); }
+.listbox { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 100%; max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
+.listbox--up { top: auto; bottom: calc(100% + 4px); width: 72px; min-width: 72px; }
+.listbox--left { left: 0; right: auto; }
+.opt { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px; border: 0; border-radius: 4px; background: none; font-size: 14px; color: var(--text); cursor: pointer; text-align: left; }
+.opt:hover { background: var(--neutral-hover); }
+.opt small { color: var(--text-muted); font-size: 12px; }
+.opt svg.tick { width: 16px; height: 16px; color: var(--primary); visibility: hidden; margin-left: auto; }
+.opt[aria-selected="true"] svg.tick { visibility: visible; }
+.lb-none { padding: 8px; color: var(--text-muted); }
+
+/* Checkbox (DS Checkbox, 16px in tables) */
+.cbx { position: relative; display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; cursor: pointer; }
+.cbx input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.cbx .box { width: 16px; height: 16px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
+.cbx .box svg { width: 14px; height: 14px; color: #fff; display: none; }
+.cbx input:checked + .box, .cbx input:indeterminate + .box { background: var(--primary); border-color: var(--primary); }
+.cbx input:checked + .box .i-check { display: block; }
+.cbx input:indeterminate + .box .i-check { display: none; }
+.cbx input:indeterminate + .box .i-dash { display: block; }
+.cbx input:focus-visible + .box { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cbx input:disabled + .box { background: var(--sunken); border-color: var(--border); }
+.cbx input:disabled { cursor: not-allowed; }
+
+/* Filters Popover */
+.pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 25; width: 760px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
+.pop__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pop__col { padding: 12px 8px; border-right: 1px solid var(--border); min-width: 0; }
+.pop__col:last-child { border-right: 0; }
+.pop__col h3 { margin: 0 8px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.pop__list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
+.pop__list label { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
+.pop__list label:hover { background: var(--neutral-hover); }
+.pop__list label span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.pop__foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-2); }
+
+/* FilterChip row */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
+.chip small { font-weight: 400; color: var(--text-2); }
+.chip button { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--primary-text); cursor: pointer; }
+.chip button:hover { background: #c7dffc; }
+.chip svg { width: 16px; height: 16px; }
+
+/* Card + bulk bar */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.bulk { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--row-selected); border-bottom: 1px solid var(--info-border); }
+.bulk__n { font-weight: 600; margin-right: auto; }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { padding: 12px 16px; text-align: left; font-size: 12px; line-height: 1.4; font-weight: 700; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+td { padding: 12px 16px; vertical-align: middle; border-bottom: 1px solid var(--border); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--surface-dim); }
+tbody tr.is-selected td { background: var(--row-selected); }
+tbody tr.is-new td { animation: flash 2.4s ease-out; }
+@keyframes flash { 0%, 50% { background: var(--success-bg); } 100% { background: transparent; } }
+.col-cb { width: 52px; padding-right: 0; }
+.col-act { width: 56px; padding-left: 0; text-align: right; }
+.sorth { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-transform: inherit; cursor: pointer; border-radius: 4px; }
+.sorth svg { width: 16px; height: 16px; color: #8e99a7; }
+th[aria-sort] .sorth svg { color: var(--icon); }
+th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
+.two { display: flex; flex-direction: column; min-width: 0; }
+.two > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t1 { font-weight: 600; }
+.t2 { font-size: 12px; color: var(--text-2); }
+.rowbtn { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowbtn:hover { text-decoration: underline; }
+.person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.person--sm { gap: 8px; }
+.avatar { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; font-size: 12px; line-height: 1; font-weight: 600; user-select: none; }
+.avatar--sm { width: 24px; height: 24px; font-size: 10px; }
+.avatar--lg { width: 40px; height: 40px; font-size: 14px; }
+.avatar--blue { background: #d9eaff; color: #0468c4; } .avatar--green { background: #d4f1da; color: #057e3f; }
+.avatar--magenta { background: #ffddec; color: #b51c79; } .avatar--teal { background: #cfefef; color: #057878; }
+.avatar--violet { background: #e8e4ff; color: #743ed8; }
+.avatar--dept { border-radius: 6px; background: var(--sunken); color: var(--icon); }
+.avatar--dept svg { width: 16px; height: 16px; }
+.due-late { color: var(--danger-text); font-weight: 600; }
+.due-late + .t2 { color: var(--danger-text); }
+.muted { color: var(--text-muted); }
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 1; font-weight: 600; white-space: nowrap; background: var(--primary-tint); color: var(--primary-text); }
+.badge--danger { background: var(--danger-bg); color: var(--danger-text); }
+.badge--neutral { background: #e6e8eb; color: var(--text-2); }
+.badge--amber { background: #ffe2c5; color: #935a03; }
+.badge svg { width: 12px; height: 12px; }
+
+/* Cards (below 768px) */
+.cards { display: none; list-style: none; margin: 0; padding: 0; }
+.card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px 56px 16px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.cards li:last-child .card { border-bottom: none; }
+.card:hover { background: var(--surface-dim); }
+.card__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.card__meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-2); }
+.card > .iconbtn { position: absolute; top: 12px; right: 12px; }
+
+/* DropdownMenu */
+.dropdown-menu { position: fixed; z-index: 50; margin: 0; padding: 4px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.10); min-width: 200px; }
+.dropdown-menu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.mi { width: 100%; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--text); font-size: 14px; cursor: pointer; text-align: left; }
+.mi:hover, .mi:focus-visible { background: var(--neutral-hover); outline: none; }
+.mi svg { width: 16px; height: 16px; color: var(--icon-2); }
+.mi--danger, .mi--danger svg { color: var(--danger-text); }
+.mi-sep { height: 1px; margin: 2px 0; background: var(--border); }
+
+/* Pagination */
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.rpp { position: relative; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.rpp .select { width: 72px; padding: 0 8px; height: 32px; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.range { font-size: 14px; color: var(--text-2); }
+.pages { display: inline-flex; align-items: center; gap: 4px; }
+.pages button { min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: var(--radius); background: none; font-size: 14px; line-height: 1.2; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.pages button svg { width: 16px; height: 16px; }
+.pages button:hover:not(:disabled):not([aria-current]) { background: var(--neutral-hover); }
+.pages button[aria-current="page"] { background: var(--primary); color: #fff; }
+.pages button:disabled { color: var(--text-disabled); cursor: default; }
+.pages .gap { min-width: 24px; text-align: center; color: var(--text-muted); }
+
+/* EmptyState / ErrorState / SkeletonLine */
+.empty { display: flex; justify-content: center; padding: 24px 16px; }
+.empty__text { padding: 8px 16px; border-radius: 999px; background: #e6e8eb; color: var(--text-2); font-size: 14px; text-align: center; }
+.state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
+.state > svg { width: 32px; height: 32px; color: var(--danger-text); }
+.state h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.state p { margin: 0; color: var(--text-2); max-width: 400px; }
+.state .btn { margin-top: 8px; }
+.sk { display: block; height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--sunken) 0%, var(--surface-dim) 50%, var(--sunken) 100%); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
+.sk--short { width: 60%; margin-top: 8px; height: 10px; }
+@keyframes sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } tbody tr.is-new td { animation: none; background: var(--success-bg); } }
+.sk-row { display: grid; grid-template-columns: 1.4fr 1.4fr 1fr 1fr 0.8fr; gap: 24px; padding: 20px 16px 20px 68px; border-bottom: 1px solid var(--border); }
+
+/* Sheet */
+.sheet { position: fixed; inset: 0; z-index: 40; }
+.scrim { position: absolute; inset: 0; background: var(--overlay); }
+.sheet__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 100%); display: flex; flex-direction: column; background: var(--surface); box-shadow: -8px 0 24px rgba(0,0,0,.12); }
+.sheet__head { display: flex; gap: 12px; align-items: flex-start; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.sheet__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.sheet__head h2 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 600; }
+.sheet__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-2); }
+.sheet__body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.sheet__foot { display: flex; align-items: center; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
+.sheet__foot .spacer { flex: 1; }
+.dl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px 16px; align-items: center; margin: 0; }
+.dl dt { color: var(--text-muted); }
+.dl dd { margin: 0; min-width: 0; }
+.sec h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.cmt { display: flex; gap: 12px; }
+.cmt__main { flex: 1; min-width: 0; }
+.cmt__head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 32px; }
+.cmt__name { font-weight: 600; }
+.cmt__time { font-size: 12px; color: var(--text-muted); }
+.cmt__tools { margin-left: auto; display: flex; gap: 4px; }
+.cmt__tools svg { width: 16px; height: 16px; }
+.cmt__text { margin: 4px 0 0; padding: 8px 12px; border-radius: var(--radius); background: var(--surface-dim); white-space: pre-line; overflow-wrap: anywhere; }
+.cmt__edit { margin-top: 4px; display: flex; flex-direction: column; gap: 8px; }
+.cmt__edit .row { display: flex; justify-content: flex-end; gap: 8px; }
+.composer { display: flex; flex-direction: column; gap: 8px; }
+.composer .row { display: flex; justify-content: flex-end; }
+
+/* Fields */
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.field > label, .field > .lbl { font-weight: 600; }
+.req { color: var(--danger-text); margin-left: 2px; }
+.opt-tag { font-weight: 400; color: var(--text-muted); }
+.hint { font-size: 12px; color: var(--text-2); margin: 0; }
+.err { display: flex; align-items: flex-start; gap: 4px; margin: 0; color: var(--danger-text); font-size: 12px; }
+.err svg { width: 16px; height: 16px; }
+.tf { display: flex; width: 100%; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
+.tf:hover { background: var(--surface-dim-hover); border-color: var(--border-strong); }
+.tf:focus-within { border-color: var(--focus); }
+.tf.is-invalid { border-color: var(--danger-text); }
+.tf input, .tf textarea { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px; }
+.tf input { height: 38px; padding: 0 12px; }
+.tf textarea { min-height: 96px; padding: 8px 12px; resize: vertical; line-height: 1.4; }
+.tf input::placeholder, .tf textarea::placeholder { color: var(--text-muted); }
+.tf > svg { margin: 9px 0 0 12px; color: var(--icon); }
+.tf > .clear { display: inline-flex; align-items: center; padding: 0 12px; border: 0; background: none; color: var(--icon); cursor: pointer; }
+.field .select { width: 100%; }
+.field .listbox { left: 0; right: 0; }
+.switchrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.switchrow .lbl { font-weight: 600; display: block; }
+.sw { position: relative; flex-shrink: 0; width: 36px; height: 20px; margin-top: 2px; }
+.sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.sw .track { position: absolute; inset: 0; border-radius: 999px; background: var(--border-strong); transition: background .12s; }
+.sw .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff; transition: transform .12s; }
+.sw input:checked + .track { background: var(--primary); }
+.sw input:checked + .track::after { transform: translateX(16px); }
+.sw input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Alert */
+.alert { display: flex; align-items: flex-start; gap: 8px; padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--info-border); background: var(--info-bg); }
+.alert > svg { color: var(--primary-text); }
+.alert--warning { border-color: var(--warn-border); background: var(--warn-bg); } .alert--warning > svg { color: var(--warn-icon); }
+.alert p { margin: 0; } .alert b { font-weight: 600; display: block; }
+
+/* DialogWindow / ConfirmDialog */
+.dlg { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dlg__win { position: relative; width: min(560px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px rgba(21, 25, 30, 0.16); }
+.dlg__win--sm { width: min(440px, 100%); }
+.dlg__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.dlg__head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.dlg__body { padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+.dlg__body p { margin: 0; }
+.dlg__foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
+.dlg--confirm .dlg__head { border-bottom: 0; padding-bottom: 0; }
+.dlg--confirm .dlg__foot { border-top: 0; padding-top: 0; }
+
+/* Toast */
+.toast { position: fixed; left: 50%; top: 24px; z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--radius); background: #242c36; color: #fff; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.toast svg { color: #5fd68a; }
+.toast.is-on { opacity: 1; }
+
+/* Settings — global header button */
+.prefs { position: relative; display: inline-flex; flex-shrink: 0; }
+.settings-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid #dadde0; border-radius: 8px; background: transparent; color: #485462; cursor: pointer; }
+.settings-btn:hover, .settings-btn[aria-expanded="true"] { background: #e6e8eb; }
+.prefs-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 55; min-width: 200px; padding: 4px; background: #fff; border: 1px solid #dadde0; border-radius: 8px; box-shadow: 0 2px 8px rgba(21, 25, 30, 0.10); }
+.prefs-menu__label { display: flex; align-items: center; height: 28px; padding: 0 8px; color: #758191; font-size: 12px; font-weight: 600; }
+.prefs-menu__item { display: flex; align-items: center; height: 36px; padding: 0 8px; border-radius: 4px; color: #121921; font-size: 14px; text-decoration: none; }
+.prefs-menu__item:hover { background: #e6e8eb; text-decoration: none; }
+
+@container (max-width: 767px) {
+  .tablewrap { display: none; }
+  .cards { display: block; }
+  .sk-row { grid-template-columns: 1fr; gap: 8px; padding-left: 16px; }
+  .bulk { display: none; }
+}
+@container (min-width: 560px) and (max-width: 767px) {
+  .card { display: grid; grid-template-columns: minmax(0, 1fr) 200px; column-gap: 16px; }
+  .card > .card__top, .card > .card__student { grid-column: 1; }
+  .card > .card__meta { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; }
+}
+@media (max-width: 767px) {
+  .topbar { padding: 0 8px 0 16px; }
+  .wrap { padding: 16px 0; }
+  .toolbar, .chips, .foot { padding: 0 16px; }
+  .panel { border-left: 0; border-right: 0; border-radius: 0; }
+  .toolbar__filters, .toolbar__filters > *, .search, .pos > .select { width: 100%; }
+  .pos > .filters-btn { width: 100%; }
+  .pop { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 12px 12px 0 0; }
+  .pop__cols { grid-template-columns: 1fr; max-height: 60vh; overflow-y: auto; }
+  .pop__col { border-right: 0; border-bottom: 1px solid var(--border); }
+  .pop__list { max-height: none; }
+  .foot, .pager { justify-content: center; }
+  .sheet__head, .sheet__body, .sheet__foot { padding-left: 16px; padding-right: 16px; }
+  .dl { grid-template-columns: 96px minmax(0, 1fr); }
+}
+@media (max-width: 559px) {
+  .new-label { display: none; }
+  #new-btn { width: 40px; padding: 0; }
+  .sheet__foot { flex-wrap: wrap; }
+  .dlg { align-items: flex-end; padding: 0; }
+  .dlg__win { width: 100%; border-radius: 12px 12px 0 0; max-height: 92vh; }
+  .dlg__head, .dlg__body, .dlg__foot { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- mockup-only: state switcher, do not build -->
+<div class="mk" role="toolbar" aria-label="Mockup states">
+  <b>Mockup state</b>
+  <button type="button" data-state="default">Default</button>
+  <button type="button" data-state="overdue">Overdue</button>
+  <button type="button" data-state="closed">Closed</button>
+  <button type="button" data-state="filters">Filters open</button>
+  <button type="button" data-state="filtered">Filtered</button>
+  <button type="button" data-state="selected">Selected</button>
+  <button type="button" data-state="menu">Row menu</button>
+  <button type="button" data-state="sheet">Details</button>
+  <button type="button" data-state="edit">Editing a comment</button>
+  <button type="button" data-state="new">New</button>
+  <button type="button" data-state="newtype">New, type picked</button>
+  <button type="button" data-state="newerr">New, errors</button>
+  <button type="button" data-state="created">After create</button>
+  <button type="button" data-state="reassign">Reassign</button>
+  <button type="button" data-state="delete">Delete</button>
+  <button type="button" data-state="loading">Loading</button>
+  <button type="button" data-state="empty">Nothing open</button>
+  <button type="button" data-state="noresults">No results</button>
+  <button type="button" data-state="error">Error loading</button>
+</div>
+
+<!-- ui-next: TopBar | title on the left; on the right the "New action item" Button and the global Settings button -->
+<!-- phone: below 768px the bar's side padding drops to 16px on the left, 8px on the right -->
+<header class="topbar">
+  <!-- ui-next: Text | as="h1" -->
+  <h1>Action Items</h1>
+  <div class="topbar__end">
+    <!-- ui-next: Button | variant="primary", size="base", icon add on the left, label "New action item". The only primary (filled) button on the page -->
+    <!-- action: opens the New action item DialogWindow (see its note) -->
+    <!-- rule: shown to every advisor who may create action items (at least one type available); hidden otherwise -->
+    <!-- phone: below 560px it becomes an IconButton | variant="primary", icon add, aria-label "New action item" -->
+    <button class="btn btn--primary" type="button" id="new-btn" aria-label="New action item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><span class="new-label">New action item</span></button>
+    <!-- ui-next: IconButton | variant="outline", size="base", icon settings, aria-label "Settings" — the app's global header button -->
+    <!-- ui-next: DropdownMenu | group label "Preferences", items "Institutions", "About" -->
+    <!-- action: part of the app's global header, not tied to this page: each item opens that app page -->
+    <span class="prefs"><button class="settings-btn" type="button" aria-label="Settings" aria-haspopup="menu" aria-expanded="false" id="prefs-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button><div class="prefs-menu" id="prefs-menu" role="menu" aria-label="Preferences" hidden><div class="prefs-menu__label">Preferences</div><a class="prefs-menu__item" role="menuitem" href="#institutions">Institutions</a><a class="prefs-menu__item" role="menuitem" href="#about">About</a></div></span>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+
+  <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; scope select, search and Filters on the right of the same row. No count heading — counts are on the tabs and in the pagination -->
+  <!-- phone: below 768px the row stacks: the tabs, then scope, search and Filters, each full width, 16px from the screen edges. On a desktop window too narrow for one row, the right group drops under the tabs -->
+  <div class="toolbar">
+    <!-- ui-next: SegmentedTabs | base size; tabs "Open" (CountBadge), "Overdue" (CountBadge, red fill — danger tone — whenever the count is above 0; hidden at 0), "Closed" (no count) -->
+    <!-- data: tab kept in ?tab=; counts follow the scope, search and filters; "–" while loading -->
+    <!-- rule: Overdue = open items whose due date is before today (in the institution's time zone). Overdue items also stay in Open -->
+    <!-- action: switches the list, goes back to page 1, clears the row selection, updates ?tab=. Scope, search and filters stay -->
+    <div class="seg" role="tablist" aria-label="Action item status">
+      <button class="tab" role="tab" type="button" data-tab="open">Open <span class="count" id="c-open"></span></button>
+      <button class="tab" role="tab" type="button" data-tab="overdue">Overdue <span class="count count--danger" id="c-overdue"></span></button>
+      <button class="tab" role="tab" type="button" data-tab="closed">Closed</button>
+    </div>
+    <div class="toolbar__filters" id="filters">
+      <!-- ui-next: SelectField | single, size base, accessible label "Show" (not shown — the value says what it filters), options: "My departments" (default), "Assigned to me", "Created by me" -->
+      <!-- rule: no visible label on purpose (agreed exception for toolbar filters whose value names what it filters) -->
+      <!-- data: kept in ?scope=. My departments = items of the advisor's departments + items assigned to them + items they created. Assigned to me = assigned to the advisor personally. Created by me = created by the advisor -->
+      <!-- action: reloads the list at once, page 1, selection cleared -->
+      <div class="pos" id="scope-field">
+        <span class="vh" id="scope-label">Show</span>
+        <button class="select" type="button" id="scope-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="scope-label scope-btn"><span id="scope-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
+        <ul class="listbox" id="scope-list" role="listbox" aria-labelledby="scope-label" hidden></ul>
+      </div>
+      <!-- ui-next: SearchField | size base, placeholder "Search student name or ID", accessible label "Search students" (not shown) -->
+      <!-- rule: no visible label on purpose: the agreed exception for search fields -->
+      <!-- data: kept in ?q= -->
+      <!-- action: filters as the user types (student first, last, full name or ID); X clears; page 1. Replaces the live page's "Student ID" select -->
+      <div class="search" id="search-box">
+        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <label for="q" class="vh">Search students</label>
+        <input type="search" id="q" placeholder="Search student name or ID" autocomplete="off" />
+        <button class="clear" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+      </div>
+      <!-- ui-next: Button | variant="outline", size="base", icon filter_list, label "Filters", CountBadge with the number of picked values (hidden at 0) -->
+      <!-- ui-next: Popover | opens under the button, right-aligned; three CheckboxGroups side by side: "Type" (every type), "Department" (every department), "Assigned to" (people and departments that have items); a footer with "<n> selected" and a "Clear all" link button -->
+      <!-- action: each tick filters the list at once (within a group any value matches; groups combine), page 1; ?type= / ?dept= / ?assignee= update. Closes on Esc or clicking outside. Replaces the live page's three filter selects -->
+      <!-- phone: below 768px the Popover opens as a bottom panel, full width, the three groups stacked -->
+      <div class="pos" id="flt-field">
+        <button class="btn filters-btn" type="button" id="flt-btn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>Filters <span class="count" id="flt-n" hidden></span></button>
+        <div class="pop" id="flt-pop" role="dialog" aria-label="Filters" hidden>
+          <div class="pop__cols" id="flt-cols"></div>
+          <div class="pop__foot"><span id="flt-sum">No filters</span><button class="linkbtn" type="button" id="flt-clear">Clear all</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ui-next: FilterChip | one per picked filter value, under the toolbar: the group in grey ("Type:") + the value, with a remove X (aria-label "Remove filter <value>"); a "Clear all" link button at the end -->
+  <!-- rule: shown only when at least one filter is picked (the search text is not a chip — it is visible in its field) -->
+  <!-- action: X removes that value; Clear all removes every filter; the list reloads, page 1 -->
+  <div class="chips" id="chips" hidden></div>
+
+  <!-- ui-next: Card | flush (no padding); holds the bulk bar and the Table (or its ErrorState / SkeletonLine rows) -->
+  <!-- phone: below 768px the card loses its side borders and rounded corners -->
+  <section class="panel" id="table-card" aria-label="Action items">
+    <!-- ui-next: Toolbar | bulk bar at the top of the card, light blue: Text "<n> selected", Button variant="outline" size="sm" "Close", Button variant="ghost" size="sm" "Clear selection" -->
+    <!-- state: shown while at least one row is ticked (Open and Overdue tabs) -->
+    <!-- action: Close closes every ticked item at once (no confirmation, as on the live page): toast success "<n> action items closed" ("Action item closed" for one); they leave Open / Overdue; selection clears. Failing → toast destructive "Couldn't close the action items. Try again."; nothing changes -->
+    <!-- phone: below 768px there are no checkboxes and no bulk bar — items are closed one at a time -->
+    <div class="bulk" id="bulk" hidden><span class="bulk__n" id="bulk-n"></span><button class="btn btn--sm" type="button" id="bulk-close">Close</button><button class="btn btn--sm btn--ghost" type="button" id="bulk-clear">Clear selection</button></div>
+    <!-- ui-next: Table | Open / Overdue columns: (Checkbox) · Action item · Student · Assigned to · Created · Due · (menu). Closed columns: Action item · Student · Assigned to · Created · Closed. 14px text, 12px second lines -->
+    <!-- ui-next: Checkbox | in the header: ticks every row on this page that the advisor may change (indeterminate when some are); in a row: aria-label "Select <type> for <student name>". Rows the advisor may not change have no checkbox -->
+    <!-- ui-next: SortHeader | (as the ui-next Table draws it: the header text stays grey; only the arrow darkens) on Action item (type A→Z), Student (last name), Created (default, newest first), Due (soonest first, no due date last) / Closed. Sorting goes back to page 1; not kept in the URL -->
+    <!-- data: Action item = type name (one line, …) + department under it. Student = Avatar + name + ID. Assigned to = small Avatar + name ("You" when it's the advisor), or a department icon + department name when assigned to a whole department. Created = date + "by <name>" ("by you"). Due = date + "in <n> days" / "Today" / "<n> days overdue" (red), or "No due date" in grey. Closed = date + "by <name>" -->
+    <!-- ui-next: Avatar | with AvatarFallback; 32px (student) / 24px (assignee); photo or initials on a colour picked from the name (blue, green, pink, teal, violet); decorative, aria-hidden -->
+    <!-- action: clicking a row (anywhere but the checkbox and the menu) opens its Sheet and sets ?item=. The type name is the row's button for keyboard users (aria-label "Open <type> for <student name>"). Replaces the live "Details" button and the separate details page -->
+    <!-- ui-next: IconButton | variant="ghost", size="sm", icon more_vert, aria-label "Actions for <type>, <student name>" + DropdownMenu: "Close" (icon check), "Reassign…" (icon swap), separator, "Delete…" (icon delete, red) -->
+    <!-- rule: the menu is there only when the advisor may change the item (see OPEN QUESTIONS 1); otherwise the cell is empty. No menu on the Closed tab -->
+    <!-- action: Close — closes at once, toast success "Action item closed", the row leaves Open / Overdue. Reassign… — opens the Reassign dialog. Delete… — opens the Delete ConfirmDialog -->
+    <!-- state: "Loading": 5 SkeletonLine rows. Empty texts in the EmptyState note -->
+    <!-- phone (content width): 768px+ = table. 560–767px: a card per row — type + department (+ "Overdue" Badge) and the student on the left; assigned to, created and due stacked in a 200px column on the right; the menu IconButton top right. Below 560px: the same, with assigned / created / due under the student. Clicking the card opens the Sheet -->
+    <div id="list"></div>
+    <!-- ui-next: ErrorState | title "We couldn't load action items", message "Something went wrong on our side. Try again in a moment.", onRetry = load the list again -->
+    <!-- state: "Error loading": inside the card instead of the table; scope, search, Filters and pagination are hidden; the tabs stay -->
+    <div id="error" hidden><div class="state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg><h2>We couldn't load action items</h2><p>Something went wrong on our side. Try again in a moment.</p><button class="btn btn--primary" type="button" id="retry">Try again</button></div></div>
+  </section>
+
+  <!-- ui-next: EmptyState | on the page in place of the card. Texts: Open "No open action items", Overdue "Nothing overdue", Closed "No closed action items yet"; with search or filters on: "No action items match your search and filters" -->
+  <div id="empty" hidden></div>
+
+  <!-- ui-next: TablePaginationControl | under the card: "Rows per page" (10 / 20 / 50, default 10) on the left; "1–10 of 66" and the page buttons on the right -->
+  <!-- rule: hidden while loading, on errors and when the list is empty; page buttons hidden when everything fits on one page -->
+  <!-- phone: below 768px centred, wraps onto two lines -->
+  <div class="foot" id="foot"></div>
+</main>
+
+<!-- ui-next: Sheet | side panel from the right, 560px (full width on a phone); opened by a row; closes on X, Esc or the scrim; ?item= is set while open (opening the page with ?item=<id> opens it; an id the advisor can't see → the Sheet shows EmptyState "This action item isn't available" ) -->
+<!-- ui-next: Text | as="h2" — the type name. Under it: StatusBadge (Open = blue tint, Overdue = red tint, Closed = neutral), the department, and Badge tone="warning" appearance="tint" icon visibility "Visible to student" when the type is shown to students -->
+<!-- ui-next: DefinitionList | Student (Avatar + name + ID), Assigned to, Created (date + "by <name>"), Due ("No due date" in grey; overdue in red with "<n> days overdue"), Closed (closed only: date + by). Empty rows are hidden -->
+<!-- ui-next: Text | as="h3" "Comments" + CountBadge (number of comments) -->
+<!-- data: comments, oldest first: Avatar, author ("You" for the advisor), Badge tone="neutral" "Initial" on the comment written at creation, date and time with time zone, text in a light grey box (line breaks kept) -->
+<!-- rule: the advisor sees an Edit IconButton (variant="ghost", size="sm", icon edit, aria-label "Edit comment") on their own comments and a Delete IconButton (icon delete, aria-label "Delete comment") on their own comments except the Initial one. None on closed items -->
+<!-- action: Edit turns the text into a TextArea (accessible label "Edit comment") with Cancel + primary Save (Save disabled until the text changes and while it is empty); Save → toast success "Comment saved"; failing → InlineAlert tone="error" "Couldn't save the comment. Try again." under the box. Delete removes it at once → toast success "Comment deleted" -->
+<!-- ui-next: Field + TextArea | label "Add a comment", placeholder "Write a comment for the team", 3 rows; Button variant="outline" size="sm" "Comment" under it on the right. Error "Enter a comment." -->
+<!-- rule: the composer shows on open items only (OPEN QUESTIONS 2). Anyone who can open the item may comment, even without Close / Reassign rights -->
+<!-- action: Comment adds it at the bottom, clears the box, toast success "Comment added"; failing → InlineAlert tone="error" "Couldn't add the comment. Try again." and the text stays -->
+<!-- ui-next: SkeletonLine | 6 lines in the body while the item loads; failing → ErrorState "We couldn't load this action item" / "Something went wrong on our side. Try again in a moment." with onRetry -->
+<!-- phone: below 768px full width, 16px side padding; footer buttons wrap -->
+<div class="sheet" id="sheet" hidden>
+  <div class="scrim" data-close-sheet></div>
+  <aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="sheet__head">
+      <div class="sheet__heading"><h2 id="sh-title"></h2><div class="sheet__meta" id="sh-meta"></div></div>
+      <button class="iconbtn" type="button" aria-label="Close panel" data-close-sheet><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="sheet__body" id="sh-body"></div>
+    <!-- ui-next: Toolbar | Sheet footer: Button variant="primary" "Close action item" (icon check), Button variant="outline" "Reassign", spacer, Button variant="danger" appearance ghost-like — use variant="ghost" with red text if the library has no ghost danger — "Delete" -->
+    <!-- rule: footer only when the item is open and the advisor may change it -->
+    <!-- action: Close action item → closes, Sheet stays open showing Closed, toast success "Action item closed". Reassign / Delete → their dialogs over the Sheet -->
+    <div class="sheet__foot" id="sh-foot"><button class="btn btn--primary" type="button" data-act="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Close action item</button><button class="btn" type="button" data-act="reassign">Reassign</button><span class="spacer"></span><button class="btn btn--danger-ghost" type="button" data-act="delete">Delete</button></div>
+  </aside>
+</div>
+
+<!-- ui-next: DialogWindow | "New action item"; Cancel (outline) + Create (primary) in the footer; closes on X / Cancel / Esc (no "discard?" question — nothing typed is kept) -->
+<!-- ui-next: Field + SelectField (searchable, single) | label "Student", required; placeholder "Search by name or ID"; options = students matching the text (name, ID under it); no match → "No students found". Picked → the field shows "Cait Adelson (CX0001)" with a clear X. Error "Choose a student." -->
+<!-- rule: when the dialog is opened from a page that already knows the student (e.g. Student Lookup) the field comes filled in -->
+<!-- ui-next: Field + SelectField | label "Type", required; placeholder "Select type"; options = every type the advisor may create, A→Z. hint (after a pick) "Goes to <department>". Error "Choose a type." -->
+<!-- ui-next: Alert | tone="info" — the type's staff instructions; shown when the picked type has them -->
+<!-- ui-next: Alert | tone="warning", title "Visible to the student", detail "The student will see this action item and the comment below on their Records page." — shown when the picked type is visible to students -->
+<!-- ui-next: Field + TextArea | label "Comment", required (see OPEN QUESTIONS 3); 4 rows, grows; no length limit known. Error "Enter a comment." -->
+<!-- ui-next: SwitchRow | label "Notify student", hint "Send the student an email about this action item."; off by default (see OPEN QUESTIONS 4) -->
+<!-- action: Create checks the fields (errors under each, focus to the first wrong one); then saves: the button shows a spinner and the dialog stays; success → dialog closes, toast success "Action item created", the list reloads with the new item on top, briefly highlighted (if it falls outside the current scope or filters, the toast adds the link button "View" that opens its Sheet). Failing → InlineAlert tone="error" above the footer "Couldn't create the action item. Try again." -->
+<!-- phone: below 560px the dialog opens as a bottom panel, full width -->
+<div class="dlg" id="dlg-new" hidden>
+  <div class="scrim" data-close-dlg></div>
+  <div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="new-title">
+    <div class="dlg__head"><h2 id="new-title">New action item</h2><button class="iconbtn" type="button" aria-label="Close" data-close-dlg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
+    <div class="dlg__body" id="new-body"></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close-dlg>Cancel</button><button class="btn btn--primary" type="button" id="new-create">Create</button></div>
+  </div>
+</div>
+
+<!-- ui-next: DialogWindow | "Reassign action item"; a line with the item ("Advising Referral · Cait Adelson"); Field + SelectField "Department" (required, current department preselected); Field + SelectField "Assign to" (required; first option "Everyone in <department>", then the department's people A→Z; the current assignee preselected). Footer Cancel + primary "Reassign" -->
+<!-- action: Reassign saves; dialog closes; toast success "Reassigned to <name>"; the row / Sheet shows the new assignee (it may leave the list under "Assigned to me"). Failing → InlineAlert tone="error" "Couldn't reassign the action item. Try again." -->
+<div class="dlg" id="dlg-re" hidden>
+  <div class="scrim" data-close-dlg></div>
+  <div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="re-title">
+    <div class="dlg__head"><h2 id="re-title">Reassign action item</h2><button class="iconbtn" type="button" aria-label="Close" data-close-dlg><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
+    <div class="dlg__body" id="re-body"></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close-dlg>Cancel</button><button class="btn btn--primary" type="button" id="re-save">Reassign</button></div>
+  </div>
+</div>
+
+<!-- ui-next: ConfirmDialog | title "Delete this action item?", message "<type> for <student name> and its comments will be deleted. This can't be undone.", confirm Button variant="danger" "Delete", cancel "Cancel" -->
+<!-- action: Delete removes it; toast success "Action item deleted"; the row leaves the list (and the Sheet closes if it was open). Failing → toast destructive "Couldn't delete the action item. Try again." -->
+<div class="dlg dlg--confirm" id="dlg-del" hidden>
+  <div class="scrim" data-close-dlg></div>
+  <div class="dlg__win dlg__win--sm" role="alertdialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-msg">
+    <div class="dlg__head"><h2 id="del-title">Delete this action item?</h2></div>
+    <div class="dlg__body"><p id="del-msg"></p></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close-dlg>Cancel</button><button class="btn btn--danger" type="button" id="del-yes">Delete</button></div>
+  </div>
+</div>
+
+<div class="dropdown-menu" id="menu" role="menu" hidden><ul>
+  <li role="none"><button class="mi" role="menuitem" type="button" data-act="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Close</button></li>
+  <li role="none"><button class="mi" role="menuitem" type="button" data-act="reassign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>Reassign…</button></li>
+  <li role="separator" class="mi-sep"></li>
+  <li role="none"><button class="mi mi--danger" role="menuitem" type="button" data-act="delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Delete…</button></li>
+</ul></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- mockup-only: everything below fakes the data and the states, do not build -->
+<script>
+(function () {
+  var TODAY = new Date(2026, 11, 9);
+  var ME = "Ava Robinson", MY_DEPTS = ["Academic Advising"];
+  var PEOPLE = { "Ava Robinson": "AR0001", "Alexander Robinson": "AR0002", "Tony Reed": "AR0007", "Kevin Gomez": "AR0011", "Lena Arcos": "AR0014", "Priya Patel": "AR0021", "Marcus Owens": "AR0026", "Grace Kim": "AR0030" };
+  var DEPT_PEOPLE = { "Academic Advising": ["Alexander Robinson", "Ava Robinson", "Kevin Gomez", "Lena Arcos"], "Admissions & Records": ["Grace Kim"], "Office of the Registrar": ["Tony Reed"], "Career Center": ["Marcus Owens"], "Tutoring Center": ["Priya Patel"], "Student Mentoring": ["Priya Patel"], "Financial Aid": ["Grace Kim"], "Grad - Admissions": ["Tony Reed"] };
+  // [name, department, visible to student, staff instructions]
+  var TYPES = [
+    ["Advising Referral", "Academic Advising", 0, "Describe where this student needs academic advising (for example an outdated ed plan, missing major requirements or a change of major)."],
+    ["Career Services Referral", "Career Center", 0, "Note the student's goal (internship, resume review, career exploration) so the Career Center can reach out."],
+    ["Financial Aid Follow-up", "Financial Aid", 1, ""],
+    ["Grad Admissions", "Grad - Admissions", 0, ""],
+    ["Mentoring Referral", "Student Mentoring", 0, "Say what kind of mentor would help (first-generation, transfer, major-specific)."],
+    ["Registration Hold Review", "Office of the Registrar", 0, "Name the hold and the term it blocks."],
+    ["Submit Official Transcripts", "Admissions & Records", 1, "Ask the student to have official transcripts from all prior colleges sent to Admissions & Records, then confirm receipt in their student center."],
+    ["Tutoring Referral", "Tutoring Center", 0, "List the course and the topics the student is struggling with."]
+  ];
+  function T(n) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0] === n) return TYPES[i]; }
+  var STUDENTS = [["Cait", "Adelson", "CX0001"], ["Andy", "Hernandez", "AA0017"], ["Joseph", "Glover", "SR12411"], ["Justin", "Grant", "AA0048"], ["Mary", "Pucek", "AA0044"], ["Sophia", "Sicignano", "AA0043"], ["Lucas", "Alexander", "AA0042"], ["Maya", "Okafor", "AA0051"], ["Diego", "Alvarez", "AA0063"], ["Hannah", "Nguyen", "AA0070"], ["Omar", "Haddad", "AA0072"], ["Zoe", "Bennett", "AA0081"], ["Isaac", "Mendes", "AA0085"], ["Mei", "Nakamura", "AA0090"], ["Ruth", "Foster", "AA0094"], ["Kofi", "Mensah", "AA0102"], ["Elena", "Ivanova", "AA0108"], ["Samuel", "Park", "AA0111"], ["Farah", "Silva", "AA0117"], ["Victor", "Lopez", "AA0123"], ["Maria-Fernanda", "Castellanos-Villarreal", "AA0130"]];
+  function d(m, day, y) { return new Date(y || 2026, m - 1, day); }
+  var TEXTS = ["Please complete your spring degree audit review before we meet.", "Student is unsure about the nursing prerequisites; please walk through the sequence with them.", "Asked about switching to part-time next term — check the financial aid impact.", "Missed two advising appointments; please reach out by email and phone.", "Interested in transferring to a UC; needs an IGETC check.", "Struggling in MATH 140 after the first midterm.", "Wants an internship for summer 2027 in data analytics."];
+  var ITEMS = [], NID = 1381;
+  function add(o) { o.id = NID++; o.comments = o.comments || [[o.by, o.created, TEXTS[o.id % TEXTS.length], 1]]; ITEMS.push(o); return o; }
+  // hand-written rows (as on the live page)
+  add({ st: STUDENTS[0], type: "Registration Hold Review", to: ["p", "Tony Reed"], by: ME, created: d(11, 16), due: null, status: "open", comments: [[ME, d(11, 16, 2026), "Cait asked about switching her spring schedule to include ACCT 310; please review her plan with her before the add deadline.", 1]] });
+  var hero = add({ st: STUDENTS[0], type: "Advising Referral", to: ["p", "Alexander Robinson"], by: "Alexander Robinson", created: d(10, 22), due: d(12, 1), status: "open", comments: [["Alexander Robinson", d(10, 22), "Cait, please complete your spring degree audit review before our Oct 30 meeting.", 1], [ME, d(11, 16), "Checked in with Cait on 11/16; her degree audit review is still pending.\nFollowing up after Thanksgiving break on 12/1.", 0]] });
+  add({ st: STUDENTS[0], type: "Advising Referral", to: ["p", "Alexander Robinson"], by: "Alexander Robinson", created: d(10, 21), due: d(12, 18), status: "open" });
+  add({ st: STUDENTS[1], type: "Advising Referral", to: ["p", ME], by: "Lena Arcos", created: d(7, 28), due: d(11, 20), status: "open" });
+  add({ st: STUDENTS[2], type: "Advising Referral", to: ["p", "Alexander Robinson"], by: "Alexander Robinson", created: d(6, 12), due: null, status: "open" });
+  add({ st: STUDENTS[0], type: "Tutoring Referral", to: ["d", "Tutoring Center"], by: ME, created: d(6, 12), due: d(12, 9), status: "open" });
+  add({ st: STUDENTS[3], type: "Advising Referral", to: ["p", "Alexander Robinson"], by: "Kevin Gomez", created: d(5, 6), due: null, status: "open" });
+  add({ st: STUDENTS[4], type: "Advising Referral", to: ["p", ME], by: "Kevin Gomez", created: d(5, 6), due: d(12, 3), status: "open" });
+  add({ st: STUDENTS[5], type: "Mentoring Referral", to: ["p", "Priya Patel"], by: "Kevin Gomez", created: d(5, 6), due: null, status: "open" });
+  add({ st: STUDENTS[6], type: "Advising Referral", to: ["p", "Alexander Robinson"], by: "Kevin Gomez", created: d(5, 6), due: d(12, 7), status: "open" });
+  var TT = ["Advising Referral", "Advising Referral", "Advising Referral", "Tutoring Referral", "Career Services Referral", "Advising Referral", "Mentoring Referral", "Financial Aid Follow-up"];
+  var WHO = ["Alexander Robinson", "Kevin Gomez", "Lena Arcos", ME, "Alexander Robinson"];
+  for (var i = 0; i < 56; i++) {
+    var ty = TT[i % TT.length], dep = T(ty)[1], ours = dep === "Academic Advising";
+    var cr = new Date(2026, 4, 1 - i * 3);
+    add({ st: STUDENTS[(i * 5 + 7) % STUDENTS.length], type: ty, to: ours ? ["p", WHO[i % WHO.length]] : (i % 2 ? ["d", dep] : ["p", DEPT_PEOPLE[dep][0]]), by: ours ? WHO[(i + 2) % WHO.length] : ME, created: cr, due: i % 3 === 0 ? new Date(2026, 11, 12 + i % 20) : null, status: "open" });
+  }
+  for (var j = 0; j < 128; j++) {
+    var ty2 = TT[(j + 3) % TT.length], dep2 = T(ty2)[1], ours2 = dep2 === "Academic Advising";
+    var cr2 = new Date(2026, 10, 30 - j * 2), cl = new Date(cr2.getTime() + (3 + j % 20) * 864e5);
+    if (cl > TODAY) cl = new Date(2026, 11, 8 - j % 5);
+    add({ st: STUDENTS[(j * 3 + 1) % STUDENTS.length], type: ty2, to: ours2 ? ["p", WHO[j % WHO.length]] : ["d", dep2], by: ours2 ? WHO[(j + 1) % WHO.length] : ME, created: cr2, due: j % 4 === 0 ? new Date(cr2.getTime() + 14 * 864e5) : null, status: "closed", closed: cl, closedBy: ours2 ? WHO[(j + 3) % WHO.length] : DEPT_PEOPLE[dep2][0] });
+  }
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var I = {
+    chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+    chevL: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
+    chevD: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>',
+    tick: '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>',
+    cb: '<span class="box"><svg class="i-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg><svg class="i-dash" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H5v-2h14v2z"/></svg></span>',
+    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8z"/></svg>',
+    more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>',
+    dept: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10zm-2-8h-2v2h2v-2zm0 4h-2v2h2v-2z"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
+    del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>',
+    err: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>'
+  };
+  var HUES = ["blue", "green", "magenta", "teal", "violet"];
+  function hash(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function av(name, cls) { var p = name.split(" "); return '<span class="avatar ' + (cls || "") + " avatar--" + HUES[hash(name) % 5] + '" aria-hidden="true">' + esc(p[0][0] + p[p.length - 1][0]) + "</span>"; }
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function fmt(dt) { return MON[dt.getMonth()] + " " + dt.getDate() + ", " + dt.getFullYear(); }
+  function days(dt) { return Math.round((dt - TODAY) / 864e5); }
+  function sname(it) { return it.st[0] + " " + it.st[1]; }
+  function me(n) { return n === ME ? "you" : n; }
+  function overdue(it) { return it.status === "open" && it.due && it.due < TODAY; }
+  function canEdit(it) { return MY_DEPTS.indexOf(T(it.type)[1]) > -1 || (it.to[0] === "p" && it.to[1] === ME); }
+  function assignee(it, sm) { return it.to[0] === "d" ? '<span class="person person--sm"><span class="avatar avatar--sm avatar--dept" aria-hidden="true">' + I.dept + '</span><span class="two"><span>' + esc(it.to[1]) + "</span></span></span>" : '<span class="person person--sm">' + av(it.to[1], "avatar--sm") + '<span class="two"><span>' + (it.to[1] === ME ? "You" : esc(it.to[1])) + "</span></span></span>"; }
+  function dueHtml(it, oneLine) {
+    if (!it.due) return '<span class="muted">No due date</span>';
+    var n = days(it.due), late = it.status === "open" && n < 0, rel = n === 0 ? "Today" : n < 0 ? -n + (n === -1 ? " day" : " days") + " overdue" : "in " + n + (n === 1 ? " day" : " days");
+    if (it.status !== "open") rel = "";
+    if (oneLine) return '<span class="' + (late ? "due-late" : "") + '">Due ' + fmt(it.due) + (rel ? " · " + rel : "") + "</span>";
+    return '<span class="two"><span class="' + (late ? "due-late" : "") + '">' + fmt(it.due) + '</span>' + (rel ? '<span class="t2">' + rel + "</span>" : "") + "</span>";
+  }
+
+  var SCOPES = [["department", "My departments"], ["assigned", "Assigned to me"], ["created", "Created by me"]];
+  var S;
+  function fresh() { return { state: "default", tab: "open", scope: "department", q: "", f: { type: [], dept: [], to: [] }, sort: ["created", "desc"], page: 1, rpp: 10, sel: [], sheet: null, edit: -1, newId: null }; }
+  function inScope(it) {
+    if (S.scope === "assigned") return it.to[0] === "p" && it.to[1] === ME;
+    if (S.scope === "created") return it.by === ME;
+    return MY_DEPTS.indexOf(T(it.type)[1]) > -1 || (it.to[0] === "p" && it.to[1] === ME) || it.by === ME;
+  }
+  function matches(it) {
+    var q = S.q.trim().toLowerCase();
+    if (q && (sname(it) + " " + it.st[1] + " " + it.st[2]).toLowerCase().indexOf(q) < 0) return false;
+    if (S.f.type.length && S.f.type.indexOf(it.type) < 0) return false;
+    if (S.f.dept.length && S.f.dept.indexOf(T(it.type)[1]) < 0) return false;
+    if (S.f.to.length && S.f.to.indexOf(it.to[1]) < 0) return false;
+    return inScope(it);
+  }
+  function base() { return S.state === "empty" ? [] : ITEMS.filter(matches); }
+  function list() {
+    var all = base().filter(function (it) { return S.tab === "closed" ? it.status === "closed" : S.tab === "overdue" ? overdue(it) : it.status === "open"; });
+    var k = S.sort[0], dir = S.sort[1] === "asc" ? 1 : -1;
+    return all.sort(function (a, b) {
+      var x, y;
+      if (k === "type") { x = a.type; y = b.type; return x.localeCompare(y) * dir || b.created - a.created; }
+      if (k === "student") { x = a.st[1] + a.st[0]; y = b.st[1] + b.st[0]; return x.localeCompare(y) * dir || b.created - a.created; }
+      if (k === "due") { x = a.due ? +a.due : Infinity; y = b.due ? +b.due : Infinity; return x === y ? b.created - a.created : (x < y ? -1 : 1) * dir; }
+      if (k === "closed") return (a.closed - b.closed) * dir;
+      return (a.created - b.created) * dir || (a.id - b.id) * dir;
+    });
+  }
+  function th(col, label) {
+    var on = S.sort[0] === col;
+    return "<th" + (on ? ' aria-sort="' + (S.sort[1] === "asc" ? "ascending" : "descending") + '"' : "") + '><button class="sorth" type="button" data-sort="' + col + '">' + label + I.arrow + "</button></th>";
+  }
+  function skeleton() { var r = ""; for (var i = 0; i < 5; i++) r += '<div class="sk-row"><span><span class="sk"></span><span class="sk sk--short"></span></span><span><span class="sk"></span><span class="sk sk--short"></span></span><span class="sk"></span><span class="sk"></span><span class="sk"></span></div>'; return '<div aria-busy="true" aria-label="Loading">' + r + "</div>"; }
+
+  function render() {
+    var loading = S.state === "loading", err = S.state === "error", closed = S.tab === "closed";
+    $$(".seg .tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === S.tab); });
+    var b = base(), nOpen = b.filter(function (i) { return i.status === "open"; }).length, nOver = b.filter(overdue).length;
+    $("#c-open").textContent = loading ? "–" : nOpen; $("#c-overdue").textContent = loading ? "–" : nOver; $("#c-overdue").hidden = !loading && !nOver;
+    $("#filters").hidden = err;
+    ["#scope-field", "#search-box", "#flt-field"].forEach(function (s) { $(s).classList.toggle("is-disabled", loading); });
+    $("#scope-value").textContent = SCOPES.filter(function (s) { return s[0] === S.scope; })[0][1];
+    $("#q").value = S.q; $("#search-box").classList.toggle("has-value", !!S.q);
+    var nf = S.f.type.length + S.f.dept.length + S.f.to.length;
+    $("#flt-n").hidden = !nf; $("#flt-n").textContent = nf; $("#flt-sum").textContent = nf ? nf + " selected" : "No filters";
+    renderChips();
+    $("#error").hidden = !err; $("#list").hidden = err;
+
+    var all = list(), pages = Math.max(1, Math.ceil(all.length / S.rpp));
+    if (S.page > pages) S.page = pages;
+    var start = (S.page - 1) * S.rpp, rows = all.slice(start, start + S.rpp), html = "", emptyText = "";
+    S.sel = S.sel.filter(function (id) { return all.some(function (it) { return it.id === id; }); });
+    if (err) html = "";
+    else if (loading) html = skeleton();
+    else if (!all.length) emptyText = (S.q.trim() || nf) ? "No action items match your search and filters" : { open: "No open action items", overdue: "Nothing overdue", closed: "No closed action items yet" }[S.tab];
+    else {
+      var editable = rows.filter(canEdit), selOnPage = editable.filter(function (it) { return S.sel.indexOf(it.id) > -1; }).length;
+      html = '<div class="tablewrap"><table><colgroup>' + (closed ? "" : '<col class="col-cb">') + '<col><col style="width:21%"><col style="width:18%"><col style="width:15%"><col style="width:14%">' + (closed ? "" : '<col class="col-act">') + "</colgroup><thead><tr>" +
+        (closed ? "" : '<th class="col-cb"><label class="cbx"><input type="checkbox" id="sel-all" aria-label="Select all on this page"' + (editable.length ? "" : " disabled") + (selOnPage && selOnPage === editable.length ? " checked" : "") + ">" + I.cb + "</label></th>") +
+        th("type", "Action item") + th("student", "Student") + "<th>Assigned to</th>" + th("created", "Created") + (closed ? th("closed", "Closed") : th("due", "Due") + '<th class="col-act"><span class="vh">Actions</span></th>') + "</tr></thead><tbody>" +
+        rows.map(function (it) {
+          var ce = canEdit(it), sel = S.sel.indexOf(it.id) > -1, lbl = esc(it.type) + " for " + esc(sname(it));
+          return '<tr data-row="' + it.id + '" class="' + (sel ? "is-selected " : "") + (S.newId === it.id ? "is-new" : "") + '">' +
+            (closed ? "" : '<td class="col-cb">' + (ce ? '<label class="cbx"><input type="checkbox" data-sel="' + it.id + '" aria-label="Select ' + lbl + '"' + (sel ? " checked" : "") + ">" + I.cb + "</label>" : "") + "</td>") +
+            '<td><span class="two"><button class="rowbtn" type="button" data-open="' + it.id + '" aria-label="Open ' + lbl + '">' + esc(it.type) + '</button><span class="t2">' + esc(T(it.type)[1]) + "</span></span></td>" +
+            '<td><span class="person">' + av(sname(it)) + '<span class="two"><span>' + esc(sname(it)) + '</span><span class="t2">' + esc(it.st[2]) + "</span></span></span></td>" +
+            "<td>" + assignee(it) + "</td>" +
+            '<td><span class="two"><span>' + fmt(it.created) + '</span><span class="t2">by ' + esc(me(it.by)) + "</span></span></td>" +
+            (closed ? '<td><span class="two"><span>' + fmt(it.closed) + '</span><span class="t2">by ' + esc(me(it.closedBy)) + "</span></span></td>"
+              : "<td>" + dueHtml(it) + '</td><td class="col-act">' + (ce ? '<button class="iconbtn" type="button" data-menu="' + it.id + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + lbl + '">' + I.more + "</button>" : "") + "</td>") + "</tr>";
+        }).join("") + '</tbody></table></div><ul class="cards">' +
+        rows.map(function (it) {
+          var ce = canEdit(it) && !closed, lbl = esc(it.type) + " for " + esc(sname(it));
+          return '<li><div class="card" data-row="' + it.id + '"><div class="card__top"><button class="rowbtn" type="button" data-open="' + it.id + '" aria-label="Open ' + lbl + '">' + esc(it.type) + "</button>" + (overdue(it) ? '<span class="badge badge--danger">Overdue</span>' : "") + '<span class="t2" style="width:100%">' + esc(T(it.type)[1]) + "</span></div>" +
+            '<div class="card__student person person--sm">' + av(sname(it), "avatar--sm") + "<span>" + esc(sname(it)) + ' <span class="t2">' + esc(it.st[2]) + "</span></span></div>" +
+            '<div class="card__meta"><span>Assigned to ' + (it.to[1] === ME ? "you" : esc(it.to[1])) + "</span><span>Created " + fmt(it.created) + "</span>" + (closed ? "<span>Closed " + fmt(it.closed) + "</span>" : dueHtml(it, true)) + "</div>" +
+            (ce ? '<button class="iconbtn" type="button" data-menu="' + it.id + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + lbl + '">' + I.more + "</button>" : "") + "</div></li>";
+        }).join("") + "</ul>";
+    }
+    $("#list").innerHTML = html;
+    var sa = $("#sel-all"); if (sa) { var ed = rows.filter(canEdit), n = ed.filter(function (it) { return S.sel.indexOf(it.id) > -1; }).length; sa.indeterminate = n > 0 && n < ed.length; }
+    var isEmpty = !loading && !err && !all.length;
+    $("#table-card").hidden = isEmpty; $("#empty").hidden = !isEmpty; $("#empty").innerHTML = isEmpty ? '<div class="empty"><span class="empty__text">' + esc(emptyText) + "</span></div>" : "";
+    $("#bulk").hidden = !S.sel.length || closed || loading || err; $("#bulk-n").textContent = S.sel.length + " selected";
+    foot(all.length, pages, start, loading || err || !all.length);
+  }
+  function foot(total, pages, start, hide) {
+    var el = $("#foot"); el.hidden = hide; if (hide) return;
+    var p = "";
+    if (pages > 1) {
+      p = '<button type="button" data-page="prev" aria-label="Previous page"' + (S.page === 1 ? " disabled" : "") + ">" + I.chevL + "</button>";
+      for (var i = 1; i <= pages; i++) {
+        if (pages > 7 && i > 2 && i < pages - 1 && Math.abs(i - S.page) > 1) { if (p.slice(-7) !== "</span>") p += '<span class="gap">&hellip;</span>'; continue; }
+        p += '<button type="button" data-page="' + i + '"' + (i === S.page ? ' aria-current="page"' : "") + ">" + i + "</button>";
+      }
+      p += '<button type="button" data-page="next" aria-label="Next page"' + (S.page === pages ? " disabled" : "") + ">" + I.chev + "</button>";
+    }
+    el.innerHTML = '<div class="rpp"><span id="rpp-label">Rows per page</span><button class="select" type="button" id="rpp-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rpp-label rpp-btn"><span>' + S.rpp + "</span>" + I.chevD + '</button><ul class="listbox listbox--up listbox--left" id="rpp-list" role="listbox" aria-labelledby="rpp-label" hidden>' + [10, 20, 50].map(function (v) { return '<li role="none"><button class="opt" type="button" role="option" data-rpp="' + v + '" aria-selected="' + (v === S.rpp) + '"><span>' + v + "</span>" + I.tick + "</button></li>"; }).join("") + '</ul></div><div class="pager"><span class="range">' + (start + 1) + "–" + Math.min(start + S.rpp, total) + " of " + total + "</span>" + (p ? '<nav class="pages" aria-label="Pages">' + p + "</nav>" : "") + "</div>";
+  }
+  var GROUPS = [["type", "Type"], ["dept", "Department"], ["to", "Assigned to"]];
+  function opts(k) {
+    if (k === "type") return TYPES.map(function (t) { return t[0]; });
+    if (k === "dept") return TYPES.map(function (t) { return t[1]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    var s = {}; ITEMS.forEach(function (it) { s[it.to[1]] = 1; }); return Object.keys(s).sort(function (a, b) { return a === ME ? -1 : b === ME ? 1 : a.localeCompare(b); });
+  }
+  function renderPop() {
+    $("#flt-cols").innerHTML = GROUPS.map(function (g) {
+      return '<fieldset class="pop__col" style="border:0;margin:0"><h3>' + g[1] + '</h3><ul class="pop__list">' + opts(g[0]).map(function (v) {
+        return '<li><label><span class="cbx"><input type="checkbox" data-flt="' + g[0] + '" value="' + esc(v) + '"' + (S.f[g[0]].indexOf(v) > -1 ? " checked" : "") + ">" + I.cb + "</span><span>" + esc(g[0] === "to" && v === ME ? "You" : v) + "</span></label></li>";
+      }).join("") + "</ul></fieldset>";
+    }).join("");
+  }
+  function renderChips() {
+    var c = [];
+    GROUPS.forEach(function (g) { S.f[g[0]].forEach(function (v) { var lab = g[0] === "to" && v === ME ? "You" : v; c.push('<span class="chip"><small>' + g[1] + ":</small> " + esc(lab) + '<button type="button" data-chip="' + g[0] + '|' + esc(v) + '" aria-label="Remove filter ' + esc(lab) + '">' + I.x + "</button></span>"); }); });
+    $("#chips").hidden = !c.length; $("#chips").innerHTML = c.join("") + (c.length ? '<button class="linkbtn" type="button" data-chipclear>Clear all</button>' : "");
+  }
+  function renderScope() { $("#scope-list").innerHTML = SCOPES.map(function (s) { return '<li role="none"><button class="opt" type="button" role="option" data-scope="' + s[0] + '" aria-selected="' + (S.scope === s[0]) + '"><span>' + s[1] + "</span>" + I.tick + "</button></li>"; }).join(""); }
+
+  // Sheet
+  function byId(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i]; }
+  function openSheet(id) {
+    var it = byId(id); S.sheet = id; closeMenu();
+    $("#sheet").hidden = false; document.documentElement.classList.add("locked");
+    $("#sh-title").textContent = it.type;
+    var ty = T(it.type), od = overdue(it);
+    $("#sh-meta").innerHTML = (it.status === "closed" ? '<span class="badge badge--neutral">Closed</span>' : od ? '<span class="badge badge--danger">Overdue</span>' : '<span class="badge">Open</span>') + "<span>" + esc(ty[1]) + "</span>" + (ty[2] ? '<span class="badge badge--amber">' + I.eye + "Visible to student</span>" : "");
+    var dl = '<dl class="dl"><dt>Student</dt><dd><span class="person">' + av(sname(it), "avatar--lg") + '<span class="two"><span class="t1">' + esc(sname(it)) + '</span><span class="t2">' + esc(it.st[2]) + "</span></span></span></dd>" +
+      "<dt>Assigned to</dt><dd>" + assignee(it) + "</dd>" +
+      '<dt>Created</dt><dd><span class="person person--sm">' + av(it.by, "avatar--sm") + "<span>" + fmt(it.created) + ' <span class="t2">by ' + esc(me(it.by)) + "</span></span></span></dd>" +
+      "<dt>Due</dt><dd>" + (it.due ? dueHtml(it, true).replace("Due ", "") : '<span class="muted">No due date</span>') + "</dd>" +
+      (it.status === "closed" ? "<dt>Closed</dt><dd>" + fmt(it.closed) + ' <span class="t2">by ' + esc(me(it.closedBy)) + "</span></dd>" : "") + "</dl>";
+    var cm = '<section class="sec" aria-labelledby="cm-h"><h3 id="cm-h">Comments <span class="count">' + it.comments.length + '</span></h3><ul class="comments">' + it.comments.map(function (c, i) {
+      var mine = c[0] === ME && it.status === "open";
+      return '<li class="cmt">' + av(c[0], "avatar--sm") + '<div class="cmt__main"><div class="cmt__head"><span class="cmt__name">' + esc(c[0] === ME ? "You" : c[0]) + "</span>" + (c[3] ? '<span class="badge badge--neutral">Initial</span>' : "") + '<span class="cmt__time">' + fmt(c[1]) + ", " + (c[3] ? "12:31 PM" : "10:14 AM") + " PST</span>" +
+        (mine && S.edit !== i ? '<span class="cmt__tools"><button class="iconbtn" type="button" data-cedit="' + i + '" aria-label="Edit comment">' + I.edit + "</button>" + (c[3] ? "" : '<button class="iconbtn" type="button" data-cdel="' + i + '" aria-label="Delete comment">' + I.del + "</button>") + "</span>" : "") + "</div>" +
+        (S.edit === i ? '<div class="cmt__edit"><label class="vh" for="cedit">Edit comment</label><div class="tf"><textarea id="cedit" rows="3">' + esc(c[2]) + '</textarea></div><div class="row"><button class="btn btn--sm" type="button" data-cedit-cancel>Cancel</button><button class="btn btn--sm btn--primary" type="button" id="cedit-save" disabled>Save</button></div></div>' : '<p class="cmt__text">' + esc(c[2]) + "</p>") + "</div></li>";
+    }).join("") + "</ul></section>";
+    var comp = it.status === "open" ? '<div class="composer field"><label for="new-cmt">Add a comment</label><div class="tf"><textarea id="new-cmt" rows="3" placeholder="Write a comment for the team"></textarea></div><p class="err" id="cmt-err" hidden>' + I.err + 'Enter a comment.</p><div class="row"><button class="btn btn--sm" type="button" id="cmt-add">Comment</button></div></div>' : "";
+    $("#sh-body").innerHTML = dl + cm + comp;
+    $("#sh-foot").hidden = !(it.status === "open" && canEdit(it));
+  }
+  function closeSheet() { S.sheet = null; S.edit = -1; $("#sheet").hidden = true; document.documentElement.classList.remove("locked"); }
+
+  // dialogs
+  var NEW = { student: null, type: null, err: false, sq: "", slist: false, tlist: false };
+  function renderNew() {
+    var ty = NEW.type && T(NEW.type), e = NEW.err;
+    var sMatches = STUDENTS.filter(function (s) { var q = NEW.sq.trim().toLowerCase(); return q && (s[0] + " " + s[1] + " " + s[2]).toLowerCase().indexOf(q) > -1; }).slice(0, 6);
+    $("#new-body").innerHTML =
+      '<div class="field pos" style="flex-direction:column"><label for="ns">Student<span class="req" aria-hidden="true">*</span></label>' +
+        (NEW.student ? '<div class="tf"><input id="ns" value="' + esc(NEW.student[0] + " " + NEW.student[1] + " (" + NEW.student[2] + ")") + '" readonly /><button class="clear" type="button" id="ns-clear" aria-label="Clear student">' + I.x + "</button></div>"
+          : '<div class="tf' + (e && !NEW.student ? " is-invalid" : "") + '">' + I.search + '<input id="ns" placeholder="Search by name or ID" autocomplete="off" value="' + esc(NEW.sq) + '" aria-required="true" /></div>') +
+        (NEW.slist && !NEW.student && NEW.sq.trim() ? '<ul class="listbox" style="top:72px" role="listbox">' + (sMatches.length ? sMatches.map(function (s) { return '<li role="none"><button class="opt" type="button" role="option" data-pick="' + s[2] + '">' + av(s[0] + " " + s[1], "avatar--sm") + "<span>" + esc(s[0] + " " + s[1]) + " <small>" + s[2] + "</small></span></button></li>"; }).join("") : '<li class="lb-none">No students found</li>') + "</ul>" : "") +
+        (e && !NEW.student ? '<p class="err">' + I.err + "Choose a student.</p>" : "") + "</div>" +
+      '<div class="field pos" style="flex-direction:column"><span class="lbl" id="nt-l">Type<span class="req" aria-hidden="true">*</span></span><button class="select' + (e && !ty ? " is-invalid" : "") + '" type="button" id="nt" aria-haspopup="listbox" aria-expanded="' + NEW.tlist + '" aria-labelledby="nt-l nt"><span class="' + (ty ? "" : "ph") + '">' + esc(ty ? ty[0] : "Select type") + "</span>" + I.chevD + "</button>" +
+        (NEW.tlist ? '<ul class="listbox" style="top:72px" role="listbox" aria-labelledby="nt-l">' + TYPES.map(function (t) { return '<li role="none"><button class="opt" type="button" role="option" data-type="' + esc(t[0]) + '" aria-selected="' + (NEW.type === t[0]) + '"><span>' + esc(t[0]) + "</span>" + I.tick + "</button></li>"; }).join("") + "</ul>" : "") +
+        (ty ? '<p class="hint">Goes to ' + esc(ty[1]) + "</p>" : "") + (e && !ty ? '<p class="err">' + I.err + "Choose a type.</p>" : "") + "</div>" +
+      (ty && ty[3] ? '<div class="alert" role="note">' + I.info + "<p>" + esc(ty[3]) + "</p></div>" : "") +
+      (ty && ty[2] ? '<div class="alert alert--warning" role="note">' + I.warn + "<p><b>Visible to the student</b>The student will see this action item and the comment below on their Records page.</p></div>" : "") +
+      '<div class="field"><label for="nc">Comment<span class="req" aria-hidden="true">*</span></label><div class="tf' + (e && !NEW.comment ? " is-invalid" : "") + '"><textarea id="nc" rows="4" aria-required="true">' + esc(NEW.comment || "") + "</textarea></div>" + (e && !NEW.comment ? '<p class="err">' + I.err + "Enter a comment.</p>" : "") + "</div>" +
+      '<div class="switchrow"><span><label class="lbl" for="nn">Notify student</label><span class="hint" id="nn-h">Send the student an email about this action item.</span></span><span class="sw"><input type="checkbox" role="switch" id="nn" aria-describedby="nn-h"><span class="track"></span></span></div>';
+  }
+  function openDlg(id) { $$(".dlg").forEach(function (x) { x.hidden = true; }); $(id).hidden = false; document.documentElement.classList.add("locked"); }
+  function closeDlg() { $$(".dlg").forEach(function (x) { x.hidden = true; }); if (!S.sheet) document.documentElement.classList.remove("locked"); }
+  var target = null;
+  function openReassign(id) {
+    var it = byId(id); target = id; var dep = T(it.type)[1], ppl = DEPT_PEOPLE[dep] || [];
+    $("#re-body").innerHTML = "<p>" + esc(it.type) + ' · <span class="t2" style="font-size:14px">' + esc(sname(it)) + "</span></p>" +
+      '<div class="field"><span class="lbl">Department<span class="req" aria-hidden="true">*</span></span><button class="select" type="button" aria-haspopup="listbox" aria-expanded="false"><span>' + esc(dep) + "</span>" + I.chevD + "</button></div>" +
+      '<div class="field pos" style="flex-direction:column"><span class="lbl">Assign to<span class="req" aria-hidden="true">*</span></span><button class="select" type="button" aria-haspopup="listbox" aria-expanded="true"><span>' + esc(it.to[0] === "d" ? "Everyone in " + dep : it.to[1]) + "</span>" + I.chevD + '</button><ul class="listbox" style="top:72px" role="listbox">' +
+      ['<li role="none"><button class="opt" type="button" role="option" aria-selected="' + (it.to[0] === "d") + '"><span class="avatar avatar--sm avatar--dept" aria-hidden="true">' + I.dept + "</span><span>Everyone in " + esc(dep) + "</span>" + I.tick + "</button></li>"].concat(ppl.map(function (p) { return '<li role="none"><button class="opt" type="button" role="option" aria-selected="' + (it.to[1] === p) + '">' + av(p, "avatar--sm") + "<span>" + esc(p === ME ? p + " (you)" : p) + "</span>" + I.tick + "</button></li>"; })).join("") + "</ul></div>";
+    openDlg("#dlg-re");
+  }
+  function openDelete(id) { var it = byId(id); target = id; $("#del-msg").textContent = it.type + " for " + sname(it) + " and its comments will be deleted. This can't be undone."; openDlg("#dlg-del"); }
+
+  // menu
+  var menuBtn = null;
+  function openMenu(btn) {
+    closeMenu(); var m = $("#menu"); target = +btn.dataset.menu;
+    m.hidden = false; btn.setAttribute("aria-expanded", "true"); menuBtn = btn;
+    var r = btn.getBoundingClientRect(), h = m.offsetHeight, w = m.offsetWidth;
+    m.style.left = Math.max(8, r.right - w) + "px";
+    m.style.top = (r.bottom + 4 + h > window.innerHeight ? r.top - 4 - h : r.bottom + 4) + "px";
+  }
+  function closeMenu() { $("#menu").hidden = true; if (menuBtn) menuBtn.setAttribute("aria-expanded", "false"); menuBtn = null; }
+  window.addEventListener("scroll", function () { closeMenu(); }, true);
+
+  function closeItems(ids) {
+    ids.forEach(function (id) { var it = byId(id); it.status = "closed"; it.closed = TODAY; it.closedBy = ME; });
+    S.sel = []; toast(ids.length > 1 ? ids.length + " action items closed" : "Action item closed"); render();
+    if (S.sheet) openSheet(S.sheet);
+  }
+  function closePops(except) {
+    ["#scope-list", "#rpp-list", "#flt-pop"].forEach(function (s) { var l = $(s); if (l && l !== except && !l.hidden) { l.hidden = true; var b = l.previousElementSibling; if (b && b.setAttribute) b.setAttribute("aria-expanded", "false"); } });
+    if (except !== $("#flt-pop")) $("#flt-btn").setAttribute("aria-expanded", "false");
+  }
+  function act(a) {
+    var id = target;
+    closeMenu();
+    if (a === "close") closeItems([id]);
+    if (a === "reassign") openReassign(id);
+    if (a === "delete") openDelete(id);
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target, b;
+    if ((b = t.closest("[data-state]"))) { setState(b.dataset.state); return; }
+    if (t.closest('a[href^="#"]')) { e.preventDefault(); return; }
+    if ((b = t.closest("#menu [data-act]"))) { act(b.dataset.act); return; }
+    if ((b = t.closest("#sh-foot [data-act]"))) { target = S.sheet; act(b.dataset.act); return; }
+    if ((b = t.closest("[data-menu]"))) { e.stopPropagation(); if (menuBtn === b) closeMenu(); else openMenu(b); return; }
+    if (!t.closest("#menu")) closeMenu();
+    if ((b = t.closest("[data-close-sheet]"))) { closeSheet(); return; }
+    if ((b = t.closest("[data-close-dlg]"))) { closeDlg(); return; }
+    // New dialog
+    if ((b = t.closest("#new-btn"))) { NEW = { student: null, type: null, err: false, sq: "", comment: "" }; renderNew(); openDlg("#dlg-new"); $("#ns").focus(); return; }
+    if ((b = t.closest("#ns-clear"))) { NEW.student = null; NEW.sq = ""; renderNew(); $("#ns").focus(); return; }
+    if ((b = t.closest("[data-pick]"))) { NEW.student = STUDENTS.filter(function (s) { return s[2] === b.dataset.pick; })[0]; NEW.slist = false; renderNew(); return; }
+    if ((b = t.closest("#nt"))) { NEW.tlist = !NEW.tlist; NEW.slist = false; renderNew(); return; }
+    if ((b = t.closest("[data-type]"))) { NEW.type = b.dataset.type; NEW.tlist = false; renderNew(); return; }
+    if ((b = t.closest("#new-create"))) {
+      if (!NEW.student || !NEW.type || !NEW.comment) { NEW.err = true; renderNew(); var f = $("#new-body .is-invalid"); if (f) (f.querySelector("input,textarea") || f).focus(); return; }
+      created(NEW.student, NEW.type, NEW.comment); return;
+    }
+    if (t.closest("#dlg-new") && !t.closest(".listbox") && (NEW.tlist || NEW.slist)) { NEW.tlist = false; NEW.slist = false; renderNew(); }
+    if ((b = t.closest("#re-save"))) { var it = byId(target); closeDlg(); toast("Reassigned to " + (it.to[0] === "d" ? "Everyone in " + it.to[1] : it.to[1])); return; }
+    if ((b = t.closest("#re-body .opt"))) { $$("#re-body .opt").forEach(function (o) { o.setAttribute("aria-selected", o === b); }); var rl = $("#re-body .listbox"); rl.hidden = true; rl.previousElementSibling.setAttribute("aria-expanded", "false"); rl.previousElementSibling.querySelector("span").textContent = b.querySelector("span:not(.avatar)").textContent.replace(" (you)", ""); return; }
+    if ((b = t.closest("#re-body .select"))) { var rl2 = b.parentNode.querySelector(".listbox"); if (rl2) { rl2.hidden = !rl2.hidden; b.setAttribute("aria-expanded", !rl2.hidden); } return; }
+    if ((b = t.closest("#del-yes"))) { var di = ITEMS.indexOf(byId(target)); ITEMS.splice(di, 1); closeDlg(); if (S.sheet === target) closeSheet(); toast("Action item deleted"); render(); return; }
+    // comments
+    if ((b = t.closest("[data-cedit]"))) { S.edit = +b.dataset.cedit; openSheet(S.sheet); var ta = $("#cedit"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
+    if ((b = t.closest("[data-cedit-cancel]"))) { S.edit = -1; openSheet(S.sheet); return; }
+    if ((b = t.closest("#cedit-save"))) { byId(S.sheet).comments[S.edit][2] = $("#cedit").value; S.edit = -1; openSheet(S.sheet); toast("Comment saved"); return; }
+    if ((b = t.closest("[data-cdel]"))) { byId(S.sheet).comments.splice(+b.dataset.cdel, 1); openSheet(S.sheet); toast("Comment deleted"); render(); return; }
+    if ((b = t.closest("#cmt-add"))) { var v = $("#new-cmt").value.trim(); if (!v) { $("#cmt-err").hidden = false; $("#new-cmt").parentNode.classList.add("is-invalid"); $("#new-cmt").focus(); return; } byId(S.sheet).comments.push([ME, TODAY, v, 0]); openSheet(S.sheet); toast("Comment added"); return; }
+    if (t.closest(".sheet, .dlg")) return;
+    // list
+    if ((b = t.closest("[data-sel]")) || t.closest(".cbx")) {
+      if (b) { var sid = +b.dataset.sel, k = S.sel.indexOf(sid); if (b.checked && k < 0) S.sel.push(sid); if (!b.checked && k > -1) S.sel.splice(k, 1); render(); }
+      return;
+    }
+    if ((b = t.closest("[data-open]")) || (b = t.closest("[data-row]"))) { openSheet(+(b.dataset.open || b.dataset.row)); return; }
+    if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; S.page = 1; S.sel = []; S.sort = [S.tab === "closed" ? "closed" : "created", "desc"]; closePops(); render(); return; }
+    if ((b = t.closest("[data-sort]"))) { var c = S.sort; S.sort = [b.dataset.sort, c[0] === b.dataset.sort ? (c[1] === "asc" ? "desc" : "asc") : (b.dataset.sort === "created" || b.dataset.sort === "closed" ? "desc" : "asc")]; S.page = 1; render(); $('[data-sort="' + b.dataset.sort + '"]').focus(); return; }
+    if ((b = t.closest("[data-page]"))) { var pv = b.dataset.page; S.page = pv === "prev" ? S.page - 1 : pv === "next" ? S.page + 1 : +pv; render(); return; }
+    if ((b = t.closest("#scope-btn"))) { var sl = $("#scope-list"), so = sl.hidden; closePops(sl); renderScope(); sl.hidden = !so; b.setAttribute("aria-expanded", so); return; }
+    if ((b = t.closest("[data-scope]"))) { S.scope = b.dataset.scope; S.page = 1; S.sel = []; closePops(); render(); $("#scope-btn").focus(); return; }
+    if ((b = t.closest("#flt-btn"))) { var fp = $("#flt-pop"), fo = fp.hidden; closePops(fp); renderPop(); fp.hidden = !fo; b.setAttribute("aria-expanded", fo); return; }
+    if ((b = t.closest("#flt-clear")) || t.closest("[data-chipclear]")) { S.f = { type: [], dept: [], to: [] }; S.page = 1; renderPop(); render(); return; }
+    if ((b = t.closest("[data-chip]"))) { var pr = b.dataset.chip.split("|"), arr = S.f[pr[0]]; arr.splice(arr.indexOf(pr[1]), 1); S.page = 1; renderPop(); render(); return; }
+    if ((b = t.closest("#rpp-btn"))) { var rpl = $("#rpp-list"), ro = rpl.hidden; closePops(rpl); rpl.hidden = !ro; b.setAttribute("aria-expanded", ro); return; }
+    if ((b = t.closest("[data-rpp]"))) { S.rpp = +b.dataset.rpp; S.page = 1; render(); return; }
+    if ((b = t.closest("#bulk-close"))) { closeItems(S.sel.slice()); return; }
+    if ((b = t.closest("#bulk-clear"))) { S.sel = []; render(); return; }
+    if ((b = t.closest(".search .clear"))) { S.q = ""; S.page = 1; render(); $("#q").focus(); return; }
+    if ((b = t.closest("#retry"))) { setState("loading"); setTimeout(function () { setState("default"); }, 1000); return; }
+    if (!t.closest(".pos, .rpp")) closePops();
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.id === "sel-all") { var all = list(), start = (S.page - 1) * S.rpp, ids = all.slice(start, start + S.rpp).filter(canEdit).map(function (i) { return i.id; }); S.sel = S.sel.filter(function (id) { return ids.indexOf(id) < 0; }); if (t.checked) S.sel = S.sel.concat(ids); render(); }
+    if (t.dataset && t.dataset.flt) { var arr = S.f[t.dataset.flt], k = arr.indexOf(t.value); if (t.checked && k < 0) arr.push(t.value); if (!t.checked && k > -1) arr.splice(k, 1); S.page = 1; render(); }
+  });
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.id === "q") { S.q = t.value; S.page = 1; render(); $("#q").focus(); }
+    if (t.id === "ns") { NEW.sq = t.value; NEW.slist = true; renderNew(); var n = $("#ns"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+    if (t.id === "nc") NEW.comment = t.value.trim();
+    if (t.id === "cedit") $("#cedit-save").disabled = t.value === byId(S.sheet).comments[S.edit][2] || !t.value.trim();
+    if (t.id === "new-cmt") { $("#cmt-err").hidden = true; t.parentNode.classList.remove("is-invalid"); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("#menu").hidden) { var mb = menuBtn; closeMenu(); if (mb) mb.focus(); return; }
+    if ($$(".dlg").some(function (x) { return !x.hidden; })) { closeDlg(); return; }
+    if (!$("#sheet").hidden) { closeSheet(); return; }
+    closePops();
+  });
+
+  function created(st, type, comment) {
+    var ty = T(type), it = { st: st, type: type, to: ["d", ty[1]], by: ME, created: TODAY, due: null, status: "open", comments: [[ME, TODAY, comment, 1]] };
+    add(it); closeDlg(); S.tab = "open"; S.sort = ["created", "desc"]; S.page = 1; S.newId = it.id; render(); toast("Action item created");
+    setTimeout(function () { S.newId = null; }, 2500);
+  }
+  function toast(msg) { var to = $("#toast"); to.innerHTML = I.check + "<span>" + esc(msg) + "</span>"; to.classList.add("is-on"); clearTimeout(to._t); to._t = setTimeout(function () { to.classList.remove("is-on"); }, 2400); }
+
+  var SNAP = ITEMS.map(function (it) { return JSON.stringify(it); });
+  function reset() { ITEMS.length = 0; SNAP.forEach(function (s) { var o = JSON.parse(s); ["created", "due", "closed"].forEach(function (k) { if (o[k]) o[k] = new Date(o[k]); }); o.comments.forEach(function (c) { c[1] = new Date(c[1]); }); ITEMS.push(o); }); NID = 1381 + ITEMS.length; }
+  function setState(s) {
+    S = fresh(); closeMenu(); closePops(); closeDlg(); closeSheet(); reset();
+    S.state = { loading: "loading", empty: "empty", error: "error" }[s] || "default";
+    if (s === "overdue") { S.tab = "overdue"; S.sort = ["due", "asc"]; }
+    if (s === "closed") { S.tab = "closed"; S.sort = ["closed", "desc"]; }
+    if (s === "filtered" || s === "noresults") { S.f.type = ["Advising Referral"]; S.q = s === "noresults" ? "Whitfield" : "Adelson"; }
+    if (s === "selected") S.sel = ITEMS.filter(function (it) { return it.status === "open" && canEdit(it); }).slice(1, 4).map(function (it) { return it.id; });
+    $$(".mk button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.state === s); });
+    renderScope(); renderPop(); render();
+    if (s === "filters") { $("#flt-pop").hidden = false; $("#flt-btn").setAttribute("aria-expanded", "true"); }
+    if (s === "menu") { var mb = $$("[data-menu]").filter(function (x) { return x.offsetParent; })[1]; if (mb) openMenu(mb); }
+    if (s === "sheet" || s === "edit" || s === "reassign" || s === "delete") openSheet(hero.id);
+    if (s === "edit") { S.edit = 1; openSheet(hero.id); }
+    if (s === "reassign") openReassign(hero.id);
+    if (s === "delete") openDelete(hero.id);
+    if (/^new/.test(s)) { NEW = { student: s === "newtype" ? STUDENTS[0] : null, type: s === "newtype" ? "Submit Official Transcripts" : null, err: s === "newerr", sq: "", comment: "" }; renderNew(); openDlg("#dlg-new"); }
+    if (s === "created") created(STUDENTS[0], "Submit Official Transcripts", "Please have your transcripts from Bay Valley College sent to Admissions & Records by January 15.");
+  }
+  setState("default");
+})();
+</script>
+<!-- mockup-only: opens the Preferences menu, do not build -->
+<script>
+(function () {
+  var b = document.getElementById("prefs-btn"), m = document.getElementById("prefs-menu");
+  function close() { m.hidden = true; b.setAttribute("aria-expanded", "false"); }
+  b.addEventListener("click", function (e) { e.stopPropagation(); if (m.hidden) { m.hidden = false; b.setAttribute("aria-expanded", "true"); } else close(); });
+  document.addEventListener("click", function (e) { if (!m.hidden && !e.target.closest(".prefs")) close(); });
+})();
+</script>
+</body>
+</html>

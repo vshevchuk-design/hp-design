@@ -1845,3 +1845,7 @@ The brief questioned "New appointment" vs "Schedule with this advisor". Devs ans
 ## 2026-11-19 — Settings button: one outline button everywhere
 
 The user pointed out the header gear was drawn three ways (secondary fill in the prototypes, ghost in the Advisors mockup, absent on History) and that it is a global Preferences menu (Institutions, About), not page-specific. Chose outline to match the live site. One shared helper in app-shell.mjs now renders it for every prototype; the three page mockups carry the same button + menu and notes; Advisors' open question about it was dropped.
+
+## 2026-12-09 — Action Items (advisor) page mockup: task list + Sheet
+
+The user found the live page cluttered: six same-blue buttons in the toolbar (status chips, scope chips and New), 16px filters vs 12px table text, nine columns of which Status, Due and Student ID add little, and three controls per row. Offered two directions (cleaned-up table vs task list + side panel); user chose task list + panel. Kept the ui-next Table (sort, bulk close, pagination matter for 60+ department items) but with five two-line columns; details move into a Sheet like History so the advisor keeps their place. No new features: bulk action stays Close only, closed items stay read only, Reassign/Delete as on the live page. Undecided points went to OPEN QUESTIONS instead of blocking the first round.
