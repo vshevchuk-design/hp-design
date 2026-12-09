@@ -299,6 +299,44 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 .toast { position: fixed; left: 50%; top: 56px; z-index: 80; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--radius); background: #242c36; color: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .toast svg { color: #5fd68a; } .toast.is-on { opacity: 1; }
 
+/* Settings */
+#top-end { display: flex; gap: 8px; }
+.wrap--settings { max-width: 880px; }
+.scard__head { padding: 20px 24px; display: flex; flex-direction: column; gap: 4px; }
+.scard__head h2 { font-size: 16px; font-weight: 600; }
+.srow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 32px; align-items: start; padding: 20px 24px; border-top: 1px solid var(--border); }
+.srow--stack { grid-template-columns: minmax(0, 1fr); }
+.srow__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.srow__text > b { font-weight: 600; }
+.srow__text > span { color: var(--text-2); font-size: 12px; max-width: 520px; }
+.swbtn { display: inline-flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 14px; color: var(--text-2); white-space: nowrap; }
+.stepin { display: inline-flex; align-items: center; height: 40px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); }
+.stepin.is-invalid { border-color: var(--danger-text); }
+.stepin button { width: 36px; height: 38px; border: 0; background: none; color: var(--icon); cursor: pointer; font-size: 18px; line-height: 1; }
+.stepin button:hover { background: var(--neutral-hover); }
+.stepin button:first-child { border-radius: 7px 0 0 7px; } .stepin button:last-child { border-radius: 0 7px 7px 0; }
+.stepin input { width: 44px; height: 38px; border: 0; border-left: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--surface); text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; outline: none; }
+.stepin input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.inline-set { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tl li { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: var(--radius); background: var(--surface-dim); font-size: 12px; }
+.tl li b { font-size: 12px; color: var(--text-2); font-weight: 600; }
+.tl li.is-send { background: var(--primary-tint); } .tl li.is-send b { color: var(--primary-text); }
+.tl li.is-rem { background: var(--amber-bg); } .tl li.is-rem b { color: var(--amber-text); }
+.tl li.is-close { background: #e6e8eb; }
+.tl li.is-bad { background: var(--danger-bg); color: var(--danger-text); } .tl li.is-bad b { color: var(--danger-text); }
+.tl .arr { color: var(--icon-2); display: inline-flex; padding: 0; background: none; } .tl .arr svg { width: 16px; height: 16px; }
+.cats { display: flex; flex-direction: column; gap: 8px; }
+.cats .tf { max-width: 420px; }
+.alert--danger { border-color: #ffb4b0; background: #fff1f0; } .alert--danger > svg { color: var(--danger-text); }
+.alert p + p { margin-top: 4px; }
+.valuebox { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: var(--radius); background: var(--surface-dim); border: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
+.dim { opacity: .55; }
+.savebar { justify-content: flex-end; }
+.savebar .actionbar__info { display: flex; align-items: center; gap: 8px; }
+.savebar .actionbar__info i { width: 8px; height: 8px; border-radius: 999px; background: var(--warn-icon); }
+@media (max-width: 767px) { .srow { grid-template-columns: 1fr; padding: 16px; } .scard__head { padding: 16px; } }
+
 @media (max-width: 1023px) {
   .grid2, .grid-aud, .mail, .overview { grid-template-columns: 1fr; }
   .overview > section + section { border-left: 0; border-top: 1px solid var(--border); }
@@ -335,6 +373,12 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   <button type="button" data-go="resinstr">Instructors</button>
   <button type="button" data-go="ressheet">Student panel</button>
   <button type="button" data-go="resclosed">Closed, nobody answered</button>
+  <i>Settings:</i>
+  <button type="button" data-go="set">Default</button>
+  <button type="button" data-go="setdirty">Unsaved</button>
+  <button type="button" data-go="seterr">Reminder error</button>
+  <button type="button" data-go="setoff">Turned off</button>
+  <button type="button" data-go="setbounce">Bounced addresses</button>
 </div>
 
 <header class="topbar">
@@ -368,6 +412,8 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     dl: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z", bell: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
     clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
     stop: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z",
+    tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+    arrow: "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z",
     swap: "M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8c-.45-.83-.7-1.79-.7-2.8 0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"
   };
   function ic(n, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : "") + ' viewBox="0 0 24 24" aria-hidden="true"><path d="' + P[n] + '"/></svg>'; }
@@ -428,10 +474,11 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     closeFloating();
     var t = $("#title"), back = $("#back");
     back.hidden = S.view === "list";
-    $("#top-end").innerHTML = S.view === "list" ? '<button class="btn btn--primary" type="button" data-act="new">' + ic("plus") + '<span class="hide-sm">New campaign</span></button>' : "";
+    $("#top-end").innerHTML = S.view === "list" ? '<button class="btn" type="button" data-act="settings" aria-label="Progress report settings">' + ic("tune") + '<span class="hide-sm">Settings</span></button><button class="btn btn--primary" type="button" data-act="new">' + ic("plus") + '<span class="hide-sm">New campaign</span></button>' : "";
     if (S.view === "list") { t.textContent = "Progress Reports"; $("#app").innerHTML = viewList(); }
     if (S.view === "new") { t.textContent = "New progress report campaign"; $("#app").innerHTML = viewWizard(); }
     if (S.view === "results") { t.textContent = "Progress report results"; $("#app").innerHTML = viewResults(); }
+    if (S.view === "settings") { t.textContent = "Progress report settings"; $("#app").innerHTML = viewSettings(); svRefresh(); }
     window.scrollTo(0, 0);
   }
 
@@ -594,6 +641,66 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       }).join("") + "</tbody></table></div></section>";
   }
 
+  // ----- settings (admin) -----
+  var SV_SAVED = { on: true, win: 14, rem: 2, gap: 1, reply: true, prompt: "How is this student doing in your course so far? Flag anyone you are concerned about.", cats: CATS.slice(), bounced: [] };
+  var BOUNCES = [["c.jones@mail.college.edu", "Cooper Jones", "Dec 2", "Mailbox doesn't exist"], ["hmoss@college.edu", "Helen Moss", "Nov 30", "Mailbox full"], ["rmehta@old.college.edu", "Raj Mehta", "Sep 15", "Domain not found"]];
+  function svCopy(o) { return JSON.parse(JSON.stringify(o)); }
+  function svDirty() { return JSON.stringify(S.sv) !== JSON.stringify(SV_SAVED); }
+  function svProblem(v) {
+    if (!(v.win >= 1)) return "The response window needs at least 1 day.";
+    var last = v.rem * v.gap;
+    if (v.rem > 0 && last >= v.win) return "Reminder " + v.rem + " would go out on day " + last + ", when responses have already closed (day " + v.win + "). Send fewer reminders, space them closer, or make the window longer.";
+    return "";
+  }
+  function svTimeline(v) {
+    var items = ['<li class="is-send"><b>Day 0</b>Request email</li>'];
+    for (var i = 1; i <= v.rem && i <= 6; i++) { var d = i * v.gap; items.push('<li class="' + (d >= v.win ? "is-bad" : "is-rem") + '"><b>Day ' + d + "</b>Reminder " + i + "</li>"); }
+    if (v.rem > 6) items.push('<li class="is-rem"><b>…</b>' + (v.rem - 6) + " more</li>");
+    items.push('<li class="is-close"><b>Day ' + v.win + "</b>Responses close</li>");
+    return items.join('<li class="arr" aria-hidden="true">' + ic("arrow") + "</li>");
+  }
+  function svSwitch(key, on, label) { return '<button class="swbtn" type="button" role="switch" aria-checked="' + on + '" aria-label="' + esc(label) + '" data-act="sv-toggle" data-key="' + key + '"><span>' + (on ? "On" : "Off") + '</span><span class="sw' + (on ? " is-on" : "") + '"></span></button>'; }
+  function svStep(key, val, label, min, max) { return '<span class="stepin" id="sv-box-' + key + '"><button type="button" data-act="sv-step" data-key="' + key + '" data-d="-1" aria-label="Fewer">−</button><input id="sv-' + key + '" type="number" inputmode="numeric" min="' + min + '" max="' + max + '" value="' + val + '" aria-label="' + esc(label) + '" /><button type="button" data-act="sv-step" data-key="' + key + '" data-d="1" aria-label="More">+</button></span>'; }
+  function viewSettings() {
+    var v = S.sv;
+    var general = '<section class="card" aria-labelledby="sv-g"><div class="scard__head"><h2 id="sv-g">Progress reports at your institution</h2><p class="t2">These defaults apply to every advisor\'s campaign.</p></div>' +
+      '<div class="srow"><div class="srow__text"><b>Let advisors run progress reports</b><span>When this is off, no one can start a campaign, and nothing more is sent — not even reminders for campaigns that are already open.</span></div>' + svSwitch("on", v.on, "Let advisors run progress reports") + "</div>" +
+      (!v.on ? '<div class="srow srow--stack"><div class="alert alert--warn">' + ic("warn") + "<div><p><b>Progress reports are off.</b> " + CAMPAIGNS.filter(function (c) { return c.status === "open"; }).length + " open campaigns stop sending reminders once you save. Responses already in stay readable.</p></div></div></div>" : "") +
+      "</section>";
+    var timing = '<section class="card' + (v.on ? "" : " dim") + '" aria-labelledby="sv-t"><div class="scard__head"><h2 id="sv-t">Deadline and reminders</h2><p class="t2">What a new campaign starts with. Advisors can change the deadline on each campaign.</p></div>' +
+      '<div class="srow"><div class="srow__text"><b>Response window</b><span>How long instructors have to respond after the email goes out.</span></div><span class="inline-set">' + svStep("win", v.win, "Response window in days", 1, 60) + "<span>days</span></span></div>" +
+      '<div class="srow srow--stack"><div class="srow__text"><b>Automatic reminders</b><span>Go only to instructors who haven\'t submitted yet. They stop as soon as an instructor submits, and never go out after responses close.</span></div>' +
+        '<div class="inline-set"><span>Send</span>' + svStep("rem", v.rem, "Number of reminders", 0, 10) + "<span>reminders,</span>" + svStep("gap", v.gap, "Days between reminders", 1, 30) + "<span>days apart</span></div>" +
+        '<div class="field"><span class="t2">What an instructor who doesn\'t respond gets</span><ol class="tl" id="sv-tl"></ol><p class="err" id="sv-err" hidden></p></div></div>' +
+      "</section>";
+    var ask = '<section class="card' + (v.on ? "" : " dim") + '" aria-labelledby="sv-a"><div class="scard__head"><h2 id="sv-a">What instructors are asked</h2><p class="t2">The same question and concerns appear on every instructor\'s form. <button class="linkbtn" type="button" data-act="sv-form" style="font-size:12px">Preview the form</button></p></div>' +
+      '<div class="srow srow--stack"><div class="field"><label for="sv-prompt">Question</label><div class="tf"><textarea id="sv-prompt" style="min-height:72px">' + esc(v.prompt) + '</textarea></div><span class="hint">Shown above the student list on the form.</span></div></div>' +
+      '<div class="srow srow--stack"><div class="field"><span class="lbl">Concerns an instructor can flag</span><span class="hint">Each one becomes a checkbox next to every student, worded exactly as here. Advisors filter results by them.</span><div class="cats">' + v.cats.map(function (c, i) { return '<div class="tf' + (c.trim() ? "" : " is-invalid") + '"><label class="vh" for="sv-cat' + i + '">Concern ' + (i + 1) + '</label><input id="sv-cat' + i + '" value="' + esc(c) + '" /></div>'; }).join("") + "</div></div></div>" +
+      "</section>";
+    var mail = '<section class="card' + (v.on ? "" : " dim") + '" aria-labelledby="sv-e"><div class="scard__head"><h2 id="sv-e">Instructor email</h2><p class="t2">The request goes out from the advisor who started the campaign.</p></div>' +
+      '<div class="srow"><div class="srow__text"><b>Request email</b><span>The starting text advisors see in step 3 of a new campaign. It carries the question above; advisors can rewrite it before sending.</span></div><button class="btn btn--sm" type="button" data-act="sv-preview">' + ic("mail") + "Preview email</button></div>" +
+      '<div class="srow"><div class="srow__text"><b>Replies go to the advisor</b><span>When an instructor replies, it reaches the advisor who started the campaign. When this is off, or the advisor has no staff address, replies go to your institution\'s address.</span></div>' + svSwitch("reply", v.reply, "Replies go to the advisor") + "</div>" +
+      '<div class="srow"><div class="srow__text"><b>Instructor address used</b><span>Which of an instructor\'s email addresses the request goes to. It\'s the Staff Email Type from ARM Global Settings, shared with the rest of ARM, so it\'s changed there.</span></div><span class="valuebox">MSFT (Microsoft)</span></div>' +
+      '<div class="srow srow--stack"><div class="alert alert--danger">' + ic("err") + '<div><p><b>87 of 89 instructors have no MSFT (Microsoft) address</b> — they won\'t get progress report emails.</p><p>Instructors teaching this term or next almost never have this type, so it\'s probably not the one they use. <button class="linkbtn" type="button" data-act="sv-global">Change it in ARM Global Settings</button></p></div></div></div>' +
+      "</section>";
+    var b = v.bounced;
+    var bounce = '<section class="card panel" aria-labelledby="sv-b"><div class="scard__head"><h2 id="sv-b">Addresses that bounced</h2><p class="t2">When an email provider rejects an address, it lands here and progress reports skip it. You can\'t add addresses by hand. Remove one to try it again on the next campaign.</p></div>' +
+      (b.length ? '<div class="tablewrap" style="border-top:1px solid var(--border)"><table><colgroup><col><col style="width:22%"><col style="width:100px"><col style="width:22%"><col style="width:110px"></colgroup><thead><tr><th>Address</th><th>Instructor</th><th>Bounced</th><th>Reason</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
+        b.map(function (x, i) { return "<tr><td>" + esc(x[0]) + "</td><td>" + esc(x[1]) + "</td><td>" + x[2] + '</td><td class="t2" style="font-size:14px">' + esc(x[3]) + '</td><td class="right"><button class="btn btn--sm" type="button" data-act="sv-unbounce" data-i="' + i + '">Try again</button></td></tr>'; }).join("") + "</tbody></table></div>"
+        : '<div class="empty" style="border-top:1px solid var(--border)"><span>No addresses have bounced</span></div>') + "</section>";
+    return '<div class="wrap wrap--settings"><p class="lead">Set what every progress report campaign starts with. Only administrators see this page.</p>' + general + timing + ask + mail + bounce + "</div>" +
+      '<div class="actionbar savebar" id="sv-bar" hidden><span class="actionbar__info"><i aria-hidden="true"></i>You have unsaved changes</span><button class="btn btn--ghost" type="button" data-act="sv-discard">Discard</button><button class="btn btn--primary" type="button" data-act="sv-save">Save changes</button></div>';
+  }
+  function svRefresh() {
+    var v = S.sv, pr = svProblem(v), tl = $("#sv-tl"), er = $("#sv-err");
+    if (!tl) return;
+    tl.innerHTML = svTimeline(v);
+    er.hidden = !pr; er.innerHTML = pr ? ic("err") + "<span>" + esc(pr) + "</span>" : "";
+    ["win", "rem", "gap"].forEach(function (k) { var bx = $("#sv-box-" + k); if (bx) bx.classList.toggle("is-invalid", !!pr && (k !== "win" || v.win < 1 || pr.indexOf("Reminder") === 0)); });
+    $("#sv-bar").hidden = !svDirty();
+  }
+  function svLeave(fn) { if (!svDirty()) { fn(); return; } confirm("Leave without saving?", "Your changes to the settings will be lost.", { label: "Discard changes", danger: true }, fn); $("#dlg-yes").previousElementSibling.textContent = "Keep editing"; }
+
   // ----- sheet -----
   function openSheet(i) {
     var r = S.r, s = r.students[i]; r.sheet = i;
@@ -620,7 +727,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   document.addEventListener("click", function (e) {
     var t = e.target, b;
     if ((b = t.closest("[data-go]"))) { go(b.dataset.go); return; }
-    if ((b = t.closest("#back"))) { if (S.view === "new") confirmLeave(); else { S.view = "list"; render(); } return; }
+    if ((b = t.closest("#back"))) { if (S.view === "new") confirmLeave(); else if (S.view === "settings") svLeave(function () { S.view = "list"; render(); }); else { S.view = "list"; render(); } return; }
     if ((b = t.closest("[data-act]"))) { act(b.dataset.act, b); return; }
     if (S.view === "list") {
       if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; render(); return; }
@@ -660,6 +767,21 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   function act(a, b) {
     var w = S.w, r = S.r, au;
     if (a === "new") { S.view = "new"; S.w = freshWizard(); render(); return; }
+    if (a === "settings") { S.view = "settings"; S.sv = svCopy(SV_SAVED); render(); return; }
+    if (a === "sv-toggle") { S.sv[b.dataset.key] = !S.sv[b.dataset.key]; render2(); return; }
+    if (a === "sv-step") { var k = b.dataset.key, lim = { win: [1, 60], rem: [0, 10], gap: [1, 30] }[k]; S.sv[k] = Math.min(lim[1], Math.max(lim[0], (S.sv[k] || 0) + +b.dataset.d)); $("#sv-" + k).value = S.sv[k]; svRefresh(); return; }
+    if (a === "sv-discard") { S.sv = svCopy(SV_SAVED); render2(); toast("Changes discarded"); return; }
+    if (a === "sv-save") {
+      var pr = svProblem(S.sv); if (pr) { var el = $("#sv-err"); el.scrollIntoView({ block: "center" }); $("#sv-rem").focus(); return; }
+      if (!S.sv.prompt.trim() || S.sv.cats.some(function (c) { return !c.trim(); })) { toast("Fill in the question and every concern"); return; }
+      var doSave = function () { SV_SAVED = svCopy(S.sv); render2(); toast("Settings saved"); };
+      if (!S.sv.on && SV_SAVED.on) { confirm("Turn off progress reports?", "No one will be able to start a campaign, and open campaigns stop sending reminders.", { label: "Turn off", danger: true }, doSave); $("#dlg-yes").previousElementSibling.textContent = "Keep them on"; return; }
+      doSave(); return;
+    }
+    if (a === "sv-preview") { toast("Opens the default request email as an instructor sees it"); return; }
+    if (a === "sv-form") { toast("Opens the instructor's form with this question and these concerns"); return; }
+    if (a === "sv-global") { toast("Opens ARM Global Settings → Staff Email Type"); return; }
+    if (a === "sv-unbounce") { var x = S.sv.bounced.splice(+b.dataset.i, 1)[0]; SV_SAVED.bounced = svCopy(S.sv.bounced); render2(); toast(x[1] + "'s address will be tried again on the next campaign"); return; }
     if (a === "cancel") { confirmLeave(); return; }
     if (a === "next") {
       if (w.step === 1 && (!w.name.trim() || !w.dept)) { w.err = true; render2(); var f = $(".is-invalid input, .select.is-invalid"); if (f) f.focus(); return; }
@@ -687,6 +809,13 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   document.addEventListener("input", function (e) {
     var t = e.target;
     if (t.id === "wn") S.w.name = t.value;
+    if (S.view === "settings" && t.id && t.id.indexOf("sv-") === 0) {
+      var k = t.id.slice(3);
+      if (k === "win" || k === "rem" || k === "gap") S.sv[k] = t.value === "" ? 0 : parseInt(t.value, 10);
+      else if (k === "prompt") S.sv.prompt = t.value;
+      else if (/^cat\d$/.test(k)) { S.sv.cats[+k.slice(3)] = t.value; t.parentNode.classList.toggle("is-invalid", !t.value.trim()); }
+      svRefresh();
+    }
     if (t.id === "cs") { S.w.q = t.value; render2(); var el = $("#cs"); el.setSelectionRange(el.value.length, el.value.length); }
     if (t.id === "wb") { S.w.body = t.value; $("#pv").textContent = t.value; }
     if (t.id === "rq") { S.r.q = t.value; render2(); var r = $("#rq"); r.setSelectionRange(r.value.length, r.value.length); }
@@ -710,6 +839,14 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       render(); return;
     }
     if (s === "resclosed") { openResults(7); return; }
+    if (/^set/.test(s)) {
+      SV_SAVED.bounced = s === "setbounce" ? BOUNCES.map(function (x) { return x.slice(); }) : [];
+      S.view = "settings"; S.sv = svCopy(SV_SAVED);
+      if (s === "setdirty") { S.sv.win = 21; S.sv.rem = 3; S.sv.gap = 4; }
+      if (s === "seterr") { S.sv.rem = 4; S.sv.gap = 4; }
+      if (s === "setoff") S.sv.on = false;
+      render(); return;
+    }
     openResults(11, { oc: s === "resrisk" ? "risk" : "all", tab: s === "resinstr" ? "instr" : "students" });
     if (s === "ressheet") openSheet(1);
   }

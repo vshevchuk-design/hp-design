@@ -1857,3 +1857,11 @@ Clickable prototype of the three live pages (campaign list, New campaign wizard,
 - Wizard: Basics explains in 3 numbered steps how a campaign works beside the fixed question; Audience keeps a sticky live summary (students / sections / instructors / left out) with per-section rosters; Review leads with one plain sentence ("N instructors will get one email each…") and the email editor sits beside what the instructor sees.
 - Results: one overview card (instructor responses + student outcome stacked bar with clickable legend), Students / Instructors tabs, concerns as red tags instead of three checkbox columns, a Follow-up column, a side Sheet per student with the instructor's report and Message student / Create action item. Daily digest, Extend deadline and Cancel live in a ⋯ menu.
 - Not a handoff mockup yet: no ui-next notes until the design is agreed (user: prototype several apps now, polish to guidelines later).
+
+## 2026-12-09 — Progress Reports prototype: admin Settings screen
+
+Added the institution-wide Settings page (live /arm/ui/progress-reports/admin/settings) to the same prototype, opened from a "Settings" button beside New campaign. Changes for clarity:
+- One sticky "unsaved changes · Discard · Save" bar instead of separate Save Settings / Save Template buttons.
+- Reminders as one sentence ("Send [2] reminders, [1] days apart") plus a live day-by-day strip (Day 0 request → reminders → Day 14 close); a reminder that lands on or after the close turns red with an error, and Save is blocked.
+- The "87 of 89 instructors have no address of this type" fact is a red alert ("they won't get progress report emails") with a link to ARM Global Settings, not a grey footnote.
+- Turning reports off shows its effect inline and asks to confirm on save; the Don't-Email list is "Addresses that bounced" with "Try again".
