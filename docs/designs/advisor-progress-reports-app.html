@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<!--
+PROTOTYPE (round 1, 2026-12-09): Progress Reports for advisors — three live pages in one clickable file:
+  1. Campaigns list   (/arm/ui/progress-reports)
+  2. New campaign     (/arm/ui/progress-reports/new) — 3-step wizard: Basics → Audience → Review & send
+  3. Results          (/arm/ui/progress-reports/<id>/results)
+WHAT IT IS: an advisor picks course sections; every instructor of those sections gets one email and flags each student
+(Attendance & Participation, Course Performance, Other Concern) or marks them on track; the advisor sees who is at risk
+and follows up (message the student, create an action item).
+SAME FEATURES AS THE LIVE PAGES; only layout, wording and hierarchy changed. Not yet a handoff mockup: no ui-next notes per
+part yet — those come when the design is agreed.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Progress Reports — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* Values from the hp-design tokens / the Advisors and Action Items mockups. */
+:root {
+  --page: #f9fafb; --surface: #ffffff; --surface-dim: #f4f5f7; --surface-dim-hover: #e6e8eb; --sunken: #e6e8eb;
+  --border: #dadde0; --border-strong: #adb5be; --text: #121921; --text-2: #5d6a7a; --text-muted: #758191; --text-disabled: #adb5be;
+  --icon: #485462; --icon-2: #758191; --primary: #077fec; --primary-hover: #0468c4; --primary-text: #0468c4; --primary-tint: #d9eaff; --focus: #0468c4;
+  --neutral-hover: #e6e8eb; --counter-bg: #cdd1d6; --counter-text: #485462; --row-selected: #eef6ff;
+  --info-bg: #eef6ff; --info-border: #b3d6fe; --warn-bg: #fff3e7; --warn-border: #ffc68c; --warn-icon: #c17702;
+  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #e0173d;
+  --success-bg: #d4f1da; --success-text: #057e3f; --success-fill: #12a150; --amber-bg: #ffe2c5; --amber-text: #935a03;
+  --overlay: rgba(21, 25, 30, 0.5); --radius: 8px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font-family: "Sora", system-ui, sans-serif; font-size: 14px; line-height: 1.4; color: var(--text); background: var(--page); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg { width: 20px; height: 20px; flex-shrink: 0; fill: currentColor; }
+a { color: var(--primary-text); text-decoration: none; } a:hover { text-decoration: underline; }
+html.locked, html.locked body { overflow: hidden; }
+h1, h2, h3, p { margin: 0; }
+
+.mk { position: sticky; top: 0; z-index: 70; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #242c36; color: #fff; font-size: 12px; line-height: 16px; }
+.mk b { margin-right: 4px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #d9eaff; }
+.mk i { font-style: normal; color: #8e99a7; margin: 0 4px 0 8px; }
+.mk button { padding: 4px 12px; border: 1px solid #485462; border-radius: 999px; background: transparent; color: #fff; font-size: 12px; cursor: pointer; }
+.mk button[aria-pressed="true"] { background: #fff; color: #121921; border-color: #fff; }
+
+.topbar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar h1 { flex: 1; font-size: 18px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrap { container-type: inline-size; max-width: 1280px; margin: 0 auto; padding: 32px 32px 48px; display: flex; flex-direction: column; gap: 24px; }
+.wrap--narrow { max-width: 1120px; }
+.iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
+.iconbtn:hover { background: var(--neutral-hover); }
+.iconbtn--outline { width: 40px; height: 40px; border: 1px solid var(--border); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--neutral-hover); }
+.btn svg { width: 20px; height: 20px; }
+.btn--sm { height: 32px; padding: 0 12px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
+.btn--primary { border: 0; background: var(--primary); color: #fff; } .btn--primary:hover { background: var(--primary-hover); }
+.btn--ghost { border-color: transparent; background: none; }
+.btn[aria-disabled="true"] { background: var(--sunken); border-color: transparent; color: var(--text-disabled); cursor: not-allowed; }
+.linkbtn { padding: 0; border: 0; background: none; color: var(--primary-text); font-weight: 600; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.muted { color: var(--text-muted); } .t2 { font-size: 12px; color: var(--text-2); }
+.lead { color: var(--text-2); max-width: 720px; }
+
+.seg { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 4px; border-radius: 12px; background: var(--sunken); overflow-x: auto; scrollbar-width: none; }
+.tab { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.tab:not([aria-selected="true"]):hover { background: #cdd1d6; color: var(--text); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
+.count { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 10px; line-height: 1; font-weight: 700; }
+.tab[aria-selected="true"] .count { background: var(--primary); color: #fff; }
+.count--danger, .tab[aria-selected="true"] .count--danger { background: var(--danger-fill); color: #fff; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.toolbar__end { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.search { display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
+.search:focus-within { border-color: var(--focus); }
+.search svg { color: var(--icon); }
+.search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px; }
+.search input::placeholder { color: var(--text-muted); }
+.pos { position: relative; display: flex; flex-direction: column; }
+.select { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 180px; height: 40px; padding: 0 8px 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; text-align: left; cursor: pointer; }
+.select:hover { background: var(--surface-dim-hover); border-color: var(--border-strong); }
+.select[aria-expanded="true"] { border-color: var(--focus); }
+.select.is-invalid { border-color: var(--danger-text); }
+.select > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select > span.ph { color: var(--text-muted); }
+.select > svg { width: 16px; height: 16px; color: var(--icon); }
+.listbox { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; min-width: 220px; max-height: 300px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
+.listbox--end { left: auto; }
+.opt { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px; border: 0; border-radius: 4px; background: none; font-size: 14px; cursor: pointer; text-align: left; }
+.opt:hover { background: var(--neutral-hover); }
+.opt .tick { width: 16px; height: 16px; color: var(--primary); visibility: hidden; margin-left: auto; }
+.opt[aria-selected="true"] .tick { visibility: visible; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.card__pad { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.card h2 { font-size: 16px; font-weight: 600; }
+.card__head { display: flex; flex-direction: column; gap: 4px; }
+.panel { overflow: hidden; }
+
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { padding: 12px 16px; text-align: left; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+td { padding: 12px 16px; vertical-align: middle; border-bottom: 1px solid var(--border); }
+tbody tr:last-child td { border-bottom: none; }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-dim); }
+tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { background: var(--success-bg); } 100% { background: transparent; } }
+.two { display: flex; flex-direction: column; min-width: 0; } .two > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t1 { font-weight: 600; }
+.rowbtn { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowbtn:hover { text-decoration: underline; }
+.chev { color: var(--icon-2); }
+.right { text-align: right; }
+.num { font-variant-numeric: tabular-nums; }
+
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 12px; line-height: 1; font-weight: 600; white-space: nowrap; background: var(--primary-tint); color: var(--primary-text); }
+.badge svg { width: 12px; height: 12px; }
+.b-danger { background: var(--danger-bg); color: var(--danger-text); } .b-success { background: var(--success-bg); color: var(--success-text); }
+.b-neutral { background: #e6e8eb; color: var(--text-2); } .b-amber { background: var(--amber-bg); color: var(--amber-text); } .b-violet { background: #e8e4ff; color: #743ed8; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--danger-bg); color: var(--danger-text); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tag--plain { background: var(--surface-dim); color: var(--text-2); border: 1px solid var(--border); font-weight: 400; }
+
+.bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--sunken); }
+.bar > span { display: block; height: 100%; }
+.bar--sm { height: 6px; width: 120px; }
+.f-primary { background: var(--primary); } .f-danger { background: var(--danger-fill); } .f-success { background: var(--success-fill); } .f-grey { background: var(--counter-bg); }
+.resp { display: flex; flex-direction: column; gap: 6px; }
+
+.avatar { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.avatar--sm { width: 24px; height: 24px; font-size: 10px; } .avatar--lg { width: 48px; height: 48px; font-size: 16px; }
+.av-blue { background: #d9eaff; color: #0468c4; } .av-green { background: #d4f1da; color: #057e3f; } .av-magenta { background: #ffddec; color: #b51c79; } .av-teal { background: #cfefef; color: #057878; } .av-violet { background: #e8e4ff; color: #743ed8; }
+.person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.pages { display: inline-flex; gap: 4px; align-items: center; }
+.pages button { min-width: 32px; height: 32px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+.pages button svg { width: 16px; height: 16px; }
+.pages button[aria-current="page"] { background: var(--primary); color: #fff; }
+.pages button:disabled { color: var(--text-disabled); cursor: default; }
+.rpp { display: inline-flex; align-items: center; gap: 8px; }
+.rpp .select { width: 72px; min-width: 0; height: 32px; }
+.empty { display: flex; justify-content: center; padding: 24px 16px; }
+.empty span { padding: 8px 16px; border-radius: 999px; background: #e6e8eb; color: var(--text-2); text-align: center; }
+
+/* Stepper */
+.stepper { display: flex; align-items: center; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.step { display: flex; align-items: center; gap: 8px; color: var(--text-2); white-space: nowrap; }
+.step__n { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12px; font-weight: 700; }
+.step__n svg { width: 16px; height: 16px; }
+.step.is-current { color: var(--text); font-weight: 600; } .step.is-current .step__n { background: var(--primary); border-color: var(--primary); color: #fff; }
+.step.is-done .step__n { background: var(--primary-tint); border-color: var(--primary-tint); color: var(--primary-text); }
+.step__line { flex: 1; height: 2px; min-width: 24px; background: var(--border); border-radius: 2px; }
+.step__line.is-done { background: var(--primary); }
+.actionbar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 32px; background: var(--surface); border-top: 1px solid var(--border); }
+.actionbar__info { flex: 1; color: var(--text-2); }
+.actionbar__info b { color: var(--text); }
+
+/* Forms */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.grid-aud { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); gap: 24px; align-items: start; }
+.sticky { position: sticky; top: 72px; }
+.field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.field > label, .field > .lbl { font-weight: 600; }
+.req { color: var(--danger-text); margin-left: 2px; }
+.hint { font-size: 12px; color: var(--text-2); }
+.err { display: flex; gap: 4px; align-items: flex-start; color: var(--danger-text); font-size: 12px; }
+.err svg { width: 16px; height: 16px; }
+.tf { display: flex; width: 100%; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
+.tf:focus-within { border-color: var(--focus); } .tf.is-invalid { border-color: var(--danger-text); }
+.tf input, .tf textarea { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px; }
+.tf input { height: 38px; padding: 0 12px; } .tf textarea { min-height: 220px; padding: 12px; resize: vertical; line-height: 1.6; }
+.tf input::placeholder { color: var(--text-muted); }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; }
+.choice:hover { border-color: var(--border-strong); }
+.choice .dot { width: 16px; height: 16px; border-radius: 999px; border: 2px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center; }
+.choice[aria-checked="true"] { border-color: var(--primary); background: var(--row-selected); font-weight: 600; }
+.choice[aria-checked="true"] .dot { border-color: var(--primary); }
+.choice[aria-checked="true"] .dot::after { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--primary); }
+.closes { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.closes svg { width: 16px; height: 16px; color: var(--icon-2); }
+.ask { padding: 16px; border-radius: var(--radius); background: var(--surface-dim); display: flex; flex-direction: column; gap: 12px; }
+.ask q { font-size: 16px; font-weight: 600; quotes: "“" "”"; }
+.ask .opts { display: flex; flex-direction: column; gap: 8px; }
+.ask .opts span { display: flex; align-items: center; gap: 8px; }
+.ask .opts i { width: 16px; height: 16px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); flex-shrink: 0; }
+.steps-how { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.steps-how li { display: flex; gap: 12px; align-items: flex-start; }
+.steps-how li > span:first-child { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.alert { display: flex; gap: 8px; align-items: flex-start; padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--info-border); background: var(--info-bg); }
+.alert > svg { color: var(--primary-text); }
+.alert--warn { border-color: var(--warn-border); background: var(--warn-bg); } .alert--warn > svg { color: var(--warn-icon); }
+
+/* Audience */
+.find { display: grid; grid-template-columns: 160px 220px minmax(0, 1fr); gap: 12px; }
+.courses { list-style: none; margin: 0; padding: 0; }
+.course { border-top: 1px solid var(--border); }
+.course__row { display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+.course__row .two { flex: 1; }
+.secs { list-style: none; margin: 0; padding: 0 24px 12px 60px; display: flex; flex-direction: column; gap: 4px; }
+.sec { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border); cursor: pointer; }
+.sec:hover { background: var(--surface-dim); }
+.sec.is-on { border-color: var(--primary); background: var(--row-selected); }
+.sec .two { flex: 1; }
+.cbx { width: 16px; height: 16px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cbx svg { width: 14px; height: 14px; color: #fff; display: none; }
+.is-on > .cbx, .cbx.is-on { background: var(--primary); border-color: var(--primary); } .is-on > .cbx svg, .cbx.is-on svg { display: block; }
+.toggle { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--icon); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.toggle:hover { background: var(--neutral-hover); }
+.toggle svg { transition: transform .12s; } .toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.big { font-size: 40px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.kv > div { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--radius); background: var(--surface-dim); }
+.kv b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.picked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+.picked > li { border: 1px solid var(--border); border-radius: var(--radius); }
+.picked__head { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; }
+.picked__head .two { flex: 1; }
+.roster { list-style: none; margin: 0; padding: 4px 12px 12px 40px; display: flex; flex-direction: column; gap: 6px; }
+.roster label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.roster .off { color: var(--text-muted); text-decoration: line-through; }
+
+/* Review */
+.sentence { font-size: 18px; line-height: 1.5; }
+.sentence b { font-weight: 600; }
+.mail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.mail__preview { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.mail__meta { padding: 12px 16px; background: var(--surface-dim); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-2); display: grid; grid-template-columns: 56px 1fr; gap: 4px; }
+.mail__body { padding: 16px; display: flex; flex-direction: column; gap: 12px; line-height: 1.6; white-space: pre-line; }
+.mail__auto { padding: 8px 12px; border-left: 3px solid var(--primary); background: var(--row-selected); border-radius: 0 6px 6px 0; white-space: normal; }
+.mail__auto small { display: block; color: var(--text-2); font-size: 12px; }
+.fakebtn { display: inline-flex; align-self: flex-start; height: 36px; align-items: center; padding: 0 16px; border-radius: var(--radius); background: var(--primary); color: #fff; font-weight: 600; }
+
+/* Results */
+.rhead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.rhead__title { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rhead__title h2 { font-size: 24px; font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--text-2); }
+.meta .dot-sep::before { content: "·"; margin-right: 8px; color: var(--text-muted); }
+.rhead__actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+.overview > section { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.overview > section + section { border-left: 1px solid var(--border); }
+.ov-top { display: flex; align-items: baseline; gap: 8px; }
+.ov-top .big { font-size: 32px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.legend button { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; margin: -4px -8px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; }
+.legend button:hover { background: var(--surface-dim); }
+.legend i { width: 10px; height: 10px; border-radius: 3px; }
+.legend b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.note { display: flex; gap: 8px; align-items: center; color: var(--text-2); font-size: 12px; }
+.note svg { width: 16px; height: 16px; color: var(--icon-2); }
+.fu { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--success-text); font-weight: 600; }
+.fu svg { width: 16px; height: 16px; }
+
+/* Popover / menu */
+.pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; width: 300px; padding: 16px; display: flex; flex-direction: column; gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
+.pop fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pop legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.pop label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.pop__foot { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 12px; font-size: 12px; color: var(--text-2); }
+.menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 260px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
+.mi { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px; border: 0; border-radius: 4px; background: none; cursor: pointer; text-align: left; font-size: 14px; }
+.mi:hover { background: var(--neutral-hover); }
+.mi svg { width: 16px; height: 16px; color: var(--icon-2); }
+.mi--danger, .mi--danger svg { color: var(--danger-text); }
+.mi .sw { margin-left: auto; }
+.mi-sep { height: 1px; margin: 4px 0; background: var(--border); }
+.sw { position: relative; width: 36px; height: 20px; border-radius: 999px; background: var(--border-strong); flex-shrink: 0; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff; transition: transform .12s; }
+.sw.is-on { background: var(--primary); } .sw.is-on::after { transform: translateX(16px); }
+
+/* Sheet */
+.sheet { position: fixed; inset: var(--mkh, 0px) 0 0 0; z-index: 60; }
+.scrim { position: absolute; inset: 0; background: var(--overlay); }
+.sheet__panel { position: absolute; top: 0; right: 0; bottom: 0; width: min(520px, 100%); display: flex; flex-direction: column; background: var(--surface); box-shadow: -8px 0 24px rgba(0,0,0,.12); }
+.sheet__head { display: flex; gap: 12px; align-items: flex-start; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.sheet__head .person { flex: 1; }
+.sheet__head h2 { font-size: 18px; font-weight: 600; }
+.sheet__body { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
+.sheet__foot { display: flex; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
+.sec-h { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.report { padding: 16px; border-radius: var(--radius); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+.report blockquote { margin: 0; padding: 12px; border-radius: var(--radius); background: var(--surface-dim); white-space: pre-line; }
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.timeline li { display: flex; gap: 12px; align-items: flex-start; }
+.timeline .ic { width: 28px; height: 28px; border-radius: 999px; background: var(--success-bg); color: var(--success-text); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.timeline .ic svg { width: 16px; height: 16px; }
+
+/* Dialog */
+.dlg { position: fixed; inset: var(--mkh, 0px) 0 0 0; z-index: 65; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dlg__win { position: relative; width: min(440px, 100%); background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px rgba(21,25,30,.16); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.dlg__win h2 { font-size: 18px; font-weight: 600; }
+.dlg__foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+.toast { position: fixed; left: 50%; top: 56px; z-index: 80; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--radius); background: #242c36; color: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.toast svg { color: #5fd68a; } .toast.is-on { opacity: 1; }
+
+@media (max-width: 1023px) {
+  .grid2, .grid-aud, .mail, .overview { grid-template-columns: 1fr; }
+  .overview > section + section { border-left: 0; border-top: 1px solid var(--border); }
+  .sticky { position: static; }
+  .find { grid-template-columns: 1fr 1fr; } .find > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .topbar { padding: 0 8px 0 16px; }
+  .wrap { padding: 16px; }
+  .actionbar { padding: 12px 16px; flex-wrap: wrap; } .actionbar__info { flex-basis: 100%; }
+  .step__label { display: none; } .step.is-current .step__label { display: inline; }
+  .hide-sm { display: none; }
+  .kv { grid-template-columns: 1fr 1fr 1fr; }
+  .find { grid-template-columns: 1fr; }
+  .tablewrap { overflow-x: auto; } .tablewrap table { min-width: 760px; }
+}
+</style>
+</head>
+<body>
+
+<!-- mockup-only: state switcher, do not build -->
+<div class="mk" role="toolbar" aria-label="Prototype screens">
+  <b>Prototype</b>
+  <button type="button" data-go="list">Campaigns</button>
+  <i>New:</i>
+  <button type="button" data-go="new1">1 Basics</button>
+  <button type="button" data-go="new1err">1 Errors</button>
+  <button type="button" data-go="new2empty">2 Audience, empty</button>
+  <button type="button" data-go="new2">2 Audience</button>
+  <button type="button" data-go="new3">3 Review</button>
+  <i>Results:</i>
+  <button type="button" data-go="res">Open campaign</button>
+  <button type="button" data-go="resrisk">At risk</button>
+  <button type="button" data-go="resinstr">Instructors</button>
+  <button type="button" data-go="ressheet">Student panel</button>
+  <button type="button" data-go="resclosed">Closed, nobody answered</button>
+</div>
+
+<header class="topbar">
+  <button class="iconbtn iconbtn--outline" type="button" id="back" aria-label="Back to Progress Reports" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+  <h1 id="title">Progress Reports</h1>
+  <span id="top-end"></span>
+  <button class="iconbtn iconbtn--outline" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+</header>
+
+<main id="app"></main>
+<div id="layer"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- mockup-only: fake data and navigation, do not build -->
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var P = {
+    plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z", chev: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z", chevL: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z",
+    chevD: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z", check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z", x: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+    search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+    filter: "M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z", info: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+    warn: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z", err: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z",
+    cal: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z",
+    mail: "M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z",
+    chat: "M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z",
+    task: "M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-2 14l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z",
+    more: "M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",
+    dl: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z", bell: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
+    clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+    stop: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z",
+    swap: "M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8c-.45-.83-.7-1.79-.7-2.8 0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"
+  };
+  function ic(n, cls) { return '<svg' + (cls ? ' class="' + cls + '"' : "") + ' viewBox="0 0 24 24" aria-hidden="true"><path d="' + P[n] + '"/></svg>'; }
+  var CB = '<span class="cbx">' + ic("check") + "</span>";
+  var HUES = ["blue", "green", "magenta", "teal", "violet"];
+  function hash(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function av(n, c) { var p = n.split(" "); return '<span class="avatar ' + (c || "") + " av-" + HUES[hash(n) % 5] + '" aria-hidden="true">' + esc(p[0][0] + p[p.length - 1][0]) + "</span>"; }
+  function plural(n, a, b) { return n + " " + (n === 1 ? a : (b || a + "s")); }
+
+  // ---------- data ----------
+  var CATS = ["Attendance & Participation", "Course Performance", "Other Concern"];
+  var FIRST = ["Alice", "Beth", "Fritz", "Lucy", "Daniel", "Heidi", "Marcus", "Priya", "Diego", "Hannah", "Omar", "Zoe", "Isaac", "Mei", "Ruth", "Kofi", "Elena", "Samuel", "Farah", "Victor", "Grace", "Noah", "Layla", "Ethan", "Sofia", "Liam", "Amara", "Jonah", "Nadia", "Theo"];
+  var LAST = ["Edwards", "Weis", "Sachs", "Rodman", "Hansen", "Schwartz", "Bell", "Patel", "Alvarez", "Nguyen", "Haddad", "Bennett", "Mendes", "Nakamura", "Foster", "Mensah", "Ivanova", "Park", "Silva", "Lopez", "Kim", "Brooks", "Rahman", "Cole", "Reyes", "Murphy", "Okafor", "Fischer", "Karimi", "Doyle"];
+  var COMMENTS = ["Has missed 4 of the last 6 classes and hasn't turned in the lab reports.", "Midterm score 52%. Seems lost on cost accounting basics — recommend tutoring.", "Participates well but quiz scores are dropping. Worth a check-in.", "Mentioned working 30+ hours a week; falling behind on readings.", "Strong start, then stopped submitting homework after week 6.", "Asked about withdrawing. Please talk through options before the deadline."];
+  var COURSES = [
+    ["ACCT", "ACCT 201", "Financial Accounting", [["1001", "Cooper Jones", 24], ["1002", "Cooper Jones", 22]]],
+    ["ACCT", "ACCT 210", "Managerial Accounting", [["1001", "Maria Ochoa", 28]]],
+    ["ART", "ART 110", "Drawing I", [["1", "Angela Rivera", 18], ["2", "Tom Becker", 20]]],
+    ["ART", "ART 130", "Survey of Printmaking", [["1", "Angela Rivera", 2]]],
+    ["BIO", "BIO 101", "Principles of Biology", [["01", "Sara Lindqvist", 32], ["02", "Sara Lindqvist", 30], ["03", "Raj Mehta", 31]]],
+    ["ENGL", "ENGL 101", "College Composition", [["4", "Helen Moss", 25], ["5", "Helen Moss", 24], ["7", "David Cho", 26]]],
+    ["MATH", "MATH 140", "Introductory Statistics", [["A", "Lina Haddad", 35], ["B", "Peter Novak", 34]]]
+  ];
+  var SUBJECTS = [["ACCT", "Accounting"], ["ART", "Art"], ["BIO", "Biology"], ["ENGL", "English"], ["MATH", "Mathematics"]];
+  var DEPTS = ["Academic Advising", "Admissions & Records", "Counseling", "EOPS", "Health Careers", "Student Mentoring", "Tutoring Center"];
+
+  function mkStudents(c) {
+    var out = [], n = c.students, k = 0;
+    for (var i = 0; i < n; i++) {
+      var sec = c.secs[i % c.secs.length], f = FIRST[(i * 7 + c.id) % FIRST.length], l = LAST[(i * 11 + c.id * 3) % LAST.length];
+      var oc = i < c.risk ? "risk" : i < c.risk + c.ok ? "ok" : "await";
+      var cats = oc === "risk" ? CATS.filter(function (x, j) { return (i + j) % 3 !== 2 || j === 0; }).slice(0, 1 + i % 3) : [];
+      out.push({ name: f + " " + l, id: "AE" + String(17 + i * 13).padStart(4, "0"), course: sec[0], sec: sec[1], instr: sec[2], oc: oc, cats: cats,
+        comment: oc === "risk" ? COMMENTS[i % COMMENTS.length] : "", fu: oc === "risk" && i % 4 === 1 ? [["action", "Action item created · Tutoring Referral", "Dec 4"]] : oc === "risk" && i % 5 === 2 ? [["message", "Message sent", "Dec 3"]] : [],
+        multi: oc === "risk" && i % 6 === 0, changed: i % 17 === 3, submitted: oc !== "await" ? "Dec " + (2 + i % 4) : "" });
+    }
+    return out;
+  }
+  // [id, name, dept, status, sent, closes, instr responded, instr total, students, risk, ok, sections]
+  var CAMPAIGNS = [
+    { id: 11, name: "Week 8 check-in", dept: "Academic Advising", status: "open", sent: "Nov 30", closes: "Dec 14", left: 5, resp: 7, inst: 9, viewed: 8, students: 214, risk: 23, ok: 160, secs: [["ACCT 201", "1001", "Cooper Jones"], ["ACCT 201", "1002", "Cooper Jones"], ["BIO 101", "01", "Sara Lindqvist"], ["BIO 101", "03", "Raj Mehta"], ["ENGL 101", "4", "Helen Moss"], ["ENGL 101", "7", "David Cho"], ["MATH 140", "A", "Lina Haddad"], ["MATH 140", "B", "Peter Novak"], ["ART 110", "2", "Tom Becker"]] },
+    { id: 12, name: "Nursing prerequisites check", dept: "Health Careers", status: "open", sent: "Dec 2", closes: "Dec 16", left: 7, resp: 2, inst: 5, viewed: 3, students: 88, risk: 6, ok: 30, secs: [["BIO 101", "01", "Sara Lindqvist"], ["BIO 101", "02", "Sara Lindqvist"], ["MATH 140", "A", "Lina Haddad"]] },
+    { id: 13, name: "Spring early alert", dept: "Academic Advising", status: "scheduled", sent: "Feb 2, 2027", closes: "Feb 16, 2027", resp: 0, inst: 14, students: 402, risk: 0, ok: 0, secs: [["ENGL 101", "4", "Helen Moss"]] },
+    { id: 14, name: "EOPS mid-term check", dept: "EOPS", status: "failed", sent: "Dec 8", closes: "Dec 22", resp: 0, inst: 6, students: 120, risk: 0, ok: 0, secs: [["MATH 140", "B", "Peter Novak"]] },
+    { id: 7, name: "ACCT 201 midterm progress check", dept: "Academic Advising", status: "cancelled", sent: "Oct 7", closes: "Oct 21", resp: 0, inst: 2, viewed: 1, students: 4, risk: 0, ok: 0, secs: [["ACCT 201", "1002", "Cooper Jones"]] },
+    { id: 6, name: "English midterm check-in", dept: "Academic Advising", status: "cancelled", sent: "Oct 7", closes: "Oct 20", resp: 1, inst: 3, viewed: 2, students: 71, risk: 3, ok: 21, secs: [["ENGL 101", "4", "Helen Moss"], ["ENGL 101", "5", "Helen Moss"], ["ENGL 101", "7", "David Cho"]] },
+    { id: 3, name: "Greek 350 Progress Check", dept: "Academic Advising", status: "closed", sent: "Sep 15", closes: "Sep 28", resp: 3, inst: 3, viewed: 3, students: 41, risk: 5, ok: 36, secs: [["GRK 350", "1", "Irene Pappas"]] },
+    { id: 2, name: "Week 3 check-in", dept: "Academic Advising", status: "closed", sent: "Sep 14", closes: "Sep 28", resp: 11, inst: 12, viewed: 12, students: 286, risk: 31, ok: 240, secs: [["ENGL 101", "4", "Helen Moss"], ["MATH 140", "A", "Lina Haddad"]] }
+  ];
+  var ST = { scheduled: ["Scheduled", "b-violet", "Sends on its date; you can still change it."], open: ["Open", "", "Instructors are responding now."], closed: ["Closed", "b-neutral", "The response window ended. Results stay for review."], cancelled: ["Cancelled", "b-neutral", "Stopped early. Responses received before that are kept."], failed: ["Send failed", "b-danger", "The emails didn't go out. Open it to see why and send again."] };
+
+  // ---------- state ----------
+  var S = { view: "list", tab: "all", newId: null, w: null, r: null };
+  function freshWizard() { return { step: 1, name: "", dept: "", win: "2", err: false, term: "2026 Fall", subj: "", q: "", open: {}, picked: {}, excluded: {}, rosterOpen: {}, body: "Hello,\n\nYou have been asked to submit a brief progress report for your course.\n\nHow is each student doing in your course so far? Flag anyone you are concerned about.", lists: {} }; }
+
+  // ---------- views ----------
+  function render() {
+    closeFloating();
+    var t = $("#title"), back = $("#back");
+    back.hidden = S.view === "list";
+    $("#top-end").innerHTML = S.view === "list" ? '<button class="btn btn--primary" type="button" data-act="new">' + ic("plus") + '<span class="hide-sm">New campaign</span></button>' : "";
+    if (S.view === "list") { t.textContent = "Progress Reports"; $("#app").innerHTML = viewList(); }
+    if (S.view === "new") { t.textContent = "New progress report campaign"; $("#app").innerHTML = viewWizard(); }
+    if (S.view === "results") { t.textContent = "Progress report results"; $("#app").innerHTML = viewResults(); }
+    window.scrollTo(0, 0);
+  }
+
+  function viewList() {
+    var tabs = [["all", "All"], ["open", "Open"], ["scheduled", "Scheduled"], ["closed", "Closed"], ["cancelled", "Cancelled"], ["failed", "Send failed"]];
+    var rows = CAMPAIGNS.filter(function (c) { return S.tab === "all" || c.status === S.tab; });
+    function n(k) { return CAMPAIGNS.filter(function (c) { return c.status === k; }).length; }
+    return '<div class="wrap">' +
+      '<p class="lead">Ask instructors how your students are doing in their courses, then follow up with the students they flag.</p>' +
+      '<div class="toolbar"><div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
+        var c = x[0] === "all" ? "" : x[0] === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : x[0] === "open" ? '<span class="count">' + n("open") + "</span>" : "";
+        return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '">' + x[1] + " " + c + "</button>";
+      }).join("") + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" /></div></div>' +
+      (S.tab !== "all" ? '<p class="note" style="margin-top:-12px">' + ic("info") + esc(ST[S.tab][2]) + "</p>" : "") +
+      '<section class="card panel" aria-label="Campaigns"><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      rows.map(function (c) {
+        var s = ST[c.status], pct = c.inst ? Math.round(c.resp / c.inst * 100) : 0, resp;
+        if (c.status === "scheduled") resp = '<span class="muted">Sends ' + c.sent + " to " + plural(c.inst, "instructor") + "</span>";
+        else if (c.status === "failed") resp = '<span style="color:var(--danger-text)">Not sent · ' + plural(c.inst, "instructor") + "</span>";
+        else resp = '<div class="resp"><span><b class="num">' + c.resp + "</b> of " + c.inst + (c.status === "open" ? "" : "") + "</span>" + '<span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>';
+        var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
+        var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + c.left + " days left</span>" : "") + "</span>";
+        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td>" + resp + "</td><td>" + flag + "</td><td>" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+      }).join("") + '</tbody></table></div></section>' +
+      '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="t2" style="font-size:14px">1–' + rows.length + " of " + rows.length + "</span></div></div>";
+  }
+
+  // ----- wizard -----
+  function closesFor(w) { return { "1": "Wednesday, Dec 16", "2": "Wednesday, Dec 23", "3": "Wednesday, Dec 30", c: "Friday, Jan 8, 2027" }[w]; }
+  function audience(w) {
+    var secs = 0, instr = {}, studs = 0, ex = 0, courses = {};
+    COURSES.forEach(function (c) { c[3].forEach(function (s) { var k = c[1] + "-" + s[0]; if (w.picked[k]) { secs++; instr[s[1]] = (instr[s[1]] || 0) + 1; courses[c[1]] = 1; var e = Object.keys(w.excluded).filter(function (x) { return x.indexOf(k + "|") === 0 && w.excluded[x]; }).length; ex += e; studs += s[2] - e; } }); });
+    return { secs: secs, instr: Object.keys(instr), studs: studs, ex: ex, courses: Object.keys(courses).length, instrMap: instr };
+  }
+  function roster(k, n) { var out = []; for (var i = 0; i < n; i++) out.push(FIRST[(hash(k) + i * 7) % FIRST.length] + " " + LAST[(hash(k) + i * 5) % LAST.length]); return out; }
+  function viewWizard() {
+    var w = S.w, a = audience(w);
+    var labels = ["Basics", "Audience", "Review & send"];
+    var stepper = '<ol class="stepper" aria-label="Steps">' + labels.map(function (l, i) {
+      var n = i + 1, cls = n === w.step ? "is-current" : n < w.step ? "is-done" : "";
+      return (i ? '<li class="step__line ' + (n <= w.step ? "is-done" : "") + '" aria-hidden="true"></li>' : "") + '<li class="step ' + cls + '"' + (n === w.step ? ' aria-current="step"' : "") + '><span class="step__n">' + (n < w.step ? ic("check") : n) + '</span><span class="step__label">' + l + "</span></li>";
+    }).join("") + "</ol>";
+    var body = w.step === 1 ? step1(w) : w.step === 2 ? step2(w, a) : step3(w, a);
+    var info = w.step === 1 ? "Step 1 of 3" : '<b>' + plural(a.studs, "student") + "</b> · " + plural(a.secs, "section") + " · " + plural(a.instr.length, "instructor");
+    var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + ic("mail") + "Send to " + plural(a.instr.length, "instructor") + "</button>";
+    return '<div class="wrap wrap--narrow">' + stepper + body + "</div>" +
+      '<div class="actionbar"><span class="actionbar__info">' + info + "</span>" + (w.step > 1 ? '<button class="btn" type="button" data-act="back">Back</button>' : "") + '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' + next + "</div>";
+  }
+  function step1(w) {
+    var e = w.err;
+    var dl = w.lists.dept ? '<ul class="listbox" role="listbox">' + DEPTS.map(function (d) { return '<li role="none"><button class="opt" type="button" role="option" data-dept="' + esc(d) + '" aria-selected="' + (w.dept === d) + '"><span>' + esc(d) + "</span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
+    return '<div class="grid2">' +
+      '<section class="card"><div class="card__pad"><div class="card__head"><h2>Name the campaign and set its deadline</h2><p class="t2" style="font-size:14px">Only advisors see the name — instructors never do.</p></div>' +
+        '<div class="field"><label for="wn">Name<span class="req" aria-hidden="true">*</span></label><div class="tf' + (e && !w.name ? " is-invalid" : "") + '"><input id="wn" value="' + esc(w.name) + '" placeholder="Week 3 check-in" /></div>' + (e && !w.name ? '<p class="err">' + ic("err") + "Enter a name.</p>" : "") + "</div>" +
+        '<div class="field pos"><span class="lbl" id="wd-l">Department<span class="req" aria-hidden="true">*</span></span><button class="select' + (e && !w.dept ? " is-invalid" : "") + '" type="button" data-list="dept" aria-haspopup="listbox" aria-expanded="' + !!w.lists.dept + '" aria-labelledby="wd-l"><span class="' + (w.dept ? "" : "ph") + '">' + esc(w.dept || "Select a department") + "</span>" + ic("chevD") + "</button>" + dl + '<span class="hint">Results are shared with advisors in this department.</span>' + (e && !w.dept ? '<p class="err">' + ic("err") + "Choose a department.</p>" : "") + "</div>" +
+        '<div class="field"><span class="lbl" id="ww-l">Instructors have</span><div class="choices" role="radiogroup" aria-labelledby="ww-l">' + [["1", "1 week"], ["2", "2 weeks"], ["3", "3 weeks"], ["c", "Pick a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-win="' + o[0] + '" aria-checked="' + (w.win === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + '</div><p class="closes">' + ic("cal") + "<span>Responses close <b>" + closesFor(w.win) + "</b> · the emails go out when you send them in step 3</span></p></div>" +
+      "</div></section>" +
+      '<aside class="card"><div class="card__pad"><div class="card__head"><h2>What instructors will be asked</h2><p class="t2">Set by your institution — the same for every campaign.</p></div>' +
+        '<div class="ask"><q>How is this student doing in your course so far? Flag anyone you are concerned about.</q><div class="opts">' + CATS.map(function (c) { return "<span><i></i>" + esc(c) + "</span>"; }).join("") + "</div></div>" +
+        '<ol class="steps-how"><li><span>1</span><span>Each instructor gets <b>one email</b> covering all their students in the sections you pick.</span></li><li><span>2</span><span>They sign in, tick a concern for anyone who needs help, or leave the rest as on track.</span></li><li><span>3</span><span>You see who is <b>at risk</b> as reports come in, and follow up.</span></li></ol>' +
+        '<button class="btn btn--sm" type="button" data-act="preview" style="align-self:flex-start">' + ic("mail") + "Preview the email</button>" +
+      "</div></aside></div>";
+  }
+  function step2(w, a) {
+    var q = w.q.trim().toLowerCase();
+    var found = COURSES.filter(function (c) { return (w.subj && c[0] === w.subj) || (q.length >= 2 && (c[1] + " " + c[2]).toLowerCase().indexOf(q) > -1); });
+    var sl = w.lists.subj ? '<ul class="listbox" role="listbox">' + SUBJECTS.map(function (s) { return '<li role="none"><button class="opt" type="button" role="option" data-subj="' + s[0] + '" aria-selected="' + (w.subj === s[0]) + '"><span>' + s[0] + " — " + s[1] + "</span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
+    var list = !found.length ? '<div class="empty"><span>' + (w.subj || q.length >= 2 ? "No courses match. Try another subject or search." : "Pick a subject or search by course number or title.") + "</span></div>"
+      : '<ul class="courses">' + found.map(function (c) {
+        var keys = c[3].map(function (s) { return c[1] + "-" + s[0]; }), on = keys.filter(function (k) { return w.picked[k]; }).length, open = w.open[c[1]] !== false;
+        return '<li class="course"><div class="course__row"><button class="toggle" type="button" data-copen="' + c[1] + '" aria-expanded="' + open + '" aria-label="Show sections of ' + c[1] + '">' + ic("chev") + '</button><span class="two"><span class="t1">' + c[1] + " · " + esc(c[2]) + '</span><span class="t2">' + plural(c[3].length, "section") + (on ? " · " + on + " added" : "") + "</span></span>" +
+          '<button class="btn btn--sm" type="button" data-addall="' + c[1] + '">' + (on === keys.length ? "Remove all" : "Add all sections") + "</button></div>" +
+          (open ? '<ul class="secs">' + c[3].map(function (s) { var k = c[1] + "-" + s[0]; return '<li class="sec' + (w.picked[k] ? " is-on" : "") + '" data-sec="' + k + '" role="checkbox" aria-checked="' + !!w.picked[k] + '" tabindex="0">' + CB + '<span class="two"><span>Section ' + s[0] + '</span><span class="t2">' + esc(s[1]) + "</span></span><span class=\"t2 num\">" + plural(s[2], "student") + "</span></li>"; }).join("") + "</ul>" : "") + "</li>";
+      }).join("") + "</ul>";
+    var picked = [];
+    COURSES.forEach(function (c) { c[3].forEach(function (s) { var k = c[1] + "-" + s[0]; if (w.picked[k]) picked.push([c, s, k]); }); });
+    return '<div class="grid-aud">' +
+      '<section class="card"><div class="card__pad" style="padding-bottom:12px"><div class="card__head"><h2>Choose the sections</h2><p class="t2" style="font-size:14px">Every student in a section you add is included; you can leave individuals out on the right.</p></div>' +
+        '<div class="find"><div class="field pos"><span class="lbl">Term</span><button class="select" type="button"><span>' + w.term + "</span>" + ic("chevD") + '</button></div><div class="field pos"><span class="lbl" id="sj-l">Subject</span><button class="select" type="button" data-list="subj" aria-expanded="' + !!w.lists.subj + '" aria-labelledby="sj-l"><span class="' + (w.subj ? "" : "ph") + '">' + (w.subj ? w.subj + " — " + SUBJECTS.filter(function (s) { return s[0] === w.subj; })[0][1] : "All subjects") + "</span>" + ic("chevD") + "</button>" + sl + '</div><div class="field"><label class="lbl" for="cs">Course</label><div class="search" style="width:100%">' + ic("search") + '<input id="cs" type="search" placeholder="Number or title, e.g. ENGL 101" value="' + esc(w.q) + '" /></div></div></div>' +
+        '<p class="note">' + ic("info") + '<span>Sections without an instructor who has a campus email aren\'t listed (24 in Fall 2026). <button class="linkbtn" type="button" data-act="hidden" style="font-size:12px">See which</button></span></p>' +
+      "</div>" + list + "</section>" +
+      '<aside class="card sticky"><div class="card__pad"><div class="card__head"><h2>Audience</h2><p class="t2">Updates as you add sections.</p></div>' +
+        '<div><div class="big">' + a.studs + '</div><span class="t2" style="font-size:14px">students will be reported on</span></div>' +
+        '<div class="kv"><div><b>' + a.secs + '</b><span class="t2">sections</span></div><div><b>' + a.instr.length + '</b><span class="t2">instructors</span></div><div><b>' + a.ex + '</b><span class="t2">left out</span></div></div>' +
+        (picked.length ? '<ul class="picked">' + picked.map(function (p) {
+          var k = p[2], ro = w.rosterOpen[k], names = roster(k, p[1][2]), inc = names.filter(function (_, i) { return !w.excluded[k + "|" + i]; }).length;
+          return '<li><div class="picked__head"><button class="toggle" type="button" data-ropen="' + k + '" aria-expanded="' + !!ro + '" aria-label="Show students">' + ic("chev") + '</button><span class="two"><span class="t1">' + p[0][1] + " · " + p[1][0] + '</span><span class="t2">' + inc + " of " + p[1][2] + " students · " + esc(p[1][1]) + '</span></span><button class="iconbtn" type="button" data-sec="' + k + '" aria-label="Remove ' + p[0][1] + " section " + p[1][0] + '">' + ic("x") + "</button></div>" +
+            (ro ? '<ul class="roster">' + names.map(function (nm, i) { var off = w.excluded[k + "|" + i]; return '<li><label data-ex="' + k + "|" + i + '"><span class="cbx' + (off ? "" : " is-on") + '">' + ic("check") + '</span><span class="' + (off ? "off" : "") + '">' + esc(nm) + "</span></label></li>"; }).join("") + "</ul>" : "") + "</li>";
+        }).join("") + "</ul>" : '<div class="empty" style="padding:8px 0"><span>No sections yet</span></div>') +
+        (w.err && !a.secs ? '<p class="err">' + ic("err") + "Add at least one section.</p>" : "") +
+      "</div></aside></div>";
+  }
+  function step3(w, a) {
+    var instr = a.instr;
+    return '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Responses close <b>" + closesFor(w.win) + '</b>.</p><p class="t2" style="font-size:14px">' + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
+      '<section class="card panel"><div class="card__pad" style="padding-bottom:16px"><div class="card__head"><h2>Who gets the email</h2><p class="t2">Instructors who share a section answer one report together.</p></div></div><div class="tablewrap"><table><colgroup><col><col><col style="width:120px"><col style="width:160px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Email</th></tr></thead><tbody>' +
+        instr.map(function (n) { var secs = []; var st = 0; COURSES.forEach(function (c) { c[3].forEach(function (s) { if (s[1] === n && w.picked[c[1] + "-" + s[0]]) { secs.push(c[1] + " · " + s[0]); st += s[2]; } }); }); return '<tr><td><span class="person">' + av(n) + "<span>" + esc(n) + "</span></span></td><td>" + secs.join(", ") + '</td><td class="num">' + st + '</td><td><span class="badge b-success">' + ic("check") + "Reachable</span></td></tr>"; }).join("") +
+      "</tbody></table></div></section>" +
+      '<section class="card"><div class="card__pad"><div class="card__head"><h2>The email</h2><p class="t2" style="font-size:14px">Write it in your own words. The deadline and the sign-in button are added for you, so they always match. Don\'t name students — the roster stays behind the sign-in. Replies come to you.</p></div>' +
+        '<div class="mail"><div class="field"><label for="wb">Your message</label><div class="tf"><textarea id="wb">' + esc(w.body) + "</textarea></div></div>" +
+        '<div class="field"><span class="lbl">What ' + esc((instr[0] || "an instructor").split(" ")[0]) + ' sees</span><div class="mail__preview"><div class="mail__meta"><span>From</span><span>Ava Robinson via HighPoint</span><span>Subject</span><span>Progress report for your students — due ' + closesFor(w.win).split(", ")[1] + '</span></div><div class="mail__body"><div id="pv">' + esc(w.body) + '</div><div class="mail__auto">Please respond by <b>' + closesFor(w.win) + '</b>.<small>Added automatically</small></div><span class="fakebtn">Open the progress report</span><span class="t2">It takes about two minutes.</span></div></div></div></div>' +
+      "</div></section>";
+  }
+
+  // ----- results -----
+  function camp(id) { for (var i = 0; i < CAMPAIGNS.length; i++) if (CAMPAIGNS[i].id === id) return CAMPAIGNS[i]; }
+  function viewResults() {
+    var r = S.r, c = camp(r.id), st = ST[c.status], studs = r.students;
+    var nRisk = studs.filter(function (s) { return s.oc === "risk"; }).length, nOk = studs.filter(function (s) { return s.oc === "ok"; }).length, nAw = studs.length - nRisk - nOk;
+    var pct = c.inst ? Math.round(c.resp / c.inst * 100) : 0, open = c.status === "open";
+    var head = '<div class="rhead"><div class="rhead__title"><h2>' + esc(c.name) + '</h2><div class="meta"><span class="badge ' + st[1] + '">' + st[0] + "</span><span>" + esc(c.dept) + '</span><span class="dot-sep">Sent ' + c.sent + '</span><span class="dot-sep">' + (open ? "Closes " + c.closes + " · " + c.left + " days left" : "Closed " + c.closes) + "</span></div></div>" +
+      '<div class="rhead__actions">' + (open ? '<button class="btn" type="button" data-act="remind">' + ic("bell") + "Remind " + plural(c.inst - c.resp, "instructor") + "</button>" : "") + '<button class="btn" type="button" data-act="export">' + ic("dl") + 'Export</button><span class="pos"><button class="btn" type="button" data-act="more" aria-haspopup="menu" aria-label="More actions" style="width:40px;padding:0">' + ic("more") + "</button>" +
+      (r.menu ? '<div class="menu" role="menu"><button class="mi" role="menuitemcheckbox" aria-checked="' + r.digest + '" type="button" data-act="digest">' + ic("mail") + '<span>Daily email digest</span><span class="sw' + (r.digest ? " is-on" : "") + '"></span></button>' + (open ? '<div class="mi-sep"></div><button class="mi" role="menuitem" type="button" data-act="extend">' + ic("clock") + 'Extend the deadline</button><button class="mi mi--danger" role="menuitem" type="button" data-act="cancelc">' + ic("stop") + "Cancel campaign</button>" : "") + "</div>" : "") + "</span></div></div>";
+    var ov = '<section class="card overview" aria-label="Overview">' +
+      '<section><span class="lbl t1">Instructor responses</span><div class="ov-top"><span class="big num">' + c.resp + '</span><span class="muted">of ' + c.inst + " responded · " + pct + '%</span></div><span class="bar"><span class="f-primary" style="width:' + pct + '%"></span></span>' +
+        '<p class="t2">' + (c.inst - c.resp ? plural(c.inst - c.resp, "instructor") + " haven't responded" + (c.viewed > c.resp ? " · " + (c.viewed - c.resp) + " opened the form" : "") : "Everyone responded") + ' · <button class="linkbtn" type="button" data-rtab="instr" style="font-size:12px">See who</button></p>' +
+        (!open && c.resp < c.inst ? '<p class="note">' + ic("info") + "The window has closed, so reminders can't go out any more.</p>" : "") + "</section>" +
+      '<section><span class="lbl t1">Students</span><div class="ov-top"><span class="big num">' + studs.length + '</span><span class="muted">reported on</span></div><span class="bar"><span class="f-danger" style="width:' + (nRisk / studs.length * 100) + '%"></span><span class="f-success" style="width:' + (nOk / studs.length * 100) + '%"></span><span class="f-grey" style="width:' + (nAw / studs.length * 100) + '%"></span></span>' +
+        '<div class="legend"><button type="button" data-oc="risk"><i class="f-danger"></i><span><b>' + nRisk + '</b> <span class="t2">at risk</span></span></button><button type="button" data-oc="ok"><i class="f-success"></i><span><b>' + nOk + '</b> <span class="t2">on track</span></span></button><button type="button" data-oc="await"><i class="f-grey"></i><span><b>' + nAw + '</b> <span class="t2">waiting for a report</span></span></button></div></section></section>';
+    var tabs = '<div class="seg" role="tablist" aria-label="Results"><button class="tab" role="tab" type="button" data-rtab="students" aria-selected="' + (r.tab === "students") + '">Students <span class="count">' + studs.length + '</span></button><button class="tab" role="tab" type="button" data-rtab="instr" aria-selected="' + (r.tab === "instr") + '">Instructors <span class="count">' + c.inst + "</span></button></div>";
+    return '<div class="wrap">' + head + ov + (r.tab === "students" ? resStudents(r, nRisk, nOk, nAw, tabs) : resInstr(c, tabs)) + "</div>";
+  }
+  function resStudents(r, nRisk, nOk, nAw, tabs) {
+    var studs = r.students, q = r.q.trim().toLowerCase();
+    var list = studs.filter(function (s) {
+      if (r.oc !== "all" && s.oc !== r.oc) return false;
+      if (r.course && s.course !== r.course) return false;
+      if (q && (s.name + " " + s.id).toLowerCase().indexOf(q) < 0) return false;
+      if (r.f.cats.length && !r.f.cats.some(function (x) { return s.cats.indexOf(x) > -1; })) return false;
+      if (r.f.multi && !s.multi) return false; if (r.f.changed && !s.changed) return false; if (r.f.nofu && s.fu.length) return false;
+      return true;
+    }).sort(function (a, b) { var o = { risk: 0, await: 1, ok: 2 }; return o[a.oc] - o[b.oc] || a.course.localeCompare(b.course) || a.name.localeCompare(b.name); });
+    var nf = r.f.cats.length + (r.f.multi ? 1 : 0) + (r.f.changed ? 1 : 0) + (r.f.nofu ? 1 : 0);
+    var courses = []; studs.forEach(function (s) { if (courses.indexOf(s.course) < 0) courses.push(s.course); }); courses.sort();
+    var show = list.slice(0, 25);
+    var fpop = r.fpop ? '<div class="pop" role="dialog" aria-label="Filters"><fieldset><legend>Concern</legend>' + CATS.map(function (x) { return '<label data-fcat="' + esc(x) + '"><span class="cbx' + (r.f.cats.indexOf(x) > -1 ? " is-on" : "") + '">' + ic("check") + "</span>" + esc(x) + "</label>"; }).join("") + '</fieldset><fieldset><legend>Show only</legend><label data-fflag="nofu"><span class="cbx' + (r.f.nofu ? " is-on" : "") + '">' + ic("check") + '</span>No follow-up yet</label><label data-fflag="multi"><span class="cbx' + (r.f.multi ? " is-on" : "") + '">' + ic("check") + '</span>Flagged in more than one course</label><label data-fflag="changed"><span class="cbx' + (r.f.changed ? " is-on" : "") + '">' + ic("check") + '</span>Changed after it was submitted</label></fieldset><div class="pop__foot"><span>' + (nf ? nf + " selected" : "No filters") + '</span><button class="linkbtn" type="button" data-act="fclear" style="font-size:12px">Clear all</button></div></div>' : "";
+    var cl = r.clist ? '<ul class="listbox listbox--end" role="listbox"><li role="none"><button class="opt" type="button" role="option" data-course="" aria-selected="' + !r.course + '"><span>All courses</span>' + ic("check", "tick") + "</button></li>" + courses.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-course="' + x + '" aria-selected="' + (r.course === x) + '"><span>' + x + "</span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
+    return '<div class="toolbar">' + tabs + '<div class="toolbar__end"><div class="seg" role="tablist" aria-label="Outcome" style="padding:2px">' + [["all", "All"], ["risk", "At risk", nRisk], ["ok", "On track", nOk], ["await", "Waiting", nAw]].map(function (o) { return '<button class="tab" style="height:36px" role="tab" type="button" data-oc="' + o[0] + '" aria-selected="' + (r.oc === o[0]) + '">' + o[1] + (o[2] !== undefined ? ' <span class="count' + (o[0] === "risk" && o[2] ? " count--danger" : "") + '">' + o[2] + "</span>" : "") + "</button>"; }).join("") + "</div>" +
+      '<div class="search">' + ic("search") + '<label class="vh" for="rq">Search students</label><input id="rq" type="search" placeholder="Student name or ID" value="' + esc(r.q) + '" /></div>' +
+      '<span class="pos"><button class="select" type="button" data-act="clist" aria-expanded="' + !!r.clist + '" style="width:170px;min-width:0"><span class="' + (r.course ? "" : "ph") + '">' + (r.course || "All courses") + "</span>" + ic("chevD") + "</button>" + cl + "</span>" +
+      '<span class="pos"><button class="btn" type="button" data-act="fpop" aria-expanded="' + !!r.fpop + '" style="background:var(--surface-dim);border-color:var(--border);font-weight:400">' + ic("filter") + "Filters" + (nf ? ' <span class="count">' + nf + "</span>" : "") + "</button>" + fpop + "</span></div></div>" +
+      (list.length ? '<section class="card panel" aria-label="Students"><div class="tablewrap"><table><colgroup><col style="width:24%"><col style="width:16%"><col style="width:120px"><col><col style="width:18%"><col style="width:44px"></colgroup><thead><tr><th>Student</th><th>Course</th><th>Outcome</th><th>Concerns</th><th>Your follow-up</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+        show.map(function (s, i) {
+          var oc = s.oc === "risk" ? '<span class="badge b-danger">At risk</span>' : s.oc === "ok" ? '<span class="badge b-success">On track</span>' : '<span class="badge b-neutral">Waiting</span>';
+          var cats = s.cats.length ? '<span class="tags">' + s.cats.map(function (x) { return '<span class="tag">' + esc(x) + "</span>"; }).join("") + (s.multi ? '<span class="tag tag--plain">+1 other course</span>' : "") + "</span>" : s.oc === "await" ? '<span class="muted">' + esc(s.instr) + " hasn't reported</span>" : '<span class="muted">No concerns</span>';
+          var fu = s.fu.length ? '<span class="fu">' + ic(s.fu[0][0] === "action" ? "task" : "chat") + esc(s.fu[0][0] === "action" ? "Action item" : "Messaged") + '</span><span class="t2"> · ' + s.fu[0][2] + "</span>" : s.oc === "risk" ? '<button class="btn btn--sm" type="button" data-stu="' + studs.indexOf(s) + '">Follow up</button>' : '<span class="muted">—</span>';
+          return '<tr class="click" data-stu="' + studs.indexOf(s) + '"><td><span class="person">' + av(s.name) + '<span class="two"><span class="t1">' + esc(s.name) + '</span><span class="t2">' + s.id + "</span></span></span></td><td><span class=\"two\"><span>" + s.course + " · " + s.sec + '</span><span class="t2">' + esc(s.instr) + "</span></span></td><td>" + oc + (s.changed ? '<span class="t2" style="display:block;margin-top:4px">changed after submit</span>' : "") + "</td><td>" + cats + "</td><td>" + fu + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+        }).join("") + '</tbody></table></div></section><div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span style="display:flex;gap:12px;align-items:center"><span class="t2" style="font-size:14px">1–' + show.length + " of " + list.length + '</span><span class="pages"><button type="button" disabled aria-label="Previous page">' + ic("chevL") + '</button><button type="button" aria-current="page">1</button>' + (list.length > 25 ? "<button type=\"button\">2</button>" : "") + (list.length > 50 ? "<button type=\"button\">3</button>" : "") + '<button type="button" aria-label="Next page"' + (list.length > 25 ? "" : " disabled") + ">" + ic("chev") + "</button></span></span></div>"
+        : '<div class="empty"><span>' + (r.oc === "risk" && !nRisk ? "No one is flagged at risk" : "No students match these filters") + "</span></div>");
+  }
+  function resInstr(c, tabs) {
+    var rows = [], seen = {};
+    c.secs.forEach(function (s) { if (!seen[s[2]]) { seen[s[2]] = { name: s[2], secs: [], n: 0 }; rows.push(seen[s[2]]); } seen[s[2]].secs.push(s[0] + " · " + s[1]); });
+    var extra = Math.max(0, c.inst - rows.length); for (var i = 0; i < extra; i++) rows.push({ name: ["Irene Pappas", "Tom Becker", "Raj Mehta"][i % 3] + (i > 2 ? " " + i : ""), secs: ["GRK 350 · " + (i + 1)] });
+    rows.forEach(function (x, i) { x.state = i < c.resp ? "resp" : i < (c.viewed || c.resp) ? "viewed" : "none"; x.stud = 12 + (hash(x.name) % 30); });
+    return '<div class="toolbar">' + tabs + "</div>" + '<section class="card panel" aria-label="Instructors"><div class="tablewrap"><table><colgroup><col style="width:26%"><col><col style="width:110px"><col style="width:200px"><col style="width:170px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Status</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        var s = x.state === "resp" ? '<span class="badge b-success">' + ic("check") + "Responded</span><span class=\"t2\" style=\"display:block;margin-top:4px\">Dec 3</span>" : x.state === "viewed" ? '<span class="badge b-amber">Opened, not submitted</span>' : '<span class="badge b-neutral">Not opened</span><span class="t2" style="display:block;margin-top:4px">Reminded Dec 7</span>';
+        return '<tr><td><span class="person">' + av(x.name) + "<span>" + esc(x.name) + "</span></span></td><td>" + x.secs.join(", ") + '</td><td class="num">' + x.stud + "</td><td>" + s + '</td><td class="right">' + (x.state !== "resp" && c.status === "open" ? '<button class="btn btn--sm" type="button" data-act="remind1" data-name="' + esc(x.name) + '">' + ic("bell") + "Remind</button>" : "") + "</td></tr>";
+      }).join("") + "</tbody></table></div></section>";
+  }
+
+  // ----- sheet -----
+  function openSheet(i) {
+    var r = S.r, s = r.students[i]; r.sheet = i;
+    var oc = s.oc === "risk" ? '<span class="badge b-danger">At risk</span>' : s.oc === "ok" ? '<span class="badge b-success">On track</span>' : '<span class="badge b-neutral">Waiting for a report</span>';
+    var rep = s.oc === "await" ? '<div class="report"><p>' + esc(s.instr) + " hasn't sent the report yet, so there's nothing to follow up on.</p>" + (camp(r.id).status === "open" ? '<button class="btn btn--sm" type="button" data-act="remind1" data-name="' + esc(s.instr) + '" style="align-self:flex-start">' + ic("bell") + "Remind " + esc(s.instr.split(" ")[0]) + "</button>" : "") + "</div>"
+      : '<div class="report"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="t1">' + esc(s.instr) + '</span><span class="t2">Submitted ' + s.submitted + (s.changed ? " · changed Dec 6" : "") + "</span></div>" + (s.cats.length ? '<span class="tags">' + s.cats.map(function (x) { return '<span class="tag">' + esc(x) + "</span>"; }).join("") + "</span><blockquote>" + esc(s.comment) + "</blockquote>" : '<p class="muted">No concerns — marked on track.</p>') + "</div>";
+    var hist = s.fu.length ? '<ul class="timeline">' + s.fu.map(function (f) { return '<li><span class="ic">' + ic(f[0] === "action" ? "task" : "chat") + '</span><span class="two"><span>' + esc(f[1]) + '</span><span class="t2">' + f[2] + " · by you</span></span></li>"; }).join("") + "</ul>" : '<p class="muted">Nothing yet.</p>';
+    var other = s.multi ? '<div class="alert alert--warn">' + ic("warn") + "<p>Also flagged in <b>BIO 101 · 03</b> in this campaign (Course Performance).</p></div>" : "";
+    $("#layer").innerHTML = '<div class="sheet"><div class="scrim" data-act="closesheet"></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="sheet__head"><span class="person">' + av(s.name, "avatar--lg") + '<span class="two"><h2 id="sh-t">' + esc(s.name) + '</h2><span class="t2">' + s.id + " · " + s.course + " · section " + s.sec + '</span></span></span><button class="iconbtn" type="button" data-act="closesheet" aria-label="Close panel">' + ic("x") + "</button></div>" +
+      '<div class="sheet__body"><div>' + oc + "</div>" + other + '<section><h3 class="sec-h">Instructor report</h3>' + rep + '</section><section><h3 class="sec-h">Your follow-up</h3>' + hist + "</section></div>" +
+      (s.oc === "await" ? "" : '<div class="sheet__foot"><button class="btn btn--primary" type="button" data-act="msg">' + ic("chat") + 'Message student</button><button class="btn" type="button" data-act="ai">' + ic("task") + "Create action item</button></div>") + "</aside></div>";
+    document.documentElement.classList.add("locked");
+  }
+  function closeFloating() { $("#layer").innerHTML = ""; document.documentElement.classList.remove("locked"); if (S.r) S.r.sheet = null; }
+
+  function toast(m) { var t = $("#toast"); t.innerHTML = ic("check") + "<span>" + esc(m) + "</span>"; t.classList.add("is-on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("is-on"); }, 2400); }
+  function openResults(id, extra) { var c = camp(id); S.view = "results"; S.r = Object.assign({ id: id, tab: "students", oc: "all", q: "", course: "", f: { cats: [], multi: false, changed: false, nofu: false }, students: mkStudents(c), digest: true }, extra || {}); render(); }
+  function confirm(title, msg, yes, fn) {
+    $("#layer").innerHTML = '<div class="dlg"><div class="scrim" data-act="closedlg"></div><div class="dlg__win" role="alertdialog" aria-modal="true"><h2>' + title + "</h2><p>" + msg + '</p><div class="dlg__foot"><button class="btn" type="button" data-act="closedlg">Keep it open</button><button class="btn btn--primary" type="button" id="dlg-yes" style="' + (yes.danger ? "background:var(--danger-fill)" : "") + '">' + yes.label + "</button></div></div></div>";
+    $("#dlg-yes").onclick = function () { closeFloating(); fn(); };
+  }
+
+  // ---------- events ----------
+  document.addEventListener("click", function (e) {
+    var t = e.target, b;
+    if ((b = t.closest("[data-go]"))) { go(b.dataset.go); return; }
+    if ((b = t.closest("#back"))) { if (S.view === "new") confirmLeave(); else { S.view = "list"; render(); } return; }
+    if ((b = t.closest("[data-act]"))) { act(b.dataset.act, b); return; }
+    if (S.view === "list") {
+      if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; render(); return; }
+      if ((b = t.closest("[data-camp]"))) { var c = camp(+b.dataset.camp); if (c.status === "scheduled" || c.status === "failed") { toast(c.status === "failed" ? "Opens the campaign to fix the emails and send again" : "Opens the scheduled campaign to edit it"); return; } openResults(c.id); return; }
+    }
+    if (S.view === "new") {
+      var w = S.w;
+      if ((b = t.closest("[data-list]"))) { var k = b.dataset.list; var was = w.lists[k]; w.lists = {}; w.lists[k] = !was; render2(); return; }
+      if ((b = t.closest("[data-dept]"))) { w.dept = b.dataset.dept; w.lists = {}; render2(); return; }
+      if ((b = t.closest("[data-win]"))) { w.win = b.dataset.win; render2(); return; }
+      if ((b = t.closest("[data-subj]"))) { w.subj = b.dataset.subj; w.lists = {}; render2(); return; }
+      if ((b = t.closest("[data-copen]"))) { w.open[b.dataset.copen] = b.getAttribute("aria-expanded") !== "true"; render2(); return; }
+      if ((b = t.closest("[data-addall]"))) { var cc = COURSES.filter(function (x) { return x[1] === b.dataset.addall; })[0], keys = cc[3].map(function (s) { return cc[1] + "-" + s[0]; }), all = keys.every(function (k2) { return w.picked[k2]; }); keys.forEach(function (k2) { w.picked[k2] = !all; }); render2(); return; }
+      if ((b = t.closest("[data-sec]"))) { w.picked[b.dataset.sec] = !w.picked[b.dataset.sec]; render2(); return; }
+      if ((b = t.closest("[data-ropen]"))) { w.rosterOpen[b.dataset.ropen] = !w.rosterOpen[b.dataset.ropen]; render2(); return; }
+      if ((b = t.closest("[data-ex]"))) { e.preventDefault(); w.excluded[b.dataset.ex] = !w.excluded[b.dataset.ex]; render2(); return; }
+      if ((b = t.closest("[data-step]"))) { w.step = +b.dataset.step; render(); return; }
+      if (w.lists.dept || w.lists.subj) { w.lists = {}; render2(); }
+    }
+    if (S.view === "results") {
+      var r = S.r;
+      if ((b = t.closest(".pop, .menu, .listbox"))) {
+        if ((b = t.closest("[data-fcat]"))) { var i = r.f.cats.indexOf(b.dataset.fcat); if (i > -1) r.f.cats.splice(i, 1); else r.f.cats.push(b.dataset.fcat); render3(); return; }
+        if ((b = t.closest("[data-fflag]"))) { r.f[b.dataset.fflag] = !r.f[b.dataset.fflag]; render3(); return; }
+        if ((b = t.closest("[data-course]"))) { r.course = b.dataset.course; r.clist = false; render3(); return; }
+        return;
+      }
+      if ((b = t.closest("[data-rtab]"))) { r.tab = b.dataset.rtab; r.fpop = r.clist = r.menu = false; render3(); return; }
+      if ((b = t.closest("[data-oc]"))) { r.oc = r.oc === b.dataset.oc && b.closest(".legend") ? "all" : b.dataset.oc; r.tab = "students"; render3(); return; }
+      if ((b = t.closest("[data-stu]"))) { openSheet(+b.dataset.stu); return; }
+      if (r.fpop || r.clist || r.menu) { r.fpop = r.clist = r.menu = false; render3(); }
+    }
+  });
+  function render2() { var y = window.scrollY, f = document.activeElement && document.activeElement.id; render(); window.scrollTo(0, y); if (f && $("#" + f)) $("#" + f).focus(); }
+  var render3 = render2;
+  function confirmLeave() { confirm("Leave without sending?", "This campaign hasn't been sent and won't be saved.", { label: "Leave", danger: true }, function () { S.view = "list"; render(); }); $("#dlg-yes").previousElementSibling.textContent = "Keep editing"; }
+  function act(a, b) {
+    var w = S.w, r = S.r, au;
+    if (a === "new") { S.view = "new"; S.w = freshWizard(); render(); return; }
+    if (a === "cancel") { confirmLeave(); return; }
+    if (a === "next") {
+      if (w.step === 1 && (!w.name.trim() || !w.dept)) { w.err = true; render2(); var f = $(".is-invalid input, .select.is-invalid"); if (f) f.focus(); return; }
+      if (w.step === 2 && !audience(w).secs) { w.err = true; render2(); return; }
+      w.err = false; w.step++; render(); return;
+    }
+    if (a === "back") { w.step--; render(); return; }
+    if (a === "preview") { w.step = 3; toast("In the real page this opens the email preview"); w.step = 1; return; }
+    if (a === "hidden") { toast("Opens the list of 24 sections and why each one is missing"); return; }
+    if (a === "send") { au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: "open", sent: "Dec 9", closes: closesFor(w.win).split(", ")[1], left: { "1": 7, "2": 14, "3": 21, c: 30 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast("Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
+    if (a === "closesheet" || a === "closedlg") { closeFloating(); return; }
+    if (a === "msg") { var s = r.students[r.sheet]; s.fu.unshift(["message", "Message sent", "Dec 9"]); var i = r.sheet; closeFloating(); render3(); openSheet(i); toast("Opens a new message to " + s.name.split(" ")[0] + " in Message Center"); return; }
+    if (a === "ai") { var s2 = r.students[r.sheet]; s2.fu.unshift(["action", "Action item created · Advising Referral", "Dec 9"]); var j = r.sheet; closeFloating(); render3(); openSheet(j); toast("Opens New action item with " + s2.name + " filled in"); return; }
+    if (a === "remind") { var c = camp(r.id); toast("Reminder sent to " + plural(c.inst - c.resp, "instructor")); return; }
+    if (a === "remind1") { toast("Reminder sent to " + b.dataset.name); return; }
+    if (a === "export") { toast("Downloads a CSV of every student and report"); return; }
+    if (a === "more") { r.menu = !r.menu; r.fpop = r.clist = false; render3(); return; }
+    if (a === "digest") { r.digest = !r.digest; render3(); toast(r.digest ? "You'll get a daily digest while it's open" : "Daily digest off"); return; }
+    if (a === "extend") { r.menu = false; render3(); toast("Opens a date picker for the new deadline"); return; }
+    if (a === "cancelc") { r.menu = false; render3(); confirm("Cancel this campaign?", "Instructors who haven't responded won't be able to any more. Reports already in are kept.", { label: "Cancel campaign", danger: true }, function () { camp(r.id).status = "cancelled"; render3(); toast("Campaign cancelled"); }); return; }
+    if (a === "fpop") { r.fpop = !r.fpop; r.clist = r.menu = false; render3(); return; }
+    if (a === "clist") { r.clist = !r.clist; r.fpop = r.menu = false; render3(); return; }
+    if (a === "fclear") { r.f = { cats: [], multi: false, changed: false, nofu: false }; render3(); return; }
+  }
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.id === "wn") S.w.name = t.value;
+    if (t.id === "cs") { S.w.q = t.value; render2(); var el = $("#cs"); el.setSelectionRange(el.value.length, el.value.length); }
+    if (t.id === "wb") { S.w.body = t.value; $("#pv").textContent = t.value; }
+    if (t.id === "rq") { S.r.q = t.value; render2(); var r = $("#rq"); r.setSelectionRange(r.value.length, r.value.length); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { if ($("#layer").innerHTML) closeFloating(); else if (S.r && (S.r.fpop || S.r.clist || S.r.menu)) { S.r.fpop = S.r.clist = S.r.menu = false; render3(); } }
+    if ((e.key === " " || e.key === "Enter") && e.target.matches(".sec")) { e.preventDefault(); e.target.click(); }
+  });
+
+  function go(s) {
+    $$(".mk button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.go === s); });
+    S.tab = "all";
+    if (s === "list") { S.view = "list"; render(); return; }
+    if (/^new/.test(s)) {
+      S.view = "new"; S.w = freshWizard();
+      if (s !== "new1") { S.w.name = "Week 10 check-in"; S.w.dept = "Academic Advising"; }
+      if (s === "new1err") { S.w.name = ""; S.w.dept = ""; S.w.err = true; }
+      if (s === "new2" || s === "new3") { S.w.subj = "ART"; S.w.picked = { "ART 130-1": true, "ART 110-1": true }; S.w.rosterOpen = { "ART 130-1": true }; S.w.excluded = { "ART 110-1|3": true }; }
+      if (s === "new2" || s === "new2empty") S.w.step = 2;
+      if (s === "new3") { S.w.step = 3; S.w.picked["ACCT 201-1001"] = true; }
+      render(); return;
+    }
+    if (s === "resclosed") { openResults(7); return; }
+    openResults(11, { oc: s === "resrisk" ? "risk" : "all", tab: s === "resinstr" ? "instr" : "students" });
+    if (s === "ressheet") openSheet(1);
+  }
+  function mkh() { document.documentElement.style.setProperty("--mkh", $(".mk").offsetHeight + "px"); }
+  mkh(); window.addEventListener("resize", mkh);
+  go("list");
+})();
+</script>
+</body>
+</html>

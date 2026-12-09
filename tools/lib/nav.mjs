@@ -137,6 +137,7 @@ export const DESIGN_PRODUCTS = {
     label: "Advisor",
     items: {
       "advising-action-items": { label: "Action Items", href: "designs/advising-action-items.html" },
+      "advisor-progress-reports": { label: "Progress Reports", href: "designs/advisor-progress-reports.html" },
     },
   },
   "release-emails": {

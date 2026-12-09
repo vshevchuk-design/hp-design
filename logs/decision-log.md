@@ -1849,3 +1849,11 @@ The user pointed out the header gear was drawn three ways (secondary fill in the
 ## 2026-12-09 — Action Items (advisor) page mockup: task list + Sheet
 
 The user found the live page cluttered: six same-blue buttons in the toolbar (status chips, scope chips and New), 16px filters vs 12px table text, nine columns of which Status, Due and Student ID add little, and three controls per row. Offered two directions (cleaned-up table vs task list + side panel); user chose task list + panel. Kept the ui-next Table (sort, bulk close, pagination matter for 60+ department items) but with five two-line columns; details move into a Sheet like History so the advisor keeps their place. No new features: bulk action stays Close only, closed items stay read only, Reassign/Delete as on the live page. Undecided points went to OPEN QUESTIONS instead of blocking the first round.
+
+## 2026-12-09 — Progress Reports (advisor) prototype, round 1
+
+Clickable prototype of the three live pages (campaign list, New campaign wizard, Results) in one file, under the Advisor nav group. Same features as live; layout and wording changed for clarity, because the live pages were hard to understand:
+- List shows per campaign what matters: status, instructor responses as "n of N" + bar, flagged students, response window with days left. Status tabs instead of chips plus a "What these labels mean" link; the selected tab's meaning shows as one line.
+- Wizard: Basics explains in 3 numbered steps how a campaign works beside the fixed question; Audience keeps a sticky live summary (students / sections / instructors / left out) with per-section rosters; Review leads with one plain sentence ("N instructors will get one email each…") and the email editor sits beside what the instructor sees.
+- Results: one overview card (instructor responses + student outcome stacked bar with clickable legend), Students / Instructors tabs, concerns as red tags instead of three checkbox columns, a Follow-up column, a side Sheet per student with the instructor's report and Message student / Create action item. Daily digest, Extend deadline and Cancel live in a ⋯ menu.
+- Not a handoff mockup yet: no ui-next notes until the design is agreed (user: prototype several apps now, polish to guidelines later).
