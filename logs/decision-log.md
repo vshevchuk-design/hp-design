@@ -1865,3 +1865,11 @@ Added the institution-wide Settings page (live /arm/ui/progress-reports/admin/se
 - Reminders as one sentence ("Send [2] reminders, [1] days apart") plus a live day-by-day strip (Day 0 request → reminders → Day 14 close); a reminder that lands on or after the close turns red with an error, and Save is blocked.
 - The "87 of 89 instructors have no address of this type" fact is a red alert ("they won't get progress report emails") with a link to ARM Global Settings, not a grey footnote.
 - Turning reports off shows its effect inline and asks to confirm on save; the Don't-Email list is "Addresses that bounced" with "Try again".
+
+## 2026-12-09 — Progress Report form (instructor) prototype, round 1
+
+Separate prototype for /arm/ui/progress-reports/instructor/<id>, the page an instructor opens from the request email; it sits in the Advisor nav group beside Progress Reports. The live page couldn't be opened (it's instructor-only), so this is a proposal built like the student post-session survey, not a redesign:
+- One card. Header: "How are your ACCT 201 students doing?", who asked (advisor · department), sections and term, due date with days left. The institution's question sits in a grey box with three one-line rules: tap a concern for anyone you're worried about; everyone you don't flag is reported as on track; students don't see this.
+- Roster per section (SegmentedTabs with a flagged count), "Flagged only" checkbox, search. Each student row has three concern toggle chips (red when on); a flagged row gets a red tint, and an optional "Note for the advisor" opens under it.
+- Sticky bar: n flagged · n on track · "Draft saved <time>" · Submit report. One Submit covers all sections; with nobody flagged it confirms "Report everyone as on track?".
+- Submitted view: success alert with "Change report" (until responses close) and a summary of flagged students with concerns and notes. Other states: Closed, Closed without a report, Cancelled, Not your report.

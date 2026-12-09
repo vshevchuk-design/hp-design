@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<!--
+PROTOTYPE (round 1, 2026-12-09): the instructor's Progress Report form — /arm/ui/progress-reports/instructor/<id>.
+WHO: only the instructor of the sections in the campaign; anyone else sees "You don't have access".
+WHAT: the instructor opens the link from the request email, goes through their roster, flags each student they're concerned
+about under one or more concerns (set by the institution in Progress Report Settings), may add a note for the advisor,
+and submits once for all their sections. Anyone not flagged is reported as on track. They can change the report until
+responses close; the advisor then sees "changed after submit".
+Built in the spirit of the student post-session survey (one card, draft saved as you go, success view with "Change").
+Not a handoff mockup yet: no ui-next notes until the design is agreed. The live page couldn't be opened for reference,
+so the layout is a proposal from the campaign/results data, not a redesign of the live screen.
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Progress report — instructor form prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --page: #f9fafb; --surface: #ffffff; --surface-dim: #f4f5f7; --sunken: #e6e8eb;
+  --border: #dadde0; --border-strong: #adb5be; --text: #121921; --text-2: #5d6a7a; --text-muted: #758191; --text-disabled: #adb5be;
+  --icon: #485462; --icon-2: #758191; --primary: #077fec; --primary-hover: #0468c4; --primary-text: #0468c4; --primary-tint: #d9eaff; --focus: #0468c4;
+  --neutral-hover: #e6e8eb; --counter-bg: #cdd1d6; --counter-text: #485462;
+  --info-bg: #eef6ff; --info-border: #b3d6fe; --warn-bg: #fff3e7; --warn-border: #ffc68c; --warn-icon: #c17702;
+  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #e0173d; --danger-soft: #fff1f0;
+  --success-bg: #d4f1da; --success-border: #a5e2b4; --success-text: #057e3f; --success-icon: #0a994e;
+  --overlay: rgba(21, 25, 30, 0.5); --radius: 8px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { font-family: "Sora", system-ui, sans-serif; font-size: 14px; line-height: 1.4; color: var(--text); background: var(--page); }
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg { width: 20px; height: 20px; flex-shrink: 0; fill: currentColor; }
+h1, h2, h3, p { margin: 0; }
+html.locked, html.locked body { overflow: hidden; }
+
+.mk { position: sticky; top: 0; z-index: 70; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #242c36; color: #fff; font-size: 12px; line-height: 16px; }
+.mk b { margin-right: 4px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #d9eaff; }
+.mk button { padding: 4px 12px; border: 1px solid #485462; border-radius: 999px; background: transparent; color: #fff; font-size: 12px; cursor: pointer; }
+.mk button[aria-pressed="true"] { background: #fff; color: #121921; border-color: #fff; }
+
+.topbar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.topbar h1 { flex: 1; font-size: 18px; font-weight: 600; }
+.iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
+.iconbtn:hover { background: var(--neutral-hover); }
+.wrap { max-width: 960px; margin: 0 auto; padding: 32px 32px 48px; display: flex; flex-direction: column; gap: 24px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--neutral-hover); }
+.btn--sm { height: 32px; padding: 0 12px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
+.btn--primary { border: 0; background: var(--primary); color: #fff; } .btn--primary:hover { background: var(--primary-hover); }
+.btn--ghost { border-color: transparent; background: none; }
+.linkbtn { padding: 0; border: 0; background: none; color: var(--primary-text); font-weight: 600; cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.t2 { font-size: 12px; color: var(--text-2); } .muted { color: var(--text-muted); }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.head { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.head__top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; justify-content: space-between; }
+.head h2 { font-size: 24px; font-weight: 600; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-2); }
+.fact { display: inline-flex; align-items: center; gap: 4px; } .fact svg { width: 16px; height: 16px; color: var(--icon-2); }
+.badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge svg { width: 14px; height: 14px; }
+.b-amber { background: #ffe2c5; color: #935a03; } .b-success { background: var(--success-bg); color: var(--success-text); } .b-neutral { background: var(--sunken); color: var(--text-2); }
+.b-danger { background: var(--danger-bg); color: var(--danger-text); }
+.question { margin: 0 24px 24px; padding: 16px 20px; border-radius: var(--radius); background: var(--surface-dim); display: flex; flex-direction: column; gap: 8px; }
+.question q { font-size: 16px; font-weight: 600; quotes: "“" "”"; }
+.how { display: flex; flex-wrap: wrap; gap: 4px 24px; font-size: 12px; color: var(--text-2); }
+.how span { display: inline-flex; align-items: center; gap: 6px; } .how svg { width: 16px; height: 16px; color: var(--icon-2); }
+
+.alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: var(--radius); border: 1px solid var(--info-border); background: var(--info-bg); }
+.alert > svg { color: var(--primary-text); }
+.alert--success { border-color: var(--success-border); background: var(--success-bg); } .alert--success > svg { color: var(--success-icon); }
+.alert--warn { border-color: var(--warn-border); background: var(--warn-bg); } .alert--warn > svg { color: var(--warn-icon); }
+.alert__body { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.alert__title { font-weight: 600; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 16px 24px; border-top: 1px solid var(--border); }
+.seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sunken); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tab { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); white-space: nowrap; cursor: pointer; }
+.tab:not([aria-selected="true"]):hover { background: #cdd1d6; color: var(--text); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
+.count { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 10px; font-weight: 700; }
+.count--danger { background: var(--danger-fill); color: #fff; }
+.tools__end { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.search { display: flex; align-items: center; gap: 8px; width: 240px; max-width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
+.search:focus-within { border-color: var(--focus); }
+.search svg { color: var(--icon); }
+.search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; }
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; padding: 0; border: 0; background: none; }
+.cbx { width: 16px; height: 16px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
+.cbx svg { width: 14px; height: 14px; color: #fff; display: none; }
+.check[aria-checked="true"] .cbx { background: var(--primary); border-color: var(--primary); } .check[aria-checked="true"] .cbx svg { display: block; }
+
+.roster { list-style: none; margin: 0; padding: 0; }
+.stu { display: grid; grid-template-columns: minmax(200px, 1fr) auto; gap: 12px 24px; align-items: center; padding: 14px 24px; border-top: 1px solid var(--border); border-left: 3px solid transparent; }
+.stu.is-flagged { background: var(--danger-soft); border-left-color: var(--danger-fill); }
+.person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.person .two { display: flex; flex-direction: column; min-width: 0; }
+.person .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.av-blue { background: #d9eaff; color: #0468c4; } .av-green { background: #d4f1da; color: #057e3f; } .av-magenta { background: #ffddec; color: #b51c79; } .av-teal { background: #cfefef; color: #057878; } .av-violet { background: #e8e4ff; color: #743ed8; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.chip:hover { border-color: var(--border-strong); color: var(--text); }
+.chip svg { width: 16px; height: 16px; }
+.chip .on { display: none; }
+.chip[aria-pressed="true"] { border-color: var(--danger-fill); background: var(--danger-fill); color: #fff; }
+.chip[aria-pressed="true"] .on { display: block; } .chip[aria-pressed="true"] .off { display: none; }
+.note { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; padding-left: 44px; }
+.note label { font-size: 12px; font-weight: 600; }
+.note label span { font-weight: 400; color: var(--text-2); }
+.tf { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.tf:focus-within { border-color: var(--focus); }
+.tf textarea { flex: 1; min-width: 0; min-height: 64px; padding: 8px 12px; border: 0; outline: none; background: transparent; resize: vertical; }
+.empty { display: flex; justify-content: center; padding: 24px 16px; border-top: 1px solid var(--border); }
+.empty span { padding: 8px 16px; border-radius: 999px; background: var(--sunken); color: var(--text-2); text-align: center; }
+
+#bar { display: contents; }
+.actionbar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 12px 32px; background: var(--surface); border-top: 1px solid var(--border); }
+.actionbar__info { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; color: var(--text-2); }
+.actionbar__info b { color: var(--text); }
+.saved { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; } .saved svg { width: 16px; height: 16px; color: var(--success-icon); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+
+.summary { padding: 0 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+.summary h3 { font-size: 14px; font-weight: 600; }
+.flist { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.flist li { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 1.4fr); gap: 8px 24px; padding: 12px 16px; }
+.flist li + li { border-top: 1px solid var(--border); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--danger-bg); color: var(--danger-text); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.quote { margin-top: 6px; color: var(--text-2); font-size: 12px; }
+.info { padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.info > svg { width: 40px; height: 40px; color: var(--icon-2); }
+.info h2 { font-size: 18px; font-weight: 600; }
+.info p { max-width: 460px; color: var(--text-2); }
+
+.dlg { position: fixed; inset: 0; z-index: 75; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.scrim { position: absolute; inset: 0; background: var(--overlay); }
+.dlg__win { position: relative; width: min(440px, 100%); background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px rgba(21,25,30,.16); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.dlg__win h2 { font-size: 18px; font-weight: 600; }
+.dlg__foot { display: flex; justify-content: flex-end; gap: 8px; }
+.toast { position: fixed; left: 50%; top: 56px; z-index: 80; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--radius); background: #242c36; color: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.toast svg { color: #5fd68a; } .toast.is-on { opacity: 1; }
+
+@media (max-width: 767px) {
+  .topbar { padding: 0 16px; }
+  .wrap { padding: 16px; }
+  .head { padding: 16px; } .question { margin: 0 16px 16px; }
+  .tools { padding: 12px 16px; } .search { width: 100%; } .tools__end { width: 100%; }
+  .stu { grid-template-columns: 1fr; padding: 12px 16px; }
+  .chips { justify-content: flex-start; padding-left: 44px; }
+  .note { padding-left: 44px; }
+  .summary { padding: 0 16px 16px; }
+  .flist li { grid-template-columns: 1fr; }
+  .actionbar { padding: 12px 16px; flex-wrap: wrap; } .actionbar__info { flex-basis: 100%; }
+  .actionbar .btn--primary { flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- mockup-only: state switcher, do not build -->
+<div class="mk" role="toolbar" aria-label="Prototype states">
+  <b>Prototype</b>
+  <button type="button" data-go="fresh">Just opened</button>
+  <button type="button" data-go="draft">Draft, 3 flagged</button>
+  <button type="button" data-go="one">One section</button>
+  <button type="button" data-go="done">Submitted</button>
+  <button type="button" data-go="edit">Changing it</button>
+  <button type="button" data-go="closed">Closed</button>
+  <button type="button" data-go="missed">Closed, not submitted</button>
+  <button type="button" data-go="cancelled">Cancelled</button>
+  <button type="button" data-go="noaccess">Not your report</button>
+</div>
+
+<header class="topbar">
+  <h1>Progress report</h1>
+  <button class="iconbtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+</header>
+
+<main class="wrap" id="app"></main>
+<div id="bar"></div>
+<div id="layer"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- mockup-only: fake data, do not build -->
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var P = {
+    check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z", plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
+    search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+    person: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
+    cal: "M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z",
+    book: "M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z",
+    ok: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z",
+    info: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+    lock: "M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z",
+    clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+    stop: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z",
+    edit: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+  };
+  function ic(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + P[n] + '"/></svg>'; }
+  var HUES = ["blue", "green", "magenta", "teal", "violet"];
+  function hash(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function av(n) { var p = n.split(" "); return '<span class="avatar av-' + HUES[hash(n) % 5] + '" aria-hidden="true">' + esc(p[0][0] + p[p.length - 1][0]) + "</span>"; }
+  function plural(n, a) { return n + " " + (n === 1 ? a : a + "s"); }
+
+  // Concerns come from Progress Report Settings (institution-wide).
+  var CATS = ["Attendance & Participation", "Course Performance", "Other Concern"];
+  var FIRST = ["Alice", "Beth", "Fritz", "Lucy", "Daniel", "Heidi", "Marcus", "Priya", "Diego", "Hannah", "Omar", "Zoe", "Isaac", "Mei", "Ruth", "Kofi", "Elena", "Samuel", "Farah", "Victor", "Grace", "Noah", "Layla", "Ethan", "Sofia", "Liam", "Amara", "Jonah", "Nadia", "Theo"];
+  var LAST = ["Edwards", "Weis", "Sachs", "Rodman", "Hansen", "Schwartz", "Bell", "Patel", "Alvarez", "Nguyen", "Haddad", "Bennett", "Mendes", "Nakamura", "Foster", "Mensah", "Ivanova", "Park", "Silva", "Lopez", "Kim", "Brooks", "Rahman", "Cole", "Reyes", "Murphy", "Okafor", "Fischer", "Karimi", "Doyle"];
+  function roster(sec, n, seed) { var out = []; for (var i = 0; i < n; i++) out.push({ sec: sec, name: FIRST[(i * 7 + seed) % 30] + " " + LAST[(i * 11 + seed * 3) % 30], id: "AE" + String(1000 + seed * 97 + i * 13), cats: [], note: "" }); return out.sort(function (a, b) { return a.name.split(" ")[1].localeCompare(b.name.split(" ")[1]); }); }
+
+  var S;
+  function fresh(oneSection) {
+    var secs = oneSection ? [["ACCT 201 · 1001", 24]] : [["ACCT 201 · 1001", 24], ["ACCT 201 · 1002", 22]];
+    var studs = []; secs.forEach(function (s, i) { studs = studs.concat(roster(s[0], s[1], i + 4)); });
+    return { mode: "form", secs: secs, studs: studs, tab: secs[0][0], q: "", onlyFlagged: false, savedAt: "", submittedAt: "", editing: false, snapshot: null };
+  }
+  function flagged() { return S.studs.filter(function (s) { return s.cats.length; }); }
+
+  function header(extra) {
+    return '<div class="head"><div class="head__top"><div><h2>How are your ACCT 201 students doing?</h2></div>' + (extra || "") + "</div>" +
+      '<div class="facts"><span class="fact">' + ic("person") + "Requested by Ava Robinson · Academic Advising</span><span class=\"fact\">" + ic("book") + S.secs.map(function (s) { return s[0]; }).join(", ") + " · Fall 2026</span><span class=\"fact\">" + ic("cal") + (S.mode === "closed" || S.mode === "missed" ? "Closed Wed, Dec 23" : "Due Wed, Dec 23 · 14 days left") + "</span></div></div>";
+  }
+
+  function render() {
+    var app = $("#app"), bar = $("#bar"); bar.innerHTML = "";
+    if (S.mode === "noaccess") { app.innerHTML = '<section class="card"><div class="info">' + ic("lock") + "<h2>You don't have access to this report</h2><p>It's for the instructor of the course it was sent about. If that's you, sign in with the account the request email was sent to.</p></div></section>"; return; }
+    if (S.mode === "cancelled") { app.innerHTML = '<section class="card">' + header() + '<div class="info" style="border-top:1px solid var(--border)">' + ic("stop") + "<h2>This report was cancelled</h2><p>Ava Robinson stopped this progress report, so there's nothing to fill in. Thanks anyway — you don't need to do anything.</p></div></section>"; return; }
+    if (S.mode === "missed") { app.innerHTML = '<section class="card">' + header('<span class="badge b-neutral">Closed</span>') + '<div class="info" style="border-top:1px solid var(--border)">' + ic("clock") + "<h2>Responses closed on Wed, Dec 23</h2><p>This report wasn't submitted, and it can't be any more. If you're worried about a student, contact Ava Robinson directly.</p></div></section>"; return; }
+    if (S.mode === "done" || S.mode === "closed") { app.innerHTML = viewDone(); return; }
+    app.innerHTML = viewForm();
+    renderBar();
+  }
+
+  function viewForm() {
+    var f = flagged(), total = S.studs.length;
+    var badge = S.editing ? '<span class="badge b-amber">Changing a submitted report</span>' : S.savedAt ? '<span class="badge b-amber">Draft — not sent yet</span>' : "";
+    var q = S.q.trim().toLowerCase();
+    var list = S.studs.filter(function (s) { return s.sec === S.tab && (!q || (s.name + " " + s.id).toLowerCase().indexOf(q) > -1) && (!S.onlyFlagged || s.cats.length); });
+    var tabs = S.secs.length > 1 ? '<div class="seg" role="tablist" aria-label="Sections">' + S.secs.map(function (sc) { var n = S.studs.filter(function (s) { return s.sec === sc[0] && s.cats.length; }).length; return '<button class="tab" role="tab" type="button" data-tab="' + sc[0] + '" aria-selected="' + (S.tab === sc[0]) + '">Section ' + sc[0].split(" · ")[1] + ' <span class="count' + (n ? " count--danger" : "") + '">' + (n ? n + " flagged" : sc[1]) + "</span></button>"; }).join("") + "</div>" : '<span class="t2" style="font-size:14px"><b style="color:var(--text)">' + S.secs[0][0] + "</b> · " + S.secs[0][1] + " students</span>";
+    return '<section class="card" aria-label="Progress report">' + header(badge) +
+      '<div class="question"><q>How is this student doing in your course so far? Flag anyone you are concerned about.</q>' +
+      '<div class="how"><span>' + ic("check") + "Tap a concern next to anyone you're worried about</span><span>" + ic("ok") + "Everyone you don't flag is reported as on track</span><span>" + ic("person") + "Students don't see this report</span></div></div>" +
+      '<div class="tools">' + tabs + '<div class="tools__end"><button class="check" type="button" role="checkbox" aria-checked="' + S.onlyFlagged + '" data-act="only"><span class="cbx">' + ic("check") + '</span>Flagged only</button><div class="search">' + ic("search") + '<label class="vh" for="q">Search students</label><input id="q" type="search" placeholder="Student name or ID" value="' + esc(S.q) + '" /></div></div></div>' +
+      (list.length ? '<ul class="roster">' + list.map(function (s) {
+        var i = S.studs.indexOf(s), on = s.cats.length;
+        return '<li class="stu' + (on ? " is-flagged" : "") + '"><span class="person">' + av(s.name) + '<span class="two"><span class="nm">' + esc(s.name) + '</span><span class="t2">' + s.id + (on ? "" : " · on track") + "</span></span></span>" +
+          '<div class="chips" role="group" aria-label="Concerns for ' + esc(s.name) + '">' + CATS.map(function (c) { var p = s.cats.indexOf(c) > -1; return '<button class="chip" type="button" aria-pressed="' + p + '" data-stu="' + i + '" data-cat="' + esc(c) + '"><span class="off">' + ic("plus") + '</span><span class="on">' + ic("check") + "</span>" + esc(c) + "</button>"; }).join("") + "</div>" +
+          (on ? '<div class="note"><label for="n' + i + '">Note for the advisor <span>(optional) — what you\'ve seen, what might help</span></label><div class="tf"><textarea id="n' + i + '" data-note="' + i + '" placeholder="For example: missed the last 3 labs; might need tutoring.">' + esc(s.note) + "</textarea></div></div>" : "") + "</li>";
+      }).join("") + "</ul>" : '<div class="empty"><span>' + (S.onlyFlagged && !q ? "No one flagged in this section yet" : "No students match") + "</span></div>") +
+      "</section>";
+  }
+  function renderBar() {
+    var f = flagged(), total = S.studs.length;
+    $("#bar").innerHTML = '<div class="actionbar"><span class="actionbar__info"><span><span class="dot" style="background:var(--danger-fill)"></span><b>' + f.length + '</b> flagged</span><span><span class="dot" style="background:#12a150"></span><b>' + (total - f.length) + "</b> on track</span>" + (S.savedAt ? '<span class="saved">' + ic("check") + "Draft saved " + S.savedAt + "</span>" : "") + "</span>" +
+      (S.editing ? '<button class="btn btn--ghost" type="button" data-act="canceledit">Cancel</button><button class="btn btn--primary" type="button" data-act="submit">Save changes</button>' : '<button class="btn btn--primary" type="button" data-act="submit">Submit report</button>') + "</div>";
+  }
+
+  function viewDone() {
+    var f = flagged(), total = S.studs.length, closed = S.mode === "closed";
+    var alert = closed ? '<div class="alert">' + ic("info") + '<div class="alert__body"><span class="alert__title">Responses closed on Wed, Dec 23.</span><span>You submitted this report on ' + S.submittedAt + ". It can't be changed any more — contact Ava Robinson if something's come up.</span></div></div>"
+      : '<div class="alert alert--success">' + ic("ok") + '<div class="alert__body"><span class="alert__title">Thanks — your report went to Ava Robinson.</span><span>Submitted ' + S.submittedAt + ". You can change it until responses close on Wed, Dec 23.</span></div>" + '<button class="btn btn--sm" type="button" data-act="edit" style="background:var(--surface)">' + ic("edit") + "Change report</button></div>";
+    return '<section class="card" aria-label="Progress report">' + header('<span class="badge ' + (closed ? "b-neutral" : "b-success") + '">' + (closed ? "Closed" : ic("check") + "Submitted") + "</span>") +
+      '<div class="summary">' + alert +
+      "<h3>" + (f.length ? "You flagged " + plural(f.length, "student") : "You didn't flag anyone") + '</h3>' +
+      (f.length ? '<ul class="flist">' + f.map(function (s) { return '<li><span class="person">' + av(s.name) + '<span class="two"><span class="nm">' + esc(s.name) + '</span><span class="t2">' + s.id + " · Section " + s.sec.split(" · ")[1] + '</span></span></span><div><span class="tags">' + s.cats.map(function (c) { return '<span class="tag">' + esc(c) + "</span>"; }).join("") + "</span>" + (s.note ? '<p class="quote">“' + esc(s.note) + "”</p>" : "") + "</div></li>"; }).join("") + "</ul>" : "") +
+      '<p class="t2" style="font-size:14px"><span class="dot" style="background:#12a150"></span>' + (total - f.length) + " other students reported as on track.</p></div></section>";
+  }
+
+  function toast(m) { var t = $("#toast"); t.innerHTML = ic("check") + "<span>" + esc(m) + "</span>"; t.classList.add("is-on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("is-on"); }, 2400); }
+  function now() { var d = new Date(); var h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (h < 12 ? " AM" : " PM"); }
+  function keep(fn) { var y = window.scrollY, f = document.activeElement && document.activeElement.id; fn(); window.scrollTo(0, y); if (f && $("#" + f)) { var el = $("#" + f); el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } }
+  function dialog(title, msg, yes, no, fn) {
+    $("#layer").innerHTML = '<div class="dlg"><div class="scrim" data-act="closedlg"></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">' + title + "</h2><p>" + msg + '</p><div class="dlg__foot"><button class="btn" type="button" data-act="closedlg">' + no + '</button><button class="btn btn--primary" type="button" id="dyes">' + yes + "</button></div></div></div>";
+    document.documentElement.classList.add("locked");
+    $("#dyes").onclick = function () { closeDlg(); fn(); };
+  }
+  function closeDlg() { $("#layer").innerHTML = ""; document.documentElement.classList.remove("locked"); }
+  function submit() {
+    var f = flagged(), wasEdit = S.editing;
+    var go = function () { S.mode = "done"; S.editing = false; S.snapshot = null; S.submittedAt = "Wed, Dec 9, " + now(); render(); window.scrollTo(0, 0); toast(wasEdit ? "Report updated" : "Report submitted"); };
+    if (!f.length) { dialog("Report everyone as on track?", "You haven't flagged anyone, so all " + S.studs.length + " students will be reported as on track.", "Submit", "Go back", go); return; }
+    go();
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target, b;
+    if ((b = t.closest("[data-go]"))) { setState(b.dataset.go); return; }
+    if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; keep(render); return; }
+    if ((b = t.closest("[data-cat]"))) {
+      var s = S.studs[+b.dataset.stu], c = b.dataset.cat, i = s.cats.indexOf(c);
+      if (i > -1) s.cats.splice(i, 1); else s.cats.push(c);
+      S.savedAt = now(); keep(render); return;
+    }
+    if ((b = t.closest("[data-act]"))) {
+      var a = b.dataset.act;
+      if (a === "only") { S.onlyFlagged = !S.onlyFlagged; keep(render); }
+      if (a === "submit") submit();
+      if (a === "closedlg") closeDlg();
+      if (a === "edit") { S.snapshot = JSON.stringify(S.studs); S.mode = "form"; S.editing = true; render(); window.scrollTo(0, 0); }
+      if (a === "canceledit") { S.studs = JSON.parse(S.snapshot); S.mode = "done"; S.editing = false; render(); window.scrollTo(0, 0); }
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "q") { S.q = e.target.value; keep(render); }
+    if (e.target.dataset.note) { S.studs[+e.target.dataset.note].note = e.target.value; S.savedAt = now(); var sv = $(".saved"); if (sv) sv.lastChild.textContent = "Draft saved " + S.savedAt; else renderBar(); }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#layer").innerHTML) closeDlg(); });
+
+  function seedFlags() {
+    var a = S.studs[2], b = S.studs[7], c = S.studs[S.studs.length - 5];
+    a.cats = ["Attendance & Participation"]; a.note = "Has missed 4 of the last 6 classes and hasn't turned in the lab reports.";
+    b.cats = ["Course Performance", "Other Concern"]; b.note = "Midterm 52%. Mentioned working 30+ hours a week.";
+    c.cats = ["Course Performance"];
+  }
+  function setState(s) {
+    Array.prototype.forEach.call(document.querySelectorAll(".mk button"), function (x) { x.setAttribute("aria-pressed", x.dataset.go === s); });
+    closeDlg();
+    S = fresh(s === "one");
+    if (s === "draft" || s === "done" || s === "edit" || s === "closed") { seedFlags(); S.savedAt = "2:14 PM"; }
+    if (s === "done" || s === "closed") { S.mode = s; S.submittedAt = "Tue, Dec 8, 2:20 PM"; }
+    if (s === "edit") { S.submittedAt = "Tue, Dec 8, 2:20 PM"; S.snapshot = JSON.stringify(S.studs); S.editing = true; S.savedAt = ""; }
+    if (s === "missed" || s === "cancelled" || s === "noaccess") S.mode = s;
+    render(); window.scrollTo(0, 0);
+  }
+  setState("fresh");
+})();
+</script>
+</body>
+</html>
