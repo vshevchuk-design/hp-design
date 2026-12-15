@@ -12,7 +12,7 @@ DATA:
   - Signed-in student: whose assigned advisors to show, and what the Actions menu is checked against. Source: the sign-in session.
   - My Advisors: the student's assigned advisors — photo, name, role (the advisor's role for this student, e.g. "Advisor", "Faculty Advisor"), departments, phone, email. Source: not known yet.
   - Advisor Search: every advisor the student may see — the same fields without the role, plus the advisor ID (searched, not shown). Source: not known yet.
-  - Departments for the filter: every department that has at least one advisor. Source: not known yet.
+  - Departments for the filter: every department that has at least one advisor, loaded with the Advisor Search tab. Source: not known yet. If they fail to load, the tab shows the same ErrorState as the list.
   - Per advisor, which Actions menu items are available (rules in the Actions menu note). Source: department messaging + scheduling settings, the advisor's role permissions, Scheduling Settings, the advisor's bookable services.
   - Each list comes with its total count (CountBadge on the My Advisors tab; "of <n>" in the pagination).
   - Page messages: 0..n messages set up for this page by the institution (info / warning / error). Source: page message settings (same as on the live page).
@@ -200,7 +200,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 .card__contact a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card__contact svg { width: 16px; height: 16px; }
 
-/* TablePaginationControl — as on Scheduling: "Showing x–y of n" left, pages right, under the card */
+/* TablePaginationControl — rows per page left; range and pages right, under the card */
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .rpp { position: relative; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); }
 .rpp .select { width: 72px; padding: 0 8px; height: 32px; }
@@ -315,7 +315,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       <!-- ui-next: SearchField | size base (40px, same height as the department filter), placeholder "Search by name or ID", accessible label "Search advisors" (not shown) -->
       <!-- rule: no visible label on purpose: the agreed exception for search fields (search icon + placeholder only) -->
       <!-- data: search text, kept in the URL as ?q= -->
-      <!-- action: filters the list as the user types (matches the advisor's first name, last name, full name or ID); the X clears it; any change goes back to page 1 and updates ?q=. The request failing → ErrorState -->
+      <!-- action: filters the list as the user types, once typing stops for about 300 ms (matches the advisor's first name, last name, full name or ID); the X clears it at once; any change goes back to page 1 and updates ?q=. While the new results load the card shows SkeletonLine rows; the request failing → ErrorState -->
       <!-- rule: Advisor Search tab only; any text, no minimum length. Search and department filter work together (both must match) -->
       <!-- state: "Loading": shown but disabled -->
       <div class="search" id="search-box">
@@ -350,10 +350,10 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     <!-- ui-next: SortHeader | (as the ui-next Table draws it: the header text stays grey; the sorted column only darkens its arrow) on Advisor (by last name, then first name; default A→Z) and on Role (My Advisors only). Clicking sorts the whole list and goes back to page 1; again flips the order. Not kept in the URL -->
     <!-- data: per row — Avatar, full name, departments (all, comma-separated, A→Z), role (My Advisors), phone, email -->
     <!-- ui-next: Avatar | with AvatarFallback; 40px circle; the advisor's photo when they have one, otherwise their initials on a colour picked from the name (palettes blue, green, pink, teal, violet — the same person always gets the same colour; not red/amber/orange, which read as status); decorative, aria-hidden. Not in the guide's list but in the ui-next gallery -->
-    <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover / focus. The name is one line, cut with "…" (the full name in the Tooltip too) -->
+    <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover. The name is one line, cut with "…" (the full name in the Tooltip too). The text is only cut visually — screen readers read it in full, so the Tooltip needs no keyboard trigger -->
     <!-- rule: phone is a tel: link, email a mailto: link (cut with "…" when long, full address in a Tooltip). A missing value leaves the cell empty -->
     <!-- state: "Loading": 3 SkeletonLine rows. "No advisors" (My Advisors): EmptyState "No advisors assigned to you yet". "No search results": EmptyState "No advisors match “<search text>”" — or "No advisors in the selected departments" when only the filter is on, "No advisors match these filters" when both are on -->
-    <!-- phone (widths of the content area): 768px and wider = table. Tablet, 560–767px: each row becomes a card — Avatar, then name, role, departments (up to 2 lines, then …) on the left; phone and email stacked in a 200px column on the right; the Actions IconButton at the top right. Phone, below 560px: the same card with phone and email under the departments, side by side, wrapping when they don't fit. See OPEN QUESTIONS 2 -->
+    <!-- phone (widths of the content area): 768px and wider = table. Tablet, 560–767px: each row becomes a card — Avatar, then name, role, departments (up to 2 lines, then …) on the left; phone and email stacked in a 200px column on the right; the Actions IconButton at the top right. Phone, below 560px: the same card with phone and email under the departments, side by side, wrapping when they don't fit. See OPEN QUESTIONS 1 -->
     <!-- ui-next: Button | variant="outline", size="sm", label "Actions" with a chevron-down icon, aria-label "Actions for <full name>"; on cards (below 768px) an IconButton | variant="ghost", size="sm", icon more_horiz, aria-label "Actions for <full name>" -->
     <!-- ui-next: DropdownMenu | opens under the button, right-aligned (above it when there is no room below); items are links (each opens another page), each with an icon, in this order: -->
     <!--   1. "Send message" (icon chat) — rule: shown when the advisor's department has messaging on AND the advisor's role has the send-message permission; if the department limits messaging to assigned advisors, the advisor must also be one of the student's assigned advisors (so on Advisor Search it can be missing for advisors who aren't the student's). action: opens a new message to this advisor in the Message Center, recipient filled in; sending and its errors happen there -->
