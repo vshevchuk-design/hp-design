@@ -346,7 +346,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 @media (max-width: 767px) { .srow { grid-template-columns: 1fr; padding: 16px; } .scard__head { padding: 16px; } }
 
 @media (max-width: 1023px) {
-  .grid2, .grid-aud, .mail, .overview { grid-template-columns: 1fr; }
+  .grid2, .grid-aud, .mail, .overview { grid-template-columns: minmax(0, 1fr); }
   .overview > section + section { border-left: 0; border-top: 1px solid var(--border); }
   .sticky { position: static; }
   .find { grid-template-columns: 1fr 1fr; } .find > :last-child { grid-column: 1 / -1; }
@@ -365,25 +365,22 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 /* Tables -> cards on a phone (Campaigns, Students, Instructors): one markup, CSS switches below 768px.
    td.mc-top = top-right slot (status), td[data-label] = label | value row, td.mc-full = full-width row, .mc-first = first row under the hairline */
 @media (max-width: 767px) {
-  .mcards { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .panel { margin-left: -16px; margin-right: -16px; border-left: 0; border-right: 0; border-radius: 0; }
   .mcards, .mcards .tablewrap { overflow: visible; } .mcards table, .mcards .tablewrap table { min-width: 0; }
-  .mcards.mcards--rows tbody { gap: 0; }
-  .mcards.mcards--rows tr { border: 0; border-radius: 0; border-top: 1px solid var(--border); }
-  .mcards.mcards--rows tr:first-child { border-top: 0; }
   .mcards td:first-child { overflow-wrap: anywhere; }
   .mcards thead, .mcards colgroup { display: none; }
   .mcards table, .mcards tbody { display: block; }
-  .mcards tbody { display: flex; flex-direction: column; gap: 12px; }
-  .mcards tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .mcards tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 16px; border-top: 1px solid var(--border); }
+  .mcards tr:first-child { border-top: 0; }
   .mcards tr.click:hover td { background: none; }
-  .mcards tr.click:hover { border-color: var(--border-strong); }
+  .mcards tr.click:hover { background: var(--surface-dim); }
   .mcards td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
   .mcards td:first-child { grid-column: 1; }
   .mcards td.mc-top { grid-column: 2; grid-row: 1; align-self: start; text-align: right; }
   .mcards td[data-label] { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 4px; min-height: 20px; margin-top: 8px; text-align: right; }
   .mcards td[data-label]::before { content: attr(data-label); flex: none; margin-right: auto; padding-right: 12px; font-size: 12px; color: var(--text-2); text-align: left; }
   .mcards td.mc-full { grid-column: 1 / -1; margin-top: 8px; }
-  .mcards td.mc-first { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .mcards td.mc-first { margin-top: 12px; }
   .mcards td.mc-full:empty { display: none; }
   .mcards td.mc-full .btn { width: 100%; }
   .mcards td[data-label] .two { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 4px; justify-content: flex-end; }
@@ -731,7 +728,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       "</section>";
     var b = v.bounced;
     var bounce = '<section class="card panel" aria-labelledby="sv-b"><div class="scard__head"><h2 id="sv-b">Addresses that bounced</h2><p class="t2">When an email provider rejects an address, it lands here and progress reports skip it. You can\'t add addresses by hand. Remove one to try it again on the next campaign.</p></div>' +
-      (b.length ? '<div class="tablewrap mcards mcards--rows" style="border-top:1px solid var(--border)"><table><colgroup><col><col style="width:22%"><col style="width:100px"><col style="width:22%"><col style="width:110px"></colgroup><thead><tr><th>Address</th><th>Instructor</th><th>Bounced</th><th>Reason</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
+      (b.length ? '<div class="tablewrap mcards" style="border-top:1px solid var(--border)"><table><colgroup><col><col style="width:22%"><col style="width:100px"><col style="width:22%"><col style="width:110px"></colgroup><thead><tr><th>Address</th><th>Instructor</th><th>Bounced</th><th>Reason</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
         b.map(function (x, i) { return "<tr><td>" + esc(x[0]) + "</td><td data-label=\"Instructor\">" + esc(x[1]) + "</td><td data-label=\"Bounced\">" + x[2] + '</td><td class="t2 mc-full" style="font-size:14px">' + esc(x[3]) + '</td><td class="right mc-full"><button class="btn btn--sm" type="button" data-act="sv-unbounce" data-i="' + i + '">Try again</button></td></tr>'; }).join("") + "</tbody></table></div>"
         : '<div class="empty" style="border-top:1px solid var(--border)"><span>No addresses have bounced</span></div>') + "</section>";
     return '<div class="wrap wrap--settings"><p class="lead">Set what every progress report campaign starts with. Only administrators see this page.</p>' + general + timing + ask + mail + bounce + "</div>" +
