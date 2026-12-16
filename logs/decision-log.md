@@ -2026,3 +2026,6 @@ DS Input md uses 16px text; the prototypes had 14px in every input and textarea.
 
 ## 2026-12-16 — Email preview opens in a Dialog
 User: "Preview the email" shows the email in a modal, as the live page does — nothing opens in a mail app. Both preview buttons (wizard step 1 and Settings → Request email) now open a DS Dialog md (640px, radius 24, header with title + description + close, scrolling body, footer Close) with the same email preview as step 3: From/Subject, the message, the auto-added deadline, the sign-in button. Fits under the prototype switcher on a phone; focus goes to the close button.
+
+## 2026-12-16 — Email header: dark values
+User: the From/Subject block was all grey. Now it reads like a mail header: labels stay grey 12px, values are dark 14px, the subject is semibold. Applies in step 3 and both preview dialogs.
