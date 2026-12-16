@@ -22,7 +22,7 @@ The sidebar on every docs page now has **DS / Designs tabs** (top of nav). DS = 
 
 **Advisor → Progress Report Form (instructor) — prototype round 1, 2026-12-09**: `exports/page-mockups/progress-report-instructor-form.html` → `docs/designs/progress-report-instructor-form.html`. Proposal (live page not viewable), modelled on the post-session survey. No ui-next notes yet.
 
-- **Progress Reports — phone cards (2026-12-16):** below 768px the campaigns table becomes one Card per campaign (same markup, CSS only; label | value rows). Results/Instructors tables still scroll sideways on a phone.
+- **Progress Reports — phone cards (2026-12-16):** below 768px every table becomes cards (same markup, CSS only, generic `.mcards`: Campaigns, Results Students / Instructors; Settings bounced addresses as hairline rows `.mcards--rows`). No table scrolls sideways on a phone any more.
 - **Progress Reports — status meanings (2026-12-16):** info IconButton beside the status tabs opens a Popover with all six meanings (incl. "New or updated responses"); "N new" badge on campaign rows clears when the campaign is opened.
 **Advisor → Progress Reports — prototype round 1, 2026-12-09**: `exports/page-mockups/advisor-progress-reports.html` → `docs/designs/advisor-progress-reports.html` (builder `tools/build-design-advisor-progress-reports.mjs`). Clickable list + 3-step wizard + Results + admin Settings in one file; not yet a handoff mockup (no ui-next notes). See decision-log 2026-12-09.
 

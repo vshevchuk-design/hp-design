@@ -1906,3 +1906,6 @@ The .tabsrow wrapper (tabs + info IconButton) had no width limit, so on a phone 
 
 ## 2026-12-16 — Progress Reports: campaign cards on a phone
 User asked for cards instead of the sideways-scrolling table. One markup, CSS switches below 768px: each campaign is its own Card — name (wraps) + dept · students, status Badge top right, then a hairline and three label | value rows (Instructor responses with a 64px bar, Flagged students, Response window); the chevron column is hidden, the whole card stays clickable. From 768px it is the table as before.
+
+## 2026-12-16 — Progress Reports: every table switches to cards on a phone
+The campaigns card CSS became a generic `.mcards` pattern (td.mc-top = status top right, td[data-label] = label | value row, td.mc-full = full-width row, .mc-first = first row under the hairline). Applied to Results → Students (person + outcome Badge, Course row, concern tags, Your follow-up row) and Instructors (person + status Badge, Sections, Students, Remind full width), and to Settings → Addresses that bounced as `.mcards--rows` (rows with hairlines inside the existing Card, not cards in a card). Also fixed: the Results outcome tabs pushed the page 3px wide on a phone (Jakarta is wider than Sora) — `.toolbar__end` now has min-width 0 / max-width 100%.

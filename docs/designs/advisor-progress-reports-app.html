@@ -82,7 +82,7 @@ h1, h2, h3, p { margin: 0; }
 .tab[aria-selected="true"] .count { background: var(--primary); color: #fff; }
 .count--danger, .tab[aria-selected="true"] .count--danger { background: var(--danger-fill); color: #fff; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
-.toolbar__end { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.toolbar__end { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-width: 0; max-width: 100%; }
 .search { display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
 .search:focus-within { border-color: var(--focus); }
 .search svg { color: var(--icon); }
@@ -362,31 +362,37 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .tablewrap { overflow-x: auto; } .tablewrap table { min-width: 760px; }
 }
 
-/* Campaigns: one markup — a table from 768px, a card per campaign below it */
+/* Tables -> cards on a phone (Campaigns, Students, Instructors): one markup, CSS switches below 768px.
+   td.mc-top = top-right slot (status), td[data-label] = label | value row, td.mc-full = full-width row, .mc-first = first row under the hairline */
 @media (max-width: 767px) {
-  .camps { background: none; border: 0; border-radius: 0; overflow: visible; }
-  .camps .tablewrap { overflow: visible; } .camps .tablewrap table { min-width: 0; }
-  .camps thead, .camps colgroup { display: none; }
-  .camps table, .camps tbody { display: block; }
-  .camps tbody { display: flex; flex-direction: column; gap: 12px; }
-  .camps tr.click { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .camps tr.click:hover td { background: none; }
-  .camps tr.click:hover { border-color: var(--border-strong, #b5bdc7); }
-  .camps td { display: block; padding: 0; border: 0; min-width: 0; }
-  .camps td:nth-child(1) { grid-column: 1; }
-  .camps td:nth-child(2) { grid-column: 2; grid-row: 1; align-self: start; }
-  .camps td[data-label] { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 20px; }
-  .camps td[data-label]::before { content: attr(data-label); flex: none; font-size: 12px; color: var(--text-2); }
-  .camps td:nth-child(3) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .camps td:nth-child(4), .camps td:nth-child(5) { margin-top: 8px; }
-  .camps td[data-label] .two { flex-direction: row; align-items: baseline; gap: 4px; justify-content: flex-end; }
-  .camps td:nth-child(1) .rowbtn, .camps td:nth-child(1) .two > * { white-space: normal; }
-  .camps td[data-label] .two .t2::before { content: "· "; }
-  .camps td:nth-child(4) .two .t2::before { content: ""; }
-  .camps td[data-label] .resp { flex-direction: row; align-items: center; gap: 8px; }
-  .camps td[data-label] .resp .bar { width: 64px; }
-  .camps td[data-label] > .muted, .camps td[data-label] > span[style] { text-align: right; }
-  .camps td.chev { display: none; }
+  .mcards { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .mcards, .mcards .tablewrap { overflow: visible; } .mcards table, .mcards .tablewrap table { min-width: 0; }
+  .mcards.mcards--rows tbody { gap: 0; }
+  .mcards.mcards--rows tr { border: 0; border-radius: 0; border-top: 1px solid var(--border); }
+  .mcards.mcards--rows tr:first-child { border-top: 0; }
+  .mcards td:first-child { overflow-wrap: anywhere; }
+  .mcards thead, .mcards colgroup { display: none; }
+  .mcards table, .mcards tbody { display: block; }
+  .mcards tbody { display: flex; flex-direction: column; gap: 12px; }
+  .mcards tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .mcards tr.click:hover td { background: none; }
+  .mcards tr.click:hover { border-color: var(--border-strong); }
+  .mcards td { display: block; padding: 0; border: 0; min-width: 0; text-align: left; }
+  .mcards td:first-child { grid-column: 1; }
+  .mcards td.mc-top { grid-column: 2; grid-row: 1; align-self: start; text-align: right; }
+  .mcards td[data-label] { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 4px; min-height: 20px; margin-top: 8px; text-align: right; }
+  .mcards td[data-label]::before { content: attr(data-label); flex: none; margin-right: auto; padding-right: 12px; font-size: 12px; color: var(--text-2); text-align: left; }
+  .mcards td.mc-full { grid-column: 1 / -1; margin-top: 8px; }
+  .mcards td.mc-first { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .mcards td.mc-full:empty { display: none; }
+  .mcards td.mc-full .btn { width: 100%; }
+  .mcards td[data-label] .two { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 4px; justify-content: flex-end; }
+  .mcards td[data-label] .two .t2::before { content: "· "; }
+  .mcards td[data-label] .two.mc-nodot .t2::before { content: ""; }
+  .mcards td[data-label] .resp { flex-direction: row; align-items: center; gap: 8px; }
+  .mcards td[data-label] .resp .bar { width: 64px; }
+  .mcards td:first-child .rowbtn, .mcards td:first-child .two > * { white-space: normal; }
+  .mcards td.chev { display: none; }
 }
 </style>
 </head>
@@ -533,15 +539,15 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
         return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '">' + x[1] + " " + c + "</button>";
       }).join("") + '</div><button class="iconbtn" type="button" id="st-info" popovertarget="st-pop" aria-label="What the statuses mean">' + ic("info") + '</button>' + stPop() + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div></div>' +
       
-      (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel camps" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel mcards" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
       rows.map(function (c) {
         var s = ST[c.status], pct = c.inst ? Math.round(c.resp / c.inst * 100) : 0, resp;
         if (c.status === "scheduled") resp = '<span class="muted">Sends ' + c.sent + " to " + plural(c.inst, "instructor") + "</span>";
         else if (c.status === "failed") resp = '<span style="color:var(--danger-text)">Not sent · ' + plural(c.inst, "instructor") + "</span>";
         else resp = '<div class="resp"><span><b class="num">' + c.resp + "</b> of " + c.inst + (c.status === "open" ? "" : "") + "</span>" + '<span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>';
-        var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
+        var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two mc-nodot"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two mc-nodot"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
         var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + c.left + " days left</span>" : "") + "</span>";
-        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + (c.fresh ? '<span class="badge b-new" title="New or updated responses since you last opened it">' + c.fresh + ' new</span>' : "") + '</span><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + (c.fresh ? '<span class="badge b-new" title="New or updated responses since you last opened it">' + c.fresh + ' new</span>' : "") + '</span><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td class="mc-top"><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td class=\"mc-first\" data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
       }).join("") + '</tbody></table></div></section>' +
       '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="t2" style="font-size:14px">1–' + rows.length + " of " + rows.length + "</span></div></div>";
   }
@@ -660,12 +666,12 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       '<div class="search">' + ic("search") + '<label class="vh" for="rq">Search students</label><input id="rq" type="search" placeholder="Student name or ID" value="' + esc(r.q) + '" /></div>' +
       '<span class="pos"><button class="select" type="button" data-act="clist" aria-expanded="' + !!r.clist + '" style="width:170px;min-width:0"><span class="' + (r.course ? "" : "ph") + '">' + (r.course || "All courses") + "</span>" + ic("chevD") + "</button>" + cl + "</span>" +
       '<span class="pos"><button class="btn" type="button" data-act="fpop" aria-expanded="' + !!r.fpop + '" style="background:var(--surface-dim);border-color:var(--border);font-weight:400">' + ic("filter") + "Filters" + (nf ? ' <span class="count">' + nf + "</span>" : "") + "</button>" + fpop + "</span></div></div>" +
-      (list.length ? '<section class="card panel" aria-label="Students"><div class="tablewrap"><table><colgroup><col style="width:24%"><col style="width:16%"><col style="width:120px"><col><col style="width:18%"><col style="width:44px"></colgroup><thead><tr><th>Student</th><th>Course</th><th>Outcome</th><th>Concerns</th><th>Your follow-up</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      (list.length ? '<section class="card panel mcards" aria-label="Students"><div class="tablewrap"><table><colgroup><col style="width:24%"><col style="width:16%"><col style="width:120px"><col><col style="width:18%"><col style="width:44px"></colgroup><thead><tr><th>Student</th><th>Course</th><th>Outcome</th><th>Concerns</th><th>Your follow-up</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
         show.map(function (s, i) {
           var oc = s.oc === "risk" ? '<span class="badge b-danger">At risk</span>' : s.oc === "ok" ? '<span class="badge b-success">On track</span>' : '<span class="badge b-neutral">Waiting</span>';
           var cats = s.cats.length ? '<span class="tags">' + s.cats.map(function (x) { return '<span class="tag">' + esc(x) + "</span>"; }).join("") + (s.multi ? '<span class="tag tag--plain">+1 other course</span>' : "") + "</span>" : s.oc === "await" ? '<span class="muted">' + esc(s.instr) + " hasn't reported</span>" : '<span class="muted">No concerns</span>';
           var fu = s.fu.length ? '<span class="fu">' + ic(s.fu[0][0] === "action" ? "task" : "chat") + esc(s.fu[0][0] === "action" ? "Action item" : "Messaged") + '</span><span class="t2"> · ' + s.fu[0][2] + "</span>" : s.oc === "risk" ? '<button class="btn btn--sm" type="button" data-stu="' + studs.indexOf(s) + '">Follow up</button>' : '<span class="muted">—</span>';
-          return '<tr class="click" data-stu="' + studs.indexOf(s) + '"><td><span class="person">' + av(s.name) + '<span class="two"><span class="t1">' + esc(s.name) + '</span><span class="t2">' + s.id + "</span></span></span></td><td><span class=\"two\"><span>" + s.course + " · " + s.sec + '</span><span class="t2">' + esc(s.instr) + "</span></span></td><td>" + oc + (s.changed ? '<span class="t2" style="display:block;margin-top:4px">changed after submit</span>' : "") + "</td><td>" + cats + "</td><td>" + fu + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+          return '<tr class="click" data-stu="' + studs.indexOf(s) + '"><td><span class="person">' + av(s.name) + '<span class="two"><span class="t1">' + esc(s.name) + '</span><span class="t2">' + s.id + "</span></span></span></td><td class=\"mc-first\" data-label=\"Course\"><span class=\"two\"><span>" + s.course + " · " + s.sec + '</span><span class="t2">' + esc(s.instr) + "</span></span></td><td class=\"mc-top\">" + oc + (s.changed ? '<span class="t2" style="display:block;margin-top:4px">changed after submit</span>' : "") + "</td><td class=\"mc-full\">" + cats + "</td><td data-label=\"Your follow-up\">" + fu + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
         }).join("") + '</tbody></table></div></section><div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span style="display:flex;gap:12px;align-items:center"><span class="t2" style="font-size:14px">1–' + show.length + " of " + list.length + '</span><span class="pages"><button type="button" disabled aria-label="Previous page">' + ic("chevL") + '</button><button type="button" aria-current="page">1</button>' + (list.length > 25 ? "<button type=\"button\">2</button>" : "") + (list.length > 50 ? "<button type=\"button\">3</button>" : "") + '<button type="button" aria-label="Next page"' + (list.length > 25 ? "" : " disabled") + ">" + ic("chev") + "</button></span></span></div>"
         : '<div class="empty"><span>' + (r.oc === "risk" && !nRisk ? "No one is flagged at risk" : "No students match these filters") + "</span></div>");
   }
@@ -674,10 +680,10 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     c.secs.forEach(function (s) { if (!seen[s[2]]) { seen[s[2]] = { name: s[2], secs: [], n: 0 }; rows.push(seen[s[2]]); } seen[s[2]].secs.push(s[0] + " · " + s[1]); });
     var extra = Math.max(0, c.inst - rows.length); for (var i = 0; i < extra; i++) rows.push({ name: ["Irene Pappas", "Tom Becker", "Raj Mehta"][i % 3] + (i > 2 ? " " + i : ""), secs: ["GRK 350 · " + (i + 1)] });
     rows.forEach(function (x, i) { x.state = i < c.resp ? "resp" : i < (c.viewed || c.resp) ? "viewed" : "none"; x.stud = 12 + (hash(x.name) % 30); });
-    return '<div class="toolbar">' + tabs + "</div>" + '<section class="card panel" aria-label="Instructors"><div class="tablewrap"><table><colgroup><col style="width:26%"><col><col style="width:110px"><col style="width:200px"><col style="width:170px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Status</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
+    return '<div class="toolbar">' + tabs + "</div>" + '<section class="card panel mcards" aria-label="Instructors"><div class="tablewrap"><table><colgroup><col style="width:26%"><col><col style="width:110px"><col style="width:200px"><col style="width:170px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Status</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
       rows.map(function (x) {
         var s = x.state === "resp" ? '<span class="badge b-success">' + ic("check") + "Responded</span><span class=\"t2\" style=\"display:block;margin-top:4px\">Dec 3</span>" : x.state === "viewed" ? '<span class="badge b-amber">Opened, not submitted</span>' : '<span class="badge b-neutral">Not opened</span><span class="t2" style="display:block;margin-top:4px">Reminded Dec 7</span>';
-        return '<tr><td><span class="person">' + av(x.name) + "<span>" + esc(x.name) + "</span></span></td><td>" + x.secs.join(", ") + '</td><td class="num">' + x.stud + "</td><td>" + s + '</td><td class="right">' + (x.state !== "resp" && c.status === "open" ? '<button class="btn btn--sm" type="button" data-act="remind1" data-name="' + esc(x.name) + '">' + ic("bell") + "Remind</button>" : "") + "</td></tr>";
+        return '<tr><td><span class="person">' + av(x.name) + "<span>" + esc(x.name) + "</span></span></td><td class=\"mc-first\" data-label=\"Sections\">" + x.secs.join(", ") + '</td><td class="num" data-label="Students">' + x.stud + "</td><td class=\"mc-top\">" + s + '</td><td class="right mc-full">' + (x.state !== "resp" && c.status === "open" ? '<button class="btn btn--sm" type="button" data-act="remind1" data-name="' + esc(x.name) + '">' + ic("bell") + "Remind</button>" : "") + "</td></tr>";
       }).join("") + "</tbody></table></div></section>";
   }
 
@@ -725,8 +731,8 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       "</section>";
     var b = v.bounced;
     var bounce = '<section class="card panel" aria-labelledby="sv-b"><div class="scard__head"><h2 id="sv-b">Addresses that bounced</h2><p class="t2">When an email provider rejects an address, it lands here and progress reports skip it. You can\'t add addresses by hand. Remove one to try it again on the next campaign.</p></div>' +
-      (b.length ? '<div class="tablewrap" style="border-top:1px solid var(--border)"><table><colgroup><col><col style="width:22%"><col style="width:100px"><col style="width:22%"><col style="width:110px"></colgroup><thead><tr><th>Address</th><th>Instructor</th><th>Bounced</th><th>Reason</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
-        b.map(function (x, i) { return "<tr><td>" + esc(x[0]) + "</td><td>" + esc(x[1]) + "</td><td>" + x[2] + '</td><td class="t2" style="font-size:14px">' + esc(x[3]) + '</td><td class="right"><button class="btn btn--sm" type="button" data-act="sv-unbounce" data-i="' + i + '">Try again</button></td></tr>'; }).join("") + "</tbody></table></div>"
+      (b.length ? '<div class="tablewrap mcards mcards--rows" style="border-top:1px solid var(--border)"><table><colgroup><col><col style="width:22%"><col style="width:100px"><col style="width:22%"><col style="width:110px"></colgroup><thead><tr><th>Address</th><th>Instructor</th><th>Bounced</th><th>Reason</th><th><span class="vh">Action</span></th></tr></thead><tbody>' +
+        b.map(function (x, i) { return "<tr><td>" + esc(x[0]) + "</td><td data-label=\"Instructor\">" + esc(x[1]) + "</td><td data-label=\"Bounced\">" + x[2] + '</td><td class="t2 mc-full" style="font-size:14px">' + esc(x[3]) + '</td><td class="right mc-full"><button class="btn btn--sm" type="button" data-act="sv-unbounce" data-i="' + i + '">Try again</button></td></tr>'; }).join("") + "</tbody></table></div>"
         : '<div class="empty" style="border-top:1px solid var(--border)"><span>No addresses have bounced</span></div>') + "</section>";
     return '<div class="wrap wrap--settings"><p class="lead">Set what every progress report campaign starts with. Only administrators see this page.</p>' + general + timing + ask + mail + bounce + "</div>" +
       '<div class="actionbar savebar" id="sv-bar" hidden><span class="actionbar__info"><i aria-hidden="true"></i>You have unsaved changes</span><button class="btn btn--ghost" type="button" data-act="sv-discard">Discard</button><button class="btn btn--primary" type="button" data-act="sv-save">Save changes</button></div>';
