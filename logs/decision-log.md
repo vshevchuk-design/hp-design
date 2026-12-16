@@ -1912,3 +1912,6 @@ The campaigns card CSS became a generic `.mcards` pattern (td.mc-top = status to
 
 ## 2026-12-16 — Progress Reports: phone lists like Advisors (full width, no margins)
 User: why not like Advisors — full width, no margins. Changed: below 768px every `.panel` goes edge to edge (-16px side margins, no side borders, no radius — the Advisors rule), and `.mcards` rows are hairline-separated rows inside that one panel, not separate rounded cards; the hairline inside each row is gone. Also fixed an older phone overflow on New campaign step 2: one-column grids used `1fr` (= min auto), so the audience column grew to 400px; now `minmax(0, 1fr)`.
+
+## 2026-12-16 — Progress Reports: phone row values at 12px
+User disliked the bigger (14px) numbers and dates next to the 12px grey labels in phone rows. Values in label | value rows are now 12/16 like the labels (colour and weight kept: bold count, red flagged); buttons keep their own size.
