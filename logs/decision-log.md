@@ -1984,3 +1984,11 @@ User: the summary line wrapped early — it sat in the name cell beside the stat
 
 ## 2026-12-16 — Summary line wraps between facts, not inside them
 User: "7 / days left" split across lines. Each fact of the card summary ("2 of 5 instructors responded", "6 students flagged", "7 days left") is now kept on one line; the line only breaks at the dots.
+
+## 2026-12-16 — Progress Reports Campaigns page through the guide steps 3–5
+User: the Campaigns page design is agreed; go through the guide prompts for this page only (not New campaign, Results, Settings). Done:
+- PAGE note + STATES note for the Campaigns page (replaces the "prototype round 1" header; the other three pages are marked as prototype without notes).
+- Element notes on every part: TopBar, Admin / New campaign AnchorButtons, Settings, intro + Popover, Toolbar, SegmentedTabs / phone SelectField, SearchField, Card + Table, rows (ITEMS), EmptyState, ErrorState, SkeletonLine, TablePaginationControl. Notes in the list are HTML comments inside the script strings, next to the markup they describe.
+- New states: Loading, No campaigns, No search results, Error loading, Many rows (60, 3 pages, real page buttons), Not an admin, Just sent. Pagination now has page buttons on every state.
+- Checked every state at 390, 768 and 1440: no overflow.
+- OPEN QUESTIONS left for the user: data source; per-browser "new reports"; New campaign while progress reports are off; Scheduled / Send failed open pages.

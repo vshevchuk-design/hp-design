@@ -3,15 +3,51 @@
 <head>
 <meta charset="utf-8" />
 <!--
-PROTOTYPE (round 1, 2026-12-09): Progress Reports for advisors — three live pages in one clickable file:
-  1. Campaigns list   (/arm/ui/progress-reports)
-  2. New campaign     (/arm/ui/progress-reports/new) — 3-step wizard: Basics → Audience → Review & send
-  3. Results          (/arm/ui/progress-reports/<id>/results)
-WHAT IT IS: an advisor picks course sections; every instructor of those sections gets one email and flags each student
-(Attendance & Participation, Course Performance, Other Concern) or marks them on track; the advisor sees who is at risk
-and follows up (message the student, create an action item).
-SAME FEATURES AS THE LIVE PAGES; only layout, wording and hierarchy changed. Not yet a handoff mockup: no ui-next notes per
-part yet — those come when the design is agreed.
+PAGE: Progress Reports — Campaigns
+FOR: advisor (staff); the Admin link only for Progress Reports admins
+PURPOSE: Lets an advisor see every progress report campaign of their departments, how far each one has got, and open one to read the reports and follow up with flagged students.
+LOOKS LIKE: the current live Progress Reports page (same features), drawn like the HighPoint design pages: SegmentedTabs and search on the page, the table in a Card, pagination under it.
+SCOPE OF THIS FILE: only the Campaigns page has developer notes. New campaign (3 steps), Results and Settings are in the same file as a clickable prototype without notes yet — don't build them from this file.
+URL: ?status=all|open|scheduled|closed|cancelled|failed (selected tab; default all), ?q=<text> (search). Page and rows per page are not kept.
+KNOWN BEFORE LOAD: the signed-in advisor (which departments they work in, whether they are a Progress Reports admin) — never from the address.
+DATA:
+  - Campaigns: every campaign in the departments the signed-in advisor works in — fields in the Table note. Source: not known yet (OPEN QUESTIONS 1).
+  - Per campaign, for this advisor: how many reports were submitted, or changed after submitting, since this advisor last opened it ("new or updated reports"). Kept per browser on the live page (OPEN QUESTIONS 2).
+  - Counts per status for the tabs (Open and Send failed show theirs) and the total for the pagination.
+  - Admin permission: decides the Admin link.
+ACTIONS:
+  - Filter by status (SegmentedTabs; a SelectField below 768px) and search by campaign name or department.
+  - Open a campaign: View (1024px and wider) or tap its card (below 1024px). Open, Closed and Cancelled open its Results page; Scheduled opens it for editing and Send failed opens it so it can be cancelled and created again (both pages not designed here — OPEN QUESTIONS 4). Opening clears its "new or updated reports" count.
+  - New campaign (link to the 3-step New campaign page). After sending, the advisor comes back here with the "Campaign sent" toast (see State "Just sent").
+  - Admin (link to Progress report settings; admins only).
+  - What the statuses mean (opens a Popover).
+  - Change rows per page and page through the list.
+  - Settings button: the app's global Preferences menu, the same on every page.
+  - Nothing on this page saves or sends anything.
+ITEMS:
+  - Campaign row — Table row (1024px+) or card (below): campaign name (bold) over "department · N students"; if this advisor has new or updated reports, a line with a bell icon and "N new or updated reports" (primary blue, 12px, bold; "1 new or updated report" for one). Status Badge: Open = primary (blue), Scheduled = violet, Closed and Cancelled = neutral (grey), Send failed = danger (red). Instructor responses: "R of N" with a small Progress bar (R/N) — Scheduled shows "Sends <date> to N instructors" (grey), Send failed shows "Not sent · N instructors" (red). Flagged students: "N students" in red bold over "of <all students>" — "None" when 0; "—" for Scheduled and Send failed. Response window: "<send date> – <deadline>" with "N days left" under it while Open ("1 day left" for one). Last column: View Button variant="tint", size="sm".
+    Card summary line (below 1024px, 14px; breaks only between the parts): Open, Closed, Cancelled: "R of N instructors responded · N students flagged (red; "no students flagged" when 0) · N days left" — Closed/Cancelled end with "closed <deadline>" instead. Scheduled: "Sends <date> to N instructors". Send failed: "Not sent" in red.
+    Dates: "Mon D" in the current year, "Mon D, YYYY" otherwise.
+  - Status meaning — DefinitionList item in the Popover, one per status, texts fixed (the status list ST in the mockup script: label, Badge tone, meaning).
+OPEN QUESTIONS:
+  1. Data source: where do the campaigns and their counts come from (PeopleSoft or a HighPoint service)? Same as the live page.
+  2. "New or updated reports" is counted per browser on the live page (cleared on this browser only). Should it follow the advisor across devices?
+  3. When an admin turns progress reports off in the settings: should "New campaign" be hidden here? The mockup always shows it, and the list stays as it is.
+  4. Opening a Scheduled campaign (edit) and a Send failed one (cancel and create again): which page and what it shows is not designed in this file.
+CHECKED IN THE UI-NEXT GALLERY: no — component names are from the guide's list only.
+STATES NOT SHOWN: "Error saving" — nothing on this page saves. Other users: advisors who aren't admins (State "Not an admin") are the only other view.
+-->
+<!--
+STATES (switcher "Campaigns" group):
+  Default: 8 campaigns in all five statuses; "Week 8 check-in" has 4 new or updated reports.
+  Loading: the first load (also after a status, search or page change) — SkeletonLine rows, tabs and search disabled, no counts, no pagination.
+  No campaigns: nobody has sent a campaign in the advisor's departments yet.
+  No search results: the search "biology" matches no campaign.
+  Error loading: the list failed to load; ErrorState in the Card.
+  Many rows: 60 campaigns with long names and departments, 3 pages.
+  Not an admin: the same list without the Admin link.
+  Just sent: back from New campaign after sending — the toast "Campaign sent to 9 instructors" and the new campaign highlighted for a moment at the top.
+  Phone (390px) and tablet (560–1023px): resize the window — cards instead of the table.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Progress Reports — prototype</title>
@@ -140,6 +176,12 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 .rowbtn:hover { text-decoration: underline; }
 td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .cchev { display: none; }
+.errst { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; text-align: center; }
+.errst__t { font-size: 16px; line-height: 24px; font-weight: 600; } .errst__m { color: var(--text-2); } .errst .btn { margin-top: 8px; }
+.skel { padding: 8px 16px; } .skel__row { display: flex; gap: 24px; align-items: center; height: 56px; border-top: 1px solid var(--border); } .skel__row:first-child { border-top: 0; }
+.skel__row span { height: 12px; border-radius: 6px; background: #e6e8eb; }
+.pager { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
+.select:disabled, .iconbtn:disabled, .tab:disabled, .search:has(input:disabled) { opacity: 1; color: var(--text-disabled); cursor: default; background: #f5f6f7; } .tab:disabled { background: none; } .search:has(input:disabled) svg { opacity: .5; }
 .btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
 .btn--tint:hover { background: #c7dffc; }
 /* desktop rows are not clickable (user, 2026-12-16): the View button opens the item; cards below 1024 stay tappable */
@@ -468,7 +510,15 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 <!-- mockup-only: state switcher, do not build -->
 <div class="mk" role="toolbar" aria-label="Prototype screens">
   <b>Prototype</b>
-  <button type="button" data-go="list">Campaigns</button>
+  <i>Campaigns:</i>
+  <button type="button" data-go="list">Default</button>
+  <button type="button" data-go="list-loading">Loading</button>
+  <button type="button" data-go="list-empty">No campaigns</button>
+  <button type="button" data-go="list-nores">No search results</button>
+  <button type="button" data-go="list-error">Error loading</button>
+  <button type="button" data-go="list-many">Many rows</button>
+  <button type="button" data-go="list-noadmin">Not an admin</button>
+  <button type="button" data-go="list-sent">Just sent</button>
   <i>New:</i>
   <button type="button" data-go="new1">1 Basics</button>
   <button type="button" data-go="new1err">1 Errors</button>
@@ -489,10 +539,18 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   <button type="button" data-go="setbounce">Bounced addresses</button>
 </div>
 
+<!-- ui-next: TopBar | title on the left; on the Campaigns page "Admin" and "New campaign" on the right, then the global Settings button -->
+<!-- phone: below 768px the bar's side padding is 16px; "New campaign" shows only its + icon (a 40×40 square, aria-label "New campaign"); "Admin" stays as text -->
 <header class="topbar">
   <button class="iconbtn iconbtn--outline" type="button" id="back" aria-label="Back to Progress Reports" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+  <!-- ui-next: Text | as="h1" — "Progress Reports" -->
   <h1 id="title">Progress Reports</h1>
+  <!-- ui-next: AnchorButton | "Admin": variant="ghost", size="base" — a link to the Progress report settings page -->
+  <!-- rule: shown only to users with the Progress Reports admin permission (State "Not an admin" hides it) -->
+  <!-- ui-next: AnchorButton | "New campaign": variant="primary", size="base", icon plus before the label — a link to the New campaign page (3 steps) -->
+  <!-- rule: shown to every advisor who can see this page (see OPEN QUESTIONS 3 for when progress reports are turned off) -->
   <span id="top-end"></span>
+  <!-- ui-next: IconButton | variant="outline", size="base", icon settings, aria-label "Settings" — the app's global header button, the same on every page; DropdownMenu "Preferences": Institutions, About (each opens that app page) -->
   <span style="position:relative;display:inline-flex"><button class="iconbtn iconbtn--outline" type="button" aria-label="Settings" aria-haspopup="menu" aria-expanded="false" id="prefs-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button><div class="menu" id="prefs-menu" role="menu" aria-label="Preferences" hidden style="right:0;left:auto"><div class="t2" style="padding:8px 8px 4px;font-weight:700">Preferences</div><button class="mi" role="menuitem" type="button" data-prefs-item="Institutions">Institutions</button><button class="mi" role="menuitem" type="button" data-prefs-item="About">About</button></div></span>
 </header>
 
@@ -582,7 +640,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
     closeFloating();
     var t = $("#title"), back = $("#back");
     back.hidden = S.view === "list";
-    $("#top-end").innerHTML = S.view === "list" ? '<button class="btn btn--ghost" type="button" data-act="settings">Admin</button><button class="btn btn--primary btn--sq-sm" type="button" data-act="new" aria-label="New campaign">' + ic("plus") + '<span class="hide-sm">New campaign</span></button>' : "";
+    $("#top-end").innerHTML = S.view === "list" ? (S.noadmin ? "" : '<button class="btn btn--ghost" type="button" data-act="settings">Admin</button>') + '<button class="btn btn--primary btn--sq-sm" type="button" data-act="new" aria-label="New campaign">' + ic("plus") + '<span class="hide-sm">New campaign</span></button>' : "";
     if (S.view === "list") { t.textContent = "Progress Reports"; $("#app").innerHTML = viewList(); }
     if (S.view === "new") { t.textContent = "New progress report campaign"; $("#app").innerHTML = viewWizard(); }
     if (S.view === "results") { t.textContent = "Progress report results"; $("#app").innerHTML = viewResults(); }
@@ -599,32 +657,89 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   function stSel(tabs, n) {
     function cnt(k) { return k === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : k === "open" ? '<span class="count">' + n("open") + "</span>" : ""; }
     var vis = tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) { return x[0] === "all" ? ["all", "All statuses"] : x; }), cur = vis.filter(function (x) { return x[0] === S.tab; })[0] || vis[0];
-    return '<span class="pos stsel"><span class="vh" id="st-l">Status</span><button class="select" type="button" data-act="stlist" aria-haspopup="listbox" aria-expanded="' + !!S.stlist + '" aria-labelledby="st-l"><span class="stsel__v">' + cur[1] + " " + cnt(cur[0]) + "</span>" + ic("chevD") + "</button>" +
+    return '<span class="pos stsel"><span class="vh" id="st-l">Status</span><button class="select" type="button" data-act="stlist" aria-haspopup="listbox" aria-expanded="' + !!S.stlist + '" aria-labelledby="st-l"' + (S.lst === "loading" ? " disabled" : "") + '><span class="stsel__v">' + cur[1] + " " + cnt(cur[0]) + "</span>" + ic("chevD") + "</button>" +
       (S.stlist ? '<ul class="listbox" role="listbox" aria-labelledby="st-l">' + vis.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '"><span>' + x[1] + "</span>" + cnt(x[0]) + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "") + "</span>";
   }
+  // Mockup-only: long-name campaigns for the "Many rows" state
+  function manyCampaigns() {
+    var names = ["Week 6 check-in for first-year students in the Summer Bridge and Promise programs", "Nursing and allied health prerequisites progress check", "Developmental math (MATH 040 – MATH 090) early alert", "Student-athlete eligibility progress report", "EOPS / CARE mid-term check", "Week 10 check-in"];
+    var depts = ["Academic Advising", "Health Careers", "Athletics Academic Support", "Extended Opportunity Programs and Services (EOPS)", "Veterans Resource Center"];
+    var sts = ["open", "open", "scheduled", "closed", "closed", "cancelled", "closed", "failed"], out = [];
+    for (var i = 0; i < 60; i++) { var st = sts[i % sts.length], inst = 4 + (i * 7) % 30, resp = st === "scheduled" || st === "failed" ? 0 : Math.min(inst, 1 + (i * 5) % inst), stud = 40 + (i * 37) % 400; out.push({ id: 500 + i, name: names[i % names.length] + (i >= names.length ? " (" + (2026 - Math.floor(i / 12)) + ")" : ""), dept: depts[i % depts.length], status: st, sent: ["Dec 1", "Nov 24", "Feb 2, 2027", "Oct 6", "Sep 14", "Oct 7", "Sep 2", "Dec 8"][i % 8], closes: ["Dec 15", "Dec 8", "Feb 16, 2027", "Oct 20", "Sep 28", "Oct 21", "Sep 16", "Dec 22"][i % 8], left: 3 + i % 9, resp: resp, inst: inst, students: stud, risk: st === "scheduled" || st === "failed" ? 0 : (i * 11) % 40, fresh: i === 1 ? 12 : 0 }); }
+    return out;
+  }
   function viewList() {
+    var L = S.lst || "default", all = L === "many" ? (S.manyList = S.manyList || manyCampaigns()) : CAMPAIGNS;
     var tabs = [["all", "All"], ["open", "Open"], ["scheduled", "Scheduled"], ["closed", "Closed"], ["cancelled", "Cancelled"], ["failed", "Send failed"]];
-    var lq = (S.listQ || "").trim().toLowerCase(); var rows = CAMPAIGNS.filter(function (c) { return (S.tab === "all" || c.status === S.tab) && (!lq || (c.name + " " + c.dept).toLowerCase().indexOf(lq) > -1); });
-    function n(k) { return CAMPAIGNS.filter(function (c) { return c.status === k; }).length; }
-    return '<div class="wrap">' +
-      '<p class="lead">Ask instructors how your students are doing in their courses, then follow up with the students they flag. <button class="linkbtn" type="button" id="st-info" popovertarget="st-pop">What the statuses mean</button></p>' + stPop() +
-      '<div class="toolbar ltb' + (S.srch || S.listQ ? " is-open" : "") + '"><div class="tabsrow">' + stSel(tabs, n) + '<div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
-        var c = x[0] === "all" ? "" : x[0] === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : x[0] === "open" ? '<span class="count">' + n("open") + "</span>" : "";
-        return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '">' + x[1] + " " + c + "</button>";
-      }).join("") + '</div></div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div><button class="iconbtn iconbtn--outline srch-open" type="button" data-act="srchopen" aria-label="Search campaigns">' + ic("search") + '</button><button class="iconbtn srch-close" type="button" data-act="srchclose" aria-label="Close search">' + ic("x") + '</button></div>' +
-      
-      (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel mcards" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:80px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
-      rows.map(function (c) {
+    var lq = (S.listQ || "").trim().toLowerCase(); var rows = all.filter(function (c) { return (S.tab === "all" || c.status === S.tab) && (!lq || (c.name + " " + c.dept).toLowerCase().indexOf(lq) > -1); });
+    function n(k) { return all.filter(function (c) { return c.status === k; }).length; }
+    var per = 25, pages = Math.max(1, Math.ceil(rows.length / per)), pg = Math.min(S.pg || 1, pages), show = rows.slice((pg - 1) * per, pg * per);
+    var lead =
+      '<!-- ui-next: Text | as="p", text.secondary — the page intro; ends with a Button variant="link" "What the statuses mean" -->' +
+      '<!-- ui-next: Popover | opens under the "What the statuses mean" link, 400px wide (full width minus 16px each side on a phone); title Text as="p" bold "What the statuses mean", then a DefinitionList: each status Badge (same tones as in the table) with its meaning, and last the "N new" line with its meaning. Texts are fixed (written in the Popover below) -->' +
+      '<!-- action: the link opens and closes the Popover; Esc, a click outside or the link again closes it. Nothing is saved -->' +
+      '<!-- phone: the same; the link wraps with the sentence -->' +
+      '<p class="lead">Ask instructors how your students are doing in their courses, then follow up with the students they flag. <button class="linkbtn" type="button" id="st-info" popovertarget="st-pop">What the statuses mean</button></p>' + stPop();
+    if (L === "empty") return '<div class="wrap">' + lead +
+      '<!-- ui-next: EmptyState | the compact pill: "No campaigns yet" -->' +
+      '<!-- state: the advisor can see no campaign at all (none was ever sent in their departments). The status tabs, search and pagination are not shown; "New campaign" in the top bar stays -->' +
+      '<div class="empty"><span>No campaigns yet</span></div></div>';
+    var toolbar =
+      '<!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left, SearchField on the right -->' +
+      '<!-- phone: below 768px the SegmentedTabs become a SelectField (the same options and counts) that fills the row, with an IconButton variant="outline" (search, aria-label "Search campaigns") 8px to its right; the button opens the SearchField over the whole row with an IconButton variant="ghost" (close, aria-label "Close search") at its end; close clears the search and shows the SelectField again -->' +
+      '<div class="toolbar ltb' + (S.srch || S.listQ ? " is-open" : "") + '"><div class="tabsrow">' +
+      '<!-- ui-next: SelectField | phone only (below 768px): the status filter; no visible label on purpose (the value "All statuses" says what it filters), accessible label "Status"; options "All statuses", then each status that has campaigns, with the same CountBadge as the tabs. State "Loading": disabled, and the search IconButton too -->' +
+      stSel(tabs, n) +
+      '<!-- ui-next: SegmentedTabs | regular size; "All", then one tab per status in this order: Open, Scheduled, Closed, Cancelled, Send failed — a status tab shows only while at least one campaign has that status ("All" always). CountBadge only where something needs the advisor: Open (blue, the number of open campaigns) and Send failed (red, the number of failed ones); no counts on the other tabs -->' +
+      '<!-- data: selected status, kept in the URL as ?status= (default all; a status with no campaigns opens All) -->' +
+      '<!-- action: filters the list at once, goes back to page 1, updates ?status=; the search text is kept -->' +
+      '<!-- rule: State "Loading": disabled, no counts -->' +
+      '<div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
+        var c = L === "loading" ? "" : x[0] === "all" ? "" : x[0] === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : x[0] === "open" ? '<span class="count">' + n("open") + "</span>" : "";
+        return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '"' + (L === "loading" ? " disabled" : "") + ">" + x[1] + " " + c + "</button>";
+      }).join("") + "</div></div>" +
+      '<!-- ui-next: SearchField | placeholder "Search campaigns"; no visible label on purpose (search fields have none in this app), accessible label "Search campaigns" -->' +
+      '<!-- data: search text, kept in the URL as ?q= -->' +
+      '<!-- action: filters as the advisor types (matches any part of the campaign name or department, any case), within the selected status; goes back to page 1. Cleared with its own × -->' +
+      '<!-- rule: State "Loading": disabled -->' +
+      '<div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '"' + (L === "loading" ? " disabled" : "") + ' /></div><button class="iconbtn iconbtn--outline srch-open" type="button" data-act="srchopen" aria-label="Search campaigns"' + (L === "loading" ? " disabled" : "") + '>' + ic("search") + '</button><button class="iconbtn srch-close" type="button" data-act="srchclose" aria-label="Close search">' + ic("x") + "</button></div>";
+    var body;
+    if (L === "error") body =
+      '<!-- ui-next: ErrorState | inside the Card: title "Couldn\'t load campaigns", message "Something went wrong on our side. Try again in a moment.", onRetry: loads the list again (the Card shows SkeletonLine rows meanwhile) -->' +
+      '<!-- state: the campaign list failed to load. The tabs and search stay; counts are not shown; no pagination -->' +
+      '<section class="card panel"><div class="errst"><p class="errst__t">Couldn\'t load campaigns</p><p class="errst__m">Something went wrong on our side. Try again in a moment.</p><button class="btn" type="button" data-go="list">Try again</button></div></section>';
+    else if (L === "loading") body =
+      '<!-- ui-next: SkeletonLine | inside the Card, five rows of grey lines in the table columns (cards below 1024px) -->' +
+      '<!-- state: the first load, and after a status, search or page change; no pagination while loading -->' +
+      '<section class="card panel"><div class="skel">' + [1, 2, 3, 4, 5].map(function () { return '<div class="skel__row"><span style="width:38%"></span><span style="width:12%"></span><span style="width:18%"></span><span style="width:14%"></span></div>'; }).join("") + "</div></section>";
+    else body =
+      (rows.length ? "" :
+        '<!-- ui-next: EmptyState | the compact pill: "No campaigns match your search" -->' +
+        '<!-- state: the search text matches no campaign in the selected status; the Card and pagination are hidden -->' +
+        '<div class="empty"><span>No campaigns match your search</span></div>') +
+      '<!-- ui-next: Card | holds only the table (cards below 1024px); no title -->' +
+      '<!-- ui-next: Table | columns Campaign, Status, Instructor responses, Flagged students, Response window, and a last column with the View Button (header for screen readers only: "Open"). No sorting: the order is fixed — Open (closing soonest first), Scheduled (sending soonest first), Send failed, then Closed and Cancelled (newest send date first). Rows are not clickable on desktop: the View Button opens the campaign -->' +
+      '<!-- data: every campaign of the departments the advisor works in (not only the ones they created), with: name, department, number of students, status, send date, deadline, instructors emailed / responded, students flagged, and the "new or updated reports" count for this advisor -->' +
+      '<!-- phone: below 1024px (tablet and phone) the table becomes one card per campaign inside the Card (edge to edge below 768px, hairlines between cards): name (bold) and "department · N students" on the left, the status Badge and a chevron (icon chevron right, icon.secondary) on the right; the "N new or updated reports" line (if any); then one summary line in 14px — see the Campaign row ITEMS line for its text. The whole card opens the campaign; no View Button -->' +
+      '<section class="card panel mcards" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:80px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      '<!-- ui-next: Table row | one per campaign; all texts and rules in the PAGE note ITEMS, "Campaign row" -->' +
+      show.map(function (c) {
         var s = ST[c.status], pct = c.inst ? Math.round(c.resp / c.inst * 100) : 0, resp;
         if (c.status === "scheduled") resp = '<span class="muted">Sends ' + c.sent + " to " + plural(c.inst, "instructor") + "</span>";
         else if (c.status === "failed") resp = '<span style="color:var(--danger-text)">Not sent · ' + plural(c.inst, "instructor") + "</span>";
-        else resp = '<div class="resp"><span><b class="num">' + c.resp + "</b> of " + c.inst + (c.status === "open" ? "" : "") + "</span>" + '<span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>';
+        else resp = '<div class="resp"><span><b class="num">' + c.resp + "</b> of " + c.inst + "</span>" + '<span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>';
         var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two mc-nodot"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two mc-nodot"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
-        var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + c.left + " days left</span>" : "") + "</span>";
-        var sum = c.status === "scheduled" ? "Sends " + c.sent + " to " + plural(c.inst, "instructor") : c.status === "failed" ? '<span style="color:var(--danger-text)">Not sent</span>' : '<span class="nw"><b>' + c.resp + " of " + c.inst + "</b> instructors responded</span> · " + (c.risk ? '<span class="sum__risk nw">' + plural(c.risk, "student") + " flagged</span>" : '<span class="nw">no students flagged</span>') + ' · <span class="nw">' + (c.status === "open" ? c.left + " days left" : "closed " + c.closes) + "</span>";
-        return '<tr class="click camp' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + "</span><span class=\"t2\">" + esc(c.dept) + " · " + plural(c.students, "student") + "</span>" + (c.fresh ? '<span class="fresh">' + ic("bell") + c.fresh + " new or updated reports</span>" : "") + '</span></td><td class="mc-top"><span class="badge ' + s[1] + '">' + s[0] + "</span>" + '</td><td class="mc-sum">' + sum + "</td><td class=\"mc-first\" data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td>' + (c.fresh ? '<td class="mc-alert">' + ic("bell") + "<span><b>" + c.fresh + " new or updated reports</b> since you last opened it</span></td>" : "") + '<td class="right chev"><button class="btn btn--tint" type="button">View</button>' + ic("chev", "cchev") + "</td></tr>";
-      }).join("") + '</tbody></table></div></section>' +
-      '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="t2" style="font-size:14px">1–' + rows.length + " of " + rows.length + "</span></div></div>";
+        var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + plural(c.left, "day") + " left</span>" : "") + "</span>";
+        var sum = c.status === "scheduled" ? "Sends " + c.sent + " to " + plural(c.inst, "instructor") : c.status === "failed" ? '<span style="color:var(--danger-text)">Not sent</span>' : '<span class="nw"><b>' + c.resp + " of " + c.inst + "</b> instructors responded</span> · " + (c.risk ? '<span class="sum__risk nw">' + plural(c.risk, "student") + " flagged</span>" : '<span class="nw">no students flagged</span>') + ' · <span class="nw">' + (c.status === "open" ? plural(c.left, "day") + " left" : "closed " + c.closes) + "</span>";
+        return '<tr class="click camp' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + "</span><span class=\"t2\">" + esc(c.dept) + " · " + plural(c.students, "student") + "</span>" + (c.fresh ? '<span class="fresh">' + ic("bell") + plural(c.fresh, "new or updated report", "new or updated reports") + "</span>" : "") + '</span></td><td class="mc-top"><span class="badge ' + s[1] + '">' + s[0] + "</span>" + '</td><td class="mc-sum">' + sum + "</td><td class=\"mc-first\" data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + "</td>" + '<td class="right chev"><button class="btn btn--tint" type="button">View</button>' + ic("chev", "cchev") + "</td></tr>";
+      }).join("") + "</tbody></table></div></section>" +
+      (rows.length ?
+        '<!-- ui-next: TablePaginationControl | under the Card: "Rows per page" SelectField (10, 25, 50; default 25) on the left; "1–25 of 60" and the page buttons on the right (the current page filled blue; long ranges shorten with "…") -->' +
+        '<!-- data: the total is the number of campaigns in the selected status and search; page and rows per page are not kept in the URL -->' +
+        '<!-- action: changing rows per page goes back to page 1 -->' +
+        '<!-- phone: below 768px the control is centred and wraps: "Rows per page" on one line, the count and page buttons on the next -->' +
+        '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="pager"><span class="t2" style="font-size:14px">' + ((pg - 1) * per + 1) + "–" + ((pg - 1) * per + show.length) + " of " + rows.length + '</span><span class="pages"><button type="button" data-pg="' + (pg - 1) + '" aria-label="Previous page"' + (pg === 1 ? " disabled" : "") + ">" + ic("chevL") + "</button>" + Array.apply(null, Array(pages)).map(function (_, i) { return '<button type="button" data-pg="' + (i + 1) + '"' + (i + 1 === pg ? ' aria-current="page"' : "") + ">" + (i + 1) + "</button>"; }).join("") + '<button type="button" data-pg="' + (pg + 1) + '" aria-label="Next page"' + (pg === pages ? " disabled" : "") + ">" + ic("chev") + "</button></span></span></div>" : "");
+    return '<div class="wrap">' + lead + toolbar + body + "</div>";
   }
 
   // ----- wizard -----
@@ -851,7 +966,8 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
     if ((b = t.closest("#back"))) { if (S.view === "new") confirmLeave(); else if (S.view === "settings") svLeave(function () { S.view = "list"; render(); }); else { S.view = "list"; render(); } return; }
     if ((b = t.closest("[data-act]"))) { act(b.dataset.act, b); return; }
     if (S.view === "list") {
-      if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; S.stlist = false; render(); return; }
+      if ((b = t.closest("[data-pg]"))) { S.pg = +b.dataset.pg; render(); return; }
+      if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; S.pg = 1; S.stlist = false; render(); return; }
       if (S.stlist) { S.stlist = false; render2(); }
       if ((b = t.closest("[data-camp]"))) { var c = camp(+b.dataset.camp); if (c.status === "scheduled" || c.status === "failed") { toast(c.status === "failed" ? "Opens the campaign so you can cancel it and create it again" : "Opens the scheduled campaign to edit it"); return; } c.fresh = 0; openResults(c.id); return; }
     }
@@ -945,7 +1061,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   document.addEventListener("input", function (e) {
     var t = e.target;
     if (t.id === "wn") S.w.name = t.value;
-    if (t.id === "cq") { S.listQ = t.value; render2(); var q = $("#cq"); q.setSelectionRange(q.value.length, q.value.length); }
+    if (t.id === "cq") { S.listQ = t.value; S.pg = 1; render2(); var q = $("#cq"); q.setSelectionRange(q.value.length, q.value.length); }
     if (S.view === "settings" && t.id && t.id.indexOf("sv-") === 0) {
       var k = t.id.slice(3);
       if (k === "win" || k === "rem" || k === "gap") S.sv[k] = t.value === "" ? 0 : parseInt(t.value, 10);
@@ -965,7 +1081,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   function go(s) {
     $$(".mk button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.go === s); });
     S.tab = "all";
-    if (s === "list") { S.view = "list"; render(); return; }
+    if (/^list/.test(s)) { S.view = "list"; S.pg = 1; S.listQ = ""; S.srch = false; S.noadmin = s === "list-noadmin"; S.lst = { "list-loading": "loading", "list-empty": "empty", "list-error": "error", "list-many": "many" }[s] || "default"; if (s === "list-nores") S.listQ = "biology"; if (s === "list-sent") { if (!camp(99)) CAMPAIGNS.unshift({ id: 99, name: "Week 10 check-in", dept: "Academic Advising", status: "open", sent: "Dec 9", closes: "Dec 23", left: 14, resp: 0, inst: 9, viewed: 0, students: 214, risk: 0, ok: 0, secs: CAMPAIGNS[0].secs }); S.newId = 99; render(); toast("Campaign sent to 9 instructors"); return; } S.newId = null; render(); return; }
     if (/^new/.test(s)) {
       S.view = "new"; S.w = freshWizard();
       if (s !== "new1") { S.w.name = "Week 10 check-in"; S.w.dept = "Academic Advising"; }
