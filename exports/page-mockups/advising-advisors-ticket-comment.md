@@ -8,9 +8,9 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 - **Menu open** — the Actions menu. Each item is checked on its own, per advisor (rules in the Actions menu note). Tony Reed's menu has all three items, Abigail Reed's has two.
 - **After switchover** — old scheduling is off, so no menu shows "New appointment".
 - **Advisor Search** — search by name or ID and the multi-select department filter, on the same row as the tabs.
-- **Many rows** — 56 advisors with long names, long department lists and long emails; the page buttons shorten with "…".
+- **Many rows** — 86 advisors (9 pages) with long names, long department lists and long emails; the page buttons shorten with "…".
 - **Phone (390px) and tablet (560–767px)** — cards instead of the table. The Actions button stays a labelled button: top right of the card on tablet, full width at the bottom of the card on phone. Resize the window to see them.
-- **Loading, No advisors, No search results, Error loading, Page messages.**
+- **Loading, Loading (Advisor Search), No advisors, No search results, Error loading, Page messages.**
 
 **Design changes compared with the current build**
 1. **SegmentedTabs on the page**, not inside a card. No counters on the tabs: a counter means something needs the student's attention, and the number of advisors doesn't.

@@ -41,14 +41,15 @@ STATES NOT SHOWN: "Error saving" — nothing on this page saves. Other user type
 <!--
 STATES (switcher order):
   Default: My Advisors, 3 assigned advisors; the institution runs old and new scheduling side by side, so menus can have all three items.
-  Advisor Search: the second tab, 49 advisors, page 1 of 5.
+  Advisor Search: the second tab, 49 advisors, page 1 of 5. Brian Gomez has no Actions button (no menu item is available for him).
   Menu open: the Actions menu of Tony Reed, with all three items (Abigail Reed's has two: she offers no service the student can book in new Scheduling).
   After switchover: old scheduling is off — no menu shows New appointment.
-  Loading: first load; skeleton rows, search and filter disabled.
+  Loading: first load of My Advisors; skeleton rows, no pagination.
+  Loading (Advisor Search): the Advisor Search tab while its list loads — after opening it, a new search, a department pick, a sort or a page change; skeleton rows, the search field, the department filter (and the phone search button) disabled.
   No advisors: a student with no assigned advisor (My Advisors empty).
-  No search results: Advisor Search text matches nobody.
+  No search results: Advisor Search text matches nobody. (Pick departments too, or clear the text and pick a department, to see the other two messages.)
   Error loading: the advisors couldn't load; ErrorState in the card.
-  Many rows: 56 advisors with long names, long department lists and long emails; pagination shortens with "…".
+  Many rows: Advisor Search with 86 advisors (9 pages) with long names, long department lists and long emails; the page buttons shorten with "…".
   Page messages: three page messages from the institution above the tabs.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -286,6 +287,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <button type="button" data-state="menu" aria-pressed="false">Menu open</button>
   <button type="button" data-state="switch" aria-pressed="false">After switchover</button>
   <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+  <button type="button" data-state="loadsearch" aria-pressed="false">Loading (Advisor Search)</button>
   <button type="button" data-state="empty" aria-pressed="false">No advisors</button>
   <button type="button" data-state="nosearch" aria-pressed="false">No search results</button>
   <button type="button" data-state="error" aria-pressed="false">Error loading</button>
@@ -442,7 +444,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     out[10][7] = 0; out[10][8] = 0; out[10][9] = 0; // an advisor with no actions at all
     return out;
   }
-  var ALL = gen(49), MANY = gen(56, true);
+  var ALL = gen(49), MANY = gen(86, true);
 
   var S = { state: "default", tab: "my", q: "", dept: [], sort: { my: ["name", "asc"], search: ["name", "asc"] }, page: { my: 1, search: 1 }, rpp: { my: 10, search: 10 }, alerts: [] };
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -617,8 +619,8 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   function toast(msg) { var to = $("#toast"); to.textContent = msg; to.classList.add("is-on"); clearTimeout(to._t); to._t = setTimeout(function () { to.classList.remove("is-on"); }, 2000); }
   function setState(s) {
     closeMenu(); closeLists();
-    S.state = { search: "default", menu: "default", nosearch: "default", alerts: "default" }[s] || s;
-    S.tab = /^(search|nosearch|many)$/.test(s) ? "search" : "my";
+    S.state = { search: "default", menu: "default", nosearch: "default", alerts: "default", loadsearch: "loading" }[s] || s;
+    S.tab = /^(search|nosearch|many|loadsearch)$/.test(s) ? "search" : "my";
     S.q = s === "nosearch" ? "Whitfield" : ""; S.dept = []; $("#filters").classList.remove("is-open");
     S.page = { my: 1, search: 1 }; S.sort = { my: ["name", "asc"], search: ["name", "asc"] };
     S.alerts = s === "alerts" ? [0, 1, 2] : [];
