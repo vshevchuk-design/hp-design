@@ -2069,3 +2069,6 @@ User: expanded courses make the list long. Every course in the results now start
 
 ## 2026-12-17 — Wizard buttons back under the content
 User tried the row under the stepper and asked to go back. Desktop: buttons inline under the step content again; sticky bottom bar below 1024px. Courses on step 2 stay collapsed by default.
+
+## 2026-12-17 — Step 3: one email frame instead of editor + preview
+User: the message was shown twice (textarea and "What Angela sees"), and only one instructor was named when there are several. Now one email frame (max 720px): From/Subject, the message as a Textarea inside the email, then the read-only deadline block and button. A note above says "All N instructors get this same email" ("Both" for 2); the button opens only their own sections. No instructor name in the label any more.
