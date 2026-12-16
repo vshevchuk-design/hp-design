@@ -1972,3 +1972,6 @@ User: no arrow on tablet cards. Every clickable card below 1024px (Progress Repo
 
 ## 2026-12-16 — Cards: quiet "new reports" line instead of the Alert
 User: on cards use the same quiet line as desktop (bell + "4 new or updated reports", primary 12px 600, no background) instead of the info Alert at the bottom. Shown under the dept, above the summary line, on tablet and phone.
+
+## 2026-12-16 — Cancelled back to grey
+User tried amber Cancelled and asked to revert: Cancelled stays b-neutral (grey) like Closed; only Open and Send failed draw the eye.
