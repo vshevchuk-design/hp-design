@@ -372,6 +372,25 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .dlg__win { position: relative; width: min(440px, 100%); background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px rgba(21,25,30,.16); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .dlg__win h2 { font-size: 18px; font-weight: 600; }
 .dlg__foot { display: flex; justify-content: flex-end; gap: 8px; }
+/* DS DatePicker: 40px trigger with calendar icon and chevron; panel 12px padding, radius 8, shadow; Calendar 36px days, 12px text */
+.dp { position: relative; max-width: 280px; }
+.dp__trigger { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
+.dp__trigger:hover { border-color: var(--border-strong); } .dp__trigger[aria-expanded="true"] { border-color: var(--focus); } .dp__trigger.is-invalid { border-color: var(--danger-text); }
+.dp__trigger > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dp__trigger > span.ph { color: var(--text-muted); }
+.dp__trigger > svg { width: 20px; height: 20px; fill: var(--icon); flex-shrink: 0; }
+.dp__trigger[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.dp__panel { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21,25,30,.10); }
+.cal__head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 8px; }
+.cal__nav { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; cursor: pointer; } .cal__nav:hover { background: var(--surface-dim-hover); }
+.cal__nav svg { width: 20px; height: 20px; fill: var(--icon); } .cal__nav:disabled { cursor: default; background: none; } .cal__nav:disabled svg { fill: var(--text-disabled); }
+.cal__sels { display: flex; gap: 4px; } .cal__sel { position: relative; display: inline-flex; }
+.cal__sel select { appearance: none; -webkit-appearance: none; height: 32px; padding: 0 24px 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 12px; color: var(--text); cursor: pointer; }
+.cal__sel svg { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: var(--icon); pointer-events: none; }
+.cal__grid { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; }
+.cal__wd { height: 28px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.cal__day { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; color: var(--text); cursor: pointer; }
+button.cal__day:hover { background: var(--surface-dim-hover); } .cal__day--out { color: var(--text-muted); cursor: default; } .cal__day:disabled { color: var(--text-disabled); cursor: default; background: none; }
+.cal__day--today { border-color: var(--border-strong); } .cal__day--sel, .cal__day--sel:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
 /* DS Dialog md: 640px, radius 24, header/footer 16px 24px with hairlines, body 24px and scrolls, close 32px ghost with a 16px grey icon */
 .mdlg { position: relative; display: flex; flex-direction: column; width: min(640px, calc(100vw - 32px)); max-height: min(85dvh, 100%); background: var(--surface); border-radius: 24px; box-shadow: 0 8px 24px -2px rgba(21,25,30,.16); overflow: hidden; }
 .mdlg__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 24px; box-shadow: inset 0 -1px 0 var(--border); }
@@ -545,6 +564,8 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   <button type="button" data-go="new2empty">2 Audience, empty</button>
   <button type="button" data-go="new2">2 Audience</button>
   <button type="button" data-go="new3">3 Review</button>
+  <button type="button" data-go="new3later">3 Send on a date</button>
+  <button type="button" data-go="new3nosched">3 No scheduling</button>
   <i>Results:</i>
   <button type="button" data-go="res">Open campaign</button>
   <button type="button" data-go="resrisk">At risk</button>
@@ -653,7 +674,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
 
   // ---------- state ----------
   var S = { view: "list", tab: "all", newId: null, w: null, r: null };
-  function freshWizard() { return { step: 1, name: "", dept: "", win: "2", days: "14", when: "now", err: false, term: "2026 Fall", subj: "", q: "", open: {}, picked: {}, excluded: {}, rosterOpen: {}, body: "Hello,\n\nYou have been asked to submit a brief progress report for your course.\n\nHow is each student doing in your course so far? Flag anyone you are concerned about.", lists: {} }; }
+  function freshWizard() { return { step: 1, name: "", dept: "", win: "2", days: "14", when: "now", sendOn: null, cal: false, calY: 2026, calM: 11, sendErr: false, err: false, term: "2026 Fall", subj: "", q: "", open: {}, picked: {}, excluded: {}, rosterOpen: {}, body: "Hello,\n\nYou have been asked to submit a brief progress report for your course.\n\nHow is each student doing in your course so far? Flag anyone you are concerned about.", lists: {} }; }
 
   // ---------- views ----------
   function render() {
@@ -765,14 +786,14 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   // ----- wizard -----
   function closesFor(w, when) { return when === "later" ? { "1": "Monday, Jan 18, 2027", "2": "Monday, Jan 25, 2027", "3": "Monday, Feb 1, 2027", c: "Friday, Feb 12, 2027" }[w] : { "1": "Wednesday, Dec 16", "2": "Wednesday, Dec 23", "3": "Wednesday, Dec 30", c: "Friday, Jan 8, 2027" }[w]; }
   function daysOk(w) { var n = Number(w.days); return /^\d+$/.test(String(w.days).trim()) && n >= 1 && n <= 365; }
+  var TODAY = new Date(2026, 11, 9), DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], MFULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function fmtD(d, day) { return (day ? DN[d.getDay()] + ", " : "") + MN[d.getMonth()] + " " + d.getDate() + (d.getFullYear() !== 2026 ? ", " + d.getFullYear() : ""); }
+  function sendBase(w) { return w.when === "later" && w.sendOn ? w.sendOn : TODAY; }
   function closesW(w) {
-    if (w.win !== "c") return closesFor(w.win, w.when);
-    if (!daysOk(w)) return "";
-    var d = w.when === "later" ? new Date(2027, 0, 11) : new Date(2026, 11, 9); d.setDate(d.getDate() + Number(w.days));
-    var DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    return DN[d.getDay()] + ", " + MN[d.getMonth()] + " " + d.getDate() + (d.getFullYear() !== 2026 ? ", " + d.getFullYear() : "");
+    if (w.win === "c" && !daysOk(w)) return "";
+    var d = new Date(sendBase(w)); d.setDate(d.getDate() + (w.win === "c" ? Number(w.days) : { "1": 7, "2": 14, "3": 21 }[w.win]));
+    return fmtD(d, true);
   }
-  var SEND_ON = "Monday, Jan 11, 2027";
   function audience(w) {
     var secs = 0, instr = {}, studs = 0, ex = 0, courses = {};
     COURSES.forEach(function (c) { c[3].forEach(function (s) { var k = c[1] + "-" + s[0]; if (w.picked[k]) { secs++; instr[s[1]] = (instr[s[1]] || 0) + 1; courses[c[1]] = 1; var e = Object.keys(w.excluded).filter(function (x) { return x.indexOf(k + "|") === 0 && w.excluded[x]; }).length; ex += e; studs += s[2] - e; } }); });
@@ -788,7 +809,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     }).join("") + "</ol>";
     var body = w.step === 1 ? step1(w) : w.step === 2 ? step2(w, a) : step3(w, a);
     var info = w.step === 1 ? "Step 1 of 3" : '<b>' + plural(a.studs, "student") + "</b> · " + plural(a.secs, "section") + " · " + plural(a.instr.length, "instructor");
-    var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + (w.when === "later" ? ic("clock") + "Schedule for " + SEND_ON.split(", ")[1] : ic("mail") + "Send to " + plural(a.instr.length, "instructor")) + "</button>";
+    var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + (w.when === "later" && !S.noSched ? ic("clock") + (w.sendOn ? "Schedule for " + fmtD(w.sendOn) : "Schedule") : ic("mail") + "Send to " + plural(a.instr.length, "instructor")) + "</button>";
     return '<div class="wrap wrap--narrow">' + stepper + body + "</div>" +
       '<div class="actionbar wizbar"><span class="actionbar__info">' + info + "</span>" + (w.step > 1 ? '<button class="btn" type="button" data-act="back">Back</button>' : "") + '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' + next + "</div>";
   }
@@ -840,11 +861,14 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var instr = a.instr;
     return '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Responses close <b>" + closesW(w) + '</b>.</p><p class="t2" style="font-size:14px">' + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
       '<section class="card"><div class="card__pad"><div class="card__head"><h2>When to send</h2></div>' +
+      (S.noSched ? '<!-- Shown when sending on a later date isn\'t available for the institution: no choice, the campaign goes out on Send -->' +
+        '<p class="closes">' + ic("info") + "<span>This campaign goes out as soon as you send it. Sending on a later date isn't available for your institution. Responses close <b>" + closesW(w) + "</b>.</span></p>" :
       '<!-- ui-next: RadioGroup (segmented style, like Instructors have in step 1) · data: none, set here · action: picks Right away or On a date · rule: Right away is the default -->' +
       '<div class="choices" role="radiogroup" aria-label="When to send">' + [["now", "Right away"], ["later", "On a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-when="' + o[0] + '" aria-checked="' + (w.when === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + "</div>" +
-      (w.when === "later" ? '<!-- ui-next: DatePicker · data: send date · rule: earliest is tomorrow; the response window counts from this day, so the deadline moves with it -->' +
-        '<div class="field" style="margin-top:16px;max-width:240px"><label for="wsd">Send on</label><div class="tf tf--icon">' + ic("cal") + '<input id="wsd" type="text" value="' + SEND_ON + '" readonly></div></div>' : "") +
-      '<p class="closes" style="margin-top:12px">' + ic("cal") + "<span>" + (w.when === "later" ? "Instructors are emailed on <b>" + SEND_ON + "</b>. Until then the campaign shows as Scheduled and you can still cancel it." : "Instructors are emailed as soon as you send.") + " Responses close <b>" + closesW(w) + "</b>.</span></p>" +
+      (w.when === "later" ? '<!-- ui-next: DatePicker (Calendar in a popover) · data: send date · rule: earliest is tomorrow, past days are disabled; the response window counts from this day, so the deadline moves with it · error: "Pick a send date." when Schedule is pressed without one -->' +
+        '<div class="field dp" style="margin-top:16px"><span class="lbl" id="wsd-l">Send on</span><button class="dp__trigger' + (w.sendErr && !w.sendOn ? " is-invalid" : "") + '" type="button" data-act="cal" aria-haspopup="dialog" aria-expanded="' + w.cal + '" aria-labelledby="wsd-l">' + ic("cal") + '<span class="' + (w.sendOn ? "" : "ph") + '">' + (w.sendOn ? fmtD(w.sendOn, true) : "Select a date") + "</span>" + ic("chevD") + "</button>" + (w.cal ? calPanel(w) : "") +
+        (w.sendErr && !w.sendOn ? '<p class="err">' + ic("err") + "Pick a send date.</p>" : "") + "</div>" : "") +
+      (w.when === "later" && !w.sendOn ? "" : '<p class="closes" style="margin-top:12px">' + ic("cal") + "<span>" + (w.when === "later" ? "Instructors are emailed on <b>" + fmtD(w.sendOn, true) + "</b>. Until then the campaign shows as Scheduled and you can still cancel it." : "Instructors are emailed as soon as you send.") + " Responses close <b>" + closesW(w) + "</b>.</span></p>")) +
       "</div></section>" +
       '<section class="card panel"><div class="card__pad" style="padding-bottom:16px"><div class="card__head"><h2>Who gets the email</h2><p class="t2">Instructors who share a section answer one report together.</p></div></div><div class="tablewrap"><table><colgroup><col><col><col style="width:120px"><col style="width:160px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Email</th></tr></thead><tbody>' +
         instr.map(function (n) { var secs = []; var st = 0; COURSES.forEach(function (c) { c[3].forEach(function (s) { if (s[1] === n && w.picked[c[1] + "-" + s[0]]) { secs.push(c[1] + " · " + s[0]); st += s[2]; } }); }); return '<tr><td><span class="person">' + av(n) + "<span>" + esc(n) + "</span></span></td><td>" + secs.join(", ") + '</td><td class="num">' + st + '</td><td><span class="badge b-success">' + ic("check") + "Reachable</span></td></tr>"; }).join("") +
@@ -990,6 +1014,19 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
 
   function toast(m) { var t = $("#toast"); t.innerHTML = ic("check") + "<span>" + esc(m) + "</span>"; t.classList.add("is-on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("is-on"); }, 2400); }
   function openResults(id, extra) { var c = camp(id); S.view = "results"; S.r = Object.assign({ id: id, tab: "students", oc: "all", q: "", course: "", f: { cats: [], multi: false, changed: false, nofu: false }, students: mkStudents(c), digest: true }, extra || {}); render(); }
+  // DS DatePicker panel: Calendar with month + year selects and prev/next, 36px days, today outlined, past days disabled
+  function calPanel(w) {
+    var y = w.calY, m = w.calM, first = new Date(y, m, 1), start = first.getDay(), dim = new Date(y, m + 1, 0).getDate(), min = new Date(2026, 11, 10);
+    var atMin = y === 2026 && m === 11, cells = "";
+    ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].forEach(function (d) { cells += '<span class="cal__wd">' + d + "</span>"; });
+    for (var i = 0; i < start; i++) { var pd = new Date(y, m, i - start + 1); cells += '<span class="cal__day cal__day--out">' + pd.getDate() + "</span>"; }
+    for (var d = 1; d <= dim; d++) {
+      var dt = new Date(y, m, d), past = dt < min, today = dt.getTime() === TODAY.getTime(), sel = w.sendOn && dt.getTime() === w.sendOn.getTime();
+      cells += '<button class="cal__day' + (today ? " cal__day--today" : "") + (sel ? " cal__day--sel" : "") + '" type="button"' + (past ? " disabled" : ' data-day="' + y + "-" + m + "-" + d + '"') + (sel ? ' aria-pressed="true"' : "") + ' aria-label="' + fmtD(dt, true) + '">' + d + "</button>";
+    }
+    var tail = (7 - (start + dim) % 7) % 7; for (var t = 1; t <= tail; t++) cells += '<span class="cal__day cal__day--out">' + t + "</span>";
+    return '<div class="dp__panel" role="dialog" aria-label="Choose a send date"><div class="cal__head"><button class="cal__nav" type="button" data-calnav="-1" aria-label="Previous month"' + (atMin ? " disabled" : "") + ">" + ic("chevL") + '</button><span class="cal__sels"><span class="cal__sel"><select id="cal-m" aria-label="Month">' + MFULL.map(function (n, i) { return '<option value="' + i + '"' + (i === m ? " selected" : "") + (y === 2026 && i < 11 ? " disabled" : "") + ">" + n.slice(0, 3) + "</option>"; }).join("") + "</select>" + ic("chevD") + '</span><span class="cal__sel"><select id="cal-y" aria-label="Year">' + [2026, 2027].map(function (n) { return '<option' + (n === y ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select>" + ic("chevD") + '</span></span><button class="cal__nav" type="button" data-calnav="1" aria-label="Next month"' + (y === 2027 && m === 11 ? " disabled" : "") + '><span style="display:inline-flex;transform:scaleX(-1)">' + ic("chevL") + '</span></button></div><div class="cal__grid">' + cells + "</div></div>";
+  }
   function mailPreview(body, closes, live) {
     return '<div class="mail__preview"><div class="mail__meta"><span>From</span><span>Ava Robinson via HighPoint</span><span>Subject</span><span>Progress report for your students — due ' + closes.split(", ")[1] + '</span></div><div class="mail__body"><div' + (live ? ' id="pv"' : "") + ">" + esc(body) + '</div><div class="mail__auto">Please respond by <b>' + closes + '</b>.<small>Added automatically</small></div><span class="fakebtn">Open the progress report</span><span class="t2">It takes about two minutes.</span></div></div>';
   }
@@ -1020,7 +1057,10 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       if ((b = t.closest("[data-list]"))) { var k = b.dataset.list; var was = w.lists[k]; w.lists = {}; w.lists[k] = !was; render2(); return; }
       if ((b = t.closest("[data-dept]"))) { w.dept = b.dataset.dept; w.lists = {}; render2(); return; }
       if ((b = t.closest("[data-win]"))) { w.win = b.dataset.win; render2(); return; }
-      if ((b = t.closest("[data-when]"))) { w.when = b.dataset.when; render2(); return; }
+      if ((b = t.closest("[data-when]"))) { w.when = b.dataset.when; w.cal = false; render2(); return; }
+      if (w.cal && !t.closest(".dp")) { w.cal = false; render2(); }
+      if ((b = t.closest("[data-calnav]"))) { var nm = w.calM + Number(b.dataset.calnav); w.calY += Math.floor(nm / 12); w.calM = (nm + 12) % 12; render2(); return; }
+      if ((b = t.closest("[data-day]"))) { var pp = b.dataset.day.split("-"); w.sendOn = new Date(+pp[0], +pp[1], +pp[2]); w.cal = false; render2(); $(".dp__trigger").focus(); return; }
       if ((b = t.closest("[data-subj]"))) { w.subj = b.dataset.subj; w.lists = {}; render2(); return; }
       if ((b = t.closest("[data-copen]"))) { w.open[b.dataset.copen] = b.getAttribute("aria-expanded") !== "true"; render2(); return; }
       if ((b = t.closest("[data-addall]"))) { var cc = COURSES.filter(function (x) { return x[1] === b.dataset.addall; })[0], keys = cc[3].map(function (s) { return cc[1] + "-" + s[0]; }), all = keys.every(function (k2) { return w.picked[k2]; }); keys.forEach(function (k2) { w.picked[k2] = !all; }); render2(); return; }
@@ -1086,9 +1126,10 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       w.err = false; w.step++; render(); return;
     }
     if (a === "back") { w.step--; render(); return; }
+    if (a === "cal") { w.cal = !w.cal; if (w.cal && w.sendOn) { w.calY = w.sendOn.getFullYear(); w.calM = w.sendOn.getMonth(); } render2(); return; }
     if (a === "preview") { emailDialog("What each instructor receives. No student names appear — those stay behind the sign-in. You can change the wording in step 3.", w.body, closesW(w)); return; }
     if (a === "hidden") { toast("Opens the list of 24 sections and why each one is missing"); return; }
-    if (a === "send") { au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: w.when === "later" ? "scheduled" : "open", sent: w.when === "later" ? SEND_ON.split(", ").slice(1).join(", ") : "Dec 9", closes: closesW(w).split(", ").slice(1).join(", "), left: w.win === "c" ? Number(w.days) : { "1": 7, "2": 14, "3": 21 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast(w.when === "later" ? "Campaign scheduled for " + SEND_ON.split(", ").slice(1).join(", ") : "Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
+    if (a === "send") { if (S.noSched) w.when = "now"; if (w.when === "later" && !w.sendOn) { w.sendErr = true; render2(); return; } au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: w.when === "later" ? "scheduled" : "open", sent: w.when === "later" ? fmtD(w.sendOn) : "Dec 9", closes: closesW(w).split(", ").slice(1).join(", "), left: w.when === "later" ? 0 : undefined, left: w.win === "c" ? Number(w.days) : { "1": 7, "2": 14, "3": 21 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast(w.when === "later" ? "Campaign scheduled for " + fmtD(w.sendOn) : "Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
     if (a === "closesheet" || a === "closedlg") { closeFloating(); return; }
     if (a === "msg") { var s = r.students[r.sheet]; s.fu.unshift(["message", "Message sent", "Dec 9"]); var i = r.sheet; closeFloating(); render3(); openSheet(i); toast("Opens a new message to " + s.name.split(" ")[0] + " in Message Center"); return; }
     if (a === "ai") { var s2 = r.students[r.sheet]; s2.fu.unshift(["action", "Action item created · Advising Referral", "Dec 9"]); var j = r.sheet; closeFloating(); render3(); openSheet(j); toast("Opens New action item with " + s2.name + " filled in"); return; }
@@ -1103,6 +1144,11 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     if (a === "clist") { r.clist = !r.clist; r.fpop = r.menu = false; render3(); return; }
     if (a === "fclear") { r.f = { cats: [], multi: false, changed: false, nofu: false }; render3(); return; }
   }
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!S.w) return;
+    if (t.id === "cal-m") { S.w.calM = +t.value; render2(); }
+    if (t.id === "cal-y") { S.w.calY = +t.value; if (S.w.calY === 2026 && S.w.calM < 11) S.w.calM = 11; render2(); }
+  });
   document.addEventListener("input", function (e) {
     var t = e.target;
     if (t.id === "wn") S.w.name = t.value;
@@ -1120,7 +1166,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     if (t.id === "rq") { S.r.q = t.value; render2(); var r = $("#rq"); r.setSelectionRange(r.value.length, r.value.length); }
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { if (S.stlist) { S.stlist = false; render2(); return; } if ($("#layer").innerHTML) closeFloating(); else if (S.r && (S.r.fpop || S.r.clist || S.r.menu)) { S.r.fpop = S.r.clist = S.r.menu = false; render3(); } }
+    if (e.key === "Escape") { if (S.stlist) { S.stlist = false; render2(); return; } if (S.view === "new" && S.w && S.w.cal) { S.w.cal = false; render2(); $(".dp__trigger").focus(); return; } if ($("#layer").innerHTML) closeFloating(); else if (S.r && (S.r.fpop || S.r.clist || S.r.menu)) { S.r.fpop = S.r.clist = S.r.menu = false; render3(); } }
     if ((e.key === " " || e.key === "Enter") && e.target.matches(".sec")) { e.preventDefault(); e.target.click(); }
   });
 
@@ -1132,9 +1178,11 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       S.view = "new"; S.w = freshWizard();
       if (s !== "new1") { S.w.name = "Week 10 check-in"; S.w.dept = "Academic Advising"; }
       if (s === "new1err") { S.w.name = ""; S.w.dept = ""; S.w.err = true; }
-      if (s === "new2" || s === "new3") { S.w.subj = "ART"; S.w.picked = { "ART 130-1": true, "ART 110-1": true }; S.w.rosterOpen = { "ART 130-1": true }; S.w.excluded = { "ART 110-1|3": true }; }
+      S.noSched = s === "new3nosched";
+      if (s === "new2" || /^new3/.test(s)) { S.w.subj = "ART"; S.w.picked = { "ART 130-1": true, "ART 110-1": true }; S.w.rosterOpen = { "ART 130-1": true }; S.w.excluded = { "ART 110-1|3": true }; }
       if (s === "new2" || s === "new2empty") S.w.step = 2;
-      if (s === "new3") { S.w.step = 3; S.w.picked["ACCT 201-1001"] = true; }
+      if (/^new3/.test(s)) { S.w.step = 3; S.w.picked["ACCT 201-1001"] = true; }
+      if (s === "new3later") { S.w.when = "later"; S.w.cal = true; S.w.calY = 2027; S.w.calM = 0; }
       render(); return;
     }
     if (s === "resclosed") { openResults(7); return; }

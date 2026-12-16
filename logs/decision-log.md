@@ -2029,3 +2029,9 @@ User: "Preview the email" shows the email in a modal, as the live page does — 
 
 ## 2026-12-16 — Email header: dark values
 User: the From/Subject block was all grey. Now it reads like a mail header: labels stay grey 12px, values are dark 14px, the subject is semibold. Applies in step 3 and both preview dialogs.
+
+## 2026-12-16 — Send date: calendar, and the variant without scheduling
+User: add both variants — when scheduling is available and when it is not — with a calendar to pick the send date.
+- Available: "On a date" opens a DS DatePicker (40px trigger with calendar icon and chevron, "Select a date" placeholder) with a Calendar popover: month and year selects, prev/next, 36px days, today outlined, past days and today disabled (earliest is tomorrow). Closes on pick, outside click or Escape. The deadline counts from the picked day; the button reads "Schedule for <date>"; Schedule without a date shows "Pick a send date." The campaign lands in the list as Scheduled.
+- Not available: no choice; one line — "This campaign goes out as soon as you send it. Sending on a later date isn't available for your institution." — plus the deadline; the button stays "Send to N instructors".
+- Switcher: New → "3 Send on a date" (calendar open) and "3 No scheduling".
