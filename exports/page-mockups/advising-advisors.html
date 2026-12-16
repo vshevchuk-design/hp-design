@@ -500,6 +500,7 @@ body.is-appt .back-btn.topbar__back { display: inline-flex; }
   .na-sheet-on .na-sum__body { padding: 16px; }
   .na-sheet-on .na-sum__foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
   .topbar__lead h1 { font-size: 16px; }
+  body.is-book .topbar__lead h1 { font-size: 18px; }
 }
 
 /* ===== Scheduling → Book, opened from "Schedule with this advisor" — copied from our Scheduling prototype ===== */
@@ -507,7 +508,7 @@ body.is-appt .back-btn.topbar__back { display: inline-flex; }
 .topbar__sections { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 body.is-book .topbar__sections { display: block; }
 .topbar__sections .seg .tab { height: 32px; font-size: 13px; }
-.topbar__sections .counter { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 600; }
+.topbar__sections .counter, .bk-sect .counter { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 600; }
 .bk { max-width: 1040px; }
 .bk-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0; border: 0; background: none; color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; }
 .bk-back:hover { color: var(--text); text-decoration: underline; }
@@ -515,6 +516,10 @@ body.is-book .topbar__sections { display: block; }
 .bk-head h2 { margin: 0; font-size: 20px; line-height: 24px; font-weight: 700; }
 .bk-head p { margin: 4px 0 0; font-size: 12px; color: var(--text-2); }
 .bk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.bk-sect { display: none; }
+.bk-break { display: none; }
+.bk-search-btn { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; padding: 0; border: 0; border-radius: var(--radius); background: #e6e8eb; color: var(--icon); }
+.bk-search-btn svg { width: 20px; height: 20px; }
 .bk-search { display: flex; align-items: center; gap: 8px; width: 320px; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); color: var(--text-muted); font-size: 14px; }
 .bk-search svg { width: 20px; height: 20px; color: var(--icon-2); }
 .bk-tools .select { width: 240px; }
@@ -525,10 +530,10 @@ body.is-book .topbar__sections { display: block; }
 .bk-chip button:hover { background: var(--primary-tint-hover); }
 .bk-chip button svg { width: 16px; height: 16px; }
 .bk-types { display: flex; border-bottom: 1px solid var(--border); }
-.bk-types button { height: 40px; margin-bottom: -1px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font-size: 14px; font-weight: 600; cursor: pointer; }
-.bk-types button + button { margin-left: 16px; }
+.bk-types button { height: 40px; margin-bottom: -1px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font-size: 14px; font-weight: 400; cursor: pointer; }
+
 .bk-types { overflow-x: auto; scrollbar-width: none; } .bk-types button { flex-shrink: 0; white-space: nowrap; }
-.bk-types button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--primary-text); }
+.bk-types button[aria-selected="true"] { font-weight: 600; color: var(--text); border-bottom-color: var(--primary-text); }
 .bk-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; overflow: hidden; }
 .bk-item { display: flex; align-items: center; gap: 16px; padding: 16px; border-bottom: 1px solid var(--border); }
 .bk-list li:last-child .bk-item { border-bottom: 0; }
@@ -545,11 +550,19 @@ body.is-book .topbar__sections { display: block; }
 .bk-none { padding: 24px 16px; text-align: center; color: var(--text-2); }
 @media (max-width: 1023px) { body.is-book .topbar__sections { position: static; transform: none; } body.is-book .topbar h1 { display: none; } }
 @media (max-width: 767px) {
-  #book.wrap { padding: 16px 16px 32px; }
-  .bk-search { width: 100%; }
-  .bk-tools .select { flex: 1 1 100%; width: auto; min-width: 0; }
-  .bk-chip { max-width: 100%; }
-  .bk-types button + button { margin-left: 4px; }
+  #book.wrap { padding: 16px 16px 0; gap: 12px; }
+  body.is-book .topbar__sections { display: none; }
+  body.is-book .topbar h1 { display: block; }
+  .bk-sect { display: block; } .bk-sect .seg { display: flex; width: 100%; } .bk-sect .tab { flex: 1 1 0; }
+  .bk-head { display: none; }
+  .bk-search { display: none; }
+  .bk-search-btn { display: inline-flex; }
+  .bk-tools .select { flex: 0 1 240px; width: auto; min-width: 0; }
+  .bk-chip { flex-basis: auto; max-width: 100%; }
+  .bk-tools { row-gap: 0; } .bk-chip { margin-top: 12px; }
+  .bk-break { display: block; flex-basis: 100%; height: 0; }
+  .bk-list { margin: -12px -16px 0; border-width: 0; border-radius: 0; }
+  .bk-types { margin: 0 -16px; padding: 0 16px; }
   .bk-item { flex-wrap: wrap; } .bk-item .btn--tint { height: 32px; font-size: 12px; padding: 0 8px; }
 }
 </style>
@@ -819,16 +832,17 @@ STATES (switcher): "Book · from Advisors" (filtered to Tony Reed), "Book · all
   <!-- state: only when Book was opened from the Advisors page (from=advisors in the URL). It stays while the student uses Book — changing filters or tabs, removing the advisor filter, going into Pick a time and back to Book; it is not there when Book is opened any other way -->
   <!-- action: back to the Advisors page as the student left it (same tab, search, department filter and page, from its URL) — the same as the browser's Back would do -->
   <button class="bk-back" type="button" id="bk-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Advisors</button>
+  <div class="bk-sect"><div class="seg" role="tablist" aria-label="Scheduling sections"><button class="tab" role="tab" type="button" aria-selected="true">Book</button><button class="tab" role="tab" type="button" aria-selected="false">My schedule <span class="counter">2</span></button><button class="tab" role="tab" type="button" aria-selected="false">Calendar</button></div></div>
   <div class="bk-head"><h2>Book</h2><p>Appointments with an advisor, drop-in hours and workshops — find what you need and book it here.</p></div>
   <div class="bk-tools">
-    <span class="bk-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>Search</span>
+    <button class="bk-search-btn" type="button" aria-label="Search" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button><span class="bk-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>Search</span>
     <button class="select" type="button" tabindex="-1"><span class="ph">Department</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
     <!-- ui-next: Chip | selected (checked) look, label "Advisor: <full name>" (the name semibold), with a remove × (aria-label "Remove advisor filter") -->
     <!-- state: shown while Book is filtered to one advisor (advisor in the URL); there is no way to pick an advisor on Book itself — the filter only comes from "Schedule with this advisor" -->
     <!-- rule: filters the list to what this advisor offers: their appointment services (the student then picks a time with this advisor only — Pick a time opens with the advisor already chosen), their drop-in desks and their workshops. It works together with Search, Department and the type tabs. Nothing of this advisor's → the Book page's own empty state with "Remove the advisor filter to see everything." -->
     <!-- action: × removes the filter: the list shows everything again, the Chip goes away (and the advisor leaves the URL); the back link stays. Replaces the live page's "Show all advisors" link -->
-    <!-- phone: below 768px Search, the Department select and this Chip each take their own row: Search and Department full width (as on Book), the Chip as wide as its text, never wider than the row (a long name is cut with "…") -->
-    <span class="bk-chip" id="bk-chip"><span>Advisor: <b id="bk-chip-name">Tony Reed</b></span><button type="button" id="bk-chip-x" aria-label="Remove advisor filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></span>
+    <!-- phone: below 768px the search button and the Department select stay as on Book; this Chip goes on its own row under them, as wide as its text and never wider than the row (a long name is cut with "…") -->
+    <span class="bk-break" aria-hidden="true"></span><span class="bk-chip" id="bk-chip"><span>Advisor: <b id="bk-chip-name">Tony Reed</b></span><button type="button" id="bk-chip-x" aria-label="Remove advisor filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></span>
   </div>
   <div class="bk-types" role="tablist" aria-label="Type"><button type="button" role="tab" aria-selected="true">All</button><button type="button" role="tab" aria-selected="false">Appointments</button><button type="button" role="tab" aria-selected="false">Drop-ins</button><button type="button" role="tab" aria-selected="false">Workshops</button></div>
   <!-- mockup-only: the Book list as built in Scheduling (rows, badges, Pick a time / Join queue / Register), copied for the look; the sample data is made up -->
