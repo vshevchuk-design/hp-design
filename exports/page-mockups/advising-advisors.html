@@ -13,7 +13,7 @@ DATA:
   - Signed-in student: whose assigned advisors to show, and what the Actions menu is checked against. Source: the sign-in session.
   - My Advisors: the student's assigned advisors — photo, name, role (the advisor's role for this student, e.g. "Advisor", "Faculty Advisor"), departments, phone, email, and which Actions menu items each one has. Source: not known yet (OPEN QUESTIONS 2).
   - Advisor Search: every advisor the student may see, their own assigned advisors included — the same fields without the role, plus the advisor ID (searched, not shown). Filtered, sorted and paged by the request (search text, departments, sort, page, rows per page). Source: not known yet (OPEN QUESTIONS 2).
-  - Departments for the filter: every department that has at least one advisor, loaded with the Advisor Search tab. Source: not known yet (OPEN QUESTIONS 2). If they fail to load, the tab shows the same ErrorState as the list.
+  - Departments for the filter: every department that has at least one advisor the student can see, loaded with the Advisor Search tab. Source: not known yet (OPEN QUESTIONS 2). If they fail to load, the tab shows the same ErrorState as the list.
   - Per advisor, which Actions menu items are available (rules in the Actions menu note), sent with each advisor as one yes/no per item, already checked for this student. Worked out from: department messaging + scheduling settings, the advisor's role permissions, Scheduling Settings, the advisor's bookable services.
   - Each list comes with its total count ("of <n>" in the pagination; no count on the tabs or above the table).
   - Page messages: 0..n messages set up for this page by the institution (info / warning / error). Source: page message settings (same as on the live page).
@@ -28,7 +28,7 @@ ACTIONS:
   - Close a page message.
   - Nothing on this page saves or sends anything, and nothing saves automatically.
 ITEMS:
-  - Advisor row — Table row (768px+) or a card (below 768px): PersonAvatar (photo or initials), name, departments (all of them, comma-separated, one line cut with …; the full list in a Tooltip), role (My Advisors only), phone (tel: link), email (mailto: link, cut with …), Actions. Any field the advisor doesn't have (no phone, no email, no departments) is left out, not shown as "—". No messages of its own.
+  - Advisor row — Table row (768px+) or a card (below 768px): PersonAvatar (photo or initials), name, departments (all of them, comma-separated, cut with … — one line in the table, two on cards; the full list in a Tooltip: on hover in the table, on tap on cards), role (My Advisors only), phone (tel: link), email (mailto: link, cut with …), Actions. Any field the advisor doesn't have (no phone, no email, no departments) is left out, not shown as "—". No messages of its own.
   - Actions menu item — DropdownMenu item, shown only when its rule (in the Actions menu note) is met for that advisor. The Actions button is hidden for an advisor with no items.
   - Department option — one per department that has at least one advisor the student can see, A→Z, with a checkbox; any number can be picked. The search box in the list matches any part of the name; no match → "No results".
   - Page message — Alert, one per message, in the order set up; tone from its type (info / warning / error → tone="info" / "warning" / "danger").
@@ -203,6 +203,8 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 .card__name { font-weight: 600; overflow-wrap: anywhere; }
 .card__role { font-size: 12px; color: var(--text-2); }
 .card__depts { font-size: 12px; color: var(--text-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.card__depts.is-cut { cursor: pointer; }
+.tip { position: fixed; z-index: 55; max-width: 280px; padding: 8px 12px; border-radius: var(--radius); background: #242c36; color: #fff; font-size: 12px; line-height: 1.4; box-shadow: 0 2px 8px rgba(21, 25, 30, 0.10); }
 .card__contact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 4px; font-size: 12px; }
 .card__contact a { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
 .card__contact a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -376,7 +378,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     <!-- ui-next: SortHeader | (as the ui-next Table draws it: the header text stays grey; the sorted column only darkens its arrow) on Advisor (by last name, then first name; default A→Z) and on Role (My Advisors only). Clicking sorts the whole list and goes back to page 1; again flips the order. Not kept in the URL. While the sorted page loads the card shows SkeletonLine rows; failing → ErrorState -->
     <!-- data: per row — PersonAvatar (photo or initials), full name, departments (all, comma-separated, A→Z), role (My Advisors), phone, email -->
     <!-- ui-next: PersonAvatar | the middle of its three sizes (40px), round (not the square shape), in the table and on cards; the advisor's photo when they have one, otherwise their initials on a palette colour PersonAvatar picks from the name (the same person always gets the same colour; the mockup's colours only illustrate this). Decorative (aria-hidden) — the name is written next to it. Not in the guide's list but in the ui-next gallery ("Person avatar · sm / base / lg, square, generic"); not the plain Avatar ("as V3 uses it") -->
-    <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover. The name is one line, cut with "…" (the full name in the Tooltip too). The text is only cut visually — screen readers read it in full, so the Tooltip needs no keyboard trigger -->
+    <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover. The name is one line, cut with "…" (the full name in the Tooltip too). The text is only cut visually — screen readers read it in full, so the Tooltip needs no keyboard trigger. On cards (below 768px) there is no hover: when the departments are cut, tapping them shows the same Tooltip with the full list (above the text, or below when there is no room); tapping anywhere else, scrolling or Esc hides it. The card itself is not clickable, so the tap does nothing else. When the list fits in 2 lines, tapping does nothing -->
     <!-- rule: phone is a tel: link, email a mailto: link (cut with "…" when long, full address in a Tooltip). A missing value leaves the cell empty -->
     <!-- action: phone opens the device's phone app (or the computer's calling app) with the number; email opens the student's email app with a new email to the advisor. Nothing is sent from this page and nothing can fail here -->
     <!-- state: "Loading": 3 SkeletonLine rows. "No advisors" (My Advisors): EmptyState "No advisors assigned to you yet". "No search results": EmptyState "No advisors match “<search text>”" — or "No advisors in the selected departments" when only the filter is on, "No advisors match these filters" when both are on -->
@@ -417,6 +419,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 <div class="dropdown-menu" id="menu" role="menu" hidden><ul class="dropdown-menu__list" id="menu-list"></ul></div>
 <!-- mockup-only: says which page a menu item would open, do not build (the items are links to other pages) -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
 
 <!-- mockup-only: everything below fakes the data and the states, do not build -->
 <script>
@@ -533,7 +536,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
         }).join("") + '</tbody></table></div><ul class="cards">' +
         rows.map(function (a, i) {
           var k = start + i, has = items(a).length;
-          return '<li><div class="card">' + avatar(a) + '<div class="card__main"><span class="card__name">' + esc(name(a)) + "</span>" + (my ? '<span class="card__role">' + esc(a[3]) + "</span>" : "") + '<span class="card__depts">' + esc(a[4].join(", ")) + '</span><span class="card__contact">' +
+          return '<li><div class="card">' + avatar(a) + '<div class="card__main"><span class="card__name">' + esc(name(a)) + "</span>" + (my ? '<span class="card__role">' + esc(a[3]) + "</span>" : "") + '<span class="card__depts" data-tip="' + esc(a[4].join(", ")) + '">' + esc(a[4].join(", ")) + '</span><span class="card__contact">' +
             (a[5] ? '<a href="tel:' + a[5].replace(/\D/g, "") + '">' + I.phone + "<span>" + esc(a[5]) + "</span></a>" : "") + '<a href="mailto:' + esc(a[6]) + '">' + I.mail + "<span>" + esc(a[6]) + "</span></a></span></div>" +
             (has ? '<button class="btn card__act" type="button" data-menu="' + k + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + esc(name(a)) + '">Actions' + I.chevD + "</button>" : "") + "</div></li>";
         }).join("") + "</ul>";
@@ -542,6 +545,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     var isEmpty = !loading && !err && !all.length;
     $("#table-card").hidden = isEmpty; $("#empty").hidden = !isEmpty; $("#empty").innerHTML = isEmpty ? empty(emptyText) : "";
     foot(all.length, pages, start, loading || err || !all.length);
+    hideTip(); requestAnimationFrame(function () { $$(".card__depts").forEach(function (d) { d.classList.toggle("is-cut", d.scrollHeight > d.clientHeight + 1); }); });
     renderAlerts();
   }
   function foot(total, pages, start, hide) {
@@ -583,7 +587,14 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     m.querySelector("a").focus();
   }
   function closeMenu(back) { $("#menu").hidden = true; if (menuBtn) { menuBtn.setAttribute("aria-expanded", "false"); if (back) menuBtn.focus(); } menuBtn = null; }
-  window.addEventListener("scroll", function () { closeMenu(); }, true);
+  function hideTip() { var t = $("#tip"); if (t) t.hidden = true; }
+  function showTip(el) {
+    var t = $("#tip"); t.textContent = el.dataset.tip; t.hidden = false;
+    var r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+    t.style.left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8) + "px";
+    t.style.top = (r.top - 8 - h > 8 ? r.top - 8 - h : r.bottom + 8) + "px";
+  }
+  window.addEventListener("scroll", function () { closeMenu(); hideTip(); }, true);
   window.addEventListener("resize", function () { closeMenu(); });
 
   function closeLists(except) { ["#dept-list", "#rpp-list"].forEach(function (s) { var l = $(s); if (l && l !== except) { l.hidden = true; l.previousElementSibling.setAttribute("aria-expanded", "false"); } }); }
@@ -593,6 +604,9 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     var b;
     if ((b = t.closest("[data-state]"))) { setState(b.dataset.state); return; }
     if ((b = t.closest("[data-menu]"))) { if (menuBtn === b) closeMenu(true); else openMenu(b); return; }
+    var dp = t.closest(".card__depts.is-cut");
+    if (dp) { if (!$("#tip").hidden && $("#tip").textContent === dp.dataset.tip) hideTip(); else showTip(dp); return; }
+    hideTip();
     if (!t.closest("#menu")) closeMenu();
     if ((b = t.closest("[data-toast]"))) { toast(b.dataset.toast); return; }
     if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; closeLists(); render(); return; }
@@ -608,7 +622,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if ((b = t.closest("#retry"))) { var tab = S.tab; setState("loading"); S.tab = tab; render(); setTimeout(function () { setState(tab === "search" ? "search" : "default"); }, 1000); return; }
     if (!t.closest(".field-inline, .rpp")) closeLists();
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!$("#menu").hidden) closeMenu(true); closeLists(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { hideTip(); if (!$("#menu").hidden) closeMenu(true); closeLists(); } });
   $("#dept-q").addEventListener("input", renderDepts);
   $("#search-open").addEventListener("click", function () { closeLists(); $("#filters").classList.add("is-open"); $("#q").focus(); });
   function closeSearch() { S.q = ""; S.page.search = 1; $("#filters").classList.remove("is-open"); render(); $("#search-open").focus(); }
