@@ -1978,3 +1978,6 @@ User tried amber Cancelled and asked to revert: Cancelled stays b-neutral (grey)
 
 ## 2026-12-16 — Campaign card summary line 14px
 User: try the summary line ("7 of 9 instructors responded · …") at 14px (was 12/16) → 14/20.
+
+## 2026-12-16 — Card summary line uses the full card width
+User: the summary line wrapped early — it sat in the name cell beside the status column. Moved into its own cell spanning the card (status is above it anyway), up to the right padding.
