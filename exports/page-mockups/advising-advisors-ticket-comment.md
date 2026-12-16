@@ -35,13 +35,13 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 - **When is each Actions item shown?** Each is checked per advisor: messaging settings and permission for Send message, old scheduling settings and permission for New appointment, Appointments on in Scheduling Settings plus at least one bookable service for Schedule with this advisor.
 - **Cards on phone and tablet?** ui-next Table has no stacked layout, so below 768px the card holds a plain list built from existing parts (PersonAvatar, Text, links, the Actions Button). No new component.
 - **Which avatar?** PersonAvatar from the ui-next gallery, 40px, round — not the plain Avatar.
+- **Attach file in New message?** Kept. The live New Message to an advisor has no attachments, but Message Center does, and it's the same window.
 - **Can Advisor Search be turned off?** No. Both tabs are always shown to every student.
 
 **Still open — for the developers** (the details are in the PAGE note)
 1. Can an assigned advisor have no role? The mockup leaves the cell empty.
 2. Data sources for My Advisors, Advisor Search, the department list, the photos and the per-advisor Actions flags.
-3. New message: keep "Attach file"? Both our Message Center designs have it; the live New Message to an advisor doesn't.
-4. New appointment: is the 4-week booking window fixed or a setting? Where do meeting types (length, description), department descriptions, locations and open times come from? The sample ones are made up.
+3. New appointment: is the 4-week booking window fixed or a setting? Where do meeting types (length, description), department descriptions, locations and open times come from? The sample ones are made up.
 
 **Next step**
 Build the page with your AI agent, following the Frontend Next Guide. The developer prompt is in section 06 of the Page Mockup Guide.
