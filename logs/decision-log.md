@@ -1915,3 +1915,6 @@ User: why not like Advisors — full width, no margins. Changed: below 768px eve
 
 ## 2026-12-16 — Progress Reports: phone row values at 12px
 User disliked the bigger (14px) numbers and dates next to the 12px grey labels in phone rows. Values in label | value rows are now 12/16 like the labels (colour and weight kept: bold count, red flagged); buttons keep their own size.
+
+## 2026-12-16 — Progress Reports: tighter phone label rows
+User: smaller vertical gaps between the label | value rows. Rows are now 16px tall with 4px between them (was 20 + 8); the 12px gap under the title block stays.
