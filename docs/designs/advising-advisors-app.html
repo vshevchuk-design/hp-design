@@ -24,7 +24,7 @@ ACTIONS:
   - Sort the table by Advisor (and by Role on My Advisors).
   - Change rows per page (10, 20, 50) and page through the list.
   - Call or email an advisor (tel: / mailto: links on the phone number and email; they open the device's own apps).
-  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (opens the New message window on this page — see its notes), New appointment (old scheduling, another page), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page). The two scheduling items open in the same browser tab; what happens there (booking and its errors) belongs to that page.
+  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (opens the New message window on this page — see its notes), New appointment (old scheduling, its own page — drawn in this mockup, see the "SECOND PAGE" note), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page). The two scheduling items open in the same browser tab; what happens there (booking and its errors) belongs to that page.
   - In the New message window: pick a department, write a subject and a message (rich text), attach files, ask the AI Writing Assist for a draft (Copy / Replace message / Regenerate), Send or Cancel (with a "Discard draft?" check when anything was typed).
   - Settings button in the top bar: the app's global Preferences menu (Institutions, About), the same on every page.
   - Close a page message.
@@ -57,6 +57,7 @@ STATES (switcher order):
   New message · AI draft: the same window with the AI Writing Assist open and one draft written (beside the form at 1024px+, as the second tab below that).
   Message not sent: the student pressed Send and it failed — the Alert at the top, everything typed is kept. (Pressing Send here succeeds: the window closes and the success toast shows.)
   Discard draft?: the student typed a message and closed the window.
+  New appointment …: the New appointment page for Tony Reed — see the "SECOND PAGE" note for its four states.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advisors — mockup</title>
@@ -390,6 +391,96 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   .cm__foot { padding: 12px 16px; } .cm__foot .btn { flex: 1; }
   .cf-overlay { padding: 16px; align-items: center; }
 }
+
+/* ===== New appointment page (old scheduling) — drawn as our Scheduling "Pick a time" ===== */
+.topbar__back { display: none; }
+body.is-appt .topbar__back { display: inline-flex; }
+.topbar__lead { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.back-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--icon); cursor: pointer; }
+.back-btn:hover { background: var(--neutral-hover); }
+.na-head { display: flex; align-items: center; gap: 12px; }
+.na-head h2 { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 600; }
+.na-head p { margin: 2px 0 0; color: var(--text-2); }
+.na { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.na__left { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.na-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.na-fld { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.na-fld__label { font-size: 13px; font-weight: 600; color: var(--text); }
+.na-fld__label i { font-style: normal; color: var(--danger-text); }
+.na-fld .select { width: 100%; }
+.na-fld .select:disabled { background: var(--surface-dim); color: var(--text-disabled); cursor: default; border-color: var(--border); }
+.na-fld .select:disabled span.ph { color: var(--text-disabled); }
+.na-fld .listbox { left: 0; right: 0; width: auto; }
+.na-fld .listbox [aria-selected="true"] svg.tick { visibility: visible; }
+.na-fld .listbox svg.tick { width: 16px; height: 16px; margin-left: auto; color: var(--primary); visibility: hidden; }
+.na-fld__help { margin: 0; font-size: 12px; color: var(--text-2); }
+.na-fld__text { display: flex; align-items: center; height: 40px; font-size: 14px; }
+.na-cb { display: inline-flex; width: 16px; height: 16px; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid var(--border-strong); border-radius: 4px; background: #fff; }
+[aria-selected="true"] > .na-cb { background: var(--primary); border-color: var(--primary); color: #fff; }
+.na-cb svg { width: 12px; height: 12px; visibility: hidden; } [aria-selected="true"] > .na-cb svg { visibility: visible; }
+.na-week { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.na-week h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.na-week__nav { display: flex; gap: 8px; }
+.na-week__nav button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: #e6e8eb; color: var(--icon); cursor: pointer; }
+.na-week__nav button:hover:not(:disabled) { background: #cdd1d6; } .na-week__nav button:disabled { color: var(--text-disabled); cursor: default; }
+.na-tod { align-self: flex-start; }
+.na-tod .tab { height: 32px; font-size: 13px; }
+.na-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.na-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; cursor: pointer; }
+.na-day:hover:not(:disabled) { border-color: var(--border-strong); }
+.na-day b { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.na-day strong { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.na-day small { font-size: 11px; color: var(--text-2); }
+.na-day[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-tint); }
+.na-day:disabled { background: var(--surface-dim); color: var(--text-disabled); cursor: default; }
+.na-day:disabled b, .na-day:disabled small { color: var(--text-disabled); }
+.na-dayhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.na-dayhead h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.na-dayhead span { font-size: 12px; color: var(--text-2); }
+.na-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.na-slot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.na-slot:hover { border-color: var(--border-strong); }
+.na-slot[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-tint); }
+.na-slot__modes { display: flex; gap: 4px; color: var(--icon-2); } .na-slot__modes svg { width: 16px; height: 16px; }
+#na-times { display: flex; flex-direction: column; gap: 12px; }
+#na-times[hidden] { display: none; }
+.na-tz { margin: 0; font-size: 12px; color: var(--text-2); }
+.na-sum { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+.na-sum h3 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.na-sum dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 12px; }
+.na-sum dt { color: var(--text-2); } .na-sum dd { margin: 0; text-align: right; font-weight: 600; }
+.na-sum dd.muted { font-weight: 400; color: var(--text-muted); }
+.na-sum hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border); }
+.na-sum__who { display: flex; align-items: center; gap: 8px; } .na-sum__who .avatar { width: 32px; height: 32px; font-size: 12px; }
+.na-sum__who b { display: block; font-size: 14px; } .na-sum__who span { font-size: 12px; color: var(--text-2); }
+.na-sum h4 { margin: 0; font-size: 12px; font-weight: 600; }
+.na-radio { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+.na-radio legend { margin-bottom: 8px; padding: 0; font-size: 12px; font-weight: 600; }
+.na-radio label { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.na-radio input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); }
+.na-radio label svg { width: 16px; height: 16px; margin-left: auto; color: var(--icon-2); }
+.na-where { display: flex; gap: 8px; padding: 8px 12px; border-radius: var(--radius); background: var(--surface-dim); font-size: 12px; color: var(--text); }
+.na-where svg { width: 16px; height: 16px; color: var(--icon-2); }
+.na-goal { display: flex; flex-direction: column; gap: 4px; }
+.na-goal label { font-size: 12px; font-weight: 600; } .na-goal label i { font-style: normal; color: var(--danger-text); }
+.na-goal textarea { min-height: 80px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); font: inherit; font-size: 14px; color: var(--text); resize: vertical; outline: none; }
+.na-goal textarea:focus { border-color: var(--focus); }
+.na-sum .btn--primary { width: 100%; }
+.na-hint { margin: 0; font-size: 12px; color: var(--text-muted); }
+@media (max-width: 1023px) {
+  .na { grid-template-columns: minmax(0, 1fr); }
+  .na-sum { position: static; }
+}
+@media (max-width: 767px) {
+  #appt.wrap { padding: 16px 16px 32px; }
+  .na-fields { grid-template-columns: minmax(0, 1fr); }
+  .na-head h2 { font-size: 20px; }
+  .na-tod { align-self: stretch; } .na-tod .seg { display: flex; width: 100%; }
+  .na-days { display: flex; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scroll-snap-type: x proximity; }
+  .na-day { flex: 0 0 64px; scroll-snap-align: start; }
+  .na-slots { grid-template-columns: minmax(0, 1fr); }
+  .topbar__lead h1 { font-size: 16px; }
+}
 </style>
 </head>
 <body>
@@ -412,13 +503,23 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <button type="button" data-state="msgai" aria-pressed="false">New message · AI draft</button>
   <button type="button" data-state="msgfail" aria-pressed="false">Message not sent</button>
   <button type="button" data-state="msgdiscard" aria-pressed="false">Discard draft?</button>
+  <button type="button" data-state="appt" aria-pressed="false">New appointment</button>
+  <button type="button" data-state="apptpicked" aria-pressed="false">New appointment · time picked</button>
+  <button type="button" data-state="apptnone" aria-pressed="false">New appointment · no open times</button>
+  <button type="button" data-state="apptfail" aria-pressed="false">New appointment · time taken</button>
 </div>
 
 <!-- ui-next: TopBar | title on the left, the global Settings button on the right -->
 <!-- phone: below 768px the bar's side padding drops to 16px on both sides (the Settings button has an outline, so it lines up with the 16px edge like everything below it) -->
 <header class="topbar">
-  <!-- ui-next: Text | as="h1" -->
-  <h1>Advisors</h1>
+  <div class="topbar__lead">
+  <!-- ui-next: IconButton | variant="outline", size="base", icon arrow_back, aria-label "Back to Advisors" -->
+  <!-- state: only on the New appointment page -->
+  <!-- action: back to the Advisors page as it was (same tab, search and filter, from the URL); a half-filled form is dropped without asking (nothing is booked until Schedule appointment) -->
+  <button class="back-btn topbar__back" type="button" id="na-back" aria-label="Back to Advisors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+  <!-- ui-next: Text | as="h1" — "Advisors", or "New appointment" on the New appointment page -->
+  <h1 id="page-title">Advisors</h1>
+  </div>
   <!-- ui-next: IconButton | variant="outline", size="base", icon settings, aria-label "Settings" — the app's global header button, drawn the same on every page -->
   <!-- ui-next: DropdownMenu | opens under the button, right-aligned; a group label "Preferences", then two items: "Institutions", "About" -->
   <!-- action: part of the app's global header, not tied to this page: each item opens that app page (Institutions, About); nothing on this page changes -->
@@ -504,7 +605,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     <!-- ui-next: Button | variant="outline", label "Actions" with a chevron-down icon, aria-label "Actions for <full name>"; size="sm" in the table, size="base" on cards (below 768px, an easier tap target) -->
     <!-- ui-next: DropdownMenu | opens under the button, right-aligned (above it when there is no room below); each with an icon, in this order (item 1 opens a window on this page, items 2 and 3 are links to other pages): -->
     <!--   1. "Send message" (icon chat) — rule: shown when the advisor's department has messaging on AND the advisor's role has the send-message permission; if the department limits messaging to assigned advisors, the advisor must also be one of the student's assigned advisors (so on Advisor Search it can be missing for advisors who aren't the student's). action: opens the New message window on this page for this advisor (see the DialogWindow notes); the advisors list stays as it was behind it -->
-    <!--   2. "New appointment" (icon calendar) — old scheduling. rule: shown when the advisor's department has scheduling on AND the advisor's role has the create-appointment permission; hidden for everyone once old scheduling is hidden after the switchover. action: opens the old scheduling page for this advisor; booking and its errors happen there -->
+    <!--   2. "New appointment" (icon calendar) — old scheduling. rule: shown when the advisor's department has scheduling on AND the advisor's role has the create-appointment permission; hidden for everyone once old scheduling is hidden after the switchover. action: opens the New appointment page for this advisor in the same browser tab (drawn in this mockup — see the "SECOND PAGE" note and its notes) -->
     <!--   3. "Schedule with this advisor" (icon event available) — new Scheduling. rule: shown when Appointments is on in Scheduling Settings AND the advisor offers at least one service the student can book. action: opens Scheduling → Book filtered to this advisor (their appointments and drop-ins); booking and its errors happen there -->
     <!-- rule: while an institution runs old and new scheduling side by side, a student can see both 2 and 3 (they open two different systems). Each item is checked on its own, per advisor. When no item is available the Actions button is hidden and the cell is empty -->
     <!-- action: items 2 and 3 open their page in the same browser tab (Back returns here with the same tab, search and filter, from the URL). The menu closes on Esc, clicking outside or picking an item; focus goes back to the button. Nothing on this page changes -->
@@ -627,6 +728,108 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     <div class="cf__acts"><button class="btn btn--secondary" type="button" id="cf-keep">Keep editing</button><button class="btn btn--danger" type="button" id="cf-discard">Discard</button></div>
   </div>
 </div>
+
+<!-- ===== SECOND PAGE IN THIS MOCKUP: New appointment (old scheduling) =====
+PAGE: New appointment — opened from "New appointment" in an advisor's Actions menu (old scheduling; hidden after the switchover to new Scheduling).
+FOR: a student booking a meeting with one advisor they picked on the Advisors page.
+PURPOSE: pick the department and meeting type, see that advisor's open times, pick one and book it.
+LOOKS LIKE: the "Pick a time" page of the new Scheduling (week, time-of-day tabs, day tiles, time slots, a "Your appointment" summary on the right), with the fields old scheduling needs above the week: Department, Meeting type, Meeting modes, and "What would you like to accomplish?" in the summary.
+URL: its own page; the advisor in the URL (e.g. ?advisor=E10482). Opening it with an advisor the student can't book → the Advisors page.
+KNOWN BEFORE LOAD: the advisor (name, role, avatar).
+DATA: the advisor's departments where the student can book them; per department its meeting types (name, length, description); per department its description; the advisor's open times for 4 weeks from today (per time: which meeting modes are free — In person, Phone, Virtual); the in-person location per department; the student's time zone. Source: old scheduling, as on the live page.
+ACTIONS: choose department, meeting type, meeting modes (filter); move between weeks; filter by time of day; pick a day and a time; pick how to meet; write what they'd like to accomplish; Schedule appointment; back to Advisors.
+STATES (switcher): "New appointment" (nothing chosen), "New appointment · time picked" (everything filled, ready to book), "New appointment · no open times", "New appointment · time taken" (booking failed because the time was just taken). Loading the times: SkeletonLine blocks in place of the day tiles and slots; failing to load them: ErrorState with "Try again" in the same place.
+-->
+<main class="wrap" id="appt" hidden>
+  <!-- ui-next: PersonAvatar | the middle of its three sizes (40px), round, as in the Advisors list -->
+  <!-- ui-next: Text | the advisor's full name as a heading (24px, 20px below 768px); under it the role, secondary text -->
+  <div class="na-head"><span id="na-av"></span><div><h2 id="na-name">Tony Reed</h2><p id="na-role">Advisor</p></div></div>
+  <div class="na">
+    <div class="na__left">
+      <!-- rule: the three fields sit in one row of equal columns at 768px and wider; below 768px each takes the full width, one under another -->
+      <div class="na-fields">
+        <!-- ui-next: Field | label "Department", required; under it the chosen department's description (12px, secondary text), as written by the department -->
+        <!-- ui-next: SelectField | placeholder "Select a department"; options = the advisor's departments where the student can book them, A→Z; one choice. Only one department → no select: its name as plain text -->
+        <!-- action: changing it clears Meeting type and the picked time -->
+        <div class="na-fld" id="na-dept-fld">
+          <span class="na-fld__label" id="na-dept-l">Department <i aria-hidden="true">*</i></span>
+          <button class="select" type="button" id="na-dept" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="na-dept-l na-dept"><span class="ph">Select a department</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
+          <ul class="listbox" id="na-dept-list" role="listbox" hidden></ul>
+          <p class="na-fld__help" id="na-dept-help" hidden></p>
+        </div>
+        <!-- ui-next: Field | label "Meeting type", required; under it the chosen type's description (12px, secondary text) -->
+        <!-- ui-next: SelectField | placeholder "Select a meeting type"; with a search field on top ("Search meeting types") when there are more than 6; options = the chosen department's meeting types, A→Z, each with its length on the right ("60 min"); one choice; disabled until a department is chosen -->
+        <!-- action: changing it clears the picked time and loads the open times -->
+        <div class="na-fld" id="na-type-fld">
+          <span class="na-fld__label" id="na-type-l">Meeting type <i aria-hidden="true">*</i></span>
+          <button class="select" type="button" id="na-type" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="na-type-l na-type" disabled><span class="ph">Select a meeting type</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
+          <ul class="listbox" id="na-type-list" role="listbox" hidden></ul>
+          <p class="na-fld__help" id="na-type-help" hidden></p>
+        </div>
+        <!-- ui-next: Field | label "Meeting modes" (not required) -->
+        <!-- ui-next: SelectField | multiple; "Select all" on top; options In person, Phone, Virtual (only the modes the meeting type allows); all checked by default, the trigger reads "All modes" then, otherwise the checked names ("In person, Phone"); disabled until a meeting type is chosen -->
+        <!-- rule: a filter, not a choice — it hides times where none of the checked modes is free. Unchecking all = all (the trigger goes back to "All modes") -->
+        <div class="na-fld" id="na-mode-fld">
+          <span class="na-fld__label" id="na-mode-l">Meeting modes</span>
+          <button class="select" type="button" id="na-mode" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="na-mode-l na-mode" disabled><span class="ph">All modes</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
+          <ul class="listbox" id="na-mode-list" role="listbox" aria-multiselectable="true" hidden></ul>
+        </div>
+      </div>
+      <!-- ui-next: EmptyState | text "Choose a department and meeting type to see open times." -->
+      <!-- state: until both required fields are chosen; also "<advisor first name> has no open times for <meeting type> in the next 4 weeks. Try another meeting type, or send <first name> a message." when there are none (the switcher's "no open times") -->
+      <div class="empty" id="na-empty"><span class="empty__text">Choose a department and meeting type to see open times.</span></div>
+      <div id="na-times" hidden>
+        <!-- ui-next: Text | the week shown, "Dec 16 – 22" (18px, semibold) -->
+        <!-- ui-next: IconButton | two, variant="secondary", size="sm", icons chevron_left / chevron_right, aria-labels "Previous week" / "Next week" -->
+        <!-- rule: weeks start today; you can go 4 weeks ahead (the booking window); "Previous week" is disabled on the first week, "Next week" on the last -->
+        <div class="na-week"><h3 id="na-range">Dec 16 – 22</h3><div class="na-week__nav"><button type="button" id="na-prev" aria-label="Previous week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button><button type="button" id="na-next" aria-label="Next week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button></div></div>
+        <!-- ui-next: SegmentedTabs | small size: Any time / Morning (before 12 PM) / Afternoon (12–5 PM) / Evening (after 5 PM); full width below 768px -->
+        <!-- action: filters the day tiles' counts and the times; the picked time stays picked even if it's filtered out of view -->
+        <div class="na-tod"><div class="seg" role="tablist" aria-label="Time of day" id="na-tod"><button class="tab" role="tab" type="button" aria-selected="true" data-tod="any">Any time</button><button class="tab" role="tab" type="button" aria-selected="false" data-tod="am">Morning</button><button class="tab" role="tab" type="button" aria-selected="false" data-tod="pm">Afternoon</button><button class="tab" role="tab" type="button" aria-selected="false" data-tod="eve">Evening</button></div></div>
+        <!-- ui-next: none | the day tiles of Scheduling's "Pick a time" (reuse): 7 toggle tiles, each weekday, date and "<n> times" / "Full" / "Closed"; Full and Closed tiles are disabled; the chosen day has the primary tint and border -->
+        <!-- rule: the first day with open times is chosen when the week opens -->
+        <!-- phone: below 768px the tiles are 64px wide and scroll sideways, edge to edge -->
+        <div class="na-days" id="na-days" role="group" aria-label="Days"></div>
+        <!-- ui-next: Text | the chosen day in full, "Wednesday, December 16" (semibold); on the right "<n> open times" (12px, secondary) -->
+        <div class="na-dayhead"><h4 id="na-dayname"></h4><span id="na-daycount"></span></div>
+        <!-- ui-next: none | the time slots of Scheduling's "Pick a time" (reuse): toggle tiles in two columns (one below 768px), each the start time and, on the right, the icons of the free meeting modes (In person, Phone, Virtual — each with its name as a tooltip / aria-label); the picked one has the primary tint and border -->
+        <!-- action: picking a time fills "When" in the summary and shows "How you'll meet" -->
+        <!-- rule: times already past today are not shown -->
+        <div class="na-slots" id="na-slots" role="group" aria-label="Open times"></div>
+        <!-- ui-next: Text | 12px, secondary: "Times shown in your time zone (<zone>)." -->
+        <p class="na-tz">Times shown in your time zone (PST).</p>
+      </div>
+    </div>
+    <!-- ui-next: Card | title "Your appointment" -->
+    <!-- rule: always shown; sticks to the top while the left column scrolls (1024px and wider) -->
+    <!-- phone: below 1024px it goes under the times, full width -->
+    <aside class="na-sum" aria-labelledby="na-sum-t">
+      <h3 id="na-sum-t">Your appointment</h3>
+      <!-- ui-next: Alert | tone="danger", title "That time was just taken", detail "Pick another time — everything else is kept." -->
+      <!-- state: "time taken": Schedule appointment failed because someone booked that time first; the time disappears from the list and the pick is cleared. Any other failure: "Your appointment wasn't scheduled. Try again." with the pick kept -->
+      <div class="alert alert--danger" id="na-err" role="alert" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg><p class="alert__msg"><b>That time was just taken.</b> Pick another time — everything else is kept.</p></div>
+      <!-- ui-next: PersonAvatar | small (32px); the advisor's name and role beside it -->
+      <div class="na-sum__who"><span id="na-sum-av"></span><div><b id="na-sum-name"></b><span id="na-sum-role"></span></div></div>
+      <!-- ui-next: none | a label / value list (label secondary on the left, value semibold on the right), as in Scheduling's "Your appointment"; an empty value reads in muted text: "Choose a department", "Choose a meeting type", "Pick a time" -->
+      <dl id="na-dl"></dl>
+      <hr />
+      <!-- ui-next: RadioGroup | label "How you'll meet"; options = the modes free at the picked time and allowed by the Meeting modes filter, each with its icon on the right; only one → it is chosen already -->
+      <!-- ui-next: none | under it the where, on a light gray block with the mode's icon: In person → the department's location; Phone → "<first name> calls you at the phone number in your profile."; Virtual → "The video link comes in your confirmation email." -->
+      <!-- state: hidden until a time is picked; then shown instead of the hint "Pick a time to choose how you'll meet." -->
+      <p class="na-hint" id="na-hint">Pick a time to choose how you'll meet.</p>
+      <fieldset class="na-radio" id="na-how" hidden><legend>How you'll meet</legend><div id="na-how-opts" style="display:flex;flex-direction:column;gap:8px"></div></fieldset>
+      <div class="na-where" id="na-where" hidden></div>
+      <!-- ui-next: Field | label "What would you like to accomplish?", required -->
+      <!-- ui-next: TextArea | placeholder "For example: plan my classes for spring"; about 3 lines, grows -->
+      <!-- data: goes to the advisor with the appointment -->
+      <div class="na-goal"><label for="na-goal">What would you like to accomplish? <i aria-hidden="true">*</i></label><textarea id="na-goal" placeholder="For example: plan my classes for spring" required></textarea></div>
+      <!-- ui-next: Button | variant="primary", size="base", full width, "Schedule appointment" -->
+      <!-- rule: disabled until Department, Meeting type, a time, how you'll meet and "What would you like to accomplish?" are all filled -->
+      <!-- action: books it. While booking: "Scheduling…" and disabled. Booked → back to the Advisors page as it was, with a toast (variant="success", title "Appointment scheduled", description "<Day, Mon D> at <time> with <full name>. It's in your Appointments."). Failed → the Alert at the top of this card -->
+      <button class="btn btn--primary" type="button" id="na-book" disabled>Schedule appointment</button>
+    </aside>
+  </div>
+</main>
 <!-- ui-next: DropdownMenu | the Actions menu described in the Table notes above (one menu, opened from the row's Actions button) -->
 <div class="dropdown-menu" id="menu" role="menu" hidden><ul class="dropdown-menu__list" id="menu-list"></ul></div>
 <!-- mockup-only: says which page a scheduling menu item would open, and stands in for the real toasts after sending a message, do not build -->
@@ -816,7 +1019,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   function closeLists(except) { ["#dept-list", "#rpp-list"].forEach(function (s) { var l = $(s); if (l && l !== except) { l.hidden = true; l.previousElementSibling.setAttribute("aria-expanded", "false"); } }); }
   document.addEventListener("click", function (e) {
     var t = e.target;
-    if (t.closest('a[href^="#"]')) { e.preventDefault(); var mi = t.closest(".dropdown-menu__item"); if (mi && mi.getAttribute("href") === "#message-center") { var ma = menuAdvisor; closeMenu(); openCompose(ma); return; } if (mi) { toast("Opens " + { "#old-scheduling": "old scheduling", "#scheduling-book": "Scheduling → Book" }[mi.getAttribute("href")] + " (another page)"); closeMenu(true); } return; }
+    if (t.closest('a[href^="#"]')) { e.preventDefault(); var mi = t.closest(".dropdown-menu__item"); if (mi && mi.getAttribute("href") === "#old-scheduling") { var aa = menuAdvisor; closeMenu(); openAppt(aa); return; } if (mi && mi.getAttribute("href") === "#message-center") { var ma = menuAdvisor; closeMenu(); openCompose(ma); return; } if (mi) { toast("Opens " + { "#old-scheduling": "old scheduling", "#scheduling-book": "Scheduling → Book" }[mi.getAttribute("href")] + " (another page)"); closeMenu(true); } return; }
     var b;
     if ((b = t.closest("[data-state]"))) { setState(b.dataset.state); return; }
     if ((b = t.closest("[data-menu]"))) { if (menuBtn === b) closeMenu(true); else openMenu(b); return; }
@@ -928,11 +1131,136 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if (!$("#cm-overlay").hidden) { if (!$("#cm-dept-list").hidden) { $("#cm-dept-list").hidden = true; return; } closeCompose(); e.stopImmediatePropagation(); }
   }, true);
 
+
+  // ---- New appointment page (mockup behaviour) ----
+  var MODES = { person: ["In person", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>'], phone: ["Phone", I.phone], virtual: ["Virtual", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>'] };
+  var TYPES = {
+    "Academic Advising": [["Change of Major", 60, "For students thinking about changing their major. Bring your unofficial transcript.", ["person", "phone", "virtual"]], ["Education Plan", 30, "Build or update your education plan for the next terms.", ["person", "virtual"]], ["Outreach", 30, "A follow-up your advisor asked for.", ["person", "phone"]], ["Probation", 60, "Required meeting for students on academic probation.", ["person"]]],
+    _: [["General Advising", 30, "Questions about your classes, plans or next steps.", ["person", "phone", "virtual"]], ["Follow-up", 30, "Continue a conversation from an earlier meeting.", ["phone", "virtual"]]]
+  };
+  var DDESC = { "Academic Advising": "For help with degree planning and course selection.", "CARE": "Support for basic needs, housing and wellbeing.", "EOPS": "Extended Opportunity Programs and Services.", "Financial Aid": "Questions about aid, grants and loans.", "Graduation Audit": "Check that you meet your graduation requirements.", "Registrar": "Records, enrollment and transcripts.", "Student Finance": "Billing, payments and refunds." };
+  var LOC = "Student Services Building, Room 214";
+  var NA = { a: null, dept: "", type: null, modes: [], week: 0, tod: "any", day: null, slot: null, how: "", taken: {}, none: false, fail: false };
+  var DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], DOWL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var TODAY = new Date(2026, 11, 16), NOW_MIN = 10 * 60 + 20;
+  function dayAt(i) { var d = new Date(TODAY); d.setDate(d.getDate() + i); return d; }
+  function fmtT(m) { var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + String(mm).padStart(2, "0") + " " + ap; }
+  function slotsOf(di) {
+    var d = dayAt(di), t = NA.type; if (!t || NA.none) return null;
+    if (d.getDay() === 0 || d.getDay() === 6) return null;
+    var out = [];
+    for (var m = 8 * 60 + 30; m <= 18 * 60; m += 30) {
+      if (di === 0 && m <= NOW_MIN) continue;
+      var k = di + ":" + m; if (NA.taken[k]) continue;
+      var h = hash(t[0] + NA.dept + k); if (h % 5 < 2) continue;
+      var md = t[3].filter(function (x, j) { return (h >> j) % 3 !== 0; }); if (!md.length) md = [t[3][0]];
+      var shown = NA.modes.length ? md.filter(function (x) { return NA.modes.indexOf(x) >= 0; }) : md; if (!shown.length) continue;
+      out.push({ k: k, m: m, modes: shown });
+    }
+    if (hash(t[0] + di) % 7 === 3) return []; // full
+    return out;
+  }
+  function inTod(m) { return NA.tod === "any" || (NA.tod === "am" ? m < 720 : NA.tod === "pm" ? m >= 720 && m < 1020 : m >= 1020); }
+  function modeIcons(md) { return md.map(function (x) { return '<span title="' + MODES[x][0] + '" aria-label="' + MODES[x][0] + '" role="img">' + MODES[x][1] + "</span>"; }).join(""); }
+  function naFill(btn, val, ph) { var sp = btn.querySelector("span"); sp.textContent = val || ph; sp.className = val ? "" : "ph"; }
+  function naRender() {
+    var a = NA.a, t = NA.type;
+    $("#na-av").innerHTML = avatar(a); $("#na-name").textContent = name(a); $("#na-role").textContent = a[3] || "";
+    naFill($("#na-dept"), NA.dept, "Select a department");
+    $("#na-dept-help").hidden = !NA.dept; $("#na-dept-help").textContent = DDESC[NA.dept] || "";
+    $("#na-type").disabled = !NA.dept; naFill($("#na-type"), t && t[0], "Select a meeting type");
+    $("#na-type-help").hidden = !t; $("#na-type-help").textContent = t ? t[1] + " min · " + t[2] : "";
+    $("#na-mode").disabled = !t;
+    naFill($("#na-mode"), NA.modes.length && t && NA.modes.length < t[3].length ? NA.modes.map(function (x) { return MODES[x][0]; }).join(", ") : "", "All modes");
+    var ready = NA.dept && t;
+    $("#na-times").hidden = !ready || NA.none; $("#na-empty").hidden = ready && !NA.none;
+    $("#na-empty").innerHTML = '<span class="empty__text">' + (NA.none ? esc(a[1]) + " has no open times for " + esc(t[0]) + " in the next 4 weeks. Try another meeting type, or send " + esc(a[1]) + " a message." : "Choose a department and meeting type to see open times.") + "</span>";
+    if (ready && !NA.none) {
+      var w0 = NA.week * 7, d0 = dayAt(w0), d6 = dayAt(w0 + 6);
+      $("#na-range").textContent = MON[d0.getMonth()].slice(0, 3) + " " + d0.getDate() + " – " + (d6.getMonth() !== d0.getMonth() ? MON[d6.getMonth()].slice(0, 3) + " " : "") + d6.getDate();
+      $("#na-prev").disabled = NA.week === 0; $("#na-next").disabled = NA.week === 3;
+      if (NA.day === null || NA.day < w0 || NA.day > w0 + 6) { NA.day = null; for (var i = w0; i <= w0 + 6; i++) { var sl = slotsOf(i); if (sl && sl.filter(function (x) { return inTod(x.m); }).length) { NA.day = i; break; } } if (NA.day === null) NA.day = w0; }
+      var html = "";
+      for (var j = w0; j <= w0 + 6; j++) {
+        var d = dayAt(j), ss = slotsOf(j), n = ss ? ss.filter(function (x) { return inTod(x.m); }).length : 0;
+        var lab = ss === null ? "Closed" : n ? n + (n === 1 ? " time" : " times") : "Full";
+        html += '<button type="button" class="na-day" data-day="' + j + '" aria-pressed="' + (j === NA.day) + '"' + (n ? "" : " disabled") + "><b>" + DOW[d.getDay()].toUpperCase() + "</b><strong>" + d.getDate() + "</strong><small>" + lab + "</small></button>";
+      }
+      $("#na-days").innerHTML = html;
+      var dd = dayAt(NA.day), list2 = (slotsOf(NA.day) || []).filter(function (x) { return inTod(x.m); });
+      $("#na-dayname").textContent = DOWL[dd.getDay()] + ", " + MON[dd.getMonth()] + " " + dd.getDate();
+      $("#na-daycount").textContent = list2.length + (list2.length === 1 ? " open time" : " open times");
+      $("#na-slots").innerHTML = list2.length ? list2.map(function (x) { return '<button type="button" class="na-slot" data-slot="' + x.k + '" aria-pressed="' + (NA.slot && NA.slot.k === x.k) + '"><span>' + fmtT(x.m) + '</span><span class="na-slot__modes">' + modeIcons(x.modes) + "</span></button>"; }).join("") : '<p class="na-hint">No open times this ' + ({ am: "morning", pm: "afternoon", eve: "evening" }[NA.tod] || "day") + ".</p>";
+      $$("#na-tod .tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tod === NA.tod); });
+    }
+    // summary
+    $("#na-sum-av").innerHTML = avatar(a); $("#na-sum-name").textContent = name(a); $("#na-sum-role").textContent = a[3] || "";
+    var when = NA.slot ? (function () { var d = dayAt(NA.slot.di); return DOW[d.getDay()] + ", " + MON[d.getMonth()].slice(0, 3) + " " + d.getDate() + " · " + fmtT(NA.slot.m); })() : "";
+    function row(l, v, ph) { return "<dt>" + l + "</dt><dd" + (v ? "" : ' class="muted"') + ">" + esc(v || ph) + "</dd>"; }
+    $("#na-dl").innerHTML = row("Department", NA.dept, "Choose a department") + row("Meeting type", t && t[0], "Choose a meeting type") + row("When", when, "Pick a time") + row("Duration", t ? t[1] + " minutes" : "", "—");
+    $("#na-hint").hidden = !!NA.slot; $("#na-how").hidden = !NA.slot;
+    if (NA.slot) {
+      if (NA.slot.modes.indexOf(NA.how) < 0) NA.how = NA.slot.modes.length === 1 ? NA.slot.modes[0] : "";
+      $("#na-how-opts").innerHTML = NA.slot.modes.map(function (x) { return '<label><input type="radio" name="na-how" value="' + x + '"' + (x === NA.how ? " checked" : "") + " />" + MODES[x][0] + MODES[x][1] + "</label>"; }).join("");
+    }
+    var wh = $("#na-where"); wh.hidden = !(NA.slot && NA.how);
+    if (NA.slot && NA.how) wh.innerHTML = MODES[NA.how][1] + "<span>" + esc(NA.how === "person" ? LOC : NA.how === "phone" ? a[1] + " calls you at the phone number in your profile." : "The video link comes in your confirmation email.") + "</span>";
+    $("#na-book").disabled = !(NA.dept && t && NA.slot && NA.how && $("#na-goal").value.trim());
+  }
+  function naList(id, opts, multi) {
+    var l = $(id); l.innerHTML = opts.map(function (o) { return '<li role="none"><button type="button" role="option" data-v="' + esc(o[0]) + '" aria-selected="' + !!o[2] + '">' + (multi ? '<span class="na-cb">' + I.check + "</span>" : "") + "<span>" + esc(o[1]) + "</span>" + (o[3] ? '<span class="muted" style="margin-left:auto;font-size:12px">' + o[3] + "</span>" : "") + (multi ? "" : I.tick) + "</button></li>"; }).join("");
+  }
+  function naClose() { ["#na-dept", "#na-type", "#na-mode"].forEach(function (b) { $(b + "-list").hidden = true; $(b).setAttribute("aria-expanded", "false"); }); }
+  function naToggle(b, fill) { var l = $(b + "-list"), open = l.hidden; naClose(); if (!open) return; fill(); l.hidden = false; $(b).setAttribute("aria-expanded", "true"); }
+  $("#na-dept").addEventListener("click", function (e) { e.stopPropagation(); naToggle("#na-dept", function () { naList("#na-dept-list", NA.a[4].slice().sort().map(function (d) { return [d, d, d === NA.dept]; })); }); });
+  $("#na-type").addEventListener("click", function (e) { e.stopPropagation(); naToggle("#na-type", function () { naList("#na-type-list", (TYPES[NA.dept] || TYPES._).map(function (t) { return [t[0], t[0], NA.type && NA.type[0] === t[0], t[1] + " min"]; })); }); });
+  function modeOpts() { var all = NA.type[3], on = NA.modes.length ? NA.modes : all; return [["__all", "Select all", on.length === all.length]].concat(all.map(function (x) { return [x, MODES[x][0], on.indexOf(x) >= 0]; })); }
+  $("#na-mode").addEventListener("click", function (e) { e.stopPropagation(); naToggle("#na-mode", function () { naList("#na-mode-list", modeOpts(), true); }); });
+  $("#na-dept-list").addEventListener("click", function (e) { var o = e.target.closest("[data-v]"); if (!o) return; e.stopPropagation(); if (NA.dept !== o.dataset.v) { NA.dept = o.dataset.v; NA.type = null; NA.modes = []; NA.slot = null; NA.none = false; } naClose(); naRender(); $("#na-type").focus(); });
+  $("#na-type-list").addEventListener("click", function (e) { var o = e.target.closest("[data-v]"); if (!o) return; e.stopPropagation(); NA.type = (TYPES[NA.dept] || TYPES._).filter(function (t) { return t[0] === o.dataset.v; })[0]; NA.modes = []; NA.slot = null; NA.day = null; NA.week = 0; NA.none = false; naClose(); naRender(); });
+  $("#na-mode-list").addEventListener("click", function (e) {
+    var o = e.target.closest("[data-v]"); if (!o) return; e.stopPropagation();
+    var all = NA.type[3], on = NA.modes.length ? NA.modes.slice() : all.slice(), v = o.dataset.v;
+    if (v === "__all") on = on.length === all.length ? [] : all.slice(); else { var i = on.indexOf(v); if (i >= 0) on.splice(i, 1); else on.push(v); }
+    NA.modes = on.length === all.length ? [] : on;
+    if (NA.slot && NA.modes.length && !NA.slot.modes.some(function (x) { return NA.modes.indexOf(x) >= 0; })) NA.slot = null;
+    naList("#na-mode-list", modeOpts(), true); naRender(); $("#na-mode-list").hidden = false; $("#na-mode").setAttribute("aria-expanded", "true");
+  });
+  $("#appt").addEventListener("click", function (e) {
+    if (!e.target.closest(".na-fld")) naClose();
+    var d = e.target.closest("[data-day]"); if (d) { NA.day = +d.dataset.day; naRender(); return; }
+    var sl = e.target.closest("[data-slot]"); if (sl) { var k = sl.dataset.slot.split(":"), x = (slotsOf(+k[0]) || []).filter(function (y) { return y.k === sl.dataset.slot; })[0]; NA.slot = { k: x.k, di: +k[0], m: x.m, modes: x.modes }; $("#na-err").hidden = true; naRender(); return; }
+    var tb = e.target.closest("[data-tod]"); if (tb) { NA.tod = tb.dataset.tod; NA.day = null; naRender(); }
+  });
+  $("#na-prev").addEventListener("click", function () { NA.week--; NA.day = null; naRender(); });
+  $("#na-next").addEventListener("click", function () { NA.week++; NA.day = null; naRender(); });
+  $("#na-how-opts").addEventListener("change", function (e) { NA.how = e.target.value; naRender(); });
+  $("#na-goal").addEventListener("input", function () { $("#na-book").disabled = !(NA.dept && NA.type && NA.slot && NA.how && this.value.trim()); });
+  function openAppt(a, o) {
+    o = o || {}; NA.a = a; NA.dept = o.dept || (a[4].length === 1 ? a[4][0] : ""); NA.type = o.type || null; NA.modes = []; NA.week = 0; NA.tod = "any"; NA.day = null; NA.slot = null; NA.how = ""; NA.taken = {}; NA.none = !!o.none; NA.fail = !!o.fail;
+    $("#na-goal").value = o.goal || ""; $("#na-err").hidden = true; $("#na-book").textContent = "Schedule appointment";
+    document.body.classList.add("is-appt"); $("#main").hidden = true; $("#appt").hidden = false; $("#page-title").textContent = "New appointment";
+    naRender();
+    if (o.pick) { var ss = slotsOf(NA.day) || []; var x = ss[o.pick] || ss[0]; if (x) { NA.slot = { k: x.k, di: NA.day, m: x.m, modes: x.modes }; NA.how = x.modes[0]; } naRender(); }
+    window.scrollTo(0, 0);
+  }
+  function closeAppt() { naClose(); document.body.classList.remove("is-appt"); $("#main").hidden = false; $("#appt").hidden = true; $("#page-title").textContent = "Advisors"; }
+  $("#na-back").addEventListener("click", function () { closeAppt(); });
+  $("#na-book").addEventListener("click", function () {
+    var b = this; b.disabled = true; b.textContent = "Scheduling…";
+    setTimeout(function () {
+      b.textContent = "Schedule appointment";
+      if (NA.fail) { NA.fail = false; NA.taken[NA.slot.k] = 1; NA.slot = null; NA.how = ""; naRender(); $("#na-err").hidden = false; return; }
+      var d = dayAt(NA.slot.di), msg = "Appointment scheduled — " + DOW[d.getDay()] + ", " + MON[d.getMonth()].slice(0, 3) + " " + d.getDate() + " at " + fmtT(NA.slot.m) + " with " + name(NA.a) + ". It's in your Appointments.";
+      closeAppt(); toast(msg);
+    }, 900);
+  });
+
   function toast(msg) { var to = $("#toast"); to.textContent = msg; to.classList.add("is-on"); clearTimeout(to._t); to._t = setTimeout(function () { to.classList.remove("is-on"); }, 2000); }
   function setState(s) {
     closeMenu(); closeLists();
-    $("#cm-overlay").hidden = true; $("#cf-overlay").hidden = true; document.body.style.overflow = "";
-    S.state = { search: "default", menu: "default", nosearch: "default", alerts: "default", loadsearch: "loading", msg: "default", msgai: "default", msgfail: "default", msgdiscard: "default" }[s] || s;
+    $("#cm-overlay").hidden = true; $("#cf-overlay").hidden = true; document.body.style.overflow = ""; closeAppt();
+    S.state = { search: "default", menu: "default", nosearch: "default", alerts: "default", loadsearch: "loading", msg: "default", msgai: "default", msgfail: "default", msgdiscard: "default", appt: "default", apptpicked: "default", apptnone: "default", apptfail: "default" }[s] || s;
     S.tab = /^(search|nosearch|many|loadsearch)$/.test(s) ? "search" : "my";
     S.q = s === "nosearch" ? "Whitfield" : ""; S.dept = []; $("#filters").classList.remove("is-open");
     S.page = { my: 1, search: 1 }; S.sort = { my: ["name", "asc"], search: ["name", "asc"] };
@@ -944,6 +1272,11 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if (s === "msgai") openCompose(tony, { ai: true, back: document.querySelector('[data-state="msgai"]') });
     if (s === "msgfail") openCompose(tony, { dept: draft.dept, subject: draft.subject, msg: draft.msg, err: true, back: document.querySelector('[data-state="msgfail"]') });
     if (s === "msgdiscard") { openCompose(tony, { dept: draft.dept, subject: draft.subject, msg: draft.msg, back: document.querySelector('[data-state="msgdiscard"]') }); closeCompose(); }
+    var aaType = TYPES["Academic Advising"][0], aaGoal = "I'm thinking about switching from Biology to Nursing and want to know which classes would still count.";
+    if (s === "appt") openAppt(tony);
+    if (s === "apptpicked") openAppt(tony, { dept: "Academic Advising", type: aaType, pick: 1, goal: aaGoal });
+    if (s === "apptnone") openAppt(tony, { dept: "Academic Advising", type: TYPES["Academic Advising"][3], none: true });
+    if (s === "apptfail") openAppt(tony, { dept: "Academic Advising", type: aaType, pick: 1, goal: aaGoal, fail: true });
     if (s === "menu") { var mb = $('.tablewrap [data-menu="1"]'); openMenu(mb && mb.offsetParent ? mb : $('.cards [data-menu="1"]')); }
   }
   setState("default");
