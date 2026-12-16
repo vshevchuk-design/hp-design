@@ -2004,3 +2004,6 @@ User: "Feb 2, 2027 – Fe…" was cut in Response window. A date range now wraps
 
 ## 2026-12-16 — Button icons grey in outline / ghost buttons
 User: "Preview the email" had a black icon — wrong. Icons in outline and ghost buttons are icon.secondary (grey #758191), not the label colour; primary, tint and danger keep theirs. Fixed in Progress Reports, Scheduling (staff), Action Items and the instructor form (Advisors already had it).
+
+## 2026-12-16 — Wizard question preview: no checkboxes
+User: the checkboxes under "What instructors will be asked" are unnecessary — they look clickable but are only a preview. Concerns are now read-only pills (like the live page), wrapping in a row.
