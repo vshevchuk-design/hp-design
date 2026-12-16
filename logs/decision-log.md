@@ -1945,3 +1945,6 @@ User asked if ui-next has this; yes, Alert tone="info" with a bold lead inline. 
 
 ## 2026-12-16 — Decision: phone "N new" alert stays the ui-next Alert info
 User preferred the lighter custom version visually but kept the DS one ("хай буде цей") so devs get a stock ui-next Alert, no new compact variant.
+
+## 2026-12-16 — Progress Reports phone topbar: Admin back, square +
+Admin (the settings page) was hidden on a phone (hide-sm), so admins had no way in. It now shows on every width (ghost, 8px side padding on a phone). The New campaign button on a phone is icon-only and was 56x40; now 40x40 (btn--sq-sm), with aria-label "New campaign".
