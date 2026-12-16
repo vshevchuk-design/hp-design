@@ -1972,3 +1972,6 @@ User: no arrow on tablet cards. Every clickable card below 1024px (Progress Repo
 
 ## 2026-12-16 — Cards: quiet "new reports" line instead of the Alert
 User: on cards use the same quiet line as desktop (bell + "4 new or updated reports", primary 12px 600, no background) instead of the info Alert at the bottom. Shown under the dept, above the summary line, on tablet and phone.
+
+## 2026-12-16 — Cancelled status is amber
+User: make the Cancelled status yellow. Cancelled badge b-neutral → b-amber in Progress Reports (campaigns, status legend) and Scheduling (appointments, campaigns), so it stands apart from the grey Closed.
