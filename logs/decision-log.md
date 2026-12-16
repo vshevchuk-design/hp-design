@@ -1939,3 +1939,6 @@ User asked what "4 new" means (thought of removing it, kept it: useful). On a ph
 
 ## 2026-12-16 — Progress Reports: "N new" as a text line on desktop too; pagination centred on a phone only
 Desktop campaign rows: the "4 new" badge became a primary 12px line with a bell under the department ("4 new or updated reports"), matching the phone alert; the statuses Popover shows the same line. Pagination: centred on a phone (as Advisors) in Progress Reports and Scheduling (staff); desktop stays split left/right (user: not centred on desktop).
+
+## 2026-12-16 — Progress Reports: phone "N new" alert = ui-next Alert info
+User asked if ui-next has this; yes, Alert tone="info" with a bold lead inline. Restyled to match: bg.primary #d9eaff + border.primary #b2d4fe, text.default 14/20 (not blue text — DS: colour on tint is two colour languages; the icon carries it), icon.primary 20px, bold lead. Bell kept as the icon (custom icon in Alert — confirm with devs). Border sits inside 12/16 padding so the two-line alert is 64px (4px grid).
