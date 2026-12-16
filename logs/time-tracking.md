@@ -39,7 +39,13 @@ Tried and reverted the same day (no extra time to log): tabs at 40px, amber Canc
 
 ---
 
-## Week of 2026-12-07 – 12-13 — ≈ 1 h 35 min
+## 2026-12-15 (Tue) — ≈ 5 min
+
+- Advisors (student) mockup: final notes pass and the ticket comment (one commit, 15:43).
+
+---
+
+## Week of 2026-12-07 – 12-13 — ≈ 1 h 30 min
 
 ### 2026-12-09 (Wed) — ≈ 1 h 30 min
 
@@ -54,6 +60,3 @@ Tried and reverted the same day (no extra time to log): tabs at 40px, amber Canc
 - Progress Report form (instructor): roster with concern chips per student.
 - Scheduling (staff): Today, Appointments, Add appointment, Campaigns, Drop-ins, Workshops, Calendar, Availability, Caseload.
 - Audit of all advisor prototypes: Preferences menu, Selects, pagination, sort headers.
-
-### 2026-12-15 (Tue) — ≈ 5 min
-- Advisors (student) mockup: final notes pass and the ticket comment (one commit, 15:43).
