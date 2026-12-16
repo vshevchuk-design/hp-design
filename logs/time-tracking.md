@@ -6,7 +6,7 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 
 ---
 
-## 2026-12-16 (Wed) — ≈ 4 h 10 min
+## 2026-12-16 (Wed) — ≈ 5 h 30 min
 
 | Block | Time (local) | Active | Feature |
 |---|---|---|---|
@@ -14,7 +14,7 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 | — | 18:08 – 19:33 | break | |
 | 2 | 19:33 – 19:59 | 25 min | Progress Reports (advisor) + DS font |
 | — | 19:59 – 20:56 | break | |
-| 3 | 20:56 – 22:33 | 1 h 35 min | Progress Reports, all advisor prototypes, time tracking |
+| 3 | 20:56 – 23:52 | 2 h 55 min | Progress Reports, all advisor prototypes, time tracking |
 
 **What to log (by feature):**
 
@@ -26,12 +26,19 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 - **Design system — font: ≈ 20 min**
   - Font comparison page (Plus Jakarta Sans, Manrope, Inter, Sora).
   - DS font switched from Sora to Plus Jakarta Sans everywhere (token, self-hosted font, all pages).
-- **Progress Reports (advisor) — prototype: ≈ 1 h 40 min**
+- **Progress Reports (advisor) — prototype: ≈ 3 h**
   - "What the statuses mean" (link + Popover), "N new or updated reports".
   - Phone: status Select + search button, full-width lists, Admin and square + in the top bar, centred pagination.
   - Campaign cards: one summary line with chevron on tablet and phone; View button on desktop.
   - Campaigns page through guide steps 3–5: developer notes, page note, 9 states; open questions answered (new-reports count per advisor, turning reports off blocks advisors only).
   - Campaigns table: dates and long names wrap instead of being cut.
+  - New campaign wizard:
+    - Step 1: concerns as read-only pills; response window with Custom days; Send right away / on a date with a calendar (DatePicker) and a no-scheduling variant; email preview in a Dialog.
+    - Step 2: filters row fixed; a section's students in a Popover (eye button); "See which" lists the sections that can't be included; "Couldn't load courses" error.
+    - Step 3: error when a section dropped out before Send.
+    - Buttons: under the content on desktop, sticky bar below 1024px; Cancel / Back as ghost; Step N of 3.
+- **All advisor prototypes — matching DS components: ≈ 15 min**
+  - Grey icons in outline/ghost buttons, Select chevron 20px like DS Select, 16px text in fields (no iOS Safari zoom).
 - **All advisor prototypes — one standard: ≈ 10 min**
   - Tables become cards below 1024px (Advisors, Action Items, Progress Reports, Scheduling); chevron on clickable cards; Scheduling's 7 tables got cards.
 
