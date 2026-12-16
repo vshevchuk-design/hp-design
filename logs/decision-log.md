@@ -2057,3 +2057,6 @@ User: steps 2 and 3 showed "0 students · 0 sections · 0 instructors" in the bu
 
 ## 2026-12-16 — Audience: students in a popover, not an inline list
 User: expanding a section in the Audience panel made the page much longer and pushed Next far down. The chevron on each picked section now opens a DS Popover (280px, title = section, "Untick anyone who shouldn't be reported on.", the student checkboxes, list scrolls past 280px). It floats under the row, right edges aligned, and opens above it when there's no room (sticky bar on phone/tablet). Unticking applies at once (counts update, popover stays open); closes on ×, outside click or Escape, focus back to the chevron. The chevron doesn't rotate; it shows a pressed background while open.
+
+## 2026-12-16 — Step 2: "See which" lists the sections that can't be included
+User compared with live, which lists unavailable sections with a reason. "See which" (under the filters) now opens a Dialog md: "Sections that can't be included", "24 sections in Fall 2026. A progress report request goes to the instructor's campus email, so these sections can't get one." Each row: "<course> · <section>" and "<instructor> · No campus email on file" or "No instructor of record"; the list scrolls, Close in the footer. Remove all was offered and declined.
