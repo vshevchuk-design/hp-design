@@ -35,6 +35,12 @@ html, body { margin: 0; }
 body { font-family: "Sora", system-ui, sans-serif; font-size: 14px; line-height: 1.4; color: var(--text); background: var(--page); }
 button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tabsrow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.popover { position: fixed; inset: auto; margin: 0; width: 400px; max-width: calc(100vw - 32px); overflow: auto; padding: 16px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
+.popover__t { margin: 0 0 12px; font-weight: 600; }
+.stdl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 12px; align-items: start; }
+.stdl dt { margin: 0; } .stdl dd { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-2); padding-top: 2px; }
+.b-new { background: var(--primary-tint); color: var(--primary-text); vertical-align: 1px; margin-left: 4px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 svg { width: 20px; height: 20px; flex-shrink: 0; fill: currentColor; }
 a { color: var(--primary-text); text-decoration: none; } a:hover { text-decoration: underline; }
@@ -454,7 +460,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   }
   // [id, name, dept, status, sent, closes, instr responded, instr total, students, risk, ok, sections]
   var CAMPAIGNS = [
-    { id: 11, name: "Week 8 check-in", dept: "Academic Advising", status: "open", sent: "Nov 30", closes: "Dec 14", left: 5, resp: 7, inst: 9, viewed: 8, students: 214, risk: 23, ok: 160, secs: [["ACCT 201", "1001", "Cooper Jones"], ["ACCT 201", "1002", "Cooper Jones"], ["BIO 101", "01", "Sara Lindqvist"], ["BIO 101", "03", "Raj Mehta"], ["ENGL 101", "4", "Helen Moss"], ["ENGL 101", "7", "David Cho"], ["MATH 140", "A", "Lina Haddad"], ["MATH 140", "B", "Peter Novak"], ["ART 110", "2", "Tom Becker"]] },
+    { id: 11, fresh: 4, name: "Week 8 check-in", dept: "Academic Advising", status: "open", sent: "Nov 30", closes: "Dec 14", left: 5, resp: 7, inst: 9, viewed: 8, students: 214, risk: 23, ok: 160, secs: [["ACCT 201", "1001", "Cooper Jones"], ["ACCT 201", "1002", "Cooper Jones"], ["BIO 101", "01", "Sara Lindqvist"], ["BIO 101", "03", "Raj Mehta"], ["ENGL 101", "4", "Helen Moss"], ["ENGL 101", "7", "David Cho"], ["MATH 140", "A", "Lina Haddad"], ["MATH 140", "B", "Peter Novak"], ["ART 110", "2", "Tom Becker"]] },
     { id: 12, name: "Nursing prerequisites check", dept: "Health Careers", status: "open", sent: "Dec 2", closes: "Dec 16", left: 7, resp: 2, inst: 5, viewed: 3, students: 88, risk: 6, ok: 30, secs: [["BIO 101", "01", "Sara Lindqvist"], ["BIO 101", "02", "Sara Lindqvist"], ["MATH 140", "A", "Lina Haddad"]] },
     { id: 13, name: "Spring early alert", dept: "Academic Advising", status: "scheduled", sent: "Feb 2, 2027", closes: "Feb 16, 2027", resp: 0, inst: 14, students: 402, risk: 0, ok: 0, secs: [["ENGL 101", "4", "Helen Moss"]] },
     { id: 14, name: "EOPS mid-term check", dept: "EOPS", status: "failed", sent: "Dec 8", closes: "Dec 22", resp: 0, inst: 6, students: 120, risk: 0, ok: 0, secs: [["MATH 140", "B", "Peter Novak"]] },
@@ -463,7 +469,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     { id: 3, name: "Greek 350 Progress Check", dept: "Academic Advising", status: "closed", sent: "Sep 15", closes: "Sep 28", resp: 3, inst: 3, viewed: 3, students: 41, risk: 5, ok: 36, secs: [["GRK 350", "1", "Irene Pappas"]] },
     { id: 2, name: "Week 3 check-in", dept: "Academic Advising", status: "closed", sent: "Sep 14", closes: "Sep 28", resp: 11, inst: 12, viewed: 12, students: 286, risk: 31, ok: 240, secs: [["ENGL 101", "4", "Helen Moss"], ["MATH 140", "A", "Lina Haddad"]] }
   ];
-  var ST = { scheduled: ["Scheduled", "b-violet", "Sends on its date; you can still change it."], open: ["Open", "", "Instructors are responding now."], closed: ["Closed", "b-neutral", "The response window ended. Results stay for review."], cancelled: ["Cancelled", "b-neutral", "Stopped early. Responses received before that are kept."], failed: ["Send failed", "b-danger", "The emails didn't go out. Open it to see why and send again."] };
+  var ST = { scheduled: ["Scheduled", "b-violet", "Emails instructors on its send date. Nobody has been emailed yet, but its students are already taken: another campaign covering them will skip them."], open: ["Open", "", "Instructors have been emailed and can still submit or edit their reports until the deadline."], closed: ["Closed", "b-neutral", "The deadline passed. Nothing more can be submitted; the results stay here for review."], cancelled: ["Cancelled", "b-neutral", "Stopped before the deadline. No more responses are accepted."], failed: ["Send failed", "b-danger", "Sending didn't finish, so no instructor was emailed and nothing will be sent. Cancel it and create the campaign again."] };
 
   // ---------- state ----------
   var S = { view: "list", tab: "all", newId: null, w: null, r: null };
@@ -482,17 +488,22 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     window.scrollTo(0, 0);
   }
 
+  function stPop() {
+    var items = ["scheduled", "open", "closed", "cancelled", "failed"].map(function (k) { return "<dt><span class=\"badge " + ST[k][1] + "\">" + ST[k][0] + "</span></dt><dd>" + esc(ST[k][2]) + "</dd>"; }).join("") +
+      '<dt><span class="badge b-new">4 new</span></dt><dd>Reports submitted, or changed after they were submitted, since you last opened this campaign. Clears when you open it; kept per browser.</dd>';
+    return '<div class="popover" id="st-pop" popover role="dialog" aria-labelledby="st-pop-t"><p class="popover__t" id="st-pop-t">What the statuses mean</p><dl class="stdl">' + items + "</dl></div>";
+  }
   function viewList() {
     var tabs = [["all", "All"], ["open", "Open"], ["scheduled", "Scheduled"], ["closed", "Closed"], ["cancelled", "Cancelled"], ["failed", "Send failed"]];
     var lq = (S.listQ || "").trim().toLowerCase(); var rows = CAMPAIGNS.filter(function (c) { return (S.tab === "all" || c.status === S.tab) && (!lq || (c.name + " " + c.dept).toLowerCase().indexOf(lq) > -1); });
     function n(k) { return CAMPAIGNS.filter(function (c) { return c.status === k; }).length; }
     return '<div class="wrap">' +
       '<p class="lead">Ask instructors how your students are doing in their courses, then follow up with the students they flag.</p>' +
-      '<div class="toolbar"><div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
+      '<div class="toolbar"><div class="tabsrow"><div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
         var c = x[0] === "all" ? "" : x[0] === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : x[0] === "open" ? '<span class="count">' + n("open") + "</span>" : "";
         return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '">' + x[1] + " " + c + "</button>";
-      }).join("") + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div></div>' +
-      (S.tab !== "all" ? '<p class="note" style="margin-top:-12px">' + ic("info") + esc(ST[S.tab][2]) + "</p>" : "") +
+      }).join("") + '</div><button class="iconbtn" type="button" id="st-info" popovertarget="st-pop" aria-label="What the statuses mean">' + ic("info") + '</button>' + stPop() + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div></div>' +
+      
       (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
       rows.map(function (c) {
         var s = ST[c.status], pct = c.inst ? Math.round(c.resp / c.inst * 100) : 0, resp;
@@ -501,7 +512,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
         else resp = '<div class="resp"><span><b class="num">' + c.resp + "</b> of " + c.inst + (c.status === "open" ? "" : "") + "</span>" + '<span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>';
         var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
         var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + c.left + " days left</span>" : "") + "</span>";
-        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td>" + resp + "</td><td>" + flag + "</td><td>" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + (c.fresh ? '<span class="badge b-new" title="New or updated responses since you last opened it">' + c.fresh + ' new</span>' : "") + '</span><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td>" + resp + "</td><td>" + flag + "</td><td>" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
       }).join("") + '</tbody></table></div></section>' +
       '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="t2" style="font-size:14px">1–' + rows.length + " of " + rows.length + "</span></div></div>";
   }
@@ -731,7 +742,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     if ((b = t.closest("[data-act]"))) { act(b.dataset.act, b); return; }
     if (S.view === "list") {
       if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; render(); return; }
-      if ((b = t.closest("[data-camp]"))) { var c = camp(+b.dataset.camp); if (c.status === "scheduled" || c.status === "failed") { toast(c.status === "failed" ? "Opens the campaign to fix the emails and send again" : "Opens the scheduled campaign to edit it"); return; } openResults(c.id); return; }
+      if ((b = t.closest("[data-camp]"))) { var c = camp(+b.dataset.camp); if (c.status === "scheduled" || c.status === "failed") { toast(c.status === "failed" ? "Opens the campaign so you can cancel it and create it again" : "Opens the scheduled campaign to edit it"); return; } c.fresh = 0; openResults(c.id); return; }
     }
     if (S.view === "new") {
       var w = S.w;
@@ -766,6 +777,11 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     if (b) { m.hidden = !m.hidden; b.setAttribute("aria-expanded", !m.hidden); return; }
     if (it) { m.hidden = true; toast("Opens " + it.dataset.prefsItem); return; }
     if (!e.target.closest("#prefs-menu")) m.hidden = true;
+  }, true);
+  document.addEventListener("toggle", function (e) {
+    if (e.target.id !== "st-pop" || e.newState !== "open") return;
+    var b = document.getElementById("st-info").getBoundingClientRect(), p = e.target, w = p.offsetWidth;
+    p.style.top = b.bottom + 8 + "px"; p.style.maxHeight = (window.innerHeight - b.bottom - 24) + "px"; p.style.left = Math.max(16, Math.min(b.left, window.innerWidth - w - 16)) + "px";
   }, true);
   function render2() { var y = window.scrollY, f = document.activeElement && document.activeElement.id; render(); window.scrollTo(0, y); if (f && $("#" + f)) $("#" + f).focus(); }
   var render3 = render2;
