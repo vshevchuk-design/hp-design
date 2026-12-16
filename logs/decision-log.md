@@ -1948,3 +1948,6 @@ User preferred the lighter custom version visually but kept the DS one ("хай 
 
 ## 2026-12-16 — Progress Reports phone topbar: Admin back, square +
 Admin (the settings page) was hidden on a phone (hide-sm), so admins had no way in. It now shows on every width (ghost, 8px side padding on a phone). The New campaign button on a phone is icon-only and was 56x40; now 40x40 (btn--sq-sm), with aria-label "New campaign".
+
+## 2026-12-16 — Scheduling (staff) phone topbar: same fix
+Admin visible on a phone and the Add appointment + is 40x40 there (aria-label "Add appointment"). Action Items was already square.
