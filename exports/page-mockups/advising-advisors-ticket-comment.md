@@ -14,7 +14,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 
 **Design changes compared with the current build**
 1. **SegmentedTabs on the page**, not inside a card. My Advisors shows a CountBadge with the number of assigned advisors.
-2. **Search and the department filter sit on the tabs row** (Advisor Search only). On phone the department filter and a search button share one row under the tabs; the button opens the search field over that row, with a "Close" link, as on the student Message Center.
+2. **Search and the department filter sit on the tabs row** (Advisor Search only). On phone the department filter and a search button share one row under the tabs; the button opens the search field over that row, with a ghost × button that clears and closes it (Message Center pattern, with × instead of the "Close" link).
 3. **No count heading above the table.** The total is in the pagination ("1–10 of 49").
 4. **The card holds only the table.** Pagination is under it: "Rows per page" (10 / 20 / 50) on the left, the range and page buttons on the right. Page buttons are hidden when everything fits on one page.
 5. **Department filter** is a multi-select with a search box, "All departments" as the placeholder and no visible label (agreed exception, the label stays for screen readers).
