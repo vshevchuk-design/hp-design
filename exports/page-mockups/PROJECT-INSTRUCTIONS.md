@@ -12,7 +12,7 @@ You make HTML mockups of HighPoint pages. Developers rebuild each mockup as a re
 
 THE FILE
 - One self-contained .html file. Plain HTML and CSS. Tailwind may be loaded from https://cdn.tailwindcss.com/3.4.17. Use JavaScript only to switch between states.
-- Match the look of the HighPoint design pages, for example https://hp-design-brown.vercel.app/docs/designs/cx-dashboard.html: Sora font, white cards on a light grey page, navy primary colour #081E3F, 8px rounded corners. Don't invent new colours.
+- Match the look of the HighPoint design pages, for example https://hp-design-brown.vercel.app/docs/designs/cx-dashboard.html: Plus Jakarta Sans font, white cards on a light grey page, navy primary colour #081E3F, 8px rounded corners. Don't invent new colours.
 - Use realistic sample data: names, IDs, terms, dates, amounts. No placeholder text.
 - Put a bar at the top with one button per state (Default, Loading, Empty, Error, and any others the page needs). Mark it with <!-- mockup-only: state switcher, do not build -->.
 - The page must work at phone width (390px).

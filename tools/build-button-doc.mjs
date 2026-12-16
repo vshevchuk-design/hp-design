@@ -77,7 +77,7 @@ const colorPaths = [
   "fill.danger", "fill.dangerHover", "fill.dangerActive", "border.default",
 ];
 const colorValue = Object.fromEntries(colorPaths.map((p) => [p, resolve(p)]));
-const fontSans = resolve("family.sans"); // e.g. "Sora"
+const fontSans = resolve("family.sans"); // e.g. "Plus Jakarta Sans"
 const cv = (tokenPath) => `var(${cssVarName(tokenPath)})`;
 // SplitButton lives on this page (tools/lib/split-button.mjs); its colours join the page's
 for (const p of SPLIT_BUTTON_COLOR_PATHS) if (!colorPaths.includes(p)) { colorPaths.push(p); colorValue[p] = resolve(p); }
@@ -362,7 +362,7 @@ const html = `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>hp-design — Button</title>
-<link rel="stylesheet" href="../assets/fonts/sora/sora.css" />
+<link rel="stylesheet" href="../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
   :root {
     --bg-page: #f7f7f5; --bg-card: #ffffff; --bg-card-hover: #fbfbfa;

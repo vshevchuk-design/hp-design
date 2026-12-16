@@ -231,7 +231,7 @@ ${pageCss(X)}`);
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="${(() => { const v = resolve("surface.page"); return typeof v === "string" ? v : v.hex; })()}" />
 <title>${title}</title>
-<link rel="stylesheet" href="../../assets/fonts/sora/sora.css" />
+<link rel="stylesheet" href="../../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
 ${css}
 </style>

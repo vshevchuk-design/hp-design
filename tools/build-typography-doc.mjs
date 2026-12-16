@@ -60,7 +60,7 @@ const html = `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>hp-design — typography</title>
-<link rel="stylesheet" href="../assets/fonts/sora/sora.css" />
+<link rel="stylesheet" href="../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
   :root {
     --bg-page: #f7f7f5; --bg-card: #ffffff; --bg-card-hover: #fbfbfa;
@@ -129,7 +129,7 @@ const html = `<!doctype html>
     <h2 class="section">Primitives</h2>
     <table class="scale">
       <tr><th>Family</th><th>Value</th></tr>
-      ${familyRows.map(([k, v]) => `<tr><td><code class="tok">--sans</code></td><td style="font-family:'Sora', sans-serif">${v.$value}</td></tr>`).join("\n      ")}
+      ${familyRows.map(([k, v]) => `<tr><td><code class="tok">--sans</code></td><td style="font-family:'Plus Jakarta Sans', sans-serif">${v.$value}</td></tr>`).join("\n      ")}
     </table>
     <table class="scale" style="margin-top:1.2rem">
       <tr><th>Weight</th><th>Value</th></tr>
@@ -158,7 +158,7 @@ const html = `<!doctype html>
     </div>
     ${styleRows
       .map((r) => {
-        const css = `font-family:'Sora', sans-serif;font-weight:${r.weight};font-size:${r.size};line-height:${r.leading};letter-spacing:${r.tracking};${r.textDecoration ? `text-decoration:${r.textDecoration};` : ""}${r.textTransform ? `text-transform:${r.textTransform};` : ""}`;
+        const css = `font-family:'Plus Jakarta Sans', sans-serif;font-weight:${r.weight};font-size:${r.size};line-height:${r.leading};letter-spacing:${r.tracking};${r.textDecoration ? `text-decoration:${r.textDecoration};` : ""}${r.textTransform ? `text-transform:${r.textTransform};` : ""}`;
         return `<div class="specimen">
       <div class="meta"><b>${r.name}</b>${r.weight} · ${r.size} · lh ${r.leading} · tr ${r.tracking}${r.textTransform ? " · " + r.textTransform : ""}${r.textDecoration ? " · " + r.textDecoration : ""}</div>
       <div class="sample" style="${css}">${sampleFor(r.name)}</div>

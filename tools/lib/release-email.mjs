@@ -11,7 +11,7 @@
 // - Layout is tables + explicit px line-heights (Outlook ignores unitless).
 //   Each text style's line-height is size × the token's leading, snapped to the
 //   4px grid: 12→16, 14→20, 16→24, 18→24, 24→28.
-// Sora loads from Google Fonts where the client allows it (Apple Mail, iOS,
+// Plus Jakarta Sans loads from Google Fonts where the client allows it (Apple Mail, iOS,
 // Outlook for Mac); everywhere else the email-safe fallback stack takes over.
 // Images: the logo is a PNG (assets/email/highpoint-logo@2x.png) — no client
 // that strips SVG (Gmail, Outlook) shows the wordmark otherwise. It carries a
@@ -297,7 +297,7 @@ export function renderReleaseEmail(rel, { assetBase = "../../assets", ticketUrl 
 <meta name="color-scheme" content="light" />
 <meta name="supported-color-schemes" content="light" />
 <title>${esc(rel.product)} ${esc(rel.version)} release notes</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&amp;display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet" />
 <style>
   body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; }
   table { border-collapse: collapse; }

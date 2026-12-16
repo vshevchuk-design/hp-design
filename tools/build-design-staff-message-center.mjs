@@ -951,7 +951,7 @@ ${COMPOSER_TOOLBAR_CSS}
 .mc-field:focus-within .mc-field__label { color: ${cv(inputFocusLabelColor)}; }
 .mc-field__control { border: none; outline: none; background: transparent; padding: 0; width: 100%; color: ${cv("text.default")}; ${typoCss(inputValueType)} font-family: ${cv("family.sans")}; }
 .mc-field__control::placeholder { color: ${cv("text.muted")}; }
-/* compose reads smaller/tighter than the DS default (Sora at 16px looks heavy):
+/* compose reads smaller/tighter than the DS default (the old Sora at 16px looked heavy):
    pull the form controls to 14px and level the subject field to the select
    height so the modal feels neat, closer to the product */
 .mc-compose .select__value, .mc-compose .mc-field__control, .mc-compose .composer__input, .mc-compose__lead { font-size: 14px; }
@@ -4827,7 +4827,7 @@ const appHtml = `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Staff Message Center — hp-design prototype</title>
-<link rel="stylesheet" href="../../assets/fonts/sora/sora.css" />
+<link rel="stylesheet" href="../../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
 ${appCss}
 ${gwizCss}

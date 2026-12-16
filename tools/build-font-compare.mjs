@@ -1,6 +1,6 @@
 // Font comparison: the Advisors mockup in the three candidate fonts, plus a
-// viewer to flip between them and the current Sora version. Not part of the
-// developer handoff — the mockup itself stays on Sora.
+// viewer to flip between them. Plus Jakarta Sans won and is now the DS font,
+// so the mockup itself is the "current" option and Sora is kept as the old one.
 // Output: docs/designs/font-compare.html + font-compare-advisors-<font>.html
 // (docs/designs/ because vercel.json only serves the root pages and /designs/*.html)
 import { readFileSync, writeFileSync } from "node:fs";
@@ -8,25 +8,25 @@ import { readFileSync, writeFileSync } from "node:fs";
 const SRC = "docs/designs/advising-advisors-app.html";
 const OUT = "docs/designs";
 const FONTS = [
-  { id: "jakarta", name: "Plus Jakarta Sans", q: "Plus+Jakarta+Sans:wght@400;500;600;700" },
-  { id: "manrope", name: "Manrope", q: "Manrope:wght@400;500;600;700" },
-  { id: "inter", name: "Inter", q: "Inter:wght@400;500;600;700" },
+  { id: "sora", name: "Sora (previous)", family: "Sora", q: "Sora:wght@400;500;600;700" },
+  { id: "manrope", name: "Manrope", family: "Manrope", q: "Manrope:wght@400;500;600;700" },
+  { id: "inter", name: "Inter", family: "Inter", q: "Inter:wght@400;500;600;700" },
 ];
-const SORA_LINK = "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap";
-const SORA_FAMILY = 'font-family: "Sora", system-ui, sans-serif;';
+const SORA_LINK = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
+const SORA_FAMILY = 'font-family: "Plus Jakarta Sans", system-ui, sans-serif;';
 
 const src = readFileSync(SRC, "utf8");
-if (!src.includes(SORA_LINK) || !src.includes(SORA_FAMILY)) throw new Error("Sora link or font-family not found in " + SRC);
+if (!src.includes(SORA_LINK) || !src.includes(SORA_FAMILY)) throw new Error("Jakarta link or font-family not found in " + SRC);
 
 for (const f of FONTS) {
   const html = src
     .replace(SORA_LINK, `https://fonts.googleapis.com/css2?family=${f.q}&display=swap`)
-    .replace(SORA_FAMILY, `font-family: "${f.name}", system-ui, sans-serif;`)
-    .replace("<title>Advisors — mockup</title>", `<title>Advisors — ${f.name}</title>`);
+    .replace(SORA_FAMILY, `font-family: "${f.family}", system-ui, sans-serif;`)
+    .replace("<title>Advisors — mockup</title>", `<title>Advisors — ${f.family}</title>`);
   writeFileSync(`${OUT}/font-compare-advisors-${f.id}.html`, html);
 }
 
-const opts = [{ id: "sora", name: "Sora (current)", src: "advising-advisors-app.html" }]
+const opts = [{ id: "jakarta", name: "Plus Jakarta Sans (current)", src: "advising-advisors-app.html" }]
   .concat(FONTS.map((f) => ({ id: f.id, name: f.name, src: `font-compare-advisors-${f.id}.html` })));
 
 const viewer = `<!DOCTYPE html>
@@ -35,11 +35,11 @@ const viewer = `<!DOCTYPE html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Font comparison — Advisors</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet" />
 <style>
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { display: flex; flex-direction: column; font-family: "Sora", system-ui, sans-serif; font-size: 13px; color: #121921; background: #e6e8eb; }
+body { display: flex; flex-direction: column; font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: 13px; color: #121921; background: #e6e8eb; }
 .bar { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; background: #fff; border-bottom: 1px solid #dadde0; }
 .bar b { font-weight: 600; }
 .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: #e6e8eb; }

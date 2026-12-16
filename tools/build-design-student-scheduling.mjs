@@ -936,7 +936,7 @@ const appHtmlFor = (layout) => `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1${layout === "v7" ? ", viewport-fit=cover" : ""}" />
 ${layout === "v7" ? `<meta name="theme-color" content="${(() => { const v = resolve("surface.page"); return typeof v === "string" ? v : v.hex; })()}" />\n` : ""}<title>Scheduling</title>
-<link rel="stylesheet" href="../../assets/fonts/sora/sora.css" />
+<link rel="stylesheet" href="../../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
 ${appCss}${layout === "v7" ? hoverGuard(v7Css()) : ""}
 </style>
@@ -1081,7 +1081,7 @@ const checkinHtml = () => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="${(() => { const v = resolve("surface.page"); return typeof v === "string" ? v : v.hex; })()}" />
 <title>Check in</title>
-<link rel="stylesheet" href="../../assets/fonts/sora/sora.css" />
+<link rel="stylesheet" href="../../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
 ${appCss}${hoverGuard(v7Css())}${ckCss()}
 </style>

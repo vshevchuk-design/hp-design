@@ -2013,7 +2013,7 @@ const appHtml = `<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Student Message Center — hp-design prototype</title>
-<link rel="stylesheet" href="../../assets/fonts/sora/sora.css" />
+<link rel="stylesheet" href="../../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
 ${appCss}
 </style>
