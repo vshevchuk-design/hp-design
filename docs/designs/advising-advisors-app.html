@@ -319,7 +319,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; on Advisor Search the department filter, then the SearchField, on the right of the same row (the same order as on phone). No count heading and no counters — the total is only in the pagination ("1–10 of 49") -->
   <!-- phone: below 768px the row stacks: the tabs full width, then one row with the department filter (fills the row) and a search Button on its right; the button opens the SearchField over that row (see the search Button note). 16px from the screen edges. The filters also drop under the tabs on a desktop window too narrow to fit them beside the tabs -->
   <div class="toolbar">
-    <!-- ui-next: SegmentedTabs | base size; plain labels, no CountBadge (user decision, 2026-12-16: a counter on a tab means "something needs you", and the number of advisors isn't that) -->
+    <!-- ui-next: SegmentedTabs | the regular (not the small) size, tabs 40px tall; plain labels, no CountBadge (user decision, 2026-12-16: a counter on a tab means "something needs you", and the number of advisors isn't that) -->
     <!-- data: selected tab, kept in the URL as ?tab= (default my; any other value opens My Advisors) -->
     <!-- rule: both tabs are shown to every signed-in student, also when they have no assigned advisor (My Advisors then shows its EmptyState). Advisor Search can't be turned off (user answer, 2026-12-16) -->
     <!-- action: switches everything below and updates ?tab=. Each tab keeps its own search, filter, sort and page while the page is open. The list shows SkeletonLine rows while it loads; failing → ErrorState -->
@@ -329,7 +329,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       <button class="tab" role="tab" type="button" aria-selected="false" data-tab="search">Advisor Search</button>
     </div>
     <div class="toolbar__filters" id="filters">
-      <!-- ui-next: SelectField | multiple, searchable (the gallery's "Select multiple": checkboxes, a search box on top with "No results", an "<n> selected · Clear all" row, the first choice and "+N" in the field); size base (40px, same as the search field); placeholder "All departments"; accessible label "Department" (not shown); one option per department, A→Z -->
+      <!-- ui-next: SelectField | the student can pick several departments, and the option list has its own search box (as the gallery's "Select multiple" example: checkboxes, a search box on top with "No results", an "<n> selected · Clear all" row, the first choice and "+N" in the field); 40px tall, the same as the search field; placeholder "All departments"; accessible label "Department" (not shown); one option per department, A→Z -->
       <!-- rule: no visible label on purpose (user decision, 2026-11-19): the placeholder "All departments" already says what it filters, as on the Scheduling filters -->
       <!-- data: the field shows "All departments" when nothing is picked, else the first picked department (cut with …) and a "+N" for the rest -->
       <!-- data: picked departments, kept in the URL as ?dept= (department IDs; an ID that is no longer in the list is ignored) -->
@@ -346,7 +346,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
           <ul class="lb-opts" id="dept-opts" role="listbox" aria-multiselectable="true" aria-labelledby="dept-label"></ul>
         </div>
       </div>
-      <!-- ui-next: SearchField | size base (40px, same height as the department filter), placeholder "Search by name or ID", accessible label "Search advisors" (not shown) -->
+      <!-- ui-next: SearchField | 40px tall, the same as the department filter; placeholder "Search by name or ID", accessible label "Search advisors" (not shown) -->
       <!-- rule: no visible label on purpose: the agreed exception for search fields (search icon + placeholder only) -->
       <!-- data: search text, kept in the URL as ?q= -->
       <!-- action: filters the list as the user types, once typing stops for about 300 ms (matches the advisor's first name, last name, full name or ID); the X clears it at once; any change goes back to page 1 and updates ?q=. While the new results load the card shows SkeletonLine rows; the request failing → ErrorState -->
@@ -358,7 +358,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
         <input type="search" id="q" placeholder="Search by name or ID" autocomplete="off" />
         <button class="clear" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
       </div>
-      <!-- ui-next: Button | variant="secondary", size="base", icon-only (search icon), aria-label "Search advisors" -->
+      <!-- ui-next: Button | variant="secondary", size="base", a search icon and no text, aria-label "Search advisors" -->
       <!-- action: opens the search: the SearchField slides open from the button to the full row width, covering the department filter and this button, and gets focus (keyboard opens) -->
       <!-- rule: below 768px only (on wider screens the SearchField is always shown). Shown again after closing. State "Loading": disabled -->
       <!-- ui-next: IconButton | variant="ghost", size="base", icon close, aria-label "Close search", right of the open SearchField. While it is shown, the SearchField's own clear (×) is hidden so there is one × only -->
@@ -369,13 +369,13 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     </div>
   </div>
 
-  <!-- ui-next: Card | flush (no padding); holds only the Table (or its ErrorState / SkeletonLine rows) -->
+  <!-- ui-next: Card | no inner padding (the table runs to the card's edges); holds only the Table (or its ErrorState / SkeletonLine rows) -->
   <!-- phone: below 768px the card loses its side borders and rounded corners and runs edge to edge -->
   <section class="panel" id="table-card" aria-label="Advisors">
     <!-- ui-next: Table | My Advisors columns: Advisor · Role · Phone · Email · (Actions). Advisor Search: Advisor · Phone · Email · (Actions) -->
     <!-- ui-next: SortHeader | (as the ui-next Table draws it: the header text stays grey; the sorted column only darkens its arrow) on Advisor (by last name, then first name; default A→Z) and on Role (My Advisors only). Clicking sorts the whole list and goes back to page 1; again flips the order. Not kept in the URL. While the sorted page loads the card shows SkeletonLine rows; failing → ErrorState -->
     <!-- data: per row — PersonAvatar (photo or initials), full name, departments (all, comma-separated, A→Z), role (My Advisors), phone, email -->
-    <!-- ui-next: PersonAvatar | size base (40px), round (not the square shape), in the table and on cards; the advisor's photo when they have one, otherwise their initials on a palette colour PersonAvatar picks from the name (the same person always gets the same colour; the mockup's colours only illustrate this). Decorative (aria-hidden) — the name is written next to it. Not in the guide's list but in the ui-next gallery ("Person avatar · sm / base / lg, square, generic"); not the plain Avatar ("as V3 uses it") -->
+    <!-- ui-next: PersonAvatar | the middle of its three sizes (40px), round (not the square shape), in the table and on cards; the advisor's photo when they have one, otherwise their initials on a palette colour PersonAvatar picks from the name (the same person always gets the same colour; the mockup's colours only illustrate this). Decorative (aria-hidden) — the name is written next to it. Not in the guide's list but in the ui-next gallery ("Person avatar · sm / base / lg, square, generic"); not the plain Avatar ("as V3 uses it") -->
     <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover. The name is one line, cut with "…" (the full name in the Tooltip too). The text is only cut visually — screen readers read it in full, so the Tooltip needs no keyboard trigger -->
     <!-- rule: phone is a tel: link, email a mailto: link (cut with "…" when long, full address in a Tooltip). A missing value leaves the cell empty -->
     <!-- action: phone opens the device's phone app (or the computer's calling app) with the number; email opens the student's email app with a new email to the advisor. Nothing is sent from this page and nothing can fail here -->
