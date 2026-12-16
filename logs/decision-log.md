@@ -1969,3 +1969,6 @@ User: use the phone one-line format on tablet as well. Progress Reports campaign
 
 ## 2026-12-16 — Chevron on every clickable card
 User: no arrow on tablet cards. Every clickable card below 1024px (Progress Reports campaigns + students, Scheduling appointments + campaigns) now shows a chevron top right (the View button stays desktop-only). One shared rule instead of the campaign-only chevron.
+
+## 2026-12-16 — Cards: quiet "new reports" line instead of the Alert
+User: on cards use the same quiet line as desktop (bell + "4 new or updated reports", primary 12px 600, no background) instead of the info Alert at the bottom. Shown under the dept, above the summary line, on tablet and phone.
