@@ -15,7 +15,7 @@ DATA:
   - Advisor Search: every advisor the student may see — the same fields without the role, plus the advisor ID (searched, not shown). Source: not known yet.
   - Departments for the filter: every department that has at least one advisor, loaded with the Advisor Search tab. Source: not known yet. If they fail to load, the tab shows the same ErrorState as the list.
   - Per advisor, which Actions menu items are available (rules in the Actions menu note). Source: department messaging + scheduling settings, the advisor's role permissions, Scheduling Settings, the advisor's bookable services.
-  - Each list comes with its total count (CountBadge on the My Advisors tab; "of <n>" in the pagination).
+  - Each list comes with its total count ("of <n>" in the pagination; no count on the tabs or above the table).
   - Page messages: 0..n messages set up for this page by the institution (info / warning / error). Source: page message settings (same as on the live page).
 ACTIONS:
   - Switch tabs: My Advisors, Advisor Search.
@@ -35,7 +35,7 @@ ITEMS:
 OPEN QUESTIONS:
   1. Phone-width rows: in the ui-next gallery, Table below md only goes full-bleed and hides its header — rows don't stack. Below 768px this mockup shows each row as a card; which component should the cards be?
   2. Role: is the role always set for an assigned advisor? If it can be empty, the cell is left empty (mockup does that).
-CHECKED IN THE UI-NEXT GALLERY (2026-11-19): Avatar (Radix root + AvatarFallback, palettes incl. blue, green, teal, violet, pink), Dropdown Menu, Select with multiple + searchable (the gallery's "Select multiple" block), Table, CountBadge.
+CHECKED IN THE UI-NEXT GALLERY (2026-11-19): Avatar (Radix root + AvatarFallback, palettes incl. blue, green, teal, violet, pink), Dropdown Menu, Select with multiple + searchable (the gallery's "Select multiple" block), Table.
 STATES NOT SHOWN: "Error saving" — nothing on this page saves. Other user types — only students use this page.
 -->
 <!--
@@ -44,7 +44,7 @@ STATES (switcher order):
   Advisor Search: the second tab, 49 advisors, page 1 of 5.
   Menu open: the Actions menu of Tony Reed, with all three items (Abigail Reed's has two: she offers no service the student can book in new Scheduling).
   After switchover: old scheduling is off — no menu shows New appointment.
-  Loading: first load; skeleton rows, the count shows "–", search and filter disabled.
+  Loading: first load; skeleton rows, search and filter disabled.
   No advisors: a student with no assigned advisor (My Advisors empty).
   No search results: Advisor Search text matches nobody.
   Error loading: the advisors couldn't load; ErrorState in the card.
@@ -109,7 +109,6 @@ a:hover { text-decoration: underline; }
 .tab:not([aria-selected="true"]):hover { background: #cdd1d6; color: var(--text); }
 .tab[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; }
 .count { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 10px; line-height: 1; font-weight: 700; }
-.tab[aria-selected="true"] .count { background: var(--primary); color: #fff; }
 /* Card (the table only) */
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 
@@ -318,12 +317,12 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; on Advisor Search the department filter, then the SearchField, on the right of the same row (the same order as on phone). No count heading — the count is in the pagination ("1–10 of 49") and on the My Advisors tab -->
   <!-- phone: below 768px the row stacks: the tabs full width, then one row with the department filter (fills the row) and a search Button on its right; the button opens the SearchField over that row (see the search Button note). 16px from the screen edges. The filters also drop under the tabs on a desktop window too narrow to fit them beside the tabs -->
   <div class="toolbar">
-    <!-- ui-next: SegmentedTabs | base size; My Advisors has a CountBadge (number of assigned advisors; "–" while loading); Advisor Search has none -->
+    <!-- ui-next: SegmentedTabs | base size; plain labels, no CountBadge (user decision, 2026-12-16: a counter on a tab means "something needs you", and the number of advisors isn't that) -->
     <!-- data: selected tab, kept in the URL as ?tab= (default my) -->
     <!-- action: switches everything below and updates ?tab=. Each tab keeps its own search, filter, sort and page while the page is open. The list shows SkeletonLine rows while it loads; failing → ErrorState -->
     <!-- phone: below 768px the tabs stretch to full width (16px from the screen edges), the two tabs share it equally -->
     <div class="seg" role="tablist" aria-label="Advisor lists">
-      <button class="tab" role="tab" type="button" aria-selected="true" data-tab="my">My Advisors <span class="count" id="count-my"></span></button>
+      <button class="tab" role="tab" type="button" aria-selected="true" data-tab="my">My Advisors</button>
       <button class="tab" role="tab" type="button" aria-selected="false" data-tab="search">Advisor Search</button>
     </div>
     <div class="toolbar__filters" id="filters">
@@ -498,7 +497,6 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   function render() {
     var my = S.tab === "my", err = S.state === "error", loading = S.state === "loading";
     $$(".seg .tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === S.tab); });
-    $("#count-my").textContent = loading ? "–" : (S.state === "empty" ? 0 : S.state === "many" ? 5 : MY.length);
     $("#filters").hidden = my || err;
     $("#search-box").classList.toggle("is-disabled", loading); $("#dept-field").classList.toggle("is-disabled", loading); $("#search-open").disabled = loading; $("#search-open").classList.toggle("is-disabled", loading);
     $("#q").value = S.q; $("#search-box").classList.toggle("has-value", !!S.q); if (S.q) $("#filters").classList.add("is-open");
