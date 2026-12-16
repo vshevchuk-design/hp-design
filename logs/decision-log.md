@@ -1992,3 +1992,6 @@ User: the Campaigns page design is agreed; go through the guide prompts for this
 - New states: Loading, No campaigns, No search results, Error loading, Many rows (60, 3 pages, real page buttons), Not an admin, Just sent. Pagination now has page buttons on every state.
 - Checked every state at 390, 768 and 1440: no overflow.
 - OPEN QUESTIONS left for the user: data source; per-browser "new reports"; New campaign while progress reports are off; Scheduled / Send failed open pages.
+
+## 2026-12-16 — Campaigns page: answers to open questions
+User answers: data source — always leave open (rule for all mockups). "New or updated reports" — kept per advisor, the same on every device (not per browser as on live). Progress reports turned off by an admin → "New campaign" hidden, list stays (new State "Turned off"). Opening Scheduled / Send failed — open until those pages are designed.
