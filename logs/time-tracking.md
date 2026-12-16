@@ -6,7 +6,7 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 
 ---
 
-## 2026-12-16 (Wed) — ≈ 4 h 05 min
+## 2026-12-16 (Wed) — ≈ 4 h 10 min
 
 | Block | Time (local) | Active | Feature |
 |---|---|---|---|
@@ -14,7 +14,7 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 | — | 18:08 – 19:33 | break | |
 | 2 | 19:33 – 19:59 | 25 min | Progress Reports (advisor) + DS font |
 | — | 19:59 – 20:56 | break | |
-| 3 | 20:56 – 22:27 | 1 h 30 min | Progress Reports, all advisor prototypes |
+| 3 | 20:56 – 22:33 | 1 h 35 min | Progress Reports, all advisor prototypes, time tracking |
 
 **What to log (by feature):**
 
@@ -26,12 +26,34 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 - **Design system — font: ≈ 20 min**
   - Font comparison page (Plus Jakarta Sans, Manrope, Inter, Sora).
   - DS font switched from Sora to Plus Jakarta Sans everywhere (token, self-hosted font, all pages).
-- **Progress Reports (advisor) — prototype: ≈ 1 h 35 min**
+- **Progress Reports (advisor) — prototype: ≈ 1 h 40 min**
   - "What the statuses mean" (link + Popover), "N new or updated reports".
   - Phone: status Select + search button, full-width lists, Admin and square + in the top bar, centred pagination.
   - Campaign cards: one summary line with chevron on tablet and phone; View button on desktop.
   - Campaigns page through guide steps 3–5: developer notes, page note, 9 states; open questions answered (new-reports count per advisor, turning reports off blocks advisors only).
+  - Campaigns table: dates and long names wrap instead of being cut.
 - **All advisor prototypes — one standard: ≈ 10 min**
   - Tables become cards below 1024px (Advisors, Action Items, Progress Reports, Scheduling); chevron on clickable cards; Scheduling's 7 tables got cards.
 
 Tried and reverted the same day (no extra time to log): tabs at 40px, amber Cancelled status.
+
+---
+
+## Week of 2026-12-07 – 12-13 — ≈ 1 h 35 min
+
+### 2026-12-09 (Wed) — ≈ 1 h 30 min
+
+| Block | Time (local) | Active | Feature |
+|---|---|---|---|
+| 1 | 13:24 – 14:50 | 1 h 25 min | Five new advisor prototypes |
+| 2 | 15:41 – 15:46 | 5 min | Audit fixes |
+
+**What to log:** Advisor prototypes (first versions): ≈ 1 h 30 min
+- Action Items (advisor): task-list table, status tabs, scope select, search; moved to its own Advisor nav group.
+- Progress Reports (advisor): campaign list, 3-step New campaign wizard, Results, admin Settings.
+- Progress Report form (instructor): roster with concern chips per student.
+- Scheduling (staff): Today, Appointments, Add appointment, Campaigns, Drop-ins, Workshops, Calendar, Availability, Caseload.
+- Audit of all advisor prototypes: Preferences menu, Selects, pagination, sort headers.
+
+### 2026-12-15 (Tue) — ≈ 5 min
+- Advisors (student) mockup: final notes pass and the ticket comment (one commit, 15:43).
