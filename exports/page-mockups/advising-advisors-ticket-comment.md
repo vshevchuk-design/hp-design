@@ -18,7 +18,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 3. **No count heading above the table.** The total is in the pagination ("1–10 of 49").
 4. **The card holds only the table.** Pagination is under it: "Rows per page" (10 / 20 / 50) on the left, the range and page buttons on the right. Page buttons are hidden when everything fits on one page.
 5. **Department filter** is a multi-select with a search box, "All departments" as the placeholder and no visible label (agreed exception, the label stays for screen readers).
-6. **Advisor column**: Avatar (photo, or initials on a colour picked from the name), the name, and the departments as one grey line cut with "…", with the full list in a Tooltip.
+6. **Advisor column**: PersonAvatar, size base (photo, or initials on a colour picked from the name), the name, and the departments as one grey line cut with "…", with the full list in a Tooltip.
 7. **Phone and email are links** (tel: / mailto:). A missing value leaves the cell empty, never "—".
 8. **Actions** is an outline button with a chevron (sm in the table, base on cards). It stays a labelled button at every width, never a ⋯ icon, because it is the main action on the page. It is hidden for an advisor with no available items.
 9. **Sorting** on Advisor (by last name) and, on My Advisors, on Role. Phone cards can't be re-sorted.
@@ -28,13 +28,13 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 **Open questions already answered**
 - **Why are there both "New appointment" and "Schedule with this advisor"?** They open two different systems (old and new scheduling). Both can show while an institution runs them side by side. "New appointment" goes away after the switchover.
 - **When is each Actions item shown?** Each is checked per advisor: messaging settings and permission for Send message, old scheduling settings and permission for New appointment, Appointments on in Scheduling Settings plus at least one bookable service for Schedule with this advisor.
+- **Which avatar?** PersonAvatar from the ui-next gallery, size base, round — not the plain Avatar.
 - **Can Advisor Search be turned off?** No. Both tabs are always shown to every student.
 
 **Still open — for the developers** (the details are in the PAGE note)
 1. Does ui-next Table have a stacked layout for phone width? If not, which component should the cards be?
 2. Can an assigned advisor have no role? The mockup leaves the cell empty.
 3. Data sources for My Advisors, Advisor Search, the department list, the photos and the per-advisor Actions flags.
-4. Confirm the exact ui-next name and props of Avatar (it is in the gallery but not in the guide's list).
 
 **Next step**
 Build the page with your AI agent, following the Frontend Next Guide. The developer prompt is in section 06 of the Page Mockup Guide.
