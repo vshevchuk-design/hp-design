@@ -1966,3 +1966,6 @@ User did not like tablet cards with label | value rows on the right. Now:
 
 ## 2026-12-16 — Campaign cards: summary line on tablet too
 User: use the phone one-line format on tablet as well. Progress Reports campaign cards below 1024px = name, dept · students, one summary line, status + chevron; other tables keep tablet label-over-value columns.
+
+## 2026-12-16 — Chevron on every clickable card
+User: no arrow on tablet cards. Every clickable card below 1024px (Progress Reports campaigns + students, Scheduling appointments + campaigns) now shows a chevron top right (the View button stays desktop-only). One shared rule instead of the campaign-only chevron.

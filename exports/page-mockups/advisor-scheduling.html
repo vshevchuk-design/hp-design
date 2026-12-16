@@ -111,6 +111,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 .t1 { font-weight: 600; }
 .rowbtn { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowbtn:hover { text-decoration: underline; }
+.cchev { display: none; }
 .btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
 .btn--tint:hover { background: #c7dffc; }
 /* desktop rows are not clickable (user, 2026-12-16): the View button opens the item; cards below 1024 stay tappable */
@@ -417,7 +418,11 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .mcards td[data-label] .resp { flex-direction: row; align-items: center; gap: 8px; }
   .mcards td[data-label] .resp .bar { width: 64px; }
   .mcards td:first-child .rowbtn, .mcards td:first-child .two > * { white-space: normal; }
-  .mcards td.chev { display: none; }
+  /* clickable cards: chevron top right instead of the View button (user, 2026-12-16) */
+  .mcards tr.click { position: relative; padding-right: 44px; }
+  .mcards td.chev { display: block; position: absolute; top: 16px; right: 12px; padding: 0; }
+  .mcards td.chev .btn { display: none; }
+  .mcards td.chev .cchev { display: block; width: 24px; height: 24px; fill: var(--icon-2); }
   .mcards td.mc-main { grid-column: 1; order: -1; }
   .mcards td.mc-hide, .mcards tr.mc-group + tr td.mc-hide { display: none; }
   .mcards tr.mc-group { display: block; padding: 8px 16px; background: var(--surface-dim); }
@@ -726,7 +731,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       (rows.length ? '<section class="card panel mcards"><div class="tablewrap"><table><colgroup><col style="width:150px"><col><col style="width:24%"><col style="width:22%"><col style="width:150px"><col style="width:80px"></colgroup><thead><tr><th>When</th><th>Student</th><th>Service</th><th>How</th><th>Status</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
         groups.map(function (g) {
           return '<tr class="mc-group"><td colspan="6" style="background:var(--surface-dim);padding:8px 16px;font-size:12px;font-weight:700;color:var(--text-2)">' + dRel(g.off) + (Math.abs(g.off) > 1 ? "" : " · " + dShort(g.off)) + "</td></tr>" + g.items.map(function (a) {
-            return '<tr class="click" data-appt="' + a.id + '"><td class="num mc-first" data-label="When"><span class="two"><span class="t1">' + hm(a.start) + '</span><span class="t2">' + a.dur + ' min</span></span></td><td class="mc-main"><span class="person">' + av(a.who) + '<span class="two"><span class="t1">' + esc(a.who) + (a.group && a.group.length ? " +" + a.group.length : "") + '</span><span class="t2">' + (a.group && a.group.length ? "Group appointment" : sid(a.who)) + "</span></span></span></td><td data-label=\"Service\"><span class=\"two\"><span>" + esc(a.svc) + '</span><span class="t2">' + esc(a.dept) + "</span></span></td><td data-label=\"How\">" + modeLine(a.mode) + "</td><td class=\"mc-top\">" + sBadge(a.status) + (a.status === "completed" && !a.summary ? '<span class="t2" style="display:block;margin-top:4px;color:var(--amber-text)">No summary yet</span>' : "") + '</td><td class="right chev"><button class="btn btn--tint" type="button">View</button></td></tr>';
+            return '<tr class="click" data-appt="' + a.id + '"><td class="num mc-first" data-label="When"><span class="two"><span class="t1">' + hm(a.start) + '</span><span class="t2">' + a.dur + ' min</span></span></td><td class="mc-main"><span class="person">' + av(a.who) + '<span class="two"><span class="t1">' + esc(a.who) + (a.group && a.group.length ? " +" + a.group.length : "") + '</span><span class="t2">' + (a.group && a.group.length ? "Group appointment" : sid(a.who)) + "</span></span></span></td><td data-label=\"Service\"><span class=\"two\"><span>" + esc(a.svc) + '</span><span class="t2">' + esc(a.dept) + "</span></span></td><td data-label=\"How\">" + modeLine(a.mode) + "</td><td class=\"mc-top\">" + sBadge(a.status) + (a.status === "completed" && !a.summary ? '<span class="t2" style="display:block;margin-top:4px;color:var(--amber-text)">No summary yet</span>' : "") + '</td><td class="right chev"><button class="btn btn--tint" type="button">View</button>' + ic("chev", "cchev") + "</td></tr>";
           }).join("");
         }).join("") + "</tbody></table></div></section>" + foot(rows.length, rows.length) : '<div class="empty"><span>' + (S.appTab === "needs" ? "Every finished appointment has a summary" : "No appointments match") + "</span></div>") + "</div>";
   }
@@ -815,7 +820,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       '<section class="card panel mcards"><div class="tablewrap"><table><colgroup><col><col style="width:120px"><col style="width:24%"><col style="width:190px"><col style="width:80px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Booked</th><th>Window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
       rows.map(function (c) {
         var pct = Math.round(c.booked / c.inv * 100);
-        return '<tr class="click" data-camp="' + c.id + '"><td><span class="two"><span class="t1">' + esc(c.n) + '</span><span class="t2">“' + esc(c.subj) + "” · " + esc(c.svc) + '</span></span></td><td class="mc-top"><span class="badge ' + CST[c.st][1] + '">' + CST[c.st][0] + "</span></td><td class=\"mc-first\" data-label=\"Booked\">" + (c.st === "scheduled" ? '<span class="muted">Sends ' + c.from + " to " + c.inv + "</span>" : '<div class="resp"><span><b class="num">' + c.booked + "</b> of " + c.inv + ' students</span><span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>') + '</td><td data-label="Window"><span class="two"><span>' + c.from + " – " + c.to + '</span>' + (c.st === "active" ? '<span class="t2">' + (c.id === "c1" ? "22" : "9") + " days left</span>" : "") + '</span></td><td class="right chev"><button class="btn btn--tint" type="button">View</button></td></tr>';
+        return '<tr class="click" data-camp="' + c.id + '"><td><span class="two"><span class="t1">' + esc(c.n) + '</span><span class="t2">“' + esc(c.subj) + "” · " + esc(c.svc) + '</span></span></td><td class="mc-top"><span class="badge ' + CST[c.st][1] + '">' + CST[c.st][0] + "</span></td><td class=\"mc-first\" data-label=\"Booked\">" + (c.st === "scheduled" ? '<span class="muted">Sends ' + c.from + " to " + c.inv + "</span>" : '<div class="resp"><span><b class="num">' + c.booked + "</b> of " + c.inv + ' students</span><span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>') + '</td><td data-label="Window"><span class="two"><span>' + c.from + " – " + c.to + '</span>' + (c.st === "active" ? '<span class="t2">' + (c.id === "c1" ? "22" : "9") + " days left</span>" : "") + '</span></td><td class="right chev"><button class="btn btn--tint" type="button">View</button>' + ic("chev", "cchev") + "</td></tr>";
       }).join("") + "</tbody></table></div></section>" +
       foot(rows.length, rows.length) + "</div>";
   }

@@ -138,7 +138,8 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 .t1 { font-weight: 600; }
 .rowbtn { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowbtn:hover { text-decoration: underline; }
-.sum, .mchev { display: none; }
+.sum { display: none; }
+.cchev { display: none; }
 .btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
 .btn--tint:hover { background: #c7dffc; }
 /* desktop rows are not clickable (user, 2026-12-16): the View button opens the item; cards below 1024 stay tappable */
@@ -414,7 +415,11 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .mcards td[data-label] .resp { flex-direction: row; align-items: center; gap: 8px; }
   .mcards td[data-label] .resp .bar { width: 64px; }
   .mcards td:first-child .rowbtn, .mcards td:first-child .two > * { white-space: normal; }
-  .mcards td.chev { display: none; }
+  /* clickable cards: chevron top right instead of the View button (user, 2026-12-16) */
+  .mcards tr.click { position: relative; padding-right: 44px; }
+  .mcards td.chev { display: block; position: absolute; top: 16px; right: 12px; padding: 0; }
+  .mcards td.chev .btn { display: none; }
+  .mcards td.chev .cchev { display: block; width: 24px; height: 24px; fill: var(--icon-2); }
   .mcards .fresh { display: none; }
   .mcards td.mc-alert { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 11px 15px; border-radius: 8px; background: var(--primary-tint); border: 1px solid #b2d4fe; color: var(--text); font-size: 14px; line-height: 20px; text-align: left; }
   .mcards td.mc-alert svg { width: 20px; height: 20px; flex: none; fill: var(--primary); }
@@ -448,7 +453,6 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .mcards tr.camp .sum b { font-weight: 600; }
   .mcards tr.camp .sum__risk { color: var(--danger-text); font-weight: 600; }
   .mcards tr.camp td.mc-top { display: flex; align-items: center; gap: 4px; }
-  .mcards tr.camp .mchev { display: block; width: 20px; height: 20px; fill: var(--icon-2); margin-right: -4px; }
 }
 @media (max-width: 767px) {
   .btn--sq-sm { width: 40px; padding: 0; }
@@ -618,7 +622,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
         var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two mc-nodot"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two mc-nodot"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
         var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + c.left + " days left</span>" : "") + "</span>";
         var sum = c.status === "scheduled" ? "Sends " + c.sent + " to " + plural(c.inst, "instructor") : c.status === "failed" ? '<span style="color:var(--danger-text)">Not sent</span>' : "<b>" + c.resp + " of " + c.inst + "</b> instructors responded · " + (c.risk ? '<span class="sum__risk">' + plural(c.risk, "student") + " flagged</span>" : "no students flagged") + " · " + (c.status === "open" ? c.left + " days left" : "closed " + c.closes);
-        return '<tr class="click camp' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + "</span><span class=\"t2\">" + esc(c.dept) + " · " + plural(c.students, "student") + "</span>" + (c.fresh ? '<span class="fresh">' + ic("bell") + c.fresh + " new or updated reports</span>" : "") + '<span class="sum">' + sum + "</span>" + '</span></td><td class="mc-top"><span class="badge ' + s[1] + '">' + s[0] + "</span>" + ic("chev", "mchev") + "</td><td class=\"mc-first\" data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td>' + (c.fresh ? '<td class="mc-alert">' + ic("bell") + "<span><b>" + c.fresh + " new or updated reports</b> since you last opened it</span></td>" : "") + '<td class="right chev"><button class="btn btn--tint" type="button">View</button></td></tr>';
+        return '<tr class="click camp' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + "</span><span class=\"t2\">" + esc(c.dept) + " · " + plural(c.students, "student") + "</span>" + (c.fresh ? '<span class="fresh">' + ic("bell") + c.fresh + " new or updated reports</span>" : "") + '<span class="sum">' + sum + "</span>" + '</span></td><td class="mc-top"><span class="badge ' + s[1] + '">' + s[0] + "</span>" + "</td><td class=\"mc-first\" data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td>' + (c.fresh ? '<td class="mc-alert">' + ic("bell") + "<span><b>" + c.fresh + " new or updated reports</b> since you last opened it</span></td>" : "") + '<td class="right chev"><button class="btn btn--tint" type="button">View</button>' + ic("chev", "cchev") + "</td></tr>";
       }).join("") + '</tbody></table></div></section>' +
       '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="t2" style="font-size:14px">1–' + rows.length + " of " + rows.length + "</span></div></div>";
   }
@@ -742,7 +746,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
           var oc = s.oc === "risk" ? '<span class="badge b-danger">At risk</span>' : s.oc === "ok" ? '<span class="badge b-success">On track</span>' : '<span class="badge b-neutral">Waiting</span>';
           var cats = s.cats.length ? '<span class="tags">' + s.cats.map(function (x) { return '<span class="tag">' + esc(x) + "</span>"; }).join("") + (s.multi ? '<span class="tag tag--plain">+1 other course</span>' : "") + "</span>" : s.oc === "await" ? '<span class="muted">' + esc(s.instr) + " hasn't reported</span>" : '<span class="muted">No concerns</span>';
           var fu = s.fu.length ? '<span class="fu">' + ic(s.fu[0][0] === "action" ? "task" : "chat") + esc(s.fu[0][0] === "action" ? "Action item" : "Messaged") + '</span><span class="t2"> · ' + s.fu[0][2] + "</span>" : s.oc === "risk" ? '<button class="btn btn--sm" type="button" data-stu="' + studs.indexOf(s) + '">Follow up</button>' : '<span class="muted">—</span>';
-          return '<tr class="click" data-stu="' + studs.indexOf(s) + '"><td><span class="person">' + av(s.name) + '<span class="two"><span class="t1">' + esc(s.name) + '</span><span class="t2">' + s.id + "</span></span></span></td><td class=\"mc-first\" data-label=\"Course\"><span class=\"two\"><span>" + s.course + " · " + s.sec + '</span><span class="t2">' + esc(s.instr) + "</span></span></td><td class=\"mc-top\">" + oc + (s.changed ? '<span class="t2" style="display:block;margin-top:4px">changed after submit</span>' : "") + "</td><td class=\"mc-full\">" + cats + "</td><td data-label=\"Your follow-up\">" + fu + '</td><td class="right chev"><button class="btn btn--tint" type="button">View</button></td></tr>';
+          return '<tr class="click" data-stu="' + studs.indexOf(s) + '"><td><span class="person">' + av(s.name) + '<span class="two"><span class="t1">' + esc(s.name) + '</span><span class="t2">' + s.id + "</span></span></span></td><td class=\"mc-first\" data-label=\"Course\"><span class=\"two\"><span>" + s.course + " · " + s.sec + '</span><span class="t2">' + esc(s.instr) + "</span></span></td><td class=\"mc-top\">" + oc + (s.changed ? '<span class="t2" style="display:block;margin-top:4px">changed after submit</span>' : "") + "</td><td class=\"mc-full\">" + cats + "</td><td data-label=\"Your follow-up\">" + fu + '</td><td class="right chev"><button class="btn btn--tint" type="button">View</button>' + ic("chev", "cchev") + "</td></tr>";
         }).join("") + '</tbody></table></div></section><div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span style="display:flex;gap:12px;align-items:center"><span class="t2" style="font-size:14px">1–' + show.length + " of " + list.length + '</span><span class="pages"><button type="button" disabled aria-label="Previous page">' + ic("chevL") + '</button><button type="button" aria-current="page">1</button>' + (list.length > 25 ? "<button type=\"button\">2</button>" : "") + (list.length > 50 ? "<button type=\"button\">3</button>" : "") + '<button type="button" aria-label="Next page"' + (list.length > 25 ? "" : " disabled") + ">" + ic("chev") + "</button></span></span></div>"
         : '<div class="empty"><span>' + (r.oc === "risk" && !nRisk ? "No one is flagged at risk" : "No students match these filters") + "</span></div>");
   }
