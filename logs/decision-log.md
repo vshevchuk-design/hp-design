@@ -2072,3 +2072,6 @@ User tried the row under the stepper and asked to go back. Desktop: buttons inli
 
 ## 2026-12-17 — Step 3: one email frame instead of editor + preview
 User: the message was shown twice (textarea and "What Angela sees"), and only one instructor was named when there are several. Now one email frame (max 720px): From/Subject, the message as a Textarea inside the email, then the read-only deadline block and button. A note above says "All N instructors get this same email" ("Both" for 2); the button opens only their own sections. No instructor name in the label any more.
+
+## 2026-12-17 — Audience list: no inner scroll below 1024
+User asked whether the picked-sections list should scroll inside the panel on a tablet. No: below 1024 the Audience panel sits under the course list and isn't sticky, so the list grows and the page scrolls (no scroll inside a scroll on touch). From 1024 the panel is sticky beside the list, so the list keeps its 420px scroll there.
