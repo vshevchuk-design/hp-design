@@ -2041,3 +2041,7 @@ User couldn't find the send date: it was on step 3, away from the response windo
 
 ## 2026-12-16 — Step 2: Term / Subject / Course row
 User pointed at the Subject field. Term ran under Subject: the Select kept its 180px min-width inside a 160px column, and the Course search was left too narrow, cutting its placeholder. The row now splits the card width 1 : 1.3 : 1.3 with no min-width, the placeholder is "Number or title", and the Subject list is as wide as its field. Checked at 1440, 1023 (two columns, Course full width) and 375 (stacked).
+
+## 2026-12-16 — Send date: inline, and the calendar flips up
+- User: the calendar opened below the field and ran off the screen. It now opens above the field when there isn't room below (above the sticky action bar on phone/tablet, below any sticky chrome on top); if the field itself is off-screen it scrolls into view first.
+- User: drop the "Send on" label, call it "Select date" and put it right of "On a date". The DatePicker sits in the same row as Right away / On a date (240px, 8px gap), placeholder "Select date", aria-label "Send date"; on a phone it wraps under the choices. The error "Pick a send date." goes under the row.

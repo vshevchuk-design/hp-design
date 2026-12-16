@@ -373,7 +373,8 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .dlg__win h2 { font-size: 18px; font-weight: 600; }
 .dlg__foot { display: flex; justify-content: flex-end; gap: 8px; }
 /* DS DatePicker: 40px trigger with calendar icon and chevron; panel 12px padding, radius 8, shadow; Calendar 36px days, 12px text */
-.dp { position: relative; max-width: 280px; }
+.sendrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .sendrow .choices { flex-wrap: nowrap; }
+.dp { position: relative; width: 240px; max-width: 100%; }
 .dp__trigger { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
 .dp__trigger:hover { border-color: var(--border-strong); } .dp__trigger[aria-expanded="true"] { border-color: var(--focus); } .dp__trigger.is-invalid { border-color: var(--danger-text); }
 .dp__trigger > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dp__trigger > span.ph { color: var(--text-muted); }
@@ -687,7 +688,18 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     if (S.view === "new") { t.textContent = "New progress report campaign"; $("#app").innerHTML = viewWizard(); }
     if (S.view === "results") { t.textContent = "Progress report results"; $("#app").innerHTML = viewResults(); }
     if (S.view === "settings") { t.textContent = "Progress report settings"; $("#app").innerHTML = viewSettings(); svRefresh(); }
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); placeCal();
+  }
+  // The calendar opens below its field; when there isn't room above the bottom edge (or the sticky action bar), it opens above the field instead
+  function placeCal() {
+    var p = $(".dp__panel"), tr = $(".dp__trigger"); if (!p || !tr) return;
+    var bar = $("#app > .actionbar"), limit = innerHeight;
+    if (bar && getComputedStyle(bar).position === "sticky") limit = Math.min(limit, bar.getBoundingClientRect().top);
+    var minTop = 0; [document.querySelector("header"), $(".mk")].forEach(function (el) { if (el && getComputedStyle(el).position !== "static") minTop = Math.max(minTop, el.getBoundingClientRect().bottom); }); /* fixed/sticky chrome on top, incl. the prototype switcher */
+    var t = tr.getBoundingClientRect(); if (t.bottom > limit || t.top < minTop) { window.scrollBy(0, t.top - minTop - 48); if (bar && getComputedStyle(bar).position === "sticky") limit = Math.min(innerHeight, bar.getBoundingClientRect().top); t = tr.getBoundingClientRect(); }
+    var r = p.getBoundingClientRect();
+    if (r.bottom > limit - 8 && t.top - r.height - 4 >= minTop + 8) p.style.top = (tr.offsetTop - p.offsetHeight - 4) + "px";
+    else if (r.bottom > limit - 8) window.scrollBy(0, r.bottom - limit + 16);
   }
 
   function stPop() {
@@ -1010,10 +1022,10 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       (S.noSched ? '<!-- Shown when sending on a later date isn\'t available for the institution: no choice, the campaign goes out on Send -->' +
         '<p class="closes">' + ic("info") + '<span id="wcloses">' + "This campaign goes out as soon as you send it. Sending on a later date isn't available for your institution. Responses close " + '<b id="wcl-d">' + closesW(w) + "</b>.</span></p>" :
       '<!-- ui-next: RadioGroup (segmented style, like Instructors have above) · data: none, set here · action: picks Right away or On a date · rule: Right away is the default -->' +
-      '<div class="choices" role="radiogroup" aria-labelledby="wt-l">' + [["now", "Right away"], ["later", "On a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-when="' + o[0] + '" aria-checked="' + (w.when === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + "</div>" +
-      (w.when === "later" ? '<!-- ui-next: DatePicker (Calendar in a popover) · data: send date · rule: earliest is tomorrow, past days are disabled; the response window counts from this day, so the deadline moves with it · error: "Pick a send date." when Schedule is pressed without one -->' +
-        '<div class="field dp" style="margin-top:16px"><span class="lbl" id="wsd-l">Send on</span><button class="dp__trigger' + (w.sendErr && !w.sendOn ? " is-invalid" : "") + '" type="button" data-act="cal" aria-haspopup="dialog" aria-expanded="' + w.cal + '" aria-labelledby="wsd-l">' + ic("cal") + '<span class="' + (w.sendOn ? "" : "ph") + '">' + (w.sendOn ? fmtD(w.sendOn, true) : "Select a date") + "</span>" + ic("chevD") + "</button>" + (w.cal ? calPanel(w) : "") +
-        (w.sendErr && !w.sendOn ? '<p class="err">' + ic("err") + "Pick a send date.</p>" : "") + "</div>" : "") +
+      '<div class="sendrow">' + '<div class="choices" role="radiogroup" aria-labelledby="wt-l">' + [["now", "Right away"], ["later", "On a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-when="' + o[0] + '" aria-checked="' + (w.when === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + "</div>" +
+      (w.when === "later" ? '<!-- ui-next: DatePicker (Calendar in a popover), placed right of On a date, no label of its own · data: send date · rule: earliest is tomorrow, past days are disabled; the response window counts from this day, so the deadline moves with it; the calendar opens above the field when there is no room below · error: "Pick a send date." when Next is pressed without one -->' +
+        '<div class="dp"><button class="dp__trigger' + (w.sendErr && !w.sendOn ? " is-invalid" : "") + '" type="button" data-act="cal" aria-haspopup="dialog" aria-expanded="' + w.cal + '" aria-label="Send date">' + ic("cal") + '<span class="' + (w.sendOn ? "" : "ph") + '">' + (w.sendOn ? fmtD(w.sendOn, true) : "Select date") + "</span>" + ic("chevD") + "</button>" + (w.cal ? calPanel(w) : "") + "</div>" : "") + "</div>" +
+      (w.when === "later" && w.sendErr && !w.sendOn ? '<p class="err" style="margin-top:8px">' + ic("err") + "Pick a send date.</p>" : "") +
       (w.when === "later" && !w.sendOn ? "" : '<p class="closes" id="wcloses" style="margin-top:12px"' + (closesW(w) ? "" : " hidden") + '>' + ic("cal") + "<span>" + (w.when === "later" ? "Instructors are emailed on <b>" + fmtD(w.sendOn, true) + "</b>. Until then the campaign shows as Scheduled and you can still cancel it." : "Instructors are emailed as soon as you send.") + ' Responses close <b id="wcl-d">' + closesW(w) + "</b>.</span></p>"))
       "</div>";
   }
@@ -1098,7 +1110,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var b = document.getElementById("st-info").getBoundingClientRect(), p = e.target, w = p.offsetWidth;
     p.style.top = b.bottom + 8 + "px"; p.style.maxHeight = (window.innerHeight - b.bottom - 24) + "px"; p.style.left = Math.max(16, Math.min(b.left, window.innerWidth - w - 16)) + "px";
   }, true);
-  function render2() { var y = window.scrollY, f = document.activeElement && document.activeElement.id; render(); window.scrollTo(0, y); if (f && $("#" + f)) $("#" + f).focus(); }
+  function render2() { var y = window.scrollY, f = document.activeElement && document.activeElement.id; render(); window.scrollTo(0, y); placeCal(); if (f && $("#" + f)) $("#" + f).focus({ preventScroll: true }); }
   var render3 = render2;
   function confirmLeave() { confirm("Leave without sending?", "This campaign hasn't been sent and won't be saved.", { label: "Leave", danger: true }, function () { S.view = "list"; render(); }); $("#dlg-yes").previousElementSibling.textContent = "Keep editing"; }
   function act(a, b) {
