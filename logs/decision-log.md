@@ -1957,6 +1957,3 @@ User: one standard for tablet — cards, not a table on one page and cards on an
 
 ## 2026-12-16 — SegmentedTabs on the DS sm size (40px overall)
 User: why are the tabs 48 and not 40. DS base tab (40px) + the 4px container padding = 48, taller than the 40px search/Select beside them. All four advisor prototypes (Advisors, Action Items, Progress Reports, Scheduling) now use tab sm: 32px, padding 0 8px, text still 14px → 40px overall, level with the fields. Progress Reports Results outcome tabs lost their one-off 36px / 2px padding overrides.
-
-## 2026-12-16 — Progress Reports: phone SegmentedTabs full width
-User liked the Advisors phone tabs (full width, labels centred) and asked for the same in Progress Reports: on phone every visible SegmentedTabs (Results: Students/Instructors, outcome tabs) fills the width with centred labels; desktop unchanged.
