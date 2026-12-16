@@ -2048,3 +2048,6 @@ User pointed at the Subject field. Term ran under Subject: the Select kept its 1
 
 ## 2026-12-16 — Dates never break
 User: "Wednesday, Dec / 30" broke inside the date — when the line wraps, the whole date moves. Bold dates in the wizard info lines are nowrap; the icon sits on the first line.
+
+## 2026-12-16 — Wizard buttons: Back is ghost, Cancel only on step 1
+User: no Cancel on step 2; Back as a ghost button. Step 1: Cancel (ghost) + Next. Steps 2 and 3: Back (ghost) + Next / Send. Leaving the wizard later still goes through the TopBar back arrow (with the "Leave without sending?" confirm).
