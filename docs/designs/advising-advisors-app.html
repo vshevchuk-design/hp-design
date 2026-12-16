@@ -140,7 +140,7 @@ a:hover { text-decoration: underline; }
 .select span.ph { color: var(--text-muted); }
 .select svg { width: 16px; height: 16px; color: var(--icon); transition: transform .12s; }
 .select[aria-expanded="true"] svg { transform: rotate(180deg); }
-.listbox { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; width: 280px; max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
+.listbox { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: 280px; max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
 .select .count { flex-shrink: 0; }
 .lb-search { width: 100%; height: 32px; margin-bottom: 4px; }
 .lb-sum { padding: 4px 8px 8px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--border); margin-bottom: 4px; }
@@ -148,7 +148,7 @@ a:hover { text-decoration: underline; }
 .listbox .lb-sum button:hover { background: none; text-decoration: underline; }
 .lb-opts { list-style: none; margin: 0; padding: 0; }
 .lb-none { padding: 8px; color: var(--text-muted); }
-.listbox--up { top: auto; bottom: calc(100% + 4px); width: 72px; min-width: 72px; }
+.listbox--up { top: auto; bottom: calc(100% + 4px); left: auto; right: 0; width: 72px; min-width: 72px; }
 .listbox button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px; border: 0; border-radius: 4px; background: none; font-size: 14px; color: var(--text); cursor: pointer; text-align: left; }
 .listbox button:hover { background: var(--neutral-hover); }
 .cb { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); }
@@ -314,7 +314,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <!-- phone: below 768px the messages keep 16px from the screen edges -->
   <div class="alerts" id="alerts" hidden></div>
 
-  <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; on Advisor Search the SearchField and the department filter on the right of the same row. No count heading — the count is in the pagination ("1–10 of 49") and on the My Advisors tab -->
+  <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; on Advisor Search the department filter, then the SearchField, on the right of the same row (the same order as on phone). No count heading — the count is in the pagination ("1–10 of 49") and on the My Advisors tab -->
   <!-- phone: below 768px the row stacks: the tabs full width, then one row with the department filter (fills the row) and a search Button on its right; the button opens the SearchField over that row (see the search Button note). 16px from the screen edges. The filters also drop under the tabs on a desktop window too narrow to fit them beside the tabs -->
   <div class="toolbar">
     <!-- ui-next: SegmentedTabs | base size; My Advisors has a CountBadge (number of assigned advisors; "–" while loading); Advisor Search has none -->
@@ -326,18 +326,6 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       <button class="tab" role="tab" type="button" aria-selected="false" data-tab="search">Advisor Search</button>
     </div>
     <div class="toolbar__filters" id="filters">
-      <!-- ui-next: SearchField | size base (40px, same height as the department filter), placeholder "Search by name or ID", accessible label "Search advisors" (not shown) -->
-      <!-- rule: no visible label on purpose: the agreed exception for search fields (search icon + placeholder only) -->
-      <!-- data: search text, kept in the URL as ?q= -->
-      <!-- action: filters the list as the user types, once typing stops for about 300 ms (matches the advisor's first name, last name, full name or ID); the X clears it at once; any change goes back to page 1 and updates ?q=. While the new results load the card shows SkeletonLine rows; the request failing → ErrorState -->
-      <!-- rule: Advisor Search tab only; any text, no minimum length. Search and department filter work together (both must match) -->
-      <!-- state: "Loading": shown but disabled -->
-      <div class="search" id="search-box">
-        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-        <label for="q" class="vh">Search advisors</label>
-        <input type="search" id="q" placeholder="Search by name or ID" autocomplete="off" />
-        <button class="clear" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
-      </div>
       <!-- ui-next: SelectField | multiple, searchable (the gallery's "Select multiple": checkboxes, a search box on top with "No results", an "<n> selected · Clear all" row, the first choice and "+N" in the field); size base (40px, same as the search field); placeholder "All departments"; accessible label "Department" (not shown); one option per department, A→Z -->
       <!-- rule: no visible label on purpose (user decision, 2026-11-19): the placeholder "All departments" already says what it filters, as on the Scheduling filters -->
       <!-- data: the field shows "All departments" when nothing is picked, else the first picked department (cut with …) and a "+N" for the rest -->
@@ -353,6 +341,18 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
           <div class="lb-sum" id="dept-sum" hidden><span id="dept-n"></span> · <button type="button" id="dept-clear">Clear all</button></div>
           <ul class="lb-opts" id="dept-opts" role="listbox" aria-multiselectable="true" aria-labelledby="dept-label"></ul>
         </div>
+      </div>
+      <!-- ui-next: SearchField | size base (40px, same height as the department filter), placeholder "Search by name or ID", accessible label "Search advisors" (not shown) -->
+      <!-- rule: no visible label on purpose: the agreed exception for search fields (search icon + placeholder only) -->
+      <!-- data: search text, kept in the URL as ?q= -->
+      <!-- action: filters the list as the user types, once typing stops for about 300 ms (matches the advisor's first name, last name, full name or ID); the X clears it at once; any change goes back to page 1 and updates ?q=. While the new results load the card shows SkeletonLine rows; the request failing → ErrorState -->
+      <!-- rule: Advisor Search tab only; any text, no minimum length. Search and department filter work together (both must match) -->
+      <!-- state: "Loading": shown but disabled -->
+      <div class="search" id="search-box">
+        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <label for="q" class="vh">Search advisors</label>
+        <input type="search" id="q" placeholder="Search by name or ID" autocomplete="off" />
+        <button class="clear" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
       </div>
       <!-- ui-next: Button | variant="secondary", size="base", icon-only (search icon), aria-label "Search advisors" -->
       <!-- action: opens the search: the SearchField slides open from the button to the full row width, covering the department filter and this button, and gets focus (keyboard opens) -->
