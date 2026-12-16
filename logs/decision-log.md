@@ -2051,3 +2051,6 @@ User: "Wednesday, Dec / 30" broke inside the date — when the line wraps, the w
 
 ## 2026-12-16 — Wizard buttons: Back is ghost, Cancel only on step 1
 User: no Cancel on step 2; Back as a ghost button. Step 1: Cancel (ghost) + Next. Steps 2 and 3: Back (ghost) + Next / Send. Leaving the wizard later still goes through the TopBar back arrow (with the "Leave without sending?" confirm).
+
+## 2026-12-16 — Wizard footer: "Step N of 3" on every step
+User: steps 2 and 3 showed "0 students · 0 sections · 0 instructors" in the button row — the Audience panel already shows those counts. The row now reads "Step 2 of 3" / "Step 3 of 3", like step 1.
