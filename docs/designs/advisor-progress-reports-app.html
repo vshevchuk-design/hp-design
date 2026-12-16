@@ -412,7 +412,9 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 /* a page with a bottom action bar fills the screen, so the bar sits at the bottom edge even when the content is short */
 body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: column; }
 #app:has(> .actionbar) { flex: 1 0 auto; display: flex; flex-direction: column; }
-#app > .actionbar { margin-top: auto; } #app:has(> .actionbar) > .wrap { width: 100%; box-sizing: border-box; } /* keep full width inside the flex column */
+#app > .actionbar { margin-top: auto; }
+/* desktop: wizard buttons sit right under the step content, no bar (a white bar on the page edge was hard to see); below 1024 they stay a sticky bottom bar */
+@media (min-width: 1024px) { #app > .actionbar.wizbar { position: static; width: 100%; max-width: 1120px; box-sizing: border-box; height: auto; margin: -24px auto 0; padding: 0 32px 48px; background: none; border: 0; } } #app:has(> .actionbar) > .wrap { width: 100%; box-sizing: border-box; } /* keep full width inside the flex column */
 .savebar .actionbar__info { display: flex; align-items: center; gap: 8px; }
 .savebar .actionbar__info i { width: 8px; height: 8px; border-radius: 999px; background: var(--warn-icon); }
 @media (max-width: 767px) { .srow { grid-template-columns: 1fr; padding: 16px; } .scard__head { padding: 16px; } }
@@ -768,7 +770,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var info = w.step === 1 ? "Step 1 of 3" : '<b>' + plural(a.studs, "student") + "</b> · " + plural(a.secs, "section") + " · " + plural(a.instr.length, "instructor");
     var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + (w.when === "later" ? ic("clock") + "Schedule for " + SEND_ON.split(", ")[1] : ic("mail") + "Send to " + plural(a.instr.length, "instructor")) + "</button>";
     return '<div class="wrap wrap--narrow">' + stepper + body + "</div>" +
-      '<div class="actionbar"><span class="actionbar__info">' + info + "</span>" + (w.step > 1 ? '<button class="btn" type="button" data-act="back">Back</button>' : "") + '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' + next + "</div>";
+      '<div class="actionbar wizbar"><span class="actionbar__info">' + info + "</span>" + (w.step > 1 ? '<button class="btn" type="button" data-act="back">Back</button>' : "") + '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' + next + "</div>";
   }
   function step1(w) {
     var e = w.err;
