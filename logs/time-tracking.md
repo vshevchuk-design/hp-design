@@ -6,7 +6,7 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 
 ---
 
-## 2026-12-16 (Wed) — ≈ 5 h 50 min
+## 2026-12-16 (Wed) — 6 h
 
 | Block | Time (local) | Active | Feature |
 |---|---|---|---|
@@ -26,7 +26,7 @@ How to add a day: ask Claude "скіки годин ми сьогодні пра
 - **Design system — font: ≈ 20 min**
   - Font comparison page (Plus Jakarta Sans, Manrope, Inter, Sora).
   - DS font switched from Sora to Plus Jakarta Sans everywhere (token, self-hosted font, all pages).
-- **Progress Reports (advisor) — prototype: ≈ 3 h 05 min**
+- **Progress Reports (advisor) — prototype: ≈ 3 h 15 min**
   - "What the statuses mean" (link + Popover), "N new or updated reports".
   - Phone: status Select + search button, full-width lists, Admin and square + in the top bar, centred pagination.
   - Campaign cards: one summary line with chevron on tablet and phone; View button on desktop.
