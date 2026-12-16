@@ -28,13 +28,13 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 **Open questions already answered**
 - **Why are there both "New appointment" and "Schedule with this advisor"?** They open two different systems (old and new scheduling). Both can show while an institution runs them side by side. "New appointment" goes away after the switchover.
 - **When is each Actions item shown?** Each is checked per advisor: messaging settings and permission for Send message, old scheduling settings and permission for New appointment, Appointments on in Scheduling Settings plus at least one bookable service for Schedule with this advisor.
+- **Can Advisor Search be turned off?** No. Both tabs are always shown to every student.
 
 **Still open — for the developers** (the details are in the PAGE note)
 1. Does ui-next Table have a stacked layout for phone width? If not, which component should the cards be?
 2. Can an assigned advisor have no role? The mockup leaves the cell empty.
-3. Can an institution turn off Advisor Search? The mockup always shows both tabs.
-4. Data sources for My Advisors, Advisor Search, the department list, the photos and the per-advisor Actions flags.
-5. Confirm the exact ui-next name and props of Avatar (it is in the gallery but not in the guide's list).
+3. Data sources for My Advisors, Advisor Search, the department list, the photos and the per-advisor Actions flags.
+4. Confirm the exact ui-next name and props of Avatar (it is in the gallery but not in the guide's list).
 
 **Next step**
 Build the page with your AI agent, following the Frontend Next Guide. The developer prompt is in section 06 of the Page Mockup Guide.
