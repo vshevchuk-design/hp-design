@@ -1951,3 +1951,6 @@ Admin (the settings page) was hidden on a phone (hide-sm), so admins had no way 
 
 ## 2026-12-16 — Scheduling (staff) phone topbar: same fix
 Admin visible on a phone and the Add appointment + is 40x40 there (aria-label "Add appointment"). Action Items was already square.
+
+## 2026-12-16 — Standard: tables become cards below 1024px (tablet and phone)
+User: one standard for tablet — cards, not a table on one page and cards on another. Now in all advisor prototypes: table from 1024px, cards below. Progress Reports and Scheduling (staff) share the `.mcards` pattern (Scheduling had no cards at all — its 7 tables are now marked: appointments with day group rows, campaigns, campaign students, workshops, sessions, roster, caseload; row checkboxes and the session # drop on cards). Tablet (560–1023): name on the left spanning the card, status + label|value rows + actions in a right column. Advisors and Action Items: their card container query moved from 767 to 959 (= viewport < 1024 with 32px padding). Also fixed Scheduling Add appointment overflowing at 768 (one-column grids were 1fr → minmax(0,1fr)), and phone panels in Scheduling now go edge to edge. Rule written into PROJECT-INSTRUCTIONS.md (replaces the 768 rule).

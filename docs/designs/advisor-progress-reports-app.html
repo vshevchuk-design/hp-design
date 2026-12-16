@@ -381,13 +381,10 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .tablewrap { overflow-x: auto; } .tablewrap table { min-width: 760px; }
 }
 
-/* Tables -> cards on a phone (Campaigns, Students, Instructors): one markup, CSS switches below 768px.
-   td.mc-top = top-right slot (status), td[data-label] = label | value row, td.mc-full = full-width row, .mc-first = first row under the hairline */
-@media (max-width: 767px) {
-  .btn--sq-sm { width: 40px; padding: 0; }
-  .topbar .btn--ghost { padding: 0 8px; }
-  .foot { justify-content: center; }
-  .panel { margin-left: -16px; margin-right: -16px; border-left: 0; border-right: 0; border-radius: 0; }
+/* STANDARD (user, 2026-12-16): below 1024px (tablet AND phone) every table becomes cards — one markup, CSS only.
+   td.mc-main = name cell (when it is not the first cell), td.mc-top = top-right slot (status), td[data-label] = label | value row,
+   td.mc-full = full-width row (actions, tags), .mc-first = first row under the name, td.mc-hide = dropped on cards, tr.mc-group = a group header row */
+@media (max-width: 1023px) {
   .mcards, .mcards .tablewrap { overflow: visible; } .mcards table, .mcards .tablewrap table { min-width: 0; }
   .mcards td:first-child { overflow-wrap: anywhere; }
   .mcards thead, .mcards colgroup { display: none; }
@@ -414,10 +411,30 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .mcards td:first-child .rowbtn, .mcards td:first-child .two > * { white-space: normal; }
   .mcards td.chev { display: none; }
   .mcards .fresh { display: none; }
-  /* = ui-next Alert tone="info": bg.primary #d9eaff, border.primary #b2d4fe, icon.primary, text.default 14/20, bold lead inline with the body */
   .mcards td.mc-alert { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 11px 15px; border-radius: 8px; background: var(--primary-tint); border: 1px solid #b2d4fe; color: var(--text); font-size: 14px; line-height: 20px; text-align: left; }
   .mcards td.mc-alert svg { width: 20px; height: 20px; flex: none; fill: var(--primary); }
   .mcards td.mc-alert b { font-weight: 600; }
+  .mcards td.mc-main { grid-column: 1; order: -1; }
+  .mcards td.mc-hide, .mcards tr.mc-group + tr td.mc-hide { display: none; }
+  .mcards tr.mc-group { display: block; padding: 8px 16px; background: var(--surface-dim); }
+  .mcards tr.mc-group td { display: block; padding: 0; background: none !important; }
+}
+/* tablet (560-1023): the label | value rows move to a right-hand column next to the name, like Advisors' tablet cards */
+@media (min-width: 560px) and (max-width: 1023px) {
+  .mcards tr:not(.mc-group) { grid-template-columns: minmax(0, 1fr) minmax(260px, 40%); grid-auto-flow: row dense; column-gap: 32px; }
+  .mcards td.mc-main, .mcards td:first-child:not([data-label]):not(.mc-hide) { grid-column: 1; grid-row: 1 / span 6; align-self: start; }
+  .mcards td[data-label], .mcards td.mc-full { grid-column: 2; }
+  .mcards td.mc-full { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  .mcards td.mc-full .btn { width: auto; }
+  .mcards td.mc-first { margin-top: 8px; }
+  .mcards td.mc-alert { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .btn--sq-sm { width: 40px; padding: 0; }
+  .topbar .btn--ghost { padding: 0 8px; }
+  .foot { justify-content: center; }
+  .panel { margin-left: -16px; margin-right: -16px; border-left: 0; border-right: 0; border-radius: 0; }
+  /* = ui-next Alert tone="info": bg.primary #d9eaff, border.primary #b2d4fe, icon.primary, text.default 14/20, bold lead inline with the body */
 }
 </style>
 </head>
