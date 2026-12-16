@@ -2063,3 +2063,6 @@ User compared with live, which lists unavailable sections with a reason. "See wh
 
 ## 2026-12-16 — Audience popover: eye icon, above the button row; step 2–3 error states
 User: the chevron still read as "expand", and the popover went under the Back/Next row. The row button now shows an eye icon (20px, icon-secondary, pressed background while open), and the popover is moved to <body> on render so the sticky Audience panel no longer traps it under the button row. Added two error states (user asked for both): "Couldn't load courses" ErrorState with Try again in place of the course list (switcher "2 Courses didn't load"), and a danger Alert at the top of step 3 when Send finds a section that can no longer get a request — "ACCT 201 · 1001 can't be included any more. Its instructor, Cooper Jones, no longer has a campus email on file. Nothing was sent." with "Remove section" (switcher "3 Section dropped out"). The live "Some sections cannot be included" warning isn't carried over: unavailable sections are never listed, so they can't be picked.
+
+## 2026-12-16 — Step 2: courses collapsed by default
+User: expanded courses make the list long. Every course in the results now starts collapsed; its head still shows "N sections · M added" and Add all / Remove all, so a whole course can be added without opening it. The chevron opens it.
