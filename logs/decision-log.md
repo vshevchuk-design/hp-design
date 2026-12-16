@@ -2023,3 +2023,6 @@ User, with a live screenshot: the fourth option is Custom, and Custom shows a Da
 
 ## 2026-12-16 — Field text 16px everywhere
 DS Input md uses 16px text; the prototypes had 14px in every input and textarea. User: make it 16 so iOS Safari does not zoom the page on focus (it does below 16px). Fixed in Progress Reports, Scheduling, Action Items, Advisors and the instructor form — search, text fields, textareas, the settings steppers. Select values stay 14px (as in DS Select). Field heights unchanged (40px).
+
+## 2026-12-16 — Email preview opens in a Dialog
+User: "Preview the email" shows the email in a modal, as the live page does — nothing opens in a mail app. Both preview buttons (wizard step 1 and Settings → Request email) now open a DS Dialog md (640px, radius 24, header with title + description + close, scrolling body, footer Close) with the same email preview as step 3: From/Subject, the message, the auto-added deadline, the sign-in button. Fits under the prototype switcher on a phone; focus goes to the close button.

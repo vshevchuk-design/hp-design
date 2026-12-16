@@ -371,6 +371,15 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .dlg__win { position: relative; width: min(440px, 100%); background: var(--surface); border-radius: 12px; box-shadow: 0 8px 24px rgba(21,25,30,.16); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .dlg__win h2 { font-size: 18px; font-weight: 600; }
 .dlg__foot { display: flex; justify-content: flex-end; gap: 8px; }
+/* DS Dialog md: 640px, radius 24, header/footer 16px 24px with hairlines, body 24px and scrolls, close 32px ghost with a 16px grey icon */
+.mdlg { position: relative; display: flex; flex-direction: column; width: min(640px, calc(100vw - 32px)); max-height: min(85dvh, 100%); background: var(--surface); border-radius: 24px; box-shadow: 0 8px 24px -2px rgba(21,25,30,.16); overflow: hidden; }
+.mdlg__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 24px; box-shadow: inset 0 -1px 0 var(--border); }
+.mdlg__heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 32px; justify-content: center; }
+.mdlg__heading h2 { font-size: 18px; font-weight: 600; line-height: 1.4; } .mdlg__heading p { font-size: 12px; color: var(--text-2); }
+.mdlg__close { flex-shrink: 0; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.mdlg__close:hover { background: var(--surface-dim-hover); } .mdlg__close svg { width: 16px; height: 16px; fill: var(--icon-2); }
+.mdlg__body { flex: 1; overflow: auto; padding: 24px; }
+.mdlg__foot { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; box-shadow: inset 0 1px 0 var(--border); }
 
 .toast { position: fixed; left: 50%; top: 56px; z-index: 80; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: var(--radius); background: #242c36; color: #fff; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .toast svg { color: #5fd68a; } .toast.is-on { opacity: 1; }
@@ -841,7 +850,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       "</tbody></table></div></section>" +
       '<section class="card"><div class="card__pad"><div class="card__head"><h2>The email</h2><p class="t2" style="font-size:14px">Write it in your own words. The deadline and the sign-in button are added for you, so they always match. Don\'t name students — the roster stays behind the sign-in. Replies come to you.</p></div>' +
         '<div class="mail"><div class="field"><label for="wb">Your message</label><div class="tf"><textarea id="wb">' + esc(w.body) + "</textarea></div></div>" +
-        '<div class="field"><span class="lbl">What ' + esc((instr[0] || "an instructor").split(" ")[0]) + ' sees</span><div class="mail__preview"><div class="mail__meta"><span>From</span><span>Ava Robinson via HighPoint</span><span>Subject</span><span>Progress report for your students — due ' + closesW(w).split(", ")[1] + '</span></div><div class="mail__body"><div id="pv">' + esc(w.body) + '</div><div class="mail__auto">Please respond by <b>' + closesW(w) + '</b>.<small>Added automatically</small></div><span class="fakebtn">Open the progress report</span><span class="t2">It takes about two minutes.</span></div></div></div></div>' +
+        '<div class="field"><span class="lbl">What ' + esc((instr[0] || "an instructor").split(" ")[0]) + ' sees</span>' + mailPreview(w.body, closesW(w), true) + '</div></div>' +
       "</div></section>";
   }
 
@@ -980,6 +989,14 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
 
   function toast(m) { var t = $("#toast"); t.innerHTML = ic("check") + "<span>" + esc(m) + "</span>"; t.classList.add("is-on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("is-on"); }, 2400); }
   function openResults(id, extra) { var c = camp(id); S.view = "results"; S.r = Object.assign({ id: id, tab: "students", oc: "all", q: "", course: "", f: { cats: [], multi: false, changed: false, nofu: false }, students: mkStudents(c), digest: true }, extra || {}); render(); }
+  function mailPreview(body, closes, live) {
+    return '<div class="mail__preview"><div class="mail__meta"><span>From</span><span>Ava Robinson via HighPoint</span><span>Subject</span><span>Progress report for your students — due ' + closes.split(", ")[1] + '</span></div><div class="mail__body"><div' + (live ? ' id="pv"' : "") + ">" + esc(body) + '</div><div class="mail__auto">Please respond by <b>' + closes + '</b>.<small>Added automatically</small></div><span class="fakebtn">Open the progress report</span><span class="t2">It takes about two minutes.</span></div></div>';
+  }
+  // DS Dialog md (640px): header with title, description and close; scrolling body; footer with Close
+  function emailDialog(desc, body, closes) {
+    $("#layer").innerHTML = '<div class="dlg"><div class="scrim" data-act="closedlg"></div><div class="mdlg" role="dialog" aria-modal="true" aria-labelledby="md-t"><div class="mdlg__head"><div class="mdlg__heading"><h2 id="md-t">Instructor email</h2><p>' + desc + '</p></div><button class="mdlg__close" type="button" data-act="closedlg" aria-label="Close">' + ic("x") + '</button></div><div class="mdlg__body">' + mailPreview(body, closes) + '</div><div class="mdlg__foot"><button class="btn" type="button" data-act="closedlg">Close</button></div></div></div>';
+    $(".mdlg__close").focus();
+  }
   function confirm(title, msg, yes, fn) {
     $("#layer").innerHTML = '<div class="dlg"><div class="scrim" data-act="closedlg"></div><div class="dlg__win" role="alertdialog" aria-modal="true"><h2>' + title + "</h2><p>" + msg + '</p><div class="dlg__foot"><button class="btn" type="button" data-act="closedlg">Keep it open</button><button class="btn btn--primary" type="button" id="dlg-yes" style="' + (yes.danger ? "background:var(--danger-fill)" : "") + '">' + yes.label + "</button></div></div></div>";
     $("#dlg-yes").onclick = function () { closeFloating(); fn(); };
@@ -1057,7 +1074,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       if (!S.sv.on && SV_SAVED.on) { confirm("Turn off progress reports?", "No one will be able to start a campaign, and open campaigns stop sending reminders.", { label: "Turn off", danger: true }, doSave); $("#dlg-yes").previousElementSibling.textContent = "Keep them on"; return; }
       doSave(); return;
     }
-    if (a === "sv-preview") { toast("Opens the default request email as an instructor sees it"); return; }
+    if (a === "sv-preview") { emailDialog("The starting email advisors see in step 3 of a new campaign. They can rewrite it before sending; the deadline and the sign-in button are added for them.", freshWizard().body, closesW({ win: "c", days: String(S.sv.win || 14), when: "now" })); return; }
     if (a === "sv-form") { toast("Opens the instructor's form with this question and these concerns"); return; }
     if (a === "sv-global") { toast("Opens ARM Global Settings → Staff Email Type"); return; }
     if (a === "sv-unbounce") { var x = S.sv.bounced.splice(+b.dataset.i, 1)[0]; SV_SAVED.bounced = svCopy(S.sv.bounced); render2(); toast(x[1] + "'s address will be tried again on the next campaign"); return; }
@@ -1068,7 +1085,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       w.err = false; w.step++; render(); return;
     }
     if (a === "back") { w.step--; render(); return; }
-    if (a === "preview") { w.step = 3; toast("In the real page this opens the email preview"); w.step = 1; return; }
+    if (a === "preview") { emailDialog("What each instructor receives. No student names appear — those stay behind the sign-in. You can change the wording in step 3.", w.body, closesW(w)); return; }
     if (a === "hidden") { toast("Opens the list of 24 sections and why each one is missing"); return; }
     if (a === "send") { au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: w.when === "later" ? "scheduled" : "open", sent: w.when === "later" ? SEND_ON.split(", ").slice(1).join(", ") : "Dec 9", closes: closesW(w).split(", ").slice(1).join(", "), left: w.win === "c" ? Number(w.days) : { "1": 7, "2": 14, "3": 21 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast(w.when === "later" ? "Campaign scheduled for " + SEND_ON.split(", ").slice(1).join(", ") : "Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
     if (a === "closesheet" || a === "closedlg") { closeFloating(); return; }
