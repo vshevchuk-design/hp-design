@@ -2066,3 +2066,6 @@ User: the chevron still read as "expand", and the popover went under the Back/Ne
 
 ## 2026-12-16 — Step 2: courses collapsed by default
 User: expanded courses make the list long. Every course in the results now starts collapsed; its head still shows "N sections · M added" and Add all / Remove all, so a whole course can be added without opening it. The chevron opens it.
+
+## 2026-12-17 — Wizard buttons back under the content
+User tried the row under the stepper and asked to go back. Desktop: buttons inline under the step content again; sticky bottom bar below 1024px. Courses on step 2 stay collapsed by default.
