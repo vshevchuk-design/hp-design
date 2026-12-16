@@ -18,7 +18,7 @@ DATA:
   - Page messages: 0..n messages set up for this page by the institution (info / warning / error). Source: page message settings (same as on the live page).
 ACTIONS:
   - Switch tabs: My Advisors, Advisor Search.
-  - Advisor Search: search by name or ID; filter by one or more departments.
+  - Advisor Search: search by name or ID; filter by one or more departments. Below 768px the search is opened with a search button beside the filter and closed with ×.
   - Sort the table by Advisor (and by Role on My Advisors).
   - Change rows per page (10, 20, 50) and page through the list.
   - Call or email an advisor (tel: / mailto: links on the phone number and email).
@@ -356,7 +356,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       </div>
       <!-- ui-next: Button | variant="secondary", size="base", icon-only (search icon), aria-label "Search advisors" -->
       <!-- action: opens the search: the SearchField slides open from the button to the full row width, covering the department filter and this button, and gets focus (keyboard opens) -->
-      <!-- rule: below 768px only (on wider screens the SearchField is always shown). Shown again after Close -->
+      <!-- rule: below 768px only (on wider screens the SearchField is always shown). Shown again after closing. State "Loading": disabled -->
       <!-- ui-next: IconButton | variant="ghost", size="base", icon close, aria-label "Close search", right of the open SearchField. While it is shown, the SearchField's own clear (×) is hidden so there is one × only -->
       <!-- action: clears the search text, closes the field and brings back the department filter and the search button (focus goes to the search button). Esc in the field does the same. The picked departments stay applied the whole time -->
       <!-- rule: below 768px, only while the search is open. When the page opens with search text (?q=), the search starts open -->
@@ -406,7 +406,9 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <div class="foot" id="foot"></div>
 </main>
 
+<!-- ui-next: DropdownMenu | the Actions menu described in the Table notes above (one menu, opened from the row's Actions button) -->
 <div class="dropdown-menu" id="menu" role="menu" hidden><ul class="dropdown-menu__list" id="menu-list"></ul></div>
+<!-- mockup-only: says which page a menu item would open, do not build (the items are links to other pages) -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- mockup-only: everything below fakes the data and the states, do not build -->
@@ -497,7 +499,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     $$(".seg .tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === S.tab); });
     $("#count-my").textContent = loading ? "–" : (S.state === "empty" ? 0 : S.state === "many" ? 5 : MY.length);
     $("#filters").hidden = my || err;
-    $("#search-box").classList.toggle("is-disabled", loading); $("#dept-field").classList.toggle("is-disabled", loading);
+    $("#search-box").classList.toggle("is-disabled", loading); $("#dept-field").classList.toggle("is-disabled", loading); $("#search-open").disabled = loading; $("#search-open").classList.toggle("is-disabled", loading);
     $("#q").value = S.q; $("#search-box").classList.toggle("has-value", !!S.q); if (S.q) $("#filters").classList.add("is-open");
     var sel = DEPTS.filter(function (d) { return S.dept.indexOf(d) > -1; });
     $("#dept-value").textContent = sel.length ? sel[0] : "All departments";
