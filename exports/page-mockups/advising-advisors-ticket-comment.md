@@ -32,8 +32,9 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 **Still open — for the developers** (the details are in the PAGE note)
 1. Does ui-next Table have a stacked layout for phone width? If not, which component should the cards be?
 2. Can an assigned advisor have no role? The mockup leaves the cell empty.
-3. Data sources for My Advisors, Advisor Search, the department list and the per-advisor Actions flags.
-4. Confirm the exact ui-next name and props of Avatar (it is in the gallery but not in the guide's list).
+3. Can an institution turn off Advisor Search? The mockup always shows both tabs.
+4. Data sources for My Advisors, Advisor Search, the department list, the photos and the per-advisor Actions flags.
+5. Confirm the exact ui-next name and props of Avatar (it is in the gallery but not in the guide's list).
 
 **Next step**
 Build the page with your AI agent, following the Frontend Next Guide. The developer prompt is in section 06 of the Page Mockup Guide.

@@ -11,10 +11,10 @@ URL: ?tab=my|search (selected tab; default my), ?q=<text> (Advisor Search text),
 KNOWN BEFORE LOAD: whose advisors to show comes from the signed-in user (the student) — never from the address. From the address: the tab, the search text and the departments.
 DATA:
   - Signed-in student: whose assigned advisors to show, and what the Actions menu is checked against. Source: the sign-in session.
-  - My Advisors: the student's assigned advisors — photo, name, role (the advisor's role for this student, e.g. "Advisor", "Faculty Advisor"), departments, phone, email. Source: not known yet.
-  - Advisor Search: every advisor the student may see — the same fields without the role, plus the advisor ID (searched, not shown). Source: not known yet.
-  - Departments for the filter: every department that has at least one advisor, loaded with the Advisor Search tab. Source: not known yet. If they fail to load, the tab shows the same ErrorState as the list.
-  - Per advisor, which Actions menu items are available (rules in the Actions menu note). Source: department messaging + scheduling settings, the advisor's role permissions, Scheduling Settings, the advisor's bookable services.
+  - My Advisors: the student's assigned advisors — photo, name, role (the advisor's role for this student, e.g. "Advisor", "Faculty Advisor"), departments, phone, email, and which Actions menu items each one has. Source: not known yet (OPEN QUESTIONS 4).
+  - Advisor Search: every advisor the student may see, their own assigned advisors included — the same fields without the role, plus the advisor ID (searched, not shown). Filtered, sorted and paged by the request (search text, departments, sort, page, rows per page). Source: not known yet (OPEN QUESTIONS 4).
+  - Departments for the filter: every department that has at least one advisor, loaded with the Advisor Search tab. Source: not known yet (OPEN QUESTIONS 4). If they fail to load, the tab shows the same ErrorState as the list.
+  - Per advisor, which Actions menu items are available (rules in the Actions menu note), sent with each advisor as one yes/no per item, already checked for this student. Worked out from: department messaging + scheduling settings, the advisor's role permissions, Scheduling Settings, the advisor's bookable services.
   - Each list comes with its total count ("of <n>" in the pagination; no count on the tabs or above the table).
   - Page messages: 0..n messages set up for this page by the institution (info / warning / error). Source: page message settings (same as on the live page).
 ACTIONS:
@@ -22,19 +22,22 @@ ACTIONS:
   - Advisor Search: search by name or ID; filter by one or more departments. Below 768px the search is opened with a search button beside the filter and closed with ×.
   - Sort the table by Advisor (and by Role on My Advisors).
   - Change rows per page (10, 20, 50) and page through the list.
-  - Call or email an advisor (tel: / mailto: links on the phone number and email).
-  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (Message Center, another page), New appointment (old scheduling, another page), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page).
+  - Call or email an advisor (tel: / mailto: links on the phone number and email; they open the device's own apps).
+  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (Message Center, another page), New appointment (old scheduling, another page), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page). Each opens in the same browser tab; what happens there (sending, booking, their errors) belongs to that page.
   - Settings button in the top bar: the app's global Preferences menu (Institutions, About), the same on every page.
   - Close a page message.
   - Nothing on this page saves or sends anything, and nothing saves automatically.
 ITEMS:
   - Advisor row — Table row (768px+) or a card (below 768px): Avatar (photo or initials), name, departments (all of them, comma-separated, one line cut with …; the full list in a Tooltip), role (My Advisors only), phone (tel: link), email (mailto: link, cut with …), Actions. Any field the advisor doesn't have (no phone, no email, no departments) is left out, not shown as "—". No messages of its own.
   - Actions menu item — DropdownMenu item, shown only when its rule (in the Actions menu note) is met for that advisor. The Actions button is hidden for an advisor with no items.
-  - Department option — one per department in the filter, with a checkbox; any number can be picked.
+  - Department option — one per department that has at least one advisor the student can see, A→Z, with a checkbox; any number can be picked. The search box in the list matches any part of the name; no match → "No results".
   - Page message — Alert, one per message, in the order set up; tone from its type (info / warning / error → tone="info" / "warning" / "danger").
 OPEN QUESTIONS:
   1. Phone-width rows: in the ui-next gallery, Table below md only goes full-bleed and hides its header — rows don't stack. Below 768px this mockup shows each row as a card; which component should the cards be?
   2. Role: is the role always set for an assigned advisor? If it can be empty, the cell is left empty (mockup does that).
+  3. Can an institution turn off Advisor Search (students only see their own advisors)? The mockup always shows both tabs; if it can be off, the tabs go away and the page shows the My Advisors list only.
+  4. Data sources: where do the assigned advisors, the advisor directory, the departments, the advisor photos and the per-advisor Actions flags come from (PeopleSoft pages or HighPoint services)?
+  5. Avatar: it is in the ui-next gallery but not in the guide's list — confirm its name and props.
 CHECKED IN THE UI-NEXT GALLERY (2026-11-19): Avatar (Radix root + AvatarFallback, palettes incl. blue, green, teal, violet, pink), Dropdown Menu, Select with multiple + searchable (the gallery's "Select multiple" block), Table.
 STATES NOT SHOWN: "Error saving" — nothing on this page saves. Other user types — only students use this page.
 -->
@@ -314,11 +317,12 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <!-- phone: below 768px the messages keep 16px from the screen edges -->
   <div class="alerts" id="alerts" hidden></div>
 
-  <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; on Advisor Search the department filter, then the SearchField, on the right of the same row (the same order as on phone). No count heading — the count is in the pagination ("1–10 of 49") and on the My Advisors tab -->
+  <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; on Advisor Search the department filter, then the SearchField, on the right of the same row (the same order as on phone). No count heading and no counters — the total is only in the pagination ("1–10 of 49") -->
   <!-- phone: below 768px the row stacks: the tabs full width, then one row with the department filter (fills the row) and a search Button on its right; the button opens the SearchField over that row (see the search Button note). 16px from the screen edges. The filters also drop under the tabs on a desktop window too narrow to fit them beside the tabs -->
   <div class="toolbar">
     <!-- ui-next: SegmentedTabs | base size; plain labels, no CountBadge (user decision, 2026-12-16: a counter on a tab means "something needs you", and the number of advisors isn't that) -->
-    <!-- data: selected tab, kept in the URL as ?tab= (default my) -->
+    <!-- data: selected tab, kept in the URL as ?tab= (default my; any other value opens My Advisors) -->
+    <!-- rule: both tabs are shown to every signed-in student, also when they have no assigned advisor (My Advisors then shows its EmptyState). See OPEN QUESTIONS 3 -->
     <!-- action: switches everything below and updates ?tab=. Each tab keeps its own search, filter, sort and page while the page is open. The list shows SkeletonLine rows while it loads; failing → ErrorState -->
     <!-- phone: below 768px the tabs stretch to full width (16px from the screen edges), the two tabs share it equally -->
     <div class="seg" role="tablist" aria-label="Advisor lists">
@@ -329,7 +333,8 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       <!-- ui-next: SelectField | multiple, searchable (the gallery's "Select multiple": checkboxes, a search box on top with "No results", an "<n> selected · Clear all" row, the first choice and "+N" in the field); size base (40px, same as the search field); placeholder "All departments"; accessible label "Department" (not shown); one option per department, A→Z -->
       <!-- rule: no visible label on purpose (user decision, 2026-11-19): the placeholder "All departments" already says what it filters, as on the Scheduling filters -->
       <!-- data: the field shows "All departments" when nothing is picked, else the first picked department (cut with …) and a "+N" for the rest -->
-      <!-- data: picked departments, kept in the URL as ?dept= -->
+      <!-- data: picked departments, kept in the URL as ?dept= (department IDs; an ID that is no longer in the list is ignored) -->
+      <!-- data: options — every department that has at least one advisor the student can see, A→Z, loaded with the Advisor Search tab; failing → the tab shows ErrorState -->
       <!-- action: each tick filters the list at once (an advisor matches when they belong to any picked department) and goes back to page 1; unticking all shows every advisor. Closes on Esc or clicking outside. The request failing → ErrorState -->
       <!-- rule: Advisor Search tab only. State "Loading": disabled -->
       <!-- phone: below 768px the field fills the row left of the search Button, and is hidden while the search is open; the option list is as wide as the field -->
@@ -346,7 +351,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       <!-- rule: no visible label on purpose: the agreed exception for search fields (search icon + placeholder only) -->
       <!-- data: search text, kept in the URL as ?q= -->
       <!-- action: filters the list as the user types, once typing stops for about 300 ms (matches the advisor's first name, last name, full name or ID); the X clears it at once; any change goes back to page 1 and updates ?q=. While the new results load the card shows SkeletonLine rows; the request failing → ErrorState -->
-      <!-- rule: Advisor Search tab only; any text, no minimum length. Search and department filter work together (both must match) -->
+      <!-- rule: Advisor Search tab only; any text, no minimum length. Search and department filter work together (both must match). With no search text and no department, the tab lists every advisor the student can see (their own assigned advisors included) -->
       <!-- state: "Loading": shown but disabled -->
       <div class="search" id="search-box">
         <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
@@ -369,20 +374,22 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <!-- phone: below 768px the card loses its side borders and rounded corners and runs edge to edge -->
   <section class="panel" id="table-card" aria-label="Advisors">
     <!-- ui-next: Table | My Advisors columns: Advisor · Role · Phone · Email · (Actions). Advisor Search: Advisor · Phone · Email · (Actions) -->
-    <!-- ui-next: SortHeader | (as the ui-next Table draws it: the header text stays grey; the sorted column only darkens its arrow) on Advisor (by last name, then first name; default A→Z) and on Role (My Advisors only). Clicking sorts the whole list and goes back to page 1; again flips the order. Not kept in the URL -->
+    <!-- ui-next: SortHeader | (as the ui-next Table draws it: the header text stays grey; the sorted column only darkens its arrow) on Advisor (by last name, then first name; default A→Z) and on Role (My Advisors only). Clicking sorts the whole list and goes back to page 1; again flips the order. Not kept in the URL. While the sorted page loads the card shows SkeletonLine rows; failing → ErrorState -->
     <!-- data: per row — Avatar, full name, departments (all, comma-separated, A→Z), role (My Advisors), phone, email -->
     <!-- ui-next: Avatar | with AvatarFallback; 40px circle; the advisor's photo when they have one, otherwise their initials on a colour picked from the name (palettes blue, green, pink, teal, violet — the same person always gets the same colour; not red/amber/orange, which read as status); decorative, aria-hidden. Not in the guide's list but in the ui-next gallery -->
     <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover. The name is one line, cut with "…" (the full name in the Tooltip too). The text is only cut visually — screen readers read it in full, so the Tooltip needs no keyboard trigger -->
     <!-- rule: phone is a tel: link, email a mailto: link (cut with "…" when long, full address in a Tooltip). A missing value leaves the cell empty -->
+    <!-- action: phone opens the device's phone app (or the computer's calling app) with the number; email opens the student's email app with a new email to the advisor. Nothing is sent from this page and nothing can fail here -->
     <!-- state: "Loading": 3 SkeletonLine rows. "No advisors" (My Advisors): EmptyState "No advisors assigned to you yet". "No search results": EmptyState "No advisors match “<search text>”" — or "No advisors in the selected departments" when only the filter is on, "No advisors match these filters" when both are on -->
     <!-- phone (widths of the content area): 768px and wider = table. Tablet, 560–767px: each row becomes a card — Avatar, then name, role, departments (up to 2 lines, then …), then phone and email, always on two lines (phone first; a missing one is left out); the "Actions" Button at the top right of the card, like the table's Actions column. Phone, below 560px: the same card, with the "Actions" Button full width at the bottom of the card (under the avatar and text); its DropdownMenu is as wide as the button. The Actions button stays a labelled Button at every width — it is the main action on this page, never a ⋯ icon. See OPEN QUESTIONS 1 -->
     <!-- ui-next: Button | variant="outline", label "Actions" with a chevron-down icon, aria-label "Actions for <full name>"; size="sm" in the table, size="base" on cards (below 768px, an easier tap target) -->
     <!-- ui-next: DropdownMenu | opens under the button, right-aligned (above it when there is no room below); items are links (each opens another page), each with an icon, in this order: -->
     <!--   1. "Send message" (icon chat) — rule: shown when the advisor's department has messaging on AND the advisor's role has the send-message permission; if the department limits messaging to assigned advisors, the advisor must also be one of the student's assigned advisors (so on Advisor Search it can be missing for advisors who aren't the student's). action: opens a new message to this advisor in the Message Center, recipient filled in; sending and its errors happen there -->
-    <!--   2. "New appointment" (icon calendar) — old scheduling. rule: shown when the advisor's department has scheduling on AND the advisor's role has the create-appointment permission; hidden for everyone once old scheduling is hidden after the switchover. action: opens the old scheduling page for this advisor -->
-    <!--   3. "Schedule with this advisor" (icon event available) — new Scheduling. rule: shown when Appointments is on in Scheduling Settings AND the advisor offers at least one service the student can book. action: opens Scheduling → Book filtered to this advisor (their appointments and drop-ins) -->
+    <!--   2. "New appointment" (icon calendar) — old scheduling. rule: shown when the advisor's department has scheduling on AND the advisor's role has the create-appointment permission; hidden for everyone once old scheduling is hidden after the switchover. action: opens the old scheduling page for this advisor; booking and its errors happen there -->
+    <!--   3. "Schedule with this advisor" (icon event available) — new Scheduling. rule: shown when Appointments is on in Scheduling Settings AND the advisor offers at least one service the student can book. action: opens Scheduling → Book filtered to this advisor (their appointments and drop-ins); booking and its errors happen there -->
     <!-- rule: while an institution runs old and new scheduling side by side, a student can see both 2 and 3 (they open two different systems). Each item is checked on its own, per advisor. When no item is available the Actions button is hidden and the cell is empty -->
-    <!-- action: the menu closes on Esc, clicking outside or picking an item; focus goes back to the button. Nothing on this page changes -->
+    <!-- action: every item opens its page in the same browser tab (Back returns here with the same tab, search and filter, from the URL). The menu closes on Esc, clicking outside or picking an item; focus goes back to the button. Nothing on this page changes -->
+    <!-- data: which items each advisor has comes with the advisor list (one yes/no per item, already checked for this student) — the page doesn't work the rules out itself -->
     <div id="list"></div>
     <!-- ui-next: ErrorState | title "We couldn't load advisors", message "Something went wrong on our side. Try again in a moment.", onRetry = load the current tab again (SkeletonLine rows while it waits; failing again brings this back) -->
     <!-- state: "Error loading": shown inside the card instead of the table; the search, filter and pagination are hidden; the tabs stay so the student can switch -->
