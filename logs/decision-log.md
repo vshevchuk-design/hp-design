@@ -2038,3 +2038,6 @@ User: add both variants — when scheduling is available and when it is not — 
 
 ## 2026-12-16 — Send moves to step 1
 User couldn't find the send date: it was on step 3, away from the response window it drives. Moved to step 1 under "Instructors have", as on the live page: Send — Right away / On a date with the calendar, or the no-scheduling note. One line under it gives the send day and "Responses close …". Next is blocked with "Pick a send date." when On a date has no date. Step 3 keeps only a summary: "Emails go out on <date> / as soon as you send; responses close …". Switcher: "1 Send on a date", "1 No scheduling".
+
+## 2026-12-16 — Step 2: Term / Subject / Course row
+User pointed at the Subject field. Term ran under Subject: the Select kept its 180px min-width inside a 160px column, and the Course search was left too narrow, cutting its placeholder. The row now splits the card width 1 : 1.3 : 1.3 with no min-width, the placeholder is "Number or title", and the Subject list is as wide as its field. Checked at 1440, 1023 (two columns, Course full width) and 375 (stacked).
