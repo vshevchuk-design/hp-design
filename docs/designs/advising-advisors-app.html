@@ -519,6 +519,7 @@ body.is-book .topbar__sections { display: block; }
 .bk-search svg { width: 20px; height: 20px; color: var(--icon-2); }
 .bk-tools .select { width: 240px; }
 .bk-chip { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 4px 0 12px; border: 1px solid var(--primary); border-radius: 999px; background: var(--primary-tint); color: var(--text); font-size: 14px; white-space: nowrap; }
+.bk-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .bk-chip b { font-weight: 600; }
 .bk-chip button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--icon); cursor: pointer; }
 .bk-chip button:hover { background: var(--primary-tint-hover); }
@@ -526,6 +527,7 @@ body.is-book .topbar__sections { display: block; }
 .bk-types { display: flex; border-bottom: 1px solid var(--border); }
 .bk-types button { height: 40px; margin-bottom: -1px; padding: 0 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font-size: 14px; font-weight: 600; cursor: pointer; }
 .bk-types button + button { margin-left: 16px; }
+.bk-types { overflow-x: auto; scrollbar-width: none; } .bk-types button { flex-shrink: 0; white-space: nowrap; }
 .bk-types button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--primary-text); }
 .bk-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: #fff; overflow: hidden; }
 .bk-item { display: flex; align-items: center; gap: 16px; padding: 16px; border-bottom: 1px solid var(--border); }
@@ -545,7 +547,9 @@ body.is-book .topbar__sections { display: block; }
 @media (max-width: 767px) {
   #book.wrap { padding: 16px 16px 32px; }
   .bk-search { width: 100%; }
-  .bk-tools .select { flex: 1; width: auto; min-width: 0; }
+  .bk-tools .select { flex: 1 1 100%; width: auto; min-width: 0; }
+  .bk-chip { max-width: 100%; }
+  .bk-types button + button { margin-left: 4px; }
   .bk-item { flex-wrap: wrap; } .bk-item .btn--tint { height: 32px; font-size: 12px; padding: 0 8px; }
 }
 </style>
@@ -823,7 +827,7 @@ STATES (switcher): "Book · from Advisors" (filtered to Tony Reed), "Book · all
     <!-- state: shown while Book is filtered to one advisor (advisor in the URL); there is no way to pick an advisor on Book itself — the filter only comes from "Schedule with this advisor" -->
     <!-- rule: filters the list to what this advisor offers: their appointment services (the student then picks a time with this advisor only — Pick a time opens with the advisor already chosen), their drop-in desks and their workshops. It works together with Search, Department and the type tabs. Nothing of this advisor's → the Book page's own empty state with "Remove the advisor filter to see everything." -->
     <!-- action: × removes the filter: the list shows everything again, the Chip goes away (and the advisor leaves the URL); the back link stays. Replaces the live page's "Show all advisors" link -->
-    <!-- phone: below 768px Search takes its own row (as on Book), the Department select and this Chip share the next one -->
+    <!-- phone: below 768px Search, the Department select and this Chip each take their own row: Search and Department full width (as on Book), the Chip as wide as its text, never wider than the row (a long name is cut with "…") -->
     <span class="bk-chip" id="bk-chip"><span>Advisor: <b id="bk-chip-name">Tony Reed</b></span><button type="button" id="bk-chip-x" aria-label="Remove advisor filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></span>
   </div>
   <div class="bk-types" role="tablist" aria-label="Type"><button type="button" role="tab" aria-selected="true">All</button><button type="button" role="tab" aria-selected="false">Appointments</button><button type="button" role="tab" aria-selected="false">Drop-ins</button><button type="button" role="tab" aria-selected="false">Workshops</button></div>
