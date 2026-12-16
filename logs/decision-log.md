@@ -1903,3 +1903,6 @@ After the font comparison (Jakarta / Manrope / Inter vs Sora on the Advisors moc
 
 ## 2026-12-16 — Progress Reports: phone overflow from the status-tabs row
 The .tabsrow wrapper (tabs + info IconButton) had no width limit, so on a phone the SegmentedTabs stopped scrolling inside themselves and pushed the whole page sideways. Fix: the row is min-width 0 / max-width 100%, the tabs shrink and scroll, the icon stays fixed at the end.
+
+## 2026-12-16 — Progress Reports: campaign cards on a phone
+User asked for cards instead of the sideways-scrolling table. One markup, CSS switches below 768px: each campaign is its own Card — name (wraps) + dept · students, status Badge top right, then a hairline and three label | value rows (Instructor responses with a 64px bar, Flagged students, Response window); the chevron column is hidden, the whole card stays clickable. From 768px it is the table as before.

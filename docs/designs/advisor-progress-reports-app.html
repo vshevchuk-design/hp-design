@@ -361,6 +361,33 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .find { grid-template-columns: 1fr; }
   .tablewrap { overflow-x: auto; } .tablewrap table { min-width: 760px; }
 }
+
+/* Campaigns: one markup — a table from 768px, a card per campaign below it */
+@media (max-width: 767px) {
+  .camps { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .camps .tablewrap { overflow: visible; } .camps .tablewrap table { min-width: 0; }
+  .camps thead, .camps colgroup { display: none; }
+  .camps table, .camps tbody { display: block; }
+  .camps tbody { display: flex; flex-direction: column; gap: 12px; }
+  .camps tr.click { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .camps tr.click:hover td { background: none; }
+  .camps tr.click:hover { border-color: var(--border-strong, #b5bdc7); }
+  .camps td { display: block; padding: 0; border: 0; min-width: 0; }
+  .camps td:nth-child(1) { grid-column: 1; }
+  .camps td:nth-child(2) { grid-column: 2; grid-row: 1; align-self: start; }
+  .camps td[data-label] { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 20px; }
+  .camps td[data-label]::before { content: attr(data-label); flex: none; font-size: 12px; color: var(--text-2); }
+  .camps td:nth-child(3) { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .camps td:nth-child(4), .camps td:nth-child(5) { margin-top: 8px; }
+  .camps td[data-label] .two { flex-direction: row; align-items: baseline; gap: 4px; justify-content: flex-end; }
+  .camps td:nth-child(1) .rowbtn, .camps td:nth-child(1) .two > * { white-space: normal; }
+  .camps td[data-label] .two .t2::before { content: "· "; }
+  .camps td:nth-child(4) .two .t2::before { content: ""; }
+  .camps td[data-label] .resp { flex-direction: row; align-items: center; gap: 8px; }
+  .camps td[data-label] .resp .bar { width: 64px; }
+  .camps td[data-label] > .muted, .camps td[data-label] > span[style] { text-align: right; }
+  .camps td.chev { display: none; }
+}
 </style>
 </head>
 <body>
@@ -506,7 +533,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
         return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '">' + x[1] + " " + c + "</button>";
       }).join("") + '</div><button class="iconbtn" type="button" id="st-info" popovertarget="st-pop" aria-label="What the statuses mean">' + ic("info") + '</button>' + stPop() + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div></div>' +
       
-      (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel camps" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
       rows.map(function (c) {
         var s = ST[c.status], pct = c.inst ? Math.round(c.resp / c.inst * 100) : 0, resp;
         if (c.status === "scheduled") resp = '<span class="muted">Sends ' + c.sent + " to " + plural(c.inst, "instructor") + "</span>";
@@ -514,7 +541,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
         else resp = '<div class="resp"><span><b class="num">' + c.resp + "</b> of " + c.inst + (c.status === "open" ? "" : "") + "</span>" + '<span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>';
         var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
         var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + c.left + " days left</span>" : "") + "</span>";
-        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + (c.fresh ? '<span class="badge b-new" title="New or updated responses since you last opened it">' + c.fresh + ' new</span>' : "") + '</span><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td>" + resp + "</td><td>" + flag + "</td><td>" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + (c.fresh ? '<span class="badge b-new" title="New or updated responses since you last opened it">' + c.fresh + ' new</span>' : "") + '</span><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
       }).join("") + '</tbody></table></div></section>' +
       '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="t2" style="font-size:14px">1–' + rows.length + " of " + rows.length + "</span></div></div>";
   }
