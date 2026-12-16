@@ -1924,3 +1924,6 @@ User: on a phone the status tabs become a Select, search sits to the right of it
 
 ## 2026-12-16 — Progress Reports: trying status meanings inside the phone Select (option 1)
 User found the info icon beside the phone status Select out of place (reads as help for the field). Three options offered: 1) meanings inside the Select options, 2) a link under the list, 3) a link in the lead text. User leans to 3 but asked to see 1 first, so 1 is pushed for review: each option has a grey 12px meaning under its label, a footer explains the "N new" badge, no info icon on a phone. Desktop unchanged.
+
+## 2026-12-16 — Progress Reports: status meanings = link in the lead (option 3, chosen)
+User picked option 3. The info IconButton is gone from the tabs row on every width; the lead text ends with a "What the statuses mean" link button that opens the same Popover (all statuses + the "N new" badge). The phone status Select is back to plain options (option 1 descriptions removed).

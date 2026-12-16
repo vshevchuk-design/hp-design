@@ -37,19 +37,12 @@ button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ltb .stsel, .ltb .srch-open, .ltb .srch-close { display: none; }
 .stsel__v { flex: 1; display: flex; align-items: center; gap: 6px; text-align: left; }
-.stopt { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.stopt__t { display: flex; align-items: center; gap: 6px; }
-.stopt__d { font-size: 12px; line-height: 16px; color: var(--text-2); white-space: normal; }
-.stsel .opt { align-items: flex-start; }
-.stsel .opt .tick { margin-top: 2px; }
-.stsel .listbox { max-height: 70vh; }
-.stopt__foot { margin: 4px -4px -4px; padding: 12px; border-top: 1px solid var(--border); font-size: 12px; line-height: 16px; color: var(--text-2); }
-.stopt__foot .badge { margin: 0 4px 0 0; }
+.stsel .opt .count { margin-left: 4px; }
 @keyframes search-in { from { clip-path: inset(0 0 0 calc(100% - 40px) round 8px); } to { clip-path: inset(0 0 0 0 round 8px); } }
 @media (max-width: 767px) {
   .ltb { flex-wrap: nowrap; gap: 8px; }
   .ltb .tabsrow { flex: 1; min-width: 0; gap: 8px; }
-  .ltb .seg, .ltb #st-info { display: none; }
+  .ltb .seg { display: none; }
   .ltb .stsel { display: flex; flex: 1; min-width: 0; } .ltb .stsel .select { min-width: 0; }
   .ltb .search { display: none; flex: 1; width: auto; }
   .ltb .srch-open { display: inline-flex; flex: none; }
@@ -554,18 +547,18 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     function cnt(k) { return k === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : k === "open" ? '<span class="count">' + n("open") + "</span>" : ""; }
     var vis = tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }), cur = vis.filter(function (x) { return x[0] === S.tab; })[0] || vis[0];
     return '<span class="pos stsel"><span class="vh" id="st-l">Status</span><button class="select" type="button" data-act="stlist" aria-haspopup="listbox" aria-expanded="' + !!S.stlist + '" aria-labelledby="st-l"><span class="stsel__v">' + cur[1] + " " + cnt(cur[0]) + "</span>" + ic("chevD") + "</button>" +
-      (S.stlist ? '<ul class="listbox" role="listbox" aria-labelledby="st-l">' + vis.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '"><span class="stopt"><span class="stopt__t">' + x[1] + cnt(x[0]) + '</span><span class="stopt__d">' + (x[0] === "all" ? "Every campaign, newest first." : esc(ST[x[0]][2])) + "</span></span>" + ic("check", "tick") + "</button></li>"; }).join("") + '<li role="none" class="stopt__foot"><span class="badge b-new">4 new</span> Reports submitted or changed since you last opened the campaign.</li></ul>' : "") + "</span>";
+      (S.stlist ? '<ul class="listbox" role="listbox" aria-labelledby="st-l">' + vis.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '"><span>' + x[1] + "</span>" + cnt(x[0]) + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "") + "</span>";
   }
   function viewList() {
     var tabs = [["all", "All"], ["open", "Open"], ["scheduled", "Scheduled"], ["closed", "Closed"], ["cancelled", "Cancelled"], ["failed", "Send failed"]];
     var lq = (S.listQ || "").trim().toLowerCase(); var rows = CAMPAIGNS.filter(function (c) { return (S.tab === "all" || c.status === S.tab) && (!lq || (c.name + " " + c.dept).toLowerCase().indexOf(lq) > -1); });
     function n(k) { return CAMPAIGNS.filter(function (c) { return c.status === k; }).length; }
     return '<div class="wrap">' +
-      '<p class="lead">Ask instructors how your students are doing in their courses, then follow up with the students they flag.</p>' +
+      '<p class="lead">Ask instructors how your students are doing in their courses, then follow up with the students they flag. <button class="linkbtn" type="button" id="st-info" popovertarget="st-pop">What the statuses mean</button></p>' + stPop() +
       '<div class="toolbar ltb' + (S.srch || S.listQ ? " is-open" : "") + '"><div class="tabsrow">' + stSel(tabs, n) + '<div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
         var c = x[0] === "all" ? "" : x[0] === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : x[0] === "open" ? '<span class="count">' + n("open") + "</span>" : "";
         return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '">' + x[1] + " " + c + "</button>";
-      }).join("") + '</div><button class="iconbtn" type="button" id="st-info" popovertarget="st-pop" aria-label="What the statuses mean">' + ic("info") + '</button>' + stPop() + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div><button class="iconbtn iconbtn--outline srch-open" type="button" data-act="srchopen" aria-label="Search campaigns">' + ic("search") + '</button><button class="iconbtn srch-close" type="button" data-act="srchclose" aria-label="Close search">' + ic("x") + '</button></div>' +
+      }).join("") + '</div></div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div><button class="iconbtn iconbtn--outline srch-open" type="button" data-act="srchopen" aria-label="Search campaigns">' + ic("search") + '</button><button class="iconbtn srch-close" type="button" data-act="srchclose" aria-label="Close search">' + ic("x") + '</button></div>' +
       
       (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel mcards" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
       rows.map(function (c) {
