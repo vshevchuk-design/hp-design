@@ -1,11 +1,12 @@
 // Font comparison: the Advisors mockup in the three candidate fonts, plus a
 // viewer to flip between them and the current Sora version. Not part of the
 // developer handoff — the mockup itself stays on Sora.
-// Output: docs/font-compare/index.html + advisors-<font>.html
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// Output: docs/designs/font-compare.html + font-compare-advisors-<font>.html
+// (docs/designs/ because vercel.json only serves the root pages and /designs/*.html)
+import { readFileSync, writeFileSync } from "node:fs";
 
 const SRC = "docs/designs/advising-advisors-app.html";
-const OUT = "docs/font-compare";
+const OUT = "docs/designs";
 const FONTS = [
   { id: "jakarta", name: "Plus Jakarta Sans", q: "Plus+Jakarta+Sans:wght@400;500;600;700" },
   { id: "manrope", name: "Manrope", q: "Manrope:wght@400;500;600;700" },
@@ -16,18 +17,17 @@ const SORA_FAMILY = 'font-family: "Sora", system-ui, sans-serif;';
 
 const src = readFileSync(SRC, "utf8");
 if (!src.includes(SORA_LINK) || !src.includes(SORA_FAMILY)) throw new Error("Sora link or font-family not found in " + SRC);
-mkdirSync(OUT, { recursive: true });
 
 for (const f of FONTS) {
   const html = src
     .replace(SORA_LINK, `https://fonts.googleapis.com/css2?family=${f.q}&display=swap`)
     .replace(SORA_FAMILY, `font-family: "${f.name}", system-ui, sans-serif;`)
     .replace("<title>Advisors — mockup</title>", `<title>Advisors — ${f.name}</title>`);
-  writeFileSync(`${OUT}/advisors-${f.id}.html`, html);
+  writeFileSync(`${OUT}/font-compare-advisors-${f.id}.html`, html);
 }
 
-const opts = [{ id: "sora", name: "Sora (current)", src: "../designs/advising-advisors-app.html" }]
-  .concat(FONTS.map((f) => ({ id: f.id, name: f.name, src: `advisors-${f.id}.html` })));
+const opts = [{ id: "sora", name: "Sora (current)", src: "advising-advisors-app.html" }]
+  .concat(FONTS.map((f) => ({ id: f.id, name: f.name, src: `font-compare-advisors-${f.id}.html` })));
 
 const viewer = `<!DOCTYPE html>
 <html lang="en">
@@ -71,5 +71,5 @@ iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff;
 </body>
 </html>
 `;
-writeFileSync(`${OUT}/index.html`, viewer);
+writeFileSync(`${OUT}/font-compare.html`, viewer);
 console.log("font-compare: " + FONTS.length + " versions + viewer");
