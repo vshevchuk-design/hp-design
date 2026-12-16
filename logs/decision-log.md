@@ -1998,3 +1998,6 @@ User answers: data source — always leave open (rule for all mockups). "New or 
 
 ## 2026-12-16 — Turning progress reports off affects advisors only
 User: the settings switch "Let advisors run progress reports" turns campaigns off only for advisors; admins can still create them. Campaigns page: "New campaign" hidden only for non-admin advisors when off (State "Turned off" shows a non-admin). Settings texts updated to match: off = advisors can't start new campaigns, admins still can, campaigns already sent carry on (no more "nothing is sent, not even reminders").
+
+## 2026-12-16 — Campaigns table: nothing is cut
+User: "Feb 2, 2027 – Fe…" was cut in Response window. A date range now wraps after the dash; long campaign names (and the department line) wrap too instead of being cut or running into the Status column. Checked at 1024 and 1440, Default and Many rows.
