@@ -25,7 +25,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 8. **Actions** is an outline button with a chevron (sm in the table, base on cards). It stays a labelled button at every width, never a ⋯ icon, because it is the main action on the page. It is hidden for an advisor with no available items.
 9. **Sorting** on Advisor (by last name) and, on My Advisors, on Role. Phone cards can't be re-sorted.
 10. **Empty states** are the DS compact grey pill: "No advisors assigned to you yet", "No advisors match “<text>”", and the filter variants.
-11. **New appointment page redrawn** as Scheduling's "Pick a time" (see the states above): the department and meeting type descriptions become helper text under their fields, the meeting mode is picked per time in the summary card (Meeting modes stays as a filter), the advisor field is gone (the advisor is the page's heading), Cancel is the back button.
+11. **New appointment page redrawn** as Scheduling's "Pick a time" (see the states above): the department and meeting type descriptions become helper text under their fields, the meeting mode is picked per time in the summary card as tabs (Meeting modes stays as a filter); below 1024px the summary isn't on the page — picking a time opens it in a Sheet from the bottom, as in Scheduling, the advisor field is gone (the advisor is the page's heading), Cancel is the back button.
 12. **Settings button** is the app's global outline button with the Preferences menu (Institutions, About), the same as on every page.
 
 **Open questions already answered**

@@ -24,7 +24,7 @@ ACTIONS:
   - Sort the table by Advisor (and by Role on My Advisors).
   - Change rows per page (10, 20, 50) and page through the list.
   - Call or email an advisor (tel: / mailto: links on the phone number and email; they open the device's own apps).
-  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (opens the New message window on this page — see its notes), New appointment (old scheduling, its own page — drawn in this mockup, see the "SECOND PAGE" note), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page). The two scheduling items open in the same browser tab; what happens there (booking and its errors) belongs to that page.
+  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (opens the New message window on this page — see its notes), New appointment (old scheduling, its own page — drawn in this mockup, see the "NEW APPOINTMENT PAGE" note), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page). The two scheduling items open in the same browser tab; what happens there (booking and its errors) belongs to that page.
   - In the New message window: pick a department, write a subject and a message (rich text), attach files, ask the AI Writing Assist for a draft (Copy / Replace message / Regenerate), Send or Cancel (with a "Discard draft?" check when anything was typed).
   - Settings button in the top bar: the app's global Preferences menu (Institutions, About), the same on every page.
   - Close a page message.
@@ -57,7 +57,7 @@ STATES (switcher order):
   New message · AI draft: the same window with the AI Writing Assist open and one draft written (beside the form at 1024px+, as the second tab below that).
   Message not sent: the student pressed Send and it failed — the Alert at the top, everything typed is kept. (Pressing Send here succeeds: the window closes and the success toast shows.)
   Discard draft?: the student typed a message and closed the window.
-  New appointment …: the New appointment page for Tony Reed — see the "SECOND PAGE" note for its four states.
+  New appointment …: the New appointment page for Tony Reed — see the "NEW APPOINTMENT PAGE" note for its four states.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Advisors — mockup</title>
@@ -446,7 +446,14 @@ body.is-appt .topbar__back { display: inline-flex; }
 #na-times[hidden] { display: none; }
 .na-tz { margin: 0; font-size: 12px; color: var(--text-2); }
 .na-sum { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
-.na-sum h3 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.na-sum__head { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.na-sum h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+.na-sum__x { display: none; }
+.na-sum__body { display: flex; flex-direction: column; gap: 12px; }
+.na-how { display: flex; flex-direction: column; gap: 8px; }
+.na-how__seg { display: flex; width: 100%; overflow: visible; }
+.na-how__seg .tab { flex: 1 1 0; min-width: 0; gap: 4px; height: 32px; padding: 0 6px; font-size: 13px; } .na-how__seg .tab svg { width: 16px; height: 16px; }
+.na-scrim { position: fixed; inset: 0; z-index: 64; background: rgba(21, 25, 30, 0.5); }
 .na-sum dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; font-size: 12px; }
 .na-sum dt { color: var(--text-2); } .na-sum dd { margin: 0; text-align: right; font-weight: 600; }
 .na-sum dd.muted { font-weight: 400; color: var(--text-muted); }
@@ -469,8 +476,17 @@ body.is-appt .topbar__back { display: inline-flex; }
 .na-hint { margin: 0; font-size: 12px; color: var(--text-muted); }
 @media (max-width: 1023px) {
   .na { grid-template-columns: minmax(0, 1fr); }
-  .na-sum { position: static; }
+  .na-sum { display: none; }
+  body.na-sheet-on { overflow: hidden; }
+  body.na-sheet-on .na-sum { display: flex; position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 65; gap: 0; max-height: 80dvh; padding: 0; border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 8px 24px -2px rgba(21, 25, 30, 0.16); animation: na-up .25s ease-out; }
+  .na-sheet-on .na-sum__head { padding: 16px 16px 16px 24px; }
+  .na-sheet-on .na-sum h3 { font-size: 16px; }
+  .na-sheet-on .na-sum__x { display: inline-flex; }
+  .na-sheet-on .na-sum__body { flex: 1; min-height: 0; overflow-y: auto; padding: 24px; }
+  .na-sheet-on .na-sum__foot { padding: 16px 24px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
 }
+@keyframes na-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.na-sheet-on .na-sum { animation: none; } }
 @media (max-width: 767px) {
   #appt.wrap { padding: 16px 16px 32px; }
   .na-fields { grid-template-columns: minmax(0, 1fr); }
@@ -479,6 +495,9 @@ body.is-appt .topbar__back { display: inline-flex; }
   .na-days { display: flex; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scroll-snap-type: x proximity; }
   .na-day { flex: 0 0 64px; scroll-snap-align: start; }
   .na-slots { grid-template-columns: minmax(0, 1fr); }
+  .na-sheet-on .na-sum__head { padding: 12px 8px 12px 16px; }
+  .na-sheet-on .na-sum__body { padding: 16px; }
+  .na-sheet-on .na-sum__foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
   .topbar__lead h1 { font-size: 16px; }
 }
 </style>
@@ -605,7 +624,7 @@ body.is-appt .topbar__back { display: inline-flex; }
     <!-- ui-next: Button | variant="outline", label "Actions" with a chevron-down icon, aria-label "Actions for <full name>"; size="sm" in the table, size="base" on cards (below 768px, an easier tap target) -->
     <!-- ui-next: DropdownMenu | opens under the button, right-aligned (above it when there is no room below); each with an icon, in this order (item 1 opens a window on this page, items 2 and 3 are links to other pages): -->
     <!--   1. "Send message" (icon chat) — rule: shown when the advisor's department has messaging on AND the advisor's role has the send-message permission; if the department limits messaging to assigned advisors, the advisor must also be one of the student's assigned advisors (so on Advisor Search it can be missing for advisors who aren't the student's). action: opens the New message window on this page for this advisor (see the DialogWindow notes); the advisors list stays as it was behind it -->
-    <!--   2. "New appointment" (icon calendar) — old scheduling. rule: shown when the advisor's department has scheduling on AND the advisor's role has the create-appointment permission; hidden for everyone once old scheduling is hidden after the switchover. action: opens the New appointment page for this advisor in the same browser tab (drawn in this mockup — see the "SECOND PAGE" note and its notes) -->
+    <!--   2. "New appointment" (icon calendar) — old scheduling. rule: shown when the advisor's department has scheduling on AND the advisor's role has the create-appointment permission; hidden for everyone once old scheduling is hidden after the switchover. action: opens the New appointment page for this advisor in the same browser tab (drawn in this mockup — see the "NEW APPOINTMENT PAGE" note and its notes) -->
     <!--   3. "Schedule with this advisor" (icon event available) — new Scheduling. rule: shown when Appointments is on in Scheduling Settings AND the advisor offers at least one service the student can book. action: opens Scheduling → Book filtered to this advisor (their appointments and drop-ins); booking and its errors happen there -->
     <!-- rule: while an institution runs old and new scheduling side by side, a student can see both 2 and 3 (they open two different systems). Each item is checked on its own, per advisor. When no item is available the Actions button is hidden and the cell is empty -->
     <!-- action: items 2 and 3 open their page in the same browser tab (Back returns here with the same tab, search and filter, from the URL). The menu closes on Esc, clicking outside or picking an item; focus goes back to the button. Nothing on this page changes -->
@@ -729,7 +748,7 @@ body.is-appt .topbar__back { display: inline-flex; }
   </div>
 </div>
 
-<!-- ===== SECOND PAGE IN THIS MOCKUP: New appointment (old scheduling) =====
+<!-- ===== NEW APPOINTMENT PAGE (old scheduling) — also in this mockup =====
 PAGE: New appointment — opened from "New appointment" in an advisor's Actions menu (old scheduling; hidden after the switchover to new Scheduling).
 FOR: a student booking a meeting with one advisor they picked on the Advisors page.
 PURPOSE: pick the department and meeting type, see that advisor's open times, pick one and book it.
@@ -800,11 +819,13 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
         <p class="na-tz">Times shown in your time zone (PST).</p>
       </div>
     </div>
-    <!-- ui-next: Card | title "Your appointment" -->
-    <!-- rule: always shown; sticks to the top while the left column scrolls (1024px and wider) -->
-    <!-- phone: below 1024px it goes under the times, full width -->
-    <aside class="na-sum" aria-labelledby="na-sum-t">
-      <h3 id="na-sum-t">Your appointment</h3>
+    <!-- ui-next: Card | title "Your appointment" (1024px and wider) -->
+    <!-- rule: 1024px and wider: always shown on the right; sticks to the top while the left column scrolls -->
+    <!-- phone: below 1024px there is no card: picking a time opens the same content in a Sheet from the bottom (full width, rounded top corners, at most 80% of the screen height, the page dimmed behind it): header = "Your appointment" + close IconButton (variant="ghost", size="sm", aria-label "Close"); body = everything below, scrolling when it's long; footer = the Schedule appointment Button, full width. Closing (×, tapping the dimmed page, Esc, swiping down) keeps the picked time and everything typed; tapping a time again opens it again. This is how Scheduling's "Pick a time" works below 1024px -->
+    <div class="na-scrim" id="na-scrim" hidden></div>
+    <aside class="na-sum" id="na-sum" aria-labelledby="na-sum-t">
+      <div class="na-sum__head"><h3 id="na-sum-t">Your appointment</h3><button class="cm__x na-sum__x" type="button" id="na-sum-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
+      <div class="na-sum__body">
       <!-- ui-next: Alert | tone="danger", title "That time was just taken", detail "Pick another time — everything else is kept." -->
       <!-- state: "time taken": Schedule appointment failed because someone booked that time first; the time disappears from the list and the pick is cleared. Any other failure: "Your appointment wasn't scheduled. Try again." with the pick kept -->
       <div class="alert alert--danger" id="na-err" role="alert" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg><p class="alert__msg"><b>That time was just taken.</b> Pick another time — everything else is kept.</p></div>
@@ -813,11 +834,11 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
       <!-- ui-next: none | a label / value list (label secondary on the left, value semibold on the right), as in Scheduling's "Your appointment"; an empty value reads in muted text: "Choose a department", "Choose a meeting type", "Pick a time" -->
       <dl id="na-dl"></dl>
       <hr />
-      <!-- ui-next: RadioGroup | label "How you'll meet"; options = the modes free at the picked time and allowed by the Meeting modes filter, each with its icon on the right; only one → it is chosen already -->
+      <!-- ui-next: SegmentedTabs | label "How you'll meet" above it (semibold); small size, full width of the card, tabs of equal width; one tab per mode free at the picked time and allowed by the Meeting modes filter, each with its icon before the name (In person, Phone, Virtual); the first is chosen when a time is picked; only one mode → just that tab -->
       <!-- ui-next: none | under it the where, on a light gray block with the mode's icon: In person → the department's location; Phone → "<first name> calls you at the phone number in your profile."; Virtual → "The video link comes in your confirmation email." -->
       <!-- state: hidden until a time is picked; then shown instead of the hint "Pick a time to choose how you'll meet." -->
       <p class="na-hint" id="na-hint">Pick a time to choose how you'll meet.</p>
-      <fieldset class="na-radio" id="na-how" hidden><legend>How you'll meet</legend><div id="na-how-opts" style="display:flex;flex-direction:column;gap:8px"></div></fieldset>
+      <div class="na-how" id="na-how" hidden><h4 id="na-how-l">How you'll meet</h4><div class="seg na-how__seg" role="tablist" aria-labelledby="na-how-l" id="na-how-opts"></div></div>
       <div class="na-where" id="na-where" hidden></div>
       <!-- ui-next: Field | label "What would you like to accomplish?", required -->
       <!-- ui-next: TextArea | placeholder "For example: plan my classes for spring"; about 3 lines, grows -->
@@ -826,7 +847,8 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
       <!-- ui-next: Button | variant="primary", size="base", full width, "Schedule appointment" -->
       <!-- rule: disabled until Department, Meeting type, a time, how you'll meet and "What would you like to accomplish?" are all filled -->
       <!-- action: books it. While booking: "Scheduling…" and disabled. Booked → back to the Advisors page as it was, with a toast (variant="success", title "Appointment scheduled", description "<Day, Mon D> at <time> with <full name>. It's in your Appointments."). Failed → the Alert at the top of this card -->
-      <button class="btn btn--primary" type="button" id="na-book" disabled>Schedule appointment</button>
+      </div>
+      <div class="na-sum__foot"><button class="btn btn--primary" type="button" id="na-book" disabled>Schedule appointment</button></div>
     </aside>
   </div>
 </main>
@@ -1200,8 +1222,8 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
     $("#na-dl").innerHTML = row("Department", NA.dept, "Choose a department") + row("Meeting type", t && t[0], "Choose a meeting type") + row("When", when, "Pick a time") + row("Duration", t ? t[1] + " minutes" : "", "—");
     $("#na-hint").hidden = !!NA.slot; $("#na-how").hidden = !NA.slot;
     if (NA.slot) {
-      if (NA.slot.modes.indexOf(NA.how) < 0) NA.how = NA.slot.modes.length === 1 ? NA.slot.modes[0] : "";
-      $("#na-how-opts").innerHTML = NA.slot.modes.map(function (x) { return '<label><input type="radio" name="na-how" value="' + x + '"' + (x === NA.how ? " checked" : "") + " />" + MODES[x][0] + MODES[x][1] + "</label>"; }).join("");
+      if (NA.slot.modes.indexOf(NA.how) < 0) NA.how = NA.slot.modes[0];
+      $("#na-how-opts").innerHTML = NA.slot.modes.map(function (x) { return '<button class="tab" role="tab" type="button" data-how="' + x + '" aria-selected="' + (x === NA.how) + '">' + MODES[x][1] + MODES[x][0] + "</button>"; }).join("");
     }
     var wh = $("#na-where"); wh.hidden = !(NA.slot && NA.how);
     if (NA.slot && NA.how) wh.innerHTML = MODES[NA.how][1] + "<span>" + esc(NA.how === "person" ? LOC : NA.how === "phone" ? a[1] + " calls you at the phone number in your profile." : "The video link comes in your confirmation email.") + "</span>";
@@ -1229,28 +1251,32 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
   $("#appt").addEventListener("click", function (e) {
     if (!e.target.closest(".na-fld")) naClose();
     var d = e.target.closest("[data-day]"); if (d) { NA.day = +d.dataset.day; naRender(); return; }
-    var sl = e.target.closest("[data-slot]"); if (sl) { var k = sl.dataset.slot.split(":"), x = (slotsOf(+k[0]) || []).filter(function (y) { return y.k === sl.dataset.slot; })[0]; NA.slot = { k: x.k, di: +k[0], m: x.m, modes: x.modes }; $("#na-err").hidden = true; naRender(); return; }
+    var sl = e.target.closest("[data-slot]"); if (sl) { var k = sl.dataset.slot.split(":"), x = (slotsOf(+k[0]) || []).filter(function (y) { return y.k === sl.dataset.slot; })[0]; NA.slot = { k: x.k, di: +k[0], m: x.m, modes: x.modes }; $("#na-err").hidden = true; naRender(); naSheet(true); return; }
     var tb = e.target.closest("[data-tod]"); if (tb) { NA.tod = tb.dataset.tod; NA.day = null; naRender(); }
   });
   $("#na-prev").addEventListener("click", function () { NA.week--; NA.day = null; naRender(); });
   $("#na-next").addEventListener("click", function () { NA.week++; NA.day = null; naRender(); });
-  $("#na-how-opts").addEventListener("change", function (e) { NA.how = e.target.value; naRender(); });
+  $("#na-how-opts").addEventListener("click", function (e) { var b = e.target.closest("[data-how]"); if (b) { NA.how = b.dataset.how; naRender(); } });
+  function naSheet(on) { var small = window.innerWidth < 1024; on = on && small; document.body.classList.toggle("na-sheet-on", on); $("#na-scrim").hidden = !on; if (on) { $("#na-sum").setAttribute("role", "dialog"); $("#na-sum").setAttribute("aria-modal", "true"); $("#na-sum-x").focus(); } else { $("#na-sum").removeAttribute("role"); $("#na-sum").removeAttribute("aria-modal"); } }
+  $("#na-sum-x").addEventListener("click", function () { naSheet(false); var p = $('.na-slot[aria-pressed="true"]'); if (p) p.focus(); });
+  $("#na-scrim").addEventListener("click", function () { naSheet(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("na-sheet-on")) naSheet(false); });
   $("#na-goal").addEventListener("input", function () { $("#na-book").disabled = !(NA.dept && NA.type && NA.slot && NA.how && this.value.trim()); });
   function openAppt(a, o) {
     o = o || {}; NA.a = a; NA.dept = o.dept || (a[4].length === 1 ? a[4][0] : ""); NA.type = o.type || null; NA.modes = []; NA.week = 0; NA.tod = "any"; NA.day = null; NA.slot = null; NA.how = ""; NA.taken = {}; NA.none = !!o.none; NA.fail = !!o.fail;
     $("#na-goal").value = o.goal || ""; $("#na-err").hidden = true; $("#na-book").textContent = "Schedule appointment";
     document.body.classList.add("is-appt"); $("#main").hidden = true; $("#appt").hidden = false; $("#page-title").textContent = "New appointment";
     naRender();
-    if (o.pick) { var ss = slotsOf(NA.day) || []; var x = ss[o.pick] || ss[0]; if (x) { NA.slot = { k: x.k, di: NA.day, m: x.m, modes: x.modes }; NA.how = x.modes[0]; } naRender(); }
+    if (o.pick) { var ss = slotsOf(NA.day) || []; var x = ss[o.pick] || ss[0]; if (x) { NA.slot = { k: x.k, di: NA.day, m: x.m, modes: x.modes }; NA.how = x.modes[0]; } naRender(); naSheet(true); }
     window.scrollTo(0, 0);
   }
-  function closeAppt() { naClose(); document.body.classList.remove("is-appt"); $("#main").hidden = false; $("#appt").hidden = true; $("#page-title").textContent = "Advisors"; }
+  function closeAppt() { naClose(); naSheet(false); document.body.classList.remove("is-appt"); $("#main").hidden = false; $("#appt").hidden = true; $("#page-title").textContent = "Advisors"; }
   $("#na-back").addEventListener("click", function () { closeAppt(); });
   $("#na-book").addEventListener("click", function () {
     var b = this; b.disabled = true; b.textContent = "Scheduling…";
     setTimeout(function () {
       b.textContent = "Schedule appointment";
-      if (NA.fail) { NA.fail = false; NA.taken[NA.slot.k] = 1; NA.slot = null; NA.how = ""; naRender(); $("#na-err").hidden = false; return; }
+      if (NA.fail) { NA.fail = false; NA.taken[NA.slot.k] = 1; NA.slot = null; NA.how = ""; naSheet(false); naRender(); $("#na-err").hidden = false; return; }
       var d = dayAt(NA.slot.di), msg = "Appointment scheduled — " + DOW[d.getDay()] + ", " + MON[d.getMonth()].slice(0, 3) + " " + d.getDate() + " at " + fmtT(NA.slot.m) + " with " + name(NA.a) + ". It's in your Appointments.";
       closeAppt(); toast(msg);
     }, 900);
