@@ -2011,3 +2011,6 @@ User: the checkboxes under "What instructors will be asked" are unnecessary — 
 ## 2026-12-16 — Wizard: bottom bar at the screen edge; When to send
 - The wizard action bar (Step 1 of 3 · Cancel · Next) floated mid-screen when the content was short. The page now fills the screen, so the bar sits at the bottom edge on every step (sticky as before when content is long).
 - User: the live page says "Scheduling a send is unavailable in this environment" — an environment limit, not a setting; production lets you pick a date, so the design has it too. Step 3 gets "When to send": Right away (default) / On a date with a date field; the deadline counts from the send date; the button becomes "Schedule for <date>"; the campaign lands in the list as Scheduled with a toast.
+
+## 2026-12-16 — Select chevron matches the DS
+User: the dropdown chevron looked broken. Same icon and colour as DS Select, but drawn at 16px with 8px right padding; DS Select md (40px) has a 20px chevron and 12px padding, sm (32px, rows per page) 16px. Fixed in Advisors, Action Items, Progress Reports and Scheduling; the chevron flips when open everywhere.
