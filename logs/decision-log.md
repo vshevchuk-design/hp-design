@@ -1930,3 +1930,6 @@ User picked option 3. The info IconButton is gone from the tabs row on every wid
 
 ## 2026-12-16 — Progress Reports: phone toolbar spacing and label
 8px between the status Select and the search button (and between the open search field and its ×) — the generic .toolbar 16px column gap was winning over the phone rule. The Select reads "All statuses" instead of "All" (desktop tab stays "All").
+
+## 2026-12-16 — Phone topbar: 16px on the right too
+User: 16px right of the settings gear on a phone. The topbar phone padding was 0 8px 0 16px in Progress Reports, Scheduling (staff) and Action Items; now 0 16px in all three (measured: gear ends 16px from the edge).
