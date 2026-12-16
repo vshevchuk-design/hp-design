@@ -1921,3 +1921,6 @@ User: smaller vertical gaps between the label | value rows. Rows are now 16px ta
 
 ## 2026-12-16 — Progress Reports: phone toolbar = status Select + search icon
 User: on a phone the status tabs become a Select, search sits to the right of it and, when opened, covers the Select. Below 768px: Select (same options and counts as the tabs, tick on the current one) + the statuses info IconButton + an outline search IconButton; tapping search hides the Select row and grows the search field over it (the Advisors search-in clip animation) with a close ×, which clears the query. A typed query keeps the search open. Desktop is unchanged (tabs + info + search field).
+
+## 2026-12-16 — Progress Reports: trying status meanings inside the phone Select (option 1)
+User found the info icon beside the phone status Select out of place (reads as help for the field). Three options offered: 1) meanings inside the Select options, 2) a link under the list, 3) a link in the lead text. User leans to 3 but asked to see 1 first, so 1 is pushed for review: each option has a grey 12px meaning under its label, a footer explains the "N new" badge, no info icon on a phone. Desktop unchanged.
