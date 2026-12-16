@@ -560,12 +560,13 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   <button type="button" data-go="list-sent">Just sent</button>
   <i>New:</i>
   <button type="button" data-go="new1">1 Basics</button>
+  <button type="button" data-go="new1later">1 Send on a date</button>
+  <button type="button" data-go="new1nosched">1 No scheduling</button>
   <button type="button" data-go="new1err">1 Errors</button>
   <button type="button" data-go="new2empty">2 Audience, empty</button>
   <button type="button" data-go="new2">2 Audience</button>
   <button type="button" data-go="new3">3 Review</button>
-  <button type="button" data-go="new3later">3 Send on a date</button>
-  <button type="button" data-go="new3nosched">3 No scheduling</button>
+  
   <i>Results:</i>
   <button type="button" data-go="res">Open campaign</button>
   <button type="button" data-go="resrisk">At risk</button>
@@ -820,7 +821,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       '<section class="card"><div class="card__pad"><div class="card__head"><h2>Name the campaign and set its deadline</h2><p class="t2" style="font-size:14px">Only advisors see the name — instructors never do.</p></div>' +
         '<div class="field"><label for="wn">Name<span class="req" aria-hidden="true">*</span></label><div class="tf' + (e && !w.name ? " is-invalid" : "") + '"><input id="wn" value="' + esc(w.name) + '" placeholder="Week 3 check-in" /></div>' + (e && !w.name ? '<p class="err">' + ic("err") + "Enter a name.</p>" : "") + "</div>" +
         '<div class="field pos"><span class="lbl" id="wd-l">Department<span class="req" aria-hidden="true">*</span></span><button class="select' + (e && !w.dept ? " is-invalid" : "") + '" type="button" data-list="dept" aria-haspopup="listbox" aria-expanded="' + !!w.lists.dept + '" aria-labelledby="wd-l"><span class="' + (w.dept ? "" : "ph") + '">' + esc(w.dept || "Select a department") + "</span>" + ic("chevD") + "</button>" + dl + '<span class="hint">Results are shared with advisors in this department.</span>' + (e && !w.dept ? '<p class="err">' + ic("err") + "Choose a department.</p>" : "") + "</div>" +
-        '<div class="field"><span class="lbl" id="ww-l">Instructors have</span><div class="choices" role="radiogroup" aria-labelledby="ww-l">' + [["1", "1 week"], ["2", "2 weeks"], ["3", "3 weeks"], ["c", "Custom"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-win="' + o[0] + '" aria-checked="' + (w.win === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + '</div>' + (w.win === "c" ? '<div class="field" style="margin-top:12px;max-width:160px"><label for="wdays">Days</label><div class="tf' + (daysOk(w) ? "" : " is-invalid") + '"><input id="wdays" type="number" inputmode="numeric" min="1" max="365" step="1" value="' + esc(w.days) + '" /></div><span class="hint" id="wdays-h"' + (daysOk(w) ? "" : " hidden") + '>Whole days, 1 to 365.</span><p class="err" id="wdays-e"' + (daysOk(w) ? " hidden" : "") + '>' + ic("err") + "Enter whole days, 1 to 365.</p></div>" : "") + '<p class="closes" id="wcloses"' + (closesW(w) ? "" : " hidden") + '>' + ic("cal") + "<span>Responses close <b>" + closesW(w) + "</b> · you choose when the emails go out in step 3</span></p></div>" +
+        '<div class="field"><span class="lbl" id="ww-l">Instructors have</span><div class="choices" role="radiogroup" aria-labelledby="ww-l">' + [["1", "1 week"], ["2", "2 weeks"], ["3", "3 weeks"], ["c", "Custom"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-win="' + o[0] + '" aria-checked="' + (w.win === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + '</div>' + (w.win === "c" ? '<div class="field" style="margin-top:12px;max-width:160px"><label for="wdays">Days</label><div class="tf' + (daysOk(w) ? "" : " is-invalid") + '"><input id="wdays" type="number" inputmode="numeric" min="1" max="365" step="1" value="' + esc(w.days) + '" /></div><span class="hint" id="wdays-h"' + (daysOk(w) ? "" : " hidden") + '>Whole days, 1 to 365.</span><p class="err" id="wdays-e"' + (daysOk(w) ? " hidden" : "") + '>' + ic("err") + "Enter whole days, 1 to 365.</p></div>" : "") + '</div>' + whenField(w) +
       "</div></section>" +
       '<aside class="card"><div class="card__pad"><div class="card__head"><h2>What instructors will be asked</h2><p class="t2">Set by your institution — the same for every campaign.</p></div>' +
         '<div class="ask"><q>How is this student doing in your course so far? Flag anyone you are concerned about.</q><div class="opts">' + CATS.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div></div>" +
@@ -859,17 +860,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   }
   function step3(w, a) {
     var instr = a.instr;
-    return '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Responses close <b>" + closesW(w) + '</b>.</p><p class="t2" style="font-size:14px">' + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
-      '<section class="card"><div class="card__pad"><div class="card__head"><h2>When to send</h2></div>' +
-      (S.noSched ? '<!-- Shown when sending on a later date isn\'t available for the institution: no choice, the campaign goes out on Send -->' +
-        '<p class="closes">' + ic("info") + "<span>This campaign goes out as soon as you send it. Sending on a later date isn't available for your institution. Responses close <b>" + closesW(w) + "</b>.</span></p>" :
-      '<!-- ui-next: RadioGroup (segmented style, like Instructors have in step 1) · data: none, set here · action: picks Right away or On a date · rule: Right away is the default -->' +
-      '<div class="choices" role="radiogroup" aria-label="When to send">' + [["now", "Right away"], ["later", "On a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-when="' + o[0] + '" aria-checked="' + (w.when === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + "</div>" +
-      (w.when === "later" ? '<!-- ui-next: DatePicker (Calendar in a popover) · data: send date · rule: earliest is tomorrow, past days are disabled; the response window counts from this day, so the deadline moves with it · error: "Pick a send date." when Schedule is pressed without one -->' +
-        '<div class="field dp" style="margin-top:16px"><span class="lbl" id="wsd-l">Send on</span><button class="dp__trigger' + (w.sendErr && !w.sendOn ? " is-invalid" : "") + '" type="button" data-act="cal" aria-haspopup="dialog" aria-expanded="' + w.cal + '" aria-labelledby="wsd-l">' + ic("cal") + '<span class="' + (w.sendOn ? "" : "ph") + '">' + (w.sendOn ? fmtD(w.sendOn, true) : "Select a date") + "</span>" + ic("chevD") + "</button>" + (w.cal ? calPanel(w) : "") +
-        (w.sendErr && !w.sendOn ? '<p class="err">' + ic("err") + "Pick a send date.</p>" : "") + "</div>" : "") +
-      (w.when === "later" && !w.sendOn ? "" : '<p class="closes" style="margin-top:12px">' + ic("cal") + "<span>" + (w.when === "later" ? "Instructors are emailed on <b>" + fmtD(w.sendOn, true) + "</b>. Until then the campaign shows as Scheduled and you can still cancel it." : "Instructors are emailed as soon as you send.") + " Responses close <b>" + closesW(w) + "</b>.</span></p>")) +
-      "</div></section>" +
+    return '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Emails go out <b>" + (w.when === "later" && w.sendOn && !S.noSched ? "on " + fmtD(w.sendOn, true) : "as soon as you send") + "</b>; responses close <b>" + closesW(w) + '</b>.</p><p class="t2" style="font-size:14px">'  + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
       '<section class="card panel"><div class="card__pad" style="padding-bottom:16px"><div class="card__head"><h2>Who gets the email</h2><p class="t2">Instructors who share a section answer one report together.</p></div></div><div class="tablewrap"><table><colgroup><col><col><col style="width:120px"><col style="width:160px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Email</th></tr></thead><tbody>' +
         instr.map(function (n) { var secs = []; var st = 0; COURSES.forEach(function (c) { c[3].forEach(function (s) { if (s[1] === n && w.picked[c[1] + "-" + s[0]]) { secs.push(c[1] + " · " + s[0]); st += s[2]; } }); }); return '<tr><td><span class="person">' + av(n) + "<span>" + esc(n) + "</span></span></td><td>" + secs.join(", ") + '</td><td class="num">' + st + '</td><td><span class="badge b-success">' + ic("check") + "Reachable</span></td></tr>"; }).join("") +
       "</tbody></table></div></section>" +
@@ -1014,6 +1005,18 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
 
   function toast(m) { var t = $("#toast"); t.innerHTML = ic("check") + "<span>" + esc(m) + "</span>"; t.classList.add("is-on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("is-on"); }, 2400); }
   function openResults(id, extra) { var c = camp(id); S.view = "results"; S.r = Object.assign({ id: id, tab: "students", oc: "all", q: "", course: "", f: { cats: [], multi: false, changed: false, nofu: false }, students: mkStudents(c), digest: true }, extra || {}); render(); }
+  function whenField(w) {
+    return '<div class="field" style="margin-top:20px"><span class="lbl" id="wt-l">Send</span>' +
+      (S.noSched ? '<!-- Shown when sending on a later date isn\'t available for the institution: no choice, the campaign goes out on Send -->' +
+        '<p class="closes">' + ic("info") + '<span id="wcloses">' + "This campaign goes out as soon as you send it. Sending on a later date isn't available for your institution. Responses close " + '<b id="wcl-d">' + closesW(w) + "</b>.</span></p>" :
+      '<!-- ui-next: RadioGroup (segmented style, like Instructors have above) · data: none, set here · action: picks Right away or On a date · rule: Right away is the default -->' +
+      '<div class="choices" role="radiogroup" aria-labelledby="wt-l">' + [["now", "Right away"], ["later", "On a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-when="' + o[0] + '" aria-checked="' + (w.when === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + "</div>" +
+      (w.when === "later" ? '<!-- ui-next: DatePicker (Calendar in a popover) · data: send date · rule: earliest is tomorrow, past days are disabled; the response window counts from this day, so the deadline moves with it · error: "Pick a send date." when Schedule is pressed without one -->' +
+        '<div class="field dp" style="margin-top:16px"><span class="lbl" id="wsd-l">Send on</span><button class="dp__trigger' + (w.sendErr && !w.sendOn ? " is-invalid" : "") + '" type="button" data-act="cal" aria-haspopup="dialog" aria-expanded="' + w.cal + '" aria-labelledby="wsd-l">' + ic("cal") + '<span class="' + (w.sendOn ? "" : "ph") + '">' + (w.sendOn ? fmtD(w.sendOn, true) : "Select a date") + "</span>" + ic("chevD") + "</button>" + (w.cal ? calPanel(w) : "") +
+        (w.sendErr && !w.sendOn ? '<p class="err">' + ic("err") + "Pick a send date.</p>" : "") + "</div>" : "") +
+      (w.when === "later" && !w.sendOn ? "" : '<p class="closes" id="wcloses" style="margin-top:12px"' + (closesW(w) ? "" : " hidden") + '>' + ic("cal") + "<span>" + (w.when === "later" ? "Instructors are emailed on <b>" + fmtD(w.sendOn, true) + "</b>. Until then the campaign shows as Scheduled and you can still cancel it." : "Instructors are emailed as soon as you send.") + ' Responses close <b id="wcl-d">' + closesW(w) + "</b>.</span></p>"))
+      "</div>";
+  }
   // DS DatePicker panel: Calendar with month + year selects and prev/next, 36px days, today outlined, past days disabled
   function calPanel(w) {
     var y = w.calY, m = w.calM, first = new Date(y, m, 1), start = first.getDay(), dim = new Date(y, m + 1, 0).getDate(), min = new Date(2026, 11, 10);
@@ -1121,7 +1124,8 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     if (a === "sv-unbounce") { var x = S.sv.bounced.splice(+b.dataset.i, 1)[0]; SV_SAVED.bounced = svCopy(S.sv.bounced); render2(); toast(x[1] + "'s address will be tried again on the next campaign"); return; }
     if (a === "cancel") { confirmLeave(); return; }
     if (a === "next") {
-      if (w.step === 1 && (!w.name.trim() || !w.dept || (w.win === "c" && !daysOk(w)))) { w.err = true; render2(); var f = $(".is-invalid input, .select.is-invalid"); if (f) f.focus(); return; }
+      if (w.step === 1 && w.when === "later" && !w.sendOn && !S.noSched) w.sendErr = true;
+      if (w.step === 1 && (!w.name.trim() || !w.dept || (w.win === "c" && !daysOk(w)) || (w.when === "later" && !w.sendOn && !S.noSched))) { w.err = true; render2(); var f = $(".is-invalid input, .select.is-invalid"); if (f) f.focus(); return; }
       if (w.step === 2 && !audience(w).secs) { w.err = true; render2(); return; }
       w.err = false; w.step++; render(); return;
     }
@@ -1152,7 +1156,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   document.addEventListener("input", function (e) {
     var t = e.target;
     if (t.id === "wn") S.w.name = t.value;
-    if (t.id === "wdays") { S.w.days = t.value; var ok = daysOk(S.w); t.parentNode.classList.toggle("is-invalid", !ok); $("#wdays-h").hidden = !ok; $("#wdays-e").hidden = ok; var cl = $("#wcloses"); cl.hidden = !ok; if (ok) cl.querySelector("b").textContent = closesW(S.w); }
+    if (t.id === "wdays") { S.w.days = t.value; var ok = daysOk(S.w); t.parentNode.classList.toggle("is-invalid", !ok); $("#wdays-h").hidden = !ok; $("#wdays-e").hidden = ok; var cl = $("#wcloses"); if (cl) { cl.hidden = !ok; if (ok) $("#wcl-d").textContent = closesW(S.w); } }
     if (t.id === "cq") { S.listQ = t.value; S.pg = 1; render2(); var q = $("#cq"); q.setSelectionRange(q.value.length, q.value.length); }
     if (S.view === "settings" && t.id && t.id.indexOf("sv-") === 0) {
       var k = t.id.slice(3);
@@ -1176,13 +1180,13 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     if (/^list/.test(s)) { S.view = "list"; S.pg = 1; S.listQ = ""; S.srch = false; S.noadmin = s === "list-noadmin"; S.off = s === "list-off"; if (S.off) S.noadmin = true; S.lst = { "list-loading": "loading", "list-empty": "empty", "list-error": "error", "list-many": "many" }[s] || "default"; if (s === "list-nores") S.listQ = "biology"; if (s === "list-sent") { if (!camp(99)) CAMPAIGNS.unshift({ id: 99, name: "Week 10 check-in", dept: "Academic Advising", status: "open", sent: "Dec 9", closes: "Dec 23", left: 14, resp: 0, inst: 9, viewed: 0, students: 214, risk: 0, ok: 0, secs: CAMPAIGNS[0].secs }); S.newId = 99; render(); toast("Campaign sent to 9 instructors"); return; } S.newId = null; render(); return; }
     if (/^new/.test(s)) {
       S.view = "new"; S.w = freshWizard();
-      if (s !== "new1") { S.w.name = "Week 10 check-in"; S.w.dept = "Academic Advising"; }
+      if (!/^new1(later|nosched)?$/.test(s)) { S.w.name = "Week 10 check-in"; S.w.dept = "Academic Advising"; }
       if (s === "new1err") { S.w.name = ""; S.w.dept = ""; S.w.err = true; }
-      S.noSched = s === "new3nosched";
+      S.noSched = s === "new1nosched";
       if (s === "new2" || /^new3/.test(s)) { S.w.subj = "ART"; S.w.picked = { "ART 130-1": true, "ART 110-1": true }; S.w.rosterOpen = { "ART 130-1": true }; S.w.excluded = { "ART 110-1|3": true }; }
       if (s === "new2" || s === "new2empty") S.w.step = 2;
       if (/^new3/.test(s)) { S.w.step = 3; S.w.picked["ACCT 201-1001"] = true; }
-      if (s === "new3later") { S.w.when = "later"; S.w.cal = true; S.w.calY = 2027; S.w.calM = 0; }
+      if (s === "new1later") { S.w.when = "later"; S.w.cal = true; S.w.calY = 2026; S.w.calM = 11; }
       render(); return;
     }
     if (s === "resclosed") { openResults(7); return; }
