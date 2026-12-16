@@ -24,8 +24,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 8. **Actions** is an outline button with a chevron (sm in the table, base on cards). It stays a labelled button at every width, never a ⋯ icon, because it is the main action on the page. It is hidden for an advisor with no available items.
 9. **Sorting** on Advisor (by last name) and, on My Advisors, on Role. Phone cards can't be re-sorted.
 10. **Empty states** are the DS compact grey pill: "No advisors assigned to you yet", "No advisors match “<text>”", and the filter variants.
-11. **Send message opens a window on this page** instead of going to Message Center. Build it once and reuse it in Message Center: same New message, recipient already chosen, rich editor and AI Writing Assist (beside the form at 1024px+, a second tab below that, full screen on phone).
-12. **Settings button** is the app's global outline button with the Preferences menu (Institutions, About), the same as on every page.
+11. **Settings button** is the app's global outline button with the Preferences menu (Institutions, About), the same as on every page.
 
 **Open questions already answered**
 - **Why are there both "New appointment" and "Schedule with this advisor"?** They open two different systems (old and new scheduling). Both can show while an institution runs them side by side. "New appointment" goes away after the switchover.
