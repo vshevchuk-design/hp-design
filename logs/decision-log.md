@@ -1981,3 +1981,6 @@ User: try the summary line ("7 of 9 instructors responded · …") at 14px (was 
 
 ## 2026-12-16 — Card summary line uses the full card width
 User: the summary line wrapped early — it sat in the name cell beside the status column. Moved into its own cell spanning the card (status is above it anyway), up to the right padding.
+
+## 2026-12-16 — Summary line wraps between facts, not inside them
+User: "7 / days left" split across lines. Each fact of the card summary ("2 of 5 instructors responded", "6 students flagged", "7 days left") is now kept on one line; the line only breaks at the dots.
