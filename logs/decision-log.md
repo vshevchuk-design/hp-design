@@ -1933,3 +1933,6 @@ User picked option 3. The info IconButton is gone from the tabs row on every wid
 
 ## 2026-12-16 — Phone topbar: 16px on the right too
 User: 16px right of the settings gear on a phone. The topbar phone padding was 0 8px 0 16px in Progress Reports, Scheduling (staff) and Action Items; now 0 16px in all three (measured: gear ends 16px from the edge).
+
+## 2026-12-16 — Progress Reports: "N new" as an alert at the bottom of the phone card
+User asked what "4 new" means (thought of removing it, kept it: useful). On a phone the badge next to the name is replaced by a primary-tint inline alert at the bottom of the campaign card: bell + "4 new or updated reports since you last opened it". Desktop table keeps the small "4 new" badge (no room for a row-wide alert); the statuses Popover still explains it.

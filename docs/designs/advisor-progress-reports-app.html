@@ -58,6 +58,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .popover__t { margin: 0 0 12px; font-weight: 600; }
 .stdl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 12px; align-items: start; }
 .stdl dt { margin: 0; } .stdl dd { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-2); padding-top: 2px; }
+.mc-alert { display: none; }
 .b-new { background: var(--primary-tint); color: var(--primary-text); vertical-align: 1px; margin-left: 4px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 svg { width: 20px; height: 20px; flex-shrink: 0; fill: currentColor; }
@@ -407,6 +408,10 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   .mcards td[data-label] .resp .bar { width: 64px; }
   .mcards td:first-child .rowbtn, .mcards td:first-child .two > * { white-space: normal; }
   .mcards td.chev { display: none; }
+  .mcards .b-new { display: none; }
+  .mcards td.mc-alert { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--primary-tint); color: var(--primary-text); font-size: 12px; line-height: 16px; }
+  .mcards td.mc-alert svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
+  .mcards td.mc-alert b { font-weight: 600; }
 }
 </style>
 </head>
@@ -568,7 +573,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
         else resp = '<div class="resp"><span><b class="num">' + c.resp + "</b> of " + c.inst + (c.status === "open" ? "" : "") + "</span>" + '<span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>';
         var flag = c.status === "scheduled" || c.status === "failed" ? '<span class="muted">—</span>' : c.risk ? '<span class="two mc-nodot"><span style="color:var(--danger-text);font-weight:600">' + plural(c.risk, "student") + '</span><span class="t2">of ' + c.students + "</span></span>" : '<span class="two mc-nodot"><span>None</span><span class="t2">of ' + c.students + "</span></span>";
         var win = '<span class="two"><span>' + c.sent + " – " + c.closes + "</span>" + (c.status === "open" ? '<span class="t2">' + c.left + " days left</span>" : "") + "</span>";
-        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + (c.fresh ? '<span class="badge b-new" title="New or updated responses since you last opened it">' + c.fresh + ' new</span>' : "") + '</span><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td class="mc-top"><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td class=\"mc-first\" data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+        return '<tr class="click' + (S.newId === c.id ? " is-new" : "") + '" data-camp="' + c.id + '"><td><span class="two"><span><button class="rowbtn" type="button" data-camp="' + c.id + '">' + esc(c.name) + '</button>' + (c.fresh ? '<span class="badge b-new" title="New or updated responses since you last opened it">' + c.fresh + ' new</span>' : "") + '</span><span class="t2">' + esc(c.dept) + " · " + plural(c.students, "student") + '</span></span></td><td class="mc-top"><span class="badge ' + s[1] + '">' + s[0] + "</span></td><td class=\"mc-first\" data-label=\"Instructor responses\">" + resp + "</td><td data-label=\"Flagged students\">" + flag + "</td><td data-label=\"Response window\">" + win + '</td>' + (c.fresh ? '<td class="mc-alert">' + ic("bell") + "<span><b>" + c.fresh + " new or updated reports</b> since you last opened it</span></td>" : "") + '<td class="right chev">' + ic("chev") + "</td></tr>";
       }).join("") + '</tbody></table></div></section>' +
       '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>25</span>' + ic("chevD") + '</button></span><span class="t2" style="font-size:14px">1–' + rows.length + " of " + rows.length + "</span></div></div>";
   }
