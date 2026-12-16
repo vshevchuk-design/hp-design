@@ -1918,3 +1918,6 @@ User disliked the bigger (14px) numbers and dates next to the 12px grey labels i
 
 ## 2026-12-16 — Progress Reports: tighter phone label rows
 User: smaller vertical gaps between the label | value rows. Rows are now 16px tall with 4px between them (was 20 + 8); the 12px gap under the title block stays.
+
+## 2026-12-16 — Progress Reports: phone toolbar = status Select + search icon
+User: on a phone the status tabs become a Select, search sits to the right of it and, when opened, covers the Select. Below 768px: Select (same options and counts as the tabs, tick on the current one) + the statuses info IconButton + an outline search IconButton; tapping search hides the Select row and grows the search field over it (the Advisors search-in clip animation) with a close ×, which clears the query. A typed query keeps the search open. Desktop is unchanged (tabs + info + search field).

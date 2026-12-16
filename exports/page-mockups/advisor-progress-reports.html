@@ -35,6 +35,22 @@ html, body { margin: 0; }
 body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-size: 14px; line-height: 1.4; color: var(--text); background: var(--page); }
 button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ltb .stsel, .ltb .srch-open, .ltb .srch-close { display: none; }
+.stsel__v { flex: 1; display: flex; align-items: center; gap: 6px; text-align: left; }
+.stsel .opt .count { margin-left: 4px; }
+@keyframes search-in { from { clip-path: inset(0 0 0 calc(100% - 40px) round 8px); } to { clip-path: inset(0 0 0 0 round 8px); } }
+@media (max-width: 767px) {
+  .ltb { flex-wrap: nowrap; gap: 8px; }
+  .ltb .tabsrow { flex: 1; min-width: 0; gap: 8px; }
+  .ltb .seg { display: none; }
+  .ltb .stsel { display: flex; flex: 1; min-width: 0; } .ltb .stsel .select { min-width: 0; }
+  .ltb .search { display: none; flex: 1; width: auto; }
+  .ltb .srch-open { display: inline-flex; flex: none; }
+  .ltb.is-open .tabsrow, .ltb.is-open .srch-open { display: none; }
+  .ltb.is-open .search { display: flex; animation: search-in .2s ease-out; }
+  .ltb.is-open .srch-close { display: inline-flex; flex: none; width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .ltb.is-open .search { animation: none; } }
 .tabsrow { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
 .tabsrow .seg { min-width: 0; }
 .tabsrow .iconbtn { flex: none; }
@@ -526,16 +542,23 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
       '<dt><span class="badge b-new">4 new</span></dt><dd>Reports submitted, or changed after they were submitted, since you last opened this campaign. Clears when you open it; kept per browser.</dd>';
     return '<div class="popover" id="st-pop" popover role="dialog" aria-labelledby="st-pop-t"><p class="popover__t" id="st-pop-t">What the statuses mean</p><dl class="stdl">' + items + "</dl></div>";
   }
+  // phone: the status SegmentedTabs become a Select (same options and counts)
+  function stSel(tabs, n) {
+    function cnt(k) { return k === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : k === "open" ? '<span class="count">' + n("open") + "</span>" : ""; }
+    var vis = tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }), cur = vis.filter(function (x) { return x[0] === S.tab; })[0] || vis[0];
+    return '<span class="pos stsel"><span class="vh" id="st-l">Status</span><button class="select" type="button" data-act="stlist" aria-haspopup="listbox" aria-expanded="' + !!S.stlist + '" aria-labelledby="st-l"><span class="stsel__v">' + cur[1] + " " + cnt(cur[0]) + "</span>" + ic("chevD") + "</button>" +
+      (S.stlist ? '<ul class="listbox" role="listbox" aria-labelledby="st-l">' + vis.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '"><span>' + x[1] + "</span>" + cnt(x[0]) + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "") + "</span>";
+  }
   function viewList() {
     var tabs = [["all", "All"], ["open", "Open"], ["scheduled", "Scheduled"], ["closed", "Closed"], ["cancelled", "Cancelled"], ["failed", "Send failed"]];
     var lq = (S.listQ || "").trim().toLowerCase(); var rows = CAMPAIGNS.filter(function (c) { return (S.tab === "all" || c.status === S.tab) && (!lq || (c.name + " " + c.dept).toLowerCase().indexOf(lq) > -1); });
     function n(k) { return CAMPAIGNS.filter(function (c) { return c.status === k; }).length; }
     return '<div class="wrap">' +
       '<p class="lead">Ask instructors how your students are doing in their courses, then follow up with the students they flag.</p>' +
-      '<div class="toolbar"><div class="tabsrow"><div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
+      '<div class="toolbar ltb' + (S.srch || S.listQ ? " is-open" : "") + '"><div class="tabsrow">' + stSel(tabs, n) + '<div class="seg" role="tablist" aria-label="Campaign status">' + tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) {
         var c = x[0] === "all" ? "" : x[0] === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : x[0] === "open" ? '<span class="count">' + n("open") + "</span>" : "";
         return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '">' + x[1] + " " + c + "</button>";
-      }).join("") + '</div><button class="iconbtn" type="button" id="st-info" popovertarget="st-pop" aria-label="What the statuses mean">' + ic("info") + '</button>' + stPop() + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div></div>' +
+      }).join("") + '</div><button class="iconbtn" type="button" id="st-info" popovertarget="st-pop" aria-label="What the statuses mean">' + ic("info") + '</button>' + stPop() + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.listQ || "") + '" /></div><button class="iconbtn iconbtn--outline srch-open" type="button" data-act="srchopen" aria-label="Search campaigns">' + ic("search") + '</button><button class="iconbtn srch-close" type="button" data-act="srchclose" aria-label="Close search">' + ic("x") + '</button></div>' +
       
       (rows.length ? "" : '<div class="empty"><span>No campaigns match</span></div>') + '<section class="card panel mcards" aria-label="Campaigns"' + (rows.length ? "" : " hidden") + '><div class="tablewrap"><table><colgroup><col><col style="width:130px"><col style="width:22%"><col style="width:15%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Instructor responses</th><th>Flagged students</th><th>Response window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
       rows.map(function (c) {
@@ -774,7 +797,8 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     if ((b = t.closest("#back"))) { if (S.view === "new") confirmLeave(); else if (S.view === "settings") svLeave(function () { S.view = "list"; render(); }); else { S.view = "list"; render(); } return; }
     if ((b = t.closest("[data-act]"))) { act(b.dataset.act, b); return; }
     if (S.view === "list") {
-      if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; render(); return; }
+      if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; S.stlist = false; render(); return; }
+      if (S.stlist) { S.stlist = false; render2(); }
       if ((b = t.closest("[data-camp]"))) { var c = camp(+b.dataset.camp); if (c.status === "scheduled" || c.status === "failed") { toast(c.status === "failed" ? "Opens the campaign so you can cancel it and create it again" : "Opens the scheduled campaign to edit it"); return; } c.fresh = 0; openResults(c.id); return; }
     }
     if (S.view === "new") {
@@ -822,6 +846,9 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   function act(a, b) {
     var w = S.w, r = S.r, au;
     if (a === "new") { S.view = "new"; S.w = freshWizard(); render(); return; }
+    if (a === "stlist") { S.stlist = !S.stlist; render2(); return; }
+    if (a === "srchopen") { S.srch = true; S.stlist = false; render2(); $("#cq").focus(); return; }
+    if (a === "srchclose") { S.srch = false; S.listQ = ""; render2(); $(".srch-open") && $(".srch-open").focus(); return; }
     if (a === "settings") { S.view = "settings"; S.sv = svCopy(SV_SAVED); render(); return; }
     if (a === "sv-toggle") { S.sv[b.dataset.key] = !S.sv[b.dataset.key]; render2(); return; }
     if (a === "sv-step") { var k = b.dataset.key, lim = { win: [1, 60], rem: [0, 10], gap: [1, 30] }[k]; S.sv[k] = Math.min(lim[1], Math.max(lim[0], (S.sv[k] || 0) + +b.dataset.d)); $("#sv-" + k).value = S.sv[k]; svRefresh(); return; }
@@ -877,7 +904,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     if (t.id === "rq") { S.r.q = t.value; render2(); var r = $("#rq"); r.setSelectionRange(r.value.length, r.value.length); }
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { if ($("#layer").innerHTML) closeFloating(); else if (S.r && (S.r.fpop || S.r.clist || S.r.menu)) { S.r.fpop = S.r.clist = S.r.menu = false; render3(); } }
+    if (e.key === "Escape") { if (S.stlist) { S.stlist = false; render2(); return; } if ($("#layer").innerHTML) closeFloating(); else if (S.r && (S.r.fpop || S.r.clist || S.r.menu)) { S.r.fpop = S.r.clist = S.r.menu = false; render3(); } }
     if ((e.key === " " || e.key === "Enter") && e.target.matches(".sec")) { e.preventDefault(); e.target.click(); }
   });
 
