@@ -2075,3 +2075,6 @@ User: the message was shown twice (textarea and "What Angela sees"), and only on
 
 ## 2026-12-17 — Audience list: no inner scroll below 1024
 User asked whether the picked-sections list should scroll inside the panel on a tablet. No: below 1024 the Audience panel sits under the course list and isn't sticky, so the list grows and the page scrolls (no scroll inside a scroll on touch). From 1024 the panel is sticky beside the list, so the list keeps its 420px scroll there.
+
+## 2026-12-17 — Wizard bar on phone and tablet
+User: on a phone the bar had "Step N of 3" on one line and Back/Next huddled on the left. Now on a phone (<600px) the step stays on its own line and the two buttons share the full width; on a tablet (600–1023px) it's one row, step left and buttons right.
