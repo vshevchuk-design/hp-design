@@ -1936,3 +1936,6 @@ User: 16px right of the settings gear on a phone. The topbar phone padding was 0
 
 ## 2026-12-16 — Progress Reports: "N new" as an alert at the bottom of the phone card
 User asked what "4 new" means (thought of removing it, kept it: useful). On a phone the badge next to the name is replaced by a primary-tint inline alert at the bottom of the campaign card: bell + "4 new or updated reports since you last opened it". Desktop table keeps the small "4 new" badge (no room for a row-wide alert); the statuses Popover still explains it.
+
+## 2026-12-16 — Progress Reports: "N new" as a text line on desktop too; pagination centred on a phone only
+Desktop campaign rows: the "4 new" badge became a primary 12px line with a bell under the department ("4 new or updated reports"), matching the phone alert; the statuses Popover shows the same line. Pagination: centred on a phone (as Advisors) in Progress Reports and Scheduling (staff); desktop stays split left/right (user: not centred on desktop).
