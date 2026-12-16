@@ -189,7 +189,8 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 
 /* Cards (below 768px) */
 .cards { display: none; list-style: none; margin: 0; padding: 0; }
-.card { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-bottom: 1px solid var(--border); }
+.card { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 12px; align-items: start; padding: 16px; border-bottom: 1px solid var(--border); }
+.card__act { grid-column: 1 / -1; width: 100%; height: 40px; font-size: 14px; }
 .cards li:last-child .card { border-bottom: none; }
 .card__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .card__name { font-weight: 600; overflow-wrap: anywhere; }
@@ -232,11 +233,10 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   .cards { display: block; }
   .sk-row { grid-template-columns: 1fr; gap: 8px; }
 }
-/* tablet cards: contact moves to a right column */
+/* tablet cards: the Actions button moves to the top right, like the table's Actions column */
 @container (min-width: 560px) and (max-width: 767px) {
-  .card__main { display: grid; grid-template-columns: minmax(0, 1fr) 200px; column-gap: 16px; row-gap: 4px; }
-  .card__main > * { grid-column: 1; }
-  .card__contact { grid-column: 2; grid-row: 1 / span 3; flex-direction: column; margin-top: 0; }
+  .card { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 16px; }
+  .card__act { grid-column: 3; grid-row: 1; width: auto; }
 }
 @media (max-width: 767px) {
   .topbar { padding: 0 8px 0 16px; }
@@ -244,6 +244,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   .alerts, .toolbar, .foot { padding: 0 16px; }
   .panel { border-left: 0; border-right: 0; border-radius: 0; }
   .toolbar__filters, .toolbar__filters > *, .search { width: 100%; }
+  .seg { display: flex; width: 100%; } .seg .tab { flex: 1 1 0; }
   .field-inline .select { flex: 1; width: auto; }
   .field-inline .listbox { left: 0; right: 0; width: auto; }
   .foot, .pager { justify-content: center; }
@@ -306,7 +307,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     <!-- ui-next: SegmentedTabs | base size; My Advisors has a CountBadge (number of assigned advisors; "–" while loading); Advisor Search has none -->
     <!-- data: selected tab, kept in the URL as ?tab= (default my) -->
     <!-- action: switches everything below and updates ?tab=. Each tab keeps its own search, filter, sort and page while the page is open. The list shows SkeletonLine rows while it loads; failing → ErrorState -->
-    <!-- phone: below 768px the same, 16px from the screen edge -->
+    <!-- phone: below 768px the tabs stretch to full width (16px from the screen edges), the two tabs share it equally -->
     <div class="seg" role="tablist" aria-label="Advisor lists">
       <button class="tab" role="tab" type="button" aria-selected="true" data-tab="my">My Advisors <span class="count" id="count-my"></span></button>
       <button class="tab" role="tab" type="button" aria-selected="false" data-tab="search">Advisor Search</button>
@@ -353,8 +354,8 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover. The name is one line, cut with "…" (the full name in the Tooltip too). The text is only cut visually — screen readers read it in full, so the Tooltip needs no keyboard trigger -->
     <!-- rule: phone is a tel: link, email a mailto: link (cut with "…" when long, full address in a Tooltip). A missing value leaves the cell empty -->
     <!-- state: "Loading": 3 SkeletonLine rows. "No advisors" (My Advisors): EmptyState "No advisors assigned to you yet". "No search results": EmptyState "No advisors match “<search text>”" — or "No advisors in the selected departments" when only the filter is on, "No advisors match these filters" when both are on -->
-    <!-- phone (widths of the content area): 768px and wider = table. Tablet, 560–767px: each row becomes a card — Avatar, then name, role, departments (up to 2 lines, then …) on the left; phone and email stacked in a 200px column on the right; the Actions IconButton at the top right. Phone, below 560px: the same card with phone and email under the departments, side by side, wrapping when they don't fit. See OPEN QUESTIONS 1 -->
-    <!-- ui-next: Button | variant="outline", size="sm", label "Actions" with a chevron-down icon, aria-label "Actions for <full name>"; on cards (below 768px) an IconButton | variant="ghost", size="sm", icon more_horiz, aria-label "Actions for <full name>" -->
+    <!-- phone (widths of the content area): 768px and wider = table. Tablet, 560–767px: each row becomes a card — Avatar, then name, role, departments (up to 2 lines, then …), then phone and email side by side (wrapping when they don't fit); the "Actions" Button at the top right of the card, like the table's Actions column. Phone, below 560px: the same card, with the "Actions" Button full width at the bottom of the card (under the avatar and text). The Actions button stays a labelled Button at every width — it is the main action on this page, never a ⋯ icon. See OPEN QUESTIONS 1 -->
+    <!-- ui-next: Button | variant="outline", label "Actions" with a chevron-down icon, aria-label "Actions for <full name>"; size="sm" in the table, size="base" on cards (below 768px, an easier tap target) -->
     <!-- ui-next: DropdownMenu | opens under the button, right-aligned (above it when there is no room below); items are links (each opens another page), each with an icon, in this order: -->
     <!--   1. "Send message" (icon chat) — rule: shown when the advisor's department has messaging on AND the advisor's role has the send-message permission; if the department limits messaging to assigned advisors, the advisor must also be one of the student's assigned advisors (so on Advisor Search it can be missing for advisors who aren't the student's). action: opens a new message to this advisor in the Message Center, recipient filled in; sending and its errors happen there -->
     <!--   2. "New appointment" (icon calendar) — old scheduling. rule: shown when the advisor's department has scheduling on AND the advisor's role has the create-appointment permission; hidden for everyone once old scheduling is hidden after the switchover. action: opens the old scheduling page for this advisor -->
@@ -505,7 +506,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
           var k = start + i, has = items(a).length;
           return '<li><div class="card">' + avatar(a) + '<div class="card__main"><span class="card__name">' + esc(name(a)) + "</span>" + (my ? '<span class="card__role">' + esc(a[3]) + "</span>" : "") + '<span class="card__depts">' + esc(a[4].join(", ")) + '</span><span class="card__contact">' +
             (a[5] ? '<a href="tel:' + a[5].replace(/\D/g, "") + '">' + I.phone + "<span>" + esc(a[5]) + "</span></a>" : "") + '<a href="mailto:' + esc(a[6]) + '">' + I.mail + "<span>" + esc(a[6]) + "</span></a></span></div>" +
-            (has ? '<button class="iconbtn iconbtn--sm" type="button" data-menu="' + k + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + esc(name(a)) + '">' + I.more + "</button>" : "") + "</div></li>";
+            (has ? '<button class="btn card__act" type="button" data-menu="' + k + '" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ' + esc(name(a)) + '">Actions' + I.chevD + "</button>" : "") + "</div></li>";
         }).join("") + "</ul>";
     }
     $("#list").innerHTML = html;

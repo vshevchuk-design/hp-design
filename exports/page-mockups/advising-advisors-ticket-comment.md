@@ -9,7 +9,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 - **After switchover** — old scheduling is off, so no menu shows "New appointment".
 - **Advisor Search** — search by name or ID and the multi-select department filter, on the same row as the tabs.
 - **Many rows** — 56 advisors with long names, long department lists and long emails; the page buttons shorten with "…".
-- **Phone (390px) and tablet (560–767px)** — cards instead of the table, with a ⋯ button for the Actions menu. Resize the window to see them.
+- **Phone (390px) and tablet (560–767px)** — cards instead of the table. The Actions button stays a labelled button: top right of the card on tablet, full width at the bottom of the card on phone. Resize the window to see them.
 - **Loading, No advisors, No search results, Error loading, Page messages.**
 
 **Design changes compared with the current build**
@@ -20,7 +20,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 5. **Department filter** is a multi-select with a search box, "All departments" as the placeholder and no visible label (agreed exception, the label stays for screen readers).
 6. **Advisor column**: Avatar (photo, or initials on a colour picked from the name), the name, and the departments as one grey line cut with "…", with the full list in a Tooltip.
 7. **Phone and email are links** (tel: / mailto:). A missing value leaves the cell empty, never "—".
-8. **Actions** is an outline sm button with a chevron. It is hidden for an advisor with no available items.
+8. **Actions** is an outline button with a chevron (sm in the table, base on cards). It stays a labelled button at every width, never a ⋯ icon, because it is the main action on the page. It is hidden for an advisor with no available items.
 9. **Sorting** on Advisor (by last name) and, on My Advisors, on Role. Phone cards can't be re-sorted.
 10. **Empty states** are the DS compact grey pill: "No advisors assigned to you yet", "No advisors match “<text>”", and the filter variants.
 11. **Settings button** is the app's global outline button with the Preferences menu (Institutions, About), the same as on every page.
