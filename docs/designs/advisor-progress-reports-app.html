@@ -286,7 +286,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .is-on > .cbx, .cbx.is-on { background: var(--primary); border-color: var(--primary); } .is-on > .cbx svg, .cbx.is-on svg { display: block; }
 .toggle { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--icon); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .toggle:hover { background: var(--neutral-hover); }
-.toggle svg { transition: transform .12s; } .toggle[aria-expanded="true"] svg { transform: rotate(90deg); } .picked .toggle[aria-expanded="true"] { background: var(--neutral-hover); } .picked .toggle[aria-expanded="true"] svg { transform: none; } /* opens a popover, not an inline list */
+.toggle svg { transition: transform .12s; } .toggle[aria-expanded="true"] svg { transform: rotate(90deg); } .picked .toggle[aria-expanded="true"] { background: var(--neutral-hover); } .picked .toggle[aria-expanded="true"] svg { transform: none; } .picked .toggle svg { width: 20px; height: 20px; fill: var(--icon-2); } /* opens a popover, not an inline list */
 .big { font-size: 40px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
 .kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .kv > div { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--radius); background: var(--surface-dim); }
@@ -297,7 +297,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .picked__head .two { flex: 1; }
 .roster { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; }
 /* DS Popover: 280px, padding 16, radius 8, 1px border, small shadow; title 14/600, body 14 secondary, close 32px ghost */
-.rpop { position: fixed; z-index: 40; width: min(280px, calc(100vw - 32px)); box-sizing: border-box; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 2px 8px rgba(21,25,30,.10); }
+.rpop { position: fixed; z-index: 60; width: min(280px, calc(100vw - 32px)); box-sizing: border-box; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 2px 8px rgba(21,25,30,.10); }
 .rpop__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -6px -8px 0 0; }
 .rpop__t { margin: 0; font-size: 14px; font-weight: 600; }
 .rpop__b { margin: 4px 0 0; font-size: 14px; color: var(--text-2); }
@@ -573,7 +573,9 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   <button type="button" data-go="new1err">1 Errors</button>
   <button type="button" data-go="new2empty">2 Audience, empty</button>
   <button type="button" data-go="new2">2 Audience</button>
+  <button type="button" data-go="new2err">2 Courses didn't load</button>
   <button type="button" data-go="new3">3 Review</button>
+  <button type="button" data-go="new3drop">3 Section dropped out</button>
   
   <i>Results:</i>
   <button type="button" data-go="res">Open campaign</button>
@@ -616,7 +618,8 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   var P = {
     plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z", chev: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z", chevL: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z",
-    chevD: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z", check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z", x: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
+    chevD: "M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z",
+    eye: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z", check: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z", x: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
     search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
     filter: "M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z", info: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
     warn: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z", err: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z",
@@ -700,7 +703,10 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   // The calendar opens below its field; when there isn't room above the bottom edge (or the sticky action bar), it opens above the field instead
   // roster popover: fixed under the row's chevron, right edges aligned; above the row when there's no room below
   function placeRoster() {
-    var p = $(".rpop"), b = p && $('[data-ropen="' + S.w.rpop + '"]'); if (!p || !b) return;
+    var fresh = $("#app .rpop"), old = $$("body > .rpop");
+    if (fresh || !(S.view === "new" && S.w && S.w.step === 2 && S.w.rpop)) old.forEach(function (x) { x.parentNode.removeChild(x); }); /* drop the copy from the last render */
+    if (fresh) document.body.appendChild(fresh); /* out of the sticky Audience panel, so the button row can't paint over it */
+    var p = $("body > .rpop"), b = p && S.w && $('[data-ropen="' + S.w.rpop + '"]'); if (!p || !b) return;
     var row = b.closest("li").getBoundingClientRect(), bar = $("#app > .actionbar"), limit = innerHeight;
     if (bar && getComputedStyle(bar).position === "sticky") limit = Math.min(limit, bar.getBoundingClientRect().top);
     var w = p.offsetWidth, h = p.offsetHeight, left = Math.max(16, Math.min(row.right - w, innerWidth - w - 16)), top = row.bottom + 4;
@@ -864,7 +870,9 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var q = w.q.trim().toLowerCase();
     var found = COURSES.filter(function (c) { return (w.subj && c[0] === w.subj) || (q.length >= 2 && (c[1] + " " + c[2]).toLowerCase().indexOf(q) > -1); });
     var sl = w.lists.subj ? '<ul class="listbox" role="listbox">' + SUBJECTS.map(function (s) { return '<li role="none"><button class="opt" type="button" role="option" data-subj="' + s[0] + '" aria-selected="' + (w.subj === s[0]) + '"><span>' + s[0] + " — " + s[1] + "</span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
-    var list = !found.length ? '<div class="empty"><span>' + (w.subj || q.length >= 2 ? "No courses match" : "Pick a subject or search for a course") + "</span></div>"
+    var list = w.loadErr ? '<!-- ui-next: ErrorState · shown when the course list can\'t be fetched; the filters stay usable; Try again refetches -->' +
+      '<div class="errst"><p class="errst__t">Couldn\'t load courses</p><p class="errst__m">Something went wrong on our side. Try again in a moment.</p><button class="btn" type="button" data-act="retry-courses">Try again</button></div>' :
+      !found.length ? '<div class="empty"><span>' + (w.subj || q.length >= 2 ? "No courses match" : "Pick a subject or search for a course") + "</span></div>"
       : '<ul class="courses">' + found.map(function (c) {
         var keys = c[3].map(function (s) { return c[1] + "-" + s[0]; }), on = keys.filter(function (k) { return w.picked[k]; }).length, open = w.open[c[1]] !== false;
         return '<li class="course"><div class="course__row"><button class="toggle" type="button" data-copen="' + c[1] + '" aria-expanded="' + open + '" aria-label="Show sections of ' + c[1] + '">' + ic("chev") + '</button><span class="two"><span class="t1">' + c[1] + " · " + esc(c[2]) + '</span><span class="t2">' + plural(c[3].length, "section") + (on ? " · " + on + " added" : "") + "</span></span>" +
@@ -883,7 +891,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
         '<div class="kv"><div><b>' + a.secs + '</b><span class="t2">sections</span></div><div><b>' + a.instr.length + '</b><span class="t2">instructors</span></div><div><b>' + a.ex + '</b><span class="t2">left out</span></div></div>' +
         (picked.length ? '<ul class="picked">' + picked.map(function (p) {
           var k = p[2], ro = w.rpop === k, names = roster(k, p[1][2]), inc = names.filter(function (_, i) { return !w.excluded[k + "|" + i]; }).length;
-          return '<li><div class="picked__head"><button class="toggle" type="button" data-ropen="' + k + '" aria-haspopup="dialog" aria-expanded="' + ro + '" aria-label="Students in ' + p[0][1] + " section " + p[1][0] + '">' + ic("chev") + '</button><span class="two"><span class="t1">' + p[0][1] + " · " + p[1][0] + '</span><span class="t2">' + inc + " of " + p[1][2] + " students · " + esc(p[1][1]) + '</span></span><button class="iconbtn" type="button" data-sec="' + k + '" aria-label="Remove ' + p[0][1] + " section " + p[1][0] + '">' + ic("x") + "</button></div>" +
+          return '<li><div class="picked__head"><button class="toggle" type="button" data-ropen="' + k + '" aria-haspopup="dialog" aria-expanded="' + ro + '" aria-label="Students in ' + p[0][1] + " section " + p[1][0] + '">' + ic("eye") + '</button><span class="two"><span class="t1">' + p[0][1] + " · " + p[1][0] + '</span><span class="t2">' + inc + " of " + p[1][2] + " students · " + esc(p[1][1]) + '</span></span><button class="iconbtn" type="button" data-sec="' + k + '" aria-label="Remove ' + p[0][1] + " section " + p[1][0] + '">' + ic("x") + "</button></div>" +
             "</li>";
         }).join("") + "</ul>" : '<div class="empty" style="padding:8px 0"><span>No sections yet</span></div>') +
         (w.err && !a.secs ? '<p class="err">' + ic("err") + "Add at least one section.</p>" : "") +
@@ -900,7 +908,9 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   }
   function step3(w, a) {
     var instr = a.instr;
-    return '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Emails go out <b>" + (w.when === "later" && w.sendOn && !S.noSched ? "on " + fmtD(w.sendOn, true) : "as soon as you send") + "</b>; responses close <b>" + closesW(w) + '</b>.</p><p class="t2" style="font-size:14px">'  + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
+    return (w.dropErr ? '<!-- ui-next: Alert tone="danger" · shown when Send finds a section that can no longer get a request (instructor lost their campus email, section cancelled); nothing is sent until it is removed -->' +
+      '<div class="alert alert--danger" role="alert">' + ic("err") + '<div><p><b>ACCT 201 · 1001 can\'t be included any more.</b> Its instructor, Cooper Jones, no longer has a campus email on file. Nothing was sent.</p><p style="margin-top:8px"><button class="btn btn--sm" type="button" data-act="drop-remove">Remove section</button></p></div></div>' : "") +
+      '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Emails go out <b>" + (w.when === "later" && w.sendOn && !S.noSched ? "on " + fmtD(w.sendOn, true) : "as soon as you send") + "</b>; responses close <b>" + closesW(w) + '</b>.</p><p class="t2" style="font-size:14px">'  + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
       '<section class="card panel"><div class="card__pad" style="padding-bottom:16px"><div class="card__head"><h2>Who gets the email</h2><p class="t2">Instructors who share a section answer one report together.</p></div></div><div class="tablewrap"><table><colgroup><col><col><col style="width:120px"><col style="width:160px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Email</th></tr></thead><tbody>' +
         instr.map(function (n) { var secs = []; var st = 0; COURSES.forEach(function (c) { c[3].forEach(function (s) { if (s[1] === n && w.picked[c[1] + "-" + s[0]]) { secs.push(c[1] + " · " + s[0]); st += s[2]; } }); }); return '<tr><td><span class="person">' + av(n) + "<span>" + esc(n) + "</span></span></td><td>" + secs.join(", ") + '</td><td class="num">' + st + '</td><td><span class="badge b-success">' + ic("check") + "Reachable</span></td></tr>"; }).join("") +
       "</tbody></table></div></section>" +
@@ -1181,11 +1191,13 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       w.err = false; w.step++; render(); return;
     }
     if (a === "back") { w.step--; render(); return; }
+    if (a === "retry-courses") { w.loadErr = false; render2(); return; }
+    if (a === "drop-remove") { delete w.picked["ACCT 201-1001"]; w.dropErr = false; w.dropSim = false; render2(); toast("ACCT 201 · 1001 removed"); return; }
     if (a === "rpop-close") { var rk = w.rpop; w.rpop = null; render2(); var rb = $('[data-ropen="' + rk + '"]'); if (rb) rb.focus(); return; }
     if (a === "cal") { w.cal = !w.cal; if (w.cal && w.sendOn) { w.calY = w.sendOn.getFullYear(); w.calM = w.sendOn.getMonth(); } render2(); return; }
     if (a === "preview") { emailDialog("What each instructor receives. No student names appear — those stay behind the sign-in. You can change the wording in step 3.", w.body, closesW(w)); return; }
     if (a === "hidden") { hiddenDialog(); return; }
-    if (a === "send") { if (S.noSched) w.when = "now"; if (w.when === "later" && !w.sendOn) { w.sendErr = true; render2(); return; } au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: w.when === "later" ? "scheduled" : "open", sent: w.when === "later" ? fmtD(w.sendOn) : "Dec 9", closes: closesW(w).split(", ").slice(1).join(", "), left: w.when === "later" ? 0 : undefined, left: w.win === "c" ? Number(w.days) : { "1": 7, "2": 14, "3": 21 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast(w.when === "later" ? "Campaign scheduled for " + fmtD(w.sendOn) : "Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
+    if (a === "send") { if (w.dropSim && w.picked["ACCT 201-1001"]) { w.dropErr = true; render2(); window.scrollTo(0, 0); return; } if (S.noSched) w.when = "now"; if (w.when === "later" && !w.sendOn) { w.sendErr = true; render2(); return; } au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: w.when === "later" ? "scheduled" : "open", sent: w.when === "later" ? fmtD(w.sendOn) : "Dec 9", closes: closesW(w).split(", ").slice(1).join(", "), left: w.when === "later" ? 0 : undefined, left: w.win === "c" ? Number(w.days) : { "1": 7, "2": 14, "3": 21 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast(w.when === "later" ? "Campaign scheduled for " + fmtD(w.sendOn) : "Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
     if (a === "closesheet" || a === "closedlg") { closeFloating(); return; }
     if (a === "msg") { var s = r.students[r.sheet]; s.fu.unshift(["message", "Message sent", "Dec 9"]); var i = r.sheet; closeFloating(); render3(); openSheet(i); toast("Opens a new message to " + s.name.split(" ")[0] + " in Message Center"); return; }
     if (a === "ai") { var s2 = r.students[r.sheet]; s2.fu.unshift(["action", "Action item created · Advising Referral", "Dec 9"]); var j = r.sheet; closeFloating(); render3(); openSheet(j); toast("Opens New action item with " + s2.name + " filled in"); return; }
@@ -1236,7 +1248,9 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       if (s === "new1err") { S.w.name = ""; S.w.dept = ""; S.w.err = true; }
       S.noSched = s === "new1nosched";
       if (s === "new2" || /^new3/.test(s)) { S.w.subj = "ART"; S.w.picked = { "ART 130-1": true, "ART 110-1": true }; S.w.rpop = s === "new2" ? "ART 130-1" : null; S.w.excluded = { "ART 110-1|3": true }; }
-      if (s === "new2" || s === "new2empty") S.w.step = 2;
+      if (s === "new2" || s === "new2empty" || s === "new2err") S.w.step = 2;
+      if (s === "new2err") { S.w.loadErr = true; S.w.subj = "ACCT"; }
+      if (s === "new3drop") { S.w.dropSim = true; }
       if (/^new3/.test(s)) { S.w.step = 3; S.w.picked["ACCT 201-1001"] = true; }
       if (s === "new1later") { S.w.when = "later"; S.w.cal = true; S.w.calY = 2026; S.w.calM = 11; }
       render(); return;
