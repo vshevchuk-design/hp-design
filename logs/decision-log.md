@@ -2054,3 +2054,6 @@ User: no Cancel on step 2; Back as a ghost button. Step 1: Cancel (ghost) + Next
 
 ## 2026-12-16 — Wizard footer: "Step N of 3" on every step
 User: steps 2 and 3 showed "0 students · 0 sections · 0 instructors" in the button row — the Audience panel already shows those counts. The row now reads "Step 2 of 3" / "Step 3 of 3", like step 1.
+
+## 2026-12-16 — Audience: students in a popover, not an inline list
+User: expanding a section in the Audience panel made the page much longer and pushed Next far down. The chevron on each picked section now opens a DS Popover (280px, title = section, "Untick anyone who shouldn't be reported on.", the student checkboxes, list scrolls past 280px). It floats under the row, right edges aligned, and opens above it when there's no room (sticky bar on phone/tablet). Unticking applies at once (counts update, popover stays open); closes on ×, outside click or Escape, focus back to the chevron. The chevron doesn't rotate; it shows a pressed background while open.
