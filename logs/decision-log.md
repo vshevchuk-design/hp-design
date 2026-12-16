@@ -1975,3 +1975,6 @@ User: on cards use the same quiet line as desktop (bell + "4 new or updated repo
 
 ## 2026-12-16 — Cancelled back to grey
 User tried amber Cancelled and asked to revert: Cancelled stays b-neutral (grey) like Closed; only Open and Send failed draw the eye.
+
+## 2026-12-16 — Campaign card summary line 14px
+User: try the summary line ("7 of 9 instructors responded · …") at 14px (was 12/16) → 14/20.
