@@ -24,7 +24,7 @@ ACTIONS:
   - Sort the table by Advisor (and by Role on My Advisors).
   - Change rows per page (10, 20, 50) and page through the list.
   - Call or email an advisor (tel: / mailto: links on the phone number and email; they open the device's own apps).
-  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (opens the New message window on this page — see its notes), New appointment (old scheduling, its own page — drawn in this mockup, see the "NEW APPOINTMENT PAGE" note), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page). The two scheduling items open in the same browser tab; what happens there (booking and its errors) belongs to that page.
+  - Per advisor, from the Actions menu (each item only when that advisor allows it): Send message (opens the New message window on this page — see its notes), New appointment (old scheduling, its own page — drawn in this mockup, see the "NEW APPOINTMENT PAGE" note), Schedule with this advisor (new Scheduling → Book, filtered to this advisor, another page — its back link and advisor filter are drawn in this mockup, see the "SCHEDULING → BOOK" note). The two scheduling items open in the same browser tab; what happens there (booking and its errors) belongs to that page.
   - In the New message window: pick a department, write a subject and a message (rich text), attach files, ask the AI Writing Assist for a draft (Copy / Replace message / Regenerate), Send or Cancel (with a "Discard draft?" check when anything was typed).
   - Settings button in the top bar: the app's global Preferences menu (Institutions, About), the same on every page.
   - Close a page message.
@@ -37,6 +37,8 @@ ITEMS:
 OPEN QUESTIONS:
   1. Role: is the role always set for an assigned advisor? If it can be empty, the cell is left empty (mockup does that).
   2. Data sources: where do the assigned advisors, the advisor directory, the departments, the advisor photos and the per-advisor Actions flags come from (PeopleSoft pages or HighPoint services)?
+  3. New message: "Attach file" is in the mockup because both our Message Center designs have it; the live New Message to an advisor has none. Keep it? (If not, remove the button and its note — nothing else changes.)
+  4. New appointment page: see its own OPEN QUESTIONS (booking window, data).
 CHECKED IN THE UI-NEXT GALLERY (2026-11-19, avatars again 2026-12-16): PersonAvatar (sizes sm / base / lg, square, generic; palettes teal, orange, red, amber, violet, pink, blue, green), Dropdown Menu, Select with multiple + searchable (the gallery's "Select multiple" block), Table.
 STATES NOT SHOWN: Other user types — only students use this page. ("Error saving" is "Message not sent", the only thing this page sends.)
 -->
@@ -554,7 +556,7 @@ body.is-book .topbar__sections { display: block; }
   body.is-book .topbar__sections { display: none; }
   body.is-book .topbar h1 { display: block; }
   .bk-sect { display: block; } .bk-sect .seg { display: flex; width: 100%; } .bk-sect .tab { flex: 1 1 0; }
-  .bk-head { display: none; }
+  .bk-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .bk-search { display: none; }
   .bk-search-btn { display: inline-flex; }
   .bk-tools .select { flex: 0 1 240px; width: auto; min-width: 0; }
@@ -599,11 +601,12 @@ body.is-book .topbar__sections { display: block; }
 <!-- phone: below 768px the bar's side padding drops to 16px on both sides (the Settings button has an outline, so it lines up with the 16px edge like everything below it) -->
 <header class="topbar">
   <div class="topbar__lead">
-  <!-- ui-next: IconButton | variant="outline", size="base", icon arrow_back, aria-label "Back to Advisors" -->
+  <!-- ui-next: AnchorButton | variant="outline", size="base", icon only (arrow back), aria-label "Back to Advisors" — a link to the Advisors page -->
   <!-- state: only on the New appointment page -->
   <!-- action: back to the Advisors page as it was (same tab, search and filter, from the URL); a half-filled form is dropped without asking (nothing is booked until Schedule appointment) -->
   <button class="back-btn topbar__back" type="button" id="na-back" aria-label="Back to Advisors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
   <!-- ui-next: Text | as="h1" — "Advisors", or "New appointment" on the New appointment page -->
+  <!-- phone: on the New appointment page below 768px the title is 16px (it shares the bar with the back button and the Settings button) -->
   <h1 id="page-title">Advisors</h1>
   </div>
   <!-- mockup-only: Scheduling's own TopBar tabs (Book / My schedule / Calendar), shown only on the Book page so it looks like Scheduling — not part of the Advisors page, do not build here -->
@@ -798,6 +801,8 @@ body.is-book .topbar__sections { display: block; }
         <div class="ai__scroll" id="ai-scroll">
           <div class="ai__sugg" id="ai-sugg"><button class="ai__chip" type="button" data-sugg="Request appointment">Request appointment</button><button class="ai__chip" type="button" data-sugg="Ask a question">Ask a question</button><button class="ai__chip" type="button" data-sugg="Follow up">Follow up</button></div>
         </div>
+        <!-- ui-next: TextArea | placeholder "Ask AI to write or improve a message..."; grows to about 5 lines; Enter sends, Shift+Enter adds a line -->
+        <!-- rule: no visible label on purpose (a chat-style prompt, as in Message Center); its screen-reader label is the placeholder text. Tone and Length are DropdownMenus (current value in bold); the arrow is an IconButton (variant="primary", size="sm", aria-label "Ask AI"), disabled while the prompt is empty -->
         <div class="ai__box">
           <textarea id="ai-input" rows="1" placeholder="Ask AI to write or improve a message..." aria-label="Ask AI to write or improve a message"></textarea>
           <div class="ai__ctrls"><button class="ai__opt" type="button" data-cmtoast="Opens Tone: Formal, Friendly, Casual, Direct, Persuasive, Empathetic">Tone: <b>Formal</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button><button class="ai__opt" type="button" data-cmtoast="Opens Length: Short, Medium, Long">Length: <b>Short</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button><button class="ai__send" type="button" id="ai-send" aria-label="Ask AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z"/></svg></button></div>
@@ -828,7 +833,7 @@ URL: Book with the advisor and the origin in it (e.g. ?advisor=E10482&from=advis
 STATES (switcher): "Book · from Advisors" (filtered to Tony Reed), "Book · all advisors" (the student removed the advisor filter; the back link stays).
 -->
 <main class="wrap bk" id="book" hidden>
-  <!-- ui-next: Button | variant="link", size="sm", icon arrow_back before the label, label "Advisors" — the same as "All services" on Pick a time -->
+  <!-- ui-next: AnchorButton | variant="link", size="sm", an arrow-back icon before the label, label "Advisors" (a link to the Advisors page) — the same as "All services" on Pick a time -->
   <!-- state: only when Book was opened from the Advisors page (from=advisors in the URL). It stays while the student uses Book — changing filters or tabs, removing the advisor filter, going into Pick a time and back to Book; it is not there when Book is opened any other way -->
   <!-- action: back to the Advisors page as the student left it (same tab, search, department filter and page, from its URL) — the same as the browser's Back would do -->
   <button class="bk-back" type="button" id="bk-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Advisors</button>
@@ -837,7 +842,7 @@ STATES (switcher): "Book · from Advisors" (filtered to Tony Reed), "Book · all
   <div class="bk-tools">
     <button class="bk-search-btn" type="button" aria-label="Search" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button><span class="bk-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>Search</span>
     <button class="select" type="button" tabindex="-1"><span class="ph">Department</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
-    <!-- ui-next: Chip | selected (checked) look, label "Advisor: <full name>" (the name semibold), with a remove × (aria-label "Remove advisor filter") -->
+    <!-- ui-next: FilterChip | on (selected) look — primary light fill and primary border, label "Advisor: <full name>" (the name semibold), with a remove × (aria-label "Remove advisor filter") -->
     <!-- state: shown while Book is filtered to one advisor (advisor in the URL); there is no way to pick an advisor on Book itself — the filter only comes from "Schedule with this advisor" -->
     <!-- rule: filters the list to what this advisor offers: their appointment services (the student then picks a time with this advisor only — Pick a time opens with the advisor already chosen), their drop-in desks and their workshops. It works together with Search, Department and the type tabs. Nothing of this advisor's → the Book page's own empty state with "Remove the advisor filter to see everything." -->
     <!-- action: × removes the filter: the list shows everything again, the Chip goes away (and the advisor leaves the URL); the back link stays. Replaces the live page's "Show all advisors" link -->
@@ -857,7 +862,17 @@ URL: its own page; the advisor in the URL (e.g. ?advisor=E10482). Opening it wit
 KNOWN BEFORE LOAD: the advisor (name, role, avatar).
 DATA: the advisor's departments where the student can book them; per department its meeting types (name, length, description); per department its description; the advisor's open times for 4 weeks from today (per time: which meeting modes are free — In person, Phone, Virtual); the in-person location per department; the student's time zone. Source: old scheduling, as on the live page.
 ACTIONS: choose department, meeting type, meeting modes (filter); move between weeks; filter by time of day; pick a day and a time; pick how to meet; write what they'd like to accomplish; Schedule appointment; back to Advisors.
-STATES (switcher): "New appointment" (nothing chosen), "New appointment · time picked" (everything filled, ready to book), "New appointment · no open times", "New appointment · time taken" (booking failed because the time was just taken). Loading the times: SkeletonLine blocks in place of the day tiles and slots; failing to load them: ErrorState with "Try again" in the same place.
+STATES (switcher): "New appointment" (nothing chosen), "New appointment · time picked" (everything filled, ready to book), "New appointment · no open times", "New appointment · time taken" (booking failed because the time was just taken). Not in the switcher: loading the times (after choosing the meeting type or moving to another week) — SkeletonLine blocks in place of the day tiles and the times; failing to load them — ErrorState in the same place, title "Couldn't load open times", message "Check your connection and try again.", onRetry loads that week again. Loading the departments and meeting types — the select shows SkeletonLine in its list; failing — the Field's error "Couldn't load the options. Try again." with the select still usable to retry.
+ITEMS:
+  - Department option — one per department of this advisor where the student can book them, A→Z; its description (as written by the department, any length, wraps) shows under the select once chosen; a department without a description → nothing under the select.
+  - Meeting type option — one per meeting type of the chosen department, A→Z, with its length ("<n> min"); its description shows under the select with the length in front ("60 min · <description>").
+  - Meeting mode — In person, Phone, Virtual (only the ones the meeting type allows); in the filter, on the time slots (icons) and in How you'll meet (tabs).
+  - Day tile — one per day of the week shown: "<n> times" (counted after the time-of-day and mode filters), "Full" (none left) or "Closed" (the advisor doesn't work that day); Full and Closed are disabled.
+  - Time slot — one per free start time of the chosen day: start time + the icons of its free modes.
+SAVING: nothing saves automatically; leaving the page (back button, browser Back, another link) drops what was chosen and typed, without asking.
+OPEN QUESTIONS:
+  1. Booking window: the mockup lets the student look 4 weeks ahead (Next week is disabled after that). Is it a fixed 4 weeks, or a setting per department / meeting type?
+  2. Data: where meeting types (with their length and description), department descriptions, in-person locations and the advisor's open times come from in old scheduling — the sample ones in the mockup are made up.
 -->
 <main class="wrap" id="appt" hidden>
   <!-- ui-next: PersonAvatar | the middle of its three sizes (40px), round, as in the Advisors list -->
@@ -886,7 +901,7 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
           <p class="na-fld__help" id="na-type-help" hidden></p>
         </div>
         <!-- ui-next: Field | label "Meeting modes" (not required) -->
-        <!-- ui-next: SelectField | multiple; "Select all" on top; options In person, Phone, Virtual (only the modes the meeting type allows); all checked by default, the trigger reads "All modes" then, otherwise the checked names ("In person, Phone"); disabled until a meeting type is chosen -->
+        <!-- ui-next: SelectField | several can be picked (each option with a checkbox), "Select all" on top; options In person, Phone, Virtual (only the modes the meeting type allows); all checked by default, the trigger reads "All modes" then, otherwise the checked names ("In person, Phone"); disabled until a meeting type is chosen -->
         <!-- rule: a filter, not a choice — it hides times where none of the checked modes is free. Unchecking all = all (the trigger goes back to "All modes") -->
         <div class="na-fld" id="na-mode-fld">
           <span class="na-fld__label" id="na-mode-l">Meeting modes</span>
@@ -921,6 +936,7 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
     </div>
     <!-- ui-next: Card | title "Your appointment" (1024px and wider) -->
     <!-- rule: 1024px and wider: always shown on the right; sticks to the top while the left column scrolls -->
+    <!-- ui-next: Sheet | below 1024px only: opens from the bottom, title "Your appointment", the Schedule appointment Button in its footer -->
     <!-- phone: below 1024px there is no card: picking a time opens the same content in a Sheet from the bottom (full width, rounded top corners, at most 80% of the screen height, the page dimmed behind it): header = "Your appointment" + close IconButton (variant="ghost", size="sm", aria-label "Close"); body = everything below, scrolling when it's long; footer = the Schedule appointment Button, full width. Closing (×, tapping the dimmed page, Esc, swiping down) keeps the picked time and everything typed; tapping a time again opens it again. This is how Scheduling's "Pick a time" works below 1024px -->
     <div class="na-scrim" id="na-scrim" hidden></div>
     <aside class="na-sum" id="na-sum" aria-labelledby="na-sum-t">
@@ -934,7 +950,7 @@ STATES (switcher): "New appointment" (nothing chosen), "New appointment · time 
       <!-- ui-next: none | a label / value list (label secondary on the left, value semibold on the right), as in Scheduling's "Your appointment"; an empty value reads in muted text: "Choose a department", "Choose a meeting type", "Pick a time" -->
       <dl id="na-dl"></dl>
       <hr />
-      <!-- ui-next: SegmentedTabs | label "How you'll meet" above it (semibold); small size, full width of the card, tabs of equal width; one tab per mode free at the picked time and allowed by the Meeting modes filter, each with its icon before the name (In person, Phone, Virtual); the first is chosen when a time is picked; only one mode → just that tab -->
+      <!-- ui-next: ChipSelect | one choice; label "How you'll meet" above it (semibold); drawn like Scheduling's segmented control — a light gray track the full width of the card, options of equal width, the chosen one white; a choice, so not SegmentedTabs (those switch panels); one tab per mode free at the picked time and allowed by the Meeting modes filter, each with its icon before the name (In person, Phone, Virtual); the first is chosen when a time is picked; only one mode → just that tab -->
       <!-- ui-next: none | under it the where, on a light gray block with the mode's icon: In person → the department's location; Phone → "<first name> calls you at the phone number in your profile."; Virtual → "The video link comes in your confirmation email." -->
       <!-- state: hidden until a time is picked; then shown instead of the hint "Pick a time to choose how you'll meet." -->
       <p class="na-hint" id="na-hint">Pick a time to choose how you'll meet.</p>

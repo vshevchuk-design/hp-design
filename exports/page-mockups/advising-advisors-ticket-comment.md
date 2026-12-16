@@ -27,7 +27,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 9. **Sorting** on Advisor (by last name) and, on My Advisors, on Role. Phone cards can't be re-sorted.
 10. **Empty states** are the DS compact grey pill: "No advisors assigned to you yet", "No advisors match “<text>”", and the filter variants.
 11. **New appointment page redrawn** as Scheduling's "Pick a time" (see the states above): the department and meeting type descriptions become helper text under their fields, the meeting mode is picked per time in the summary card as tabs (Meeting modes stays as a filter); below 1024px the summary isn't on the page — picking a time opens it in a Sheet from the bottom, as in Scheduling, the advisor field is gone (the advisor is the page's heading), Cancel is the back button.
-12. **Back to Advisors from Book** (states "Book · from Advisors", "Book · all advisors"). "Schedule with this advisor" opens Scheduling → Book filtered to the advisor, as now. The mockup draws Book but describes only what differs from it: a back link "Advisors" above the heading (like "All services" on Pick a time), there whenever Book was opened from Advisors and returning to it with the same tab, search and filter; and the advisor filter as an "Advisor: <name>" Chip with a remove × next to Department (replaces the "Show all advisors" link). Today there is no way back except the browser's Back.
+12. **Back to Advisors from Book** (states "Book · from Advisors", "Book · all advisors"). "Schedule with this advisor" opens Scheduling → Book filtered to the advisor, as now. The mockup draws Book but describes only what differs from it: a back link "Advisors" above the heading (like "All services" on Pick a time), there whenever Book was opened from Advisors and returning to it with the same tab, search and filter; and the advisor filter as an "Advisor: <name>" FilterChip with a remove × next to Department (replaces the "Show all advisors" link). Today there is no way back except the browser's Back.
 13. **Settings button** is the app's global outline button with the Preferences menu (Institutions, About), the same as on every page.
 
 **Open questions already answered**
@@ -40,6 +40,8 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 **Still open — for the developers** (the details are in the PAGE note)
 1. Can an assigned advisor have no role? The mockup leaves the cell empty.
 2. Data sources for My Advisors, Advisor Search, the department list, the photos and the per-advisor Actions flags.
+3. New message: keep "Attach file"? Both our Message Center designs have it; the live New Message to an advisor doesn't.
+4. New appointment: is the 4-week booking window fixed or a setting? Where do meeting types (length, description), department descriptions, locations and open times come from? The sample ones are made up.
 
 **Next step**
 Build the page with your AI agent, following the Frontend Next Guide. The developer prompt is in section 06 of the Page Mockup Guide.
