@@ -2001,3 +2001,6 @@ User: the settings switch "Let advisors run progress reports" turns campaigns of
 
 ## 2026-12-16 — Campaigns table: nothing is cut
 User: "Feb 2, 2027 – Fe…" was cut in Response window. A date range now wraps after the dash; long campaign names (and the department line) wrap too instead of being cut or running into the Status column. Checked at 1024 and 1440, Default and Many rows.
+
+## 2026-12-16 — Button icons grey in outline / ghost buttons
+User: "Preview the email" had a black icon — wrong. Icons in outline and ghost buttons are icon.secondary (grey #758191), not the label colour; primary, tint and danger keep theirs. Fixed in Progress Reports, Scheduling (staff), Action Items and the instructor form (Advisors already had it).
