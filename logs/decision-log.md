@@ -2016,4 +2016,4 @@ User: the checkboxes under "What instructors will be asked" are unnecessary — 
 User: the dropdown chevron looked broken. Same icon and colour as DS Select, but drawn at 16px with 8px right padding; DS Select md (40px) has a 20px chevron and 12px padding, sm (32px, rows per page) 16px. Fixed in Advisors, Action Items, Progress Reports and Scheduling; the chevron flips when open everywhere.
 
 ## 2026-12-16 — Wizard buttons: inline on desktop, bar below 1024
-User: the white bottom bar on desktop is barely visible — put the buttons under the step. From 1024px the wizard row (step info · Back · Cancel · Next/Send) sits 24px under the last card, aligned to the content edges, no bar. Below 1024 it stays a sticky bottom bar (thumb reach, long steps, keyboard), which the user confirmed is right for tablet and phone.
+User: the white bottom bar on desktop is barely visible — put the buttons under the step. From 1024px the wizard row (step info · Back · Cancel · Next/Send) sits 24px under the last card, aligned to the content edges, no bar. Below 1024 it stays a sticky bottom bar (thumb reach, long steps, keyboard) — the usual pattern on touch screens.
