@@ -2017,3 +2017,6 @@ User: the dropdown chevron looked broken. Same icon and colour as DS Select, but
 
 ## 2026-12-16 — Wizard buttons: inline on desktop, bar below 1024
 User: the white bottom bar on desktop is barely visible — put the buttons under the step. From 1024px the wizard row (step info · Back · Cancel · Next/Send) sits 24px under the last card, aligned to the content edges, no bar. Below 1024 it stays a sticky bottom bar (thumb reach, long steps, keyboard) — the usual pattern on touch screens.
+
+## 2026-12-16 — Response window: Custom = number of days
+User, with a live screenshot: the fourth option is Custom, and Custom shows a Days field. "Pick a date" became "Custom"; choosing it shows Days (default 14, whole days 1–365, hint "Whole days, 1 to 365.", error on anything else and Next is blocked). The "Responses close …" line updates as you type and counts from the send date (today, or the date picked in step 3).
