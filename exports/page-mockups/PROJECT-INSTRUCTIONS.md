@@ -93,4 +93,4 @@ RULES
 - **Toolbar filters with a telling placeholder get no visible label** (user decision 2026-11-19, Advisors): a SelectField filter whose placeholder names what it filters ("All departments") has no visible label, like a search field — keep an accessible label and a `rule:` note.
 - **Page layout like the design pages, not one big card** (user, 2026-11-19): tabs are SegmentedTabs on the page; search and filters sit on the same row as the tabs (right side on desktop, stacked under them on a phone); no separate count heading; the Card holds only the table; under the card the TablePaginationControl as ui-next draws it — "Rows per page" select on the left, "1–10 of 49" + page buttons on the right (user corrected 2026-11-19: never drop rows per page).
 - **Sorted column header** looks as in the DS Table: header text stays grey; only the arrow changes (light grey → dark grey icon.default). Never black text or a blue arrow.
-
+- **SegmentedTabs use the DS sm size** (user, 2026-12-16): tab 32px + the 4px container padding = **40px overall**, level with the 40px search and Select on the same row (base tabs made it 48). ui-next note: `size="sm"`.
