@@ -40,7 +40,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .stsel .opt .count { margin-left: 4px; }
 @keyframes search-in { from { clip-path: inset(0 0 0 calc(100% - 40px) round 8px); } to { clip-path: inset(0 0 0 0 round 8px); } }
 @media (max-width: 767px) {
-  .ltb { flex-wrap: nowrap; gap: 8px; }
+  .toolbar.ltb { flex-wrap: nowrap; gap: 8px; }
   .ltb .tabsrow { flex: 1; min-width: 0; gap: 8px; }
   .ltb .seg { display: none; }
   .ltb .stsel { display: flex; flex: 1; min-width: 0; } .ltb .stsel .select { min-width: 0; }
@@ -545,7 +545,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
   // phone: the status SegmentedTabs become a Select (same options and counts)
   function stSel(tabs, n) {
     function cnt(k) { return k === "failed" ? '<span class="count count--danger">' + n("failed") + "</span>" : k === "open" ? '<span class="count">' + n("open") + "</span>" : ""; }
-    var vis = tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }), cur = vis.filter(function (x) { return x[0] === S.tab; })[0] || vis[0];
+    var vis = tabs.filter(function (x) { return x[0] === "all" || n(x[0]); }).map(function (x) { return x[0] === "all" ? ["all", "All statuses"] : x; }), cur = vis.filter(function (x) { return x[0] === S.tab; })[0] || vis[0];
     return '<span class="pos stsel"><span class="vh" id="st-l">Status</span><button class="select" type="button" data-act="stlist" aria-haspopup="listbox" aria-expanded="' + !!S.stlist + '" aria-labelledby="st-l"><span class="stsel__v">' + cur[1] + " " + cnt(cur[0]) + "</span>" + ic("chevD") + "</button>" +
       (S.stlist ? '<ul class="listbox" role="listbox" aria-labelledby="st-l">' + vis.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-tab="' + x[0] + '" aria-selected="' + (S.tab === x[0]) + '"><span>' + x[1] + "</span>" + cnt(x[0]) + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "") + "</span>";
   }

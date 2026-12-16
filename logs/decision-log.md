@@ -1927,3 +1927,6 @@ User found the info icon beside the phone status Select out of place (reads as h
 
 ## 2026-12-16 — Progress Reports: status meanings = link in the lead (option 3, chosen)
 User picked option 3. The info IconButton is gone from the tabs row on every width; the lead text ends with a "What the statuses mean" link button that opens the same Popover (all statuses + the "N new" badge). The phone status Select is back to plain options (option 1 descriptions removed).
+
+## 2026-12-16 — Progress Reports: phone toolbar spacing and label
+8px between the status Select and the search button (and between the open search field and its ×) — the generic .toolbar 16px column gap was winning over the phone rule. The Select reads "All statuses" instead of "All" (desktop tab stays "All").
