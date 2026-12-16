@@ -1900,3 +1900,6 @@ The live Campaigns card explains every status ("What These Labels Mean"); the pr
 
 ## 2026-12-16 — DS font: Sora → Plus Jakarta Sans
 After the font comparison (Jakarta / Manrope / Inter vs Sora on the Advisors mockup) the user picked Plus Jakarta Sans for the whole DS. `family.sans` token now = "Plus Jakarta Sans"; self-hosted as one variable latin woff2 (200–800) in `assets/fonts/plus-jakarta-sans/` (OFL, from Google Fonts), replacing every `assets/fonts/sora/sora.css` link. Prototypes/mockups that load Google Fonts directly (exports/page-mockups/*, staff MC, release emails etc.) switched to the Jakarta URL and family. Font-compare viewer kept: the mockup is now "current" (Jakarta), Sora is the "previous" option. Old Sora files left in assets for now (nothing references them). Historical log entries that say "Sora" are left as history.
+
+## 2026-12-16 — Progress Reports: phone overflow from the status-tabs row
+The .tabsrow wrapper (tabs + info IconButton) had no width limit, so on a phone the SegmentedTabs stopped scrolling inside themselves and pushed the whole page sideways. Fix: the row is min-width 0 / max-width 100%, the tabs shrink and scroll, the icon stays fixed at the end.
