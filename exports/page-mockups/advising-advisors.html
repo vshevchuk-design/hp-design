@@ -125,6 +125,11 @@ a:hover { text-decoration: underline; }
 .search .clear { display: none; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--icon); cursor: pointer; border-radius: var(--radius); }
 .search.has-value .clear { display: inline-flex; }
 .is-disabled { opacity: .5; pointer-events: none; }
+/* phone-only search button (Button secondary base icon-only) + "Close" link, as on the student Message Center */
+.search-open { display: none; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--radius); background: #e6e8eb; color: var(--icon); cursor: pointer; }
+.search-open:hover { background: #cdd1d6; } .search-open:active { background: #adb5be; }
+.search-close { display: none; flex-shrink: 0; padding: 0; border: 0; background: none; color: var(--primary-text); font-size: 14px; line-height: 1.4; text-decoration: underline; cursor: pointer; }
+@keyframes search-in { from { clip-path: inset(0 0 0 calc(100% - 40px) round 8px); } to { clip-path: inset(0 0 0 0 round 8px); } }
 .field-inline { position: relative; display: flex; align-items: center; gap: 8px; }
 .field-inline > label, .field-inline > span.lbl { font-size: 14px; color: var(--text-2); white-space: nowrap; }
 .select { display: flex; align-items: center; gap: 8px; width: 240px; height: 40px; padding: 0 8px 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
@@ -225,7 +230,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 .state .btn--primary { margin-top: 8px; }
 .sk { display: block; height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--sunken) 0%, var(--surface-dim) 50%, var(--sunken) 100%); background-size: 200% 100%; animation: sk 1.2s linear infinite; }
 @keyframes sk { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sk, .toolbar__filters.is-open > .search { animation: none; } }
 .sk-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1.5fr; gap: 16px; padding: 26px 16px; border-bottom: 1px solid var(--border); }
 
 @container (max-width: 767px) {
@@ -243,7 +248,13 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   .wrap { padding: 16px 0; gap: 16px; }
   .alerts, .toolbar, .foot { padding: 0 16px; }
   .panel { border-left: 0; border-right: 0; border-radius: 0; }
-  .toolbar__filters, .toolbar__filters > *, .search { width: 100%; }
+  .toolbar__filters { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  .toolbar__filters > .search { display: none; flex: 1; width: auto; }
+  .toolbar__filters > .field-inline { flex: 1; min-width: 0; }
+  .search-open { display: inline-flex; }
+  .toolbar__filters.is-open > .search { display: flex; animation: search-in .2s ease-out; }
+  .toolbar__filters.is-open > .field-inline, .toolbar__filters.is-open > .search-open { display: none; }
+  .toolbar__filters.is-open > .search-close { display: inline-flex; }
   .seg { display: flex; width: 100%; } .seg .tab { flex: 1 1 0; }
   .field-inline .select { flex: 1; width: auto; }
   .field-inline .listbox { left: 0; right: 0; width: auto; }
@@ -302,7 +313,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   <div class="alerts" id="alerts" hidden></div>
 
   <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; on Advisor Search the SearchField and the department filter on the right of the same row. No count heading — the count is in the pagination ("1–10 of 49") and on the My Advisors tab -->
-  <!-- phone: below 768px the row stacks: the tabs, then the search field, then the filter, each full width, 16px from the screen edges. The filters also drop under the tabs on a desktop window too narrow to fit them beside the tabs -->
+  <!-- phone: below 768px the row stacks: the tabs full width, then one row with the department filter (fills the row) and a search Button on its right; the button opens the SearchField over that row (see the search Button note). 16px from the screen edges. The filters also drop under the tabs on a desktop window too narrow to fit them beside the tabs -->
   <div class="toolbar">
     <!-- ui-next: SegmentedTabs | base size; My Advisors has a CountBadge (number of assigned advisors; "–" while loading); Advisor Search has none -->
     <!-- data: selected tab, kept in the URL as ?tab= (default my) -->
@@ -331,7 +342,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       <!-- data: picked departments, kept in the URL as ?dept= -->
       <!-- action: each tick filters the list at once (an advisor matches when they belong to any picked department) and goes back to page 1; unticking all shows every advisor. Closes on Esc or clicking outside. The request failing → ErrorState -->
       <!-- rule: Advisor Search tab only. State "Loading": disabled -->
-      <!-- phone: below 768px the field goes full width under the search field; the option list is as wide as the field -->
+      <!-- phone: below 768px the field fills the row left of the search Button, and is hidden while the search is open; the option list is as wide as the field -->
       <div class="field-inline" id="dept-field">
         <span class="vh" id="dept-label">Department</span>
         <button class="select" type="button" id="dept-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dept-label dept-btn"><span id="dept-value" class="ph">All departments</span><b class="count" id="dept-more" hidden></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
@@ -341,6 +352,14 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
           <ul class="lb-opts" id="dept-opts" role="listbox" aria-multiselectable="true" aria-labelledby="dept-label"></ul>
         </div>
       </div>
+      <!-- ui-next: Button | variant="secondary", size="base", icon-only (search icon), aria-label "Search advisors" -->
+      <!-- action: opens the search: the SearchField slides open from the button to the full row width, covering the department filter and this button, and gets focus (keyboard opens) -->
+      <!-- rule: below 768px only (on wider screens the SearchField is always shown). Shown again after Close -->
+      <!-- ui-next: Button | variant="link", label "Close", right of the open SearchField -->
+      <!-- action: clears the search text, closes the field and brings back the department filter and the search button (focus goes to the search button). Esc in the field does the same. The picked departments stay applied the whole time -->
+      <!-- rule: below 768px, only while the search is open. When the page opens with search text (?q=), the search starts open -->
+      <button class="search-open" type="button" id="search-open" aria-label="Search advisors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
+      <button class="search-close" type="button" id="search-close">Close</button>
     </div>
   </div>
 
@@ -477,7 +496,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     $("#count-my").textContent = loading ? "–" : (S.state === "empty" ? 0 : S.state === "many" ? 5 : MY.length);
     $("#filters").hidden = my || err;
     $("#search-box").classList.toggle("is-disabled", loading); $("#dept-field").classList.toggle("is-disabled", loading);
-    $("#q").value = S.q; $("#search-box").classList.toggle("has-value", !!S.q);
+    $("#q").value = S.q; $("#search-box").classList.toggle("has-value", !!S.q); if (S.q) $("#filters").classList.add("is-open");
     var sel = DEPTS.filter(function (d) { return S.dept.indexOf(d) > -1; });
     $("#dept-value").textContent = sel.length ? sel[0] : "All departments";
     $("#dept-value").className = sel.length ? "" : "ph";
@@ -581,6 +600,10 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!$("#menu").hidden) closeMenu(true); closeLists(); } });
   $("#dept-q").addEventListener("input", renderDepts);
+  $("#search-open").addEventListener("click", function () { closeLists(); $("#filters").classList.add("is-open"); $("#q").focus(); });
+  function closeSearch() { S.q = ""; S.page.search = 1; $("#filters").classList.remove("is-open"); render(); $("#search-open").focus(); }
+  $("#search-close").addEventListener("click", closeSearch);
+  $("#q").addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#filters").classList.contains("is-open") && getComputedStyle($("#search-close")).display !== "none") closeSearch(); });
   $("#q").addEventListener("input", function (e) { S.q = e.target.value; S.page.search = 1; render(); $("#q").focus(); });
 
   function toast(msg) { var to = $("#toast"); to.textContent = msg; to.classList.add("is-on"); clearTimeout(to._t); to._t = setTimeout(function () { to.classList.remove("is-on"); }, 2000); }
@@ -588,7 +611,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     closeMenu(); closeLists();
     S.state = { search: "default", menu: "default", nosearch: "default", alerts: "default" }[s] || s;
     S.tab = /^(search|nosearch|many)$/.test(s) ? "search" : "my";
-    S.q = s === "nosearch" ? "Whitfield" : ""; S.dept = [];
+    S.q = s === "nosearch" ? "Whitfield" : ""; S.dept = []; $("#filters").classList.remove("is-open");
     S.page = { my: 1, search: 1 }; S.sort = { my: ["name", "asc"], search: ["name", "asc"] };
     S.alerts = s === "alerts" ? [0, 1, 2] : [];
     $$(".mk button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.state === s); });
