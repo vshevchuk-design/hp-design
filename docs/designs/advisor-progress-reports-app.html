@@ -245,6 +245,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .err { display: flex; gap: 4px; align-items: flex-start; color: var(--danger-text); font-size: 12px; }
 .err svg { width: 16px; height: 16px; }
 .tf { display: flex; width: 100%; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
+.tf--icon { align-items: center; padding-left: 12px; } .tf--icon > svg { width: 20px; height: 20px; fill: var(--icon-2); }
 .tf:focus-within { border-color: var(--focus); } .tf.is-invalid { border-color: var(--danger-text); }
 .tf input, .tf textarea { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 14px; }
 .tf input { height: 38px; padding: 0 12px; } .tf textarea { min-height: 220px; padding: 12px; resize: vertical; line-height: 1.6; }
@@ -408,6 +409,10 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .valuebox { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: var(--radius); background: var(--surface-dim); border: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
 .dim { opacity: .55; }
 .savebar { justify-content: flex-end; }
+/* a page with a bottom action bar fills the screen, so the bar sits at the bottom edge even when the content is short */
+body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: column; }
+#app:has(> .actionbar) { flex: 1 0 auto; display: flex; flex-direction: column; }
+#app > .actionbar { margin-top: auto; } #app:has(> .actionbar) > .wrap { width: 100%; box-sizing: border-box; } /* keep full width inside the flex column */
 .savebar .actionbar__info { display: flex; align-items: center; gap: 8px; }
 .savebar .actionbar__info i { width: 8px; height: 8px; border-radius: 999px; background: var(--warn-icon); }
 @media (max-width: 767px) { .srow { grid-template-columns: 1fr; padding: 16px; } .scard__head { padding: 16px; } }
@@ -634,7 +639,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 
   // ---------- state ----------
   var S = { view: "list", tab: "all", newId: null, w: null, r: null };
-  function freshWizard() { return { step: 1, name: "", dept: "", win: "2", err: false, term: "2026 Fall", subj: "", q: "", open: {}, picked: {}, excluded: {}, rosterOpen: {}, body: "Hello,\n\nYou have been asked to submit a brief progress report for your course.\n\nHow is each student doing in your course so far? Flag anyone you are concerned about.", lists: {} }; }
+  function freshWizard() { return { step: 1, name: "", dept: "", win: "2", when: "now", err: false, term: "2026 Fall", subj: "", q: "", open: {}, picked: {}, excluded: {}, rosterOpen: {}, body: "Hello,\n\nYou have been asked to submit a brief progress report for your course.\n\nHow is each student doing in your course so far? Flag anyone you are concerned about.", lists: {} }; }
 
   // ---------- views ----------
   function render() {
@@ -744,7 +749,8 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   }
 
   // ----- wizard -----
-  function closesFor(w) { return { "1": "Wednesday, Dec 16", "2": "Wednesday, Dec 23", "3": "Wednesday, Dec 30", c: "Friday, Jan 8, 2027" }[w]; }
+  function closesFor(w, when) { return when === "later" ? { "1": "Monday, Jan 18, 2027", "2": "Monday, Jan 25, 2027", "3": "Monday, Feb 1, 2027", c: "Friday, Feb 12, 2027" }[w] : { "1": "Wednesday, Dec 16", "2": "Wednesday, Dec 23", "3": "Wednesday, Dec 30", c: "Friday, Jan 8, 2027" }[w]; }
+  var SEND_ON = "Monday, Jan 11, 2027";
   function audience(w) {
     var secs = 0, instr = {}, studs = 0, ex = 0, courses = {};
     COURSES.forEach(function (c) { c[3].forEach(function (s) { var k = c[1] + "-" + s[0]; if (w.picked[k]) { secs++; instr[s[1]] = (instr[s[1]] || 0) + 1; courses[c[1]] = 1; var e = Object.keys(w.excluded).filter(function (x) { return x.indexOf(k + "|") === 0 && w.excluded[x]; }).length; ex += e; studs += s[2] - e; } }); });
@@ -760,7 +766,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
     }).join("") + "</ol>";
     var body = w.step === 1 ? step1(w) : w.step === 2 ? step2(w, a) : step3(w, a);
     var info = w.step === 1 ? "Step 1 of 3" : '<b>' + plural(a.studs, "student") + "</b> · " + plural(a.secs, "section") + " · " + plural(a.instr.length, "instructor");
-    var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + ic("mail") + "Send to " + plural(a.instr.length, "instructor") + "</button>";
+    var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + (w.when === "later" ? ic("clock") + "Schedule for " + SEND_ON.split(", ")[1] : ic("mail") + "Send to " + plural(a.instr.length, "instructor")) + "</button>";
     return '<div class="wrap wrap--narrow">' + stepper + body + "</div>" +
       '<div class="actionbar"><span class="actionbar__info">' + info + "</span>" + (w.step > 1 ? '<button class="btn" type="button" data-act="back">Back</button>' : "") + '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>' + next + "</div>";
   }
@@ -771,7 +777,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
       '<section class="card"><div class="card__pad"><div class="card__head"><h2>Name the campaign and set its deadline</h2><p class="t2" style="font-size:14px">Only advisors see the name — instructors never do.</p></div>' +
         '<div class="field"><label for="wn">Name<span class="req" aria-hidden="true">*</span></label><div class="tf' + (e && !w.name ? " is-invalid" : "") + '"><input id="wn" value="' + esc(w.name) + '" placeholder="Week 3 check-in" /></div>' + (e && !w.name ? '<p class="err">' + ic("err") + "Enter a name.</p>" : "") + "</div>" +
         '<div class="field pos"><span class="lbl" id="wd-l">Department<span class="req" aria-hidden="true">*</span></span><button class="select' + (e && !w.dept ? " is-invalid" : "") + '" type="button" data-list="dept" aria-haspopup="listbox" aria-expanded="' + !!w.lists.dept + '" aria-labelledby="wd-l"><span class="' + (w.dept ? "" : "ph") + '">' + esc(w.dept || "Select a department") + "</span>" + ic("chevD") + "</button>" + dl + '<span class="hint">Results are shared with advisors in this department.</span>' + (e && !w.dept ? '<p class="err">' + ic("err") + "Choose a department.</p>" : "") + "</div>" +
-        '<div class="field"><span class="lbl" id="ww-l">Instructors have</span><div class="choices" role="radiogroup" aria-labelledby="ww-l">' + [["1", "1 week"], ["2", "2 weeks"], ["3", "3 weeks"], ["c", "Pick a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-win="' + o[0] + '" aria-checked="' + (w.win === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + '</div><p class="closes">' + ic("cal") + "<span>Responses close <b>" + closesFor(w.win) + "</b> · the emails go out when you send them in step 3</span></p></div>" +
+        '<div class="field"><span class="lbl" id="ww-l">Instructors have</span><div class="choices" role="radiogroup" aria-labelledby="ww-l">' + [["1", "1 week"], ["2", "2 weeks"], ["3", "3 weeks"], ["c", "Pick a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-win="' + o[0] + '" aria-checked="' + (w.win === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + '</div><p class="closes">' + ic("cal") + "<span>Responses close <b>" + closesFor(w.win, w.when) + "</b> · you choose when the emails go out in step 3</span></p></div>" +
       "</div></section>" +
       '<aside class="card"><div class="card__pad"><div class="card__head"><h2>What instructors will be asked</h2><p class="t2">Set by your institution — the same for every campaign.</p></div>' +
         '<div class="ask"><q>How is this student doing in your course so far? Flag anyone you are concerned about.</q><div class="opts">' + CATS.map(function (c) { return "<span>" + esc(c) + "</span>"; }).join("") + "</div></div>" +
@@ -810,13 +816,20 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   }
   function step3(w, a) {
     var instr = a.instr;
-    return '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Responses close <b>" + closesFor(w.win) + '</b>.</p><p class="t2" style="font-size:14px">' + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
+    return '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Responses close <b>" + closesFor(w.win, w.when) + '</b>.</p><p class="t2" style="font-size:14px">' + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
+      '<section class="card"><div class="card__pad"><div class="card__head"><h2>When to send</h2></div>' +
+      '<!-- ui-next: RadioGroup (segmented style, like Instructors have in step 1) · data: none, set here · action: picks Right away or On a date · rule: Right away is the default -->' +
+      '<div class="choices" role="radiogroup" aria-label="When to send">' + [["now", "Right away"], ["later", "On a date"]].map(function (o) { return '<button class="choice" type="button" role="radio" data-when="' + o[0] + '" aria-checked="' + (w.when === o[0]) + '"><span class="dot"></span>' + o[1] + "</button>"; }).join("") + "</div>" +
+      (w.when === "later" ? '<!-- ui-next: DatePicker · data: send date · rule: earliest is tomorrow; the response window counts from this day, so the deadline moves with it -->' +
+        '<div class="field" style="margin-top:16px;max-width:240px"><label for="wsd">Send on</label><div class="tf tf--icon">' + ic("cal") + '<input id="wsd" type="text" value="' + SEND_ON + '" readonly></div></div>' : "") +
+      '<p class="closes" style="margin-top:12px">' + ic("cal") + "<span>" + (w.when === "later" ? "Instructors are emailed on <b>" + SEND_ON + "</b>. Until then the campaign shows as Scheduled and you can still cancel it." : "Instructors are emailed as soon as you send.") + " Responses close <b>" + closesFor(w.win, w.when) + "</b>.</span></p>" +
+      "</div></section>" +
       '<section class="card panel"><div class="card__pad" style="padding-bottom:16px"><div class="card__head"><h2>Who gets the email</h2><p class="t2">Instructors who share a section answer one report together.</p></div></div><div class="tablewrap"><table><colgroup><col><col><col style="width:120px"><col style="width:160px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Email</th></tr></thead><tbody>' +
         instr.map(function (n) { var secs = []; var st = 0; COURSES.forEach(function (c) { c[3].forEach(function (s) { if (s[1] === n && w.picked[c[1] + "-" + s[0]]) { secs.push(c[1] + " · " + s[0]); st += s[2]; } }); }); return '<tr><td><span class="person">' + av(n) + "<span>" + esc(n) + "</span></span></td><td>" + secs.join(", ") + '</td><td class="num">' + st + '</td><td><span class="badge b-success">' + ic("check") + "Reachable</span></td></tr>"; }).join("") +
       "</tbody></table></div></section>" +
       '<section class="card"><div class="card__pad"><div class="card__head"><h2>The email</h2><p class="t2" style="font-size:14px">Write it in your own words. The deadline and the sign-in button are added for you, so they always match. Don\'t name students — the roster stays behind the sign-in. Replies come to you.</p></div>' +
         '<div class="mail"><div class="field"><label for="wb">Your message</label><div class="tf"><textarea id="wb">' + esc(w.body) + "</textarea></div></div>" +
-        '<div class="field"><span class="lbl">What ' + esc((instr[0] || "an instructor").split(" ")[0]) + ' sees</span><div class="mail__preview"><div class="mail__meta"><span>From</span><span>Ava Robinson via HighPoint</span><span>Subject</span><span>Progress report for your students — due ' + closesFor(w.win).split(", ")[1] + '</span></div><div class="mail__body"><div id="pv">' + esc(w.body) + '</div><div class="mail__auto">Please respond by <b>' + closesFor(w.win) + '</b>.<small>Added automatically</small></div><span class="fakebtn">Open the progress report</span><span class="t2">It takes about two minutes.</span></div></div></div></div>' +
+        '<div class="field"><span class="lbl">What ' + esc((instr[0] || "an instructor").split(" ")[0]) + ' sees</span><div class="mail__preview"><div class="mail__meta"><span>From</span><span>Ava Robinson via HighPoint</span><span>Subject</span><span>Progress report for your students — due ' + closesFor(w.win, w.when).split(", ")[1] + '</span></div><div class="mail__body"><div id="pv">' + esc(w.body) + '</div><div class="mail__auto">Please respond by <b>' + closesFor(w.win, w.when) + '</b>.<small>Added automatically</small></div><span class="fakebtn">Open the progress report</span><span class="t2">It takes about two minutes.</span></div></div></div></div>' +
       "</div></section>";
   }
 
@@ -977,6 +990,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
       if ((b = t.closest("[data-list]"))) { var k = b.dataset.list; var was = w.lists[k]; w.lists = {}; w.lists[k] = !was; render2(); return; }
       if ((b = t.closest("[data-dept]"))) { w.dept = b.dataset.dept; w.lists = {}; render2(); return; }
       if ((b = t.closest("[data-win]"))) { w.win = b.dataset.win; render2(); return; }
+      if ((b = t.closest("[data-when]"))) { w.when = b.dataset.when; render2(); return; }
       if ((b = t.closest("[data-subj]"))) { w.subj = b.dataset.subj; w.lists = {}; render2(); return; }
       if ((b = t.closest("[data-copen]"))) { w.open[b.dataset.copen] = b.getAttribute("aria-expanded") !== "true"; render2(); return; }
       if ((b = t.closest("[data-addall]"))) { var cc = COURSES.filter(function (x) { return x[1] === b.dataset.addall; })[0], keys = cc[3].map(function (s) { return cc[1] + "-" + s[0]; }), all = keys.every(function (k2) { return w.picked[k2]; }); keys.forEach(function (k2) { w.picked[k2] = !all; }); render2(); return; }
@@ -1044,7 +1058,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
     if (a === "back") { w.step--; render(); return; }
     if (a === "preview") { w.step = 3; toast("In the real page this opens the email preview"); w.step = 1; return; }
     if (a === "hidden") { toast("Opens the list of 24 sections and why each one is missing"); return; }
-    if (a === "send") { au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: "open", sent: "Dec 9", closes: closesFor(w.win).split(", ")[1], left: { "1": 7, "2": 14, "3": 21, c: 30 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast("Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
+    if (a === "send") { au = audience(w); var id = 100 + CAMPAIGNS.length; CAMPAIGNS.unshift({ id: id, name: w.name || "Untitled campaign", dept: w.dept || "Academic Advising", status: w.when === "later" ? "scheduled" : "open", sent: w.when === "later" ? SEND_ON.split(", ").slice(1).join(", ") : "Dec 9", closes: closesFor(w.win, w.when).split(", ").slice(1).join(", "), left: { "1": 7, "2": 14, "3": 21, c: 30 }[w.win], resp: 0, inst: au.instr.length, viewed: 0, students: au.studs, risk: 0, ok: 0, secs: [] }); S.view = "list"; S.tab = "all"; S.newId = id; render(); toast(w.when === "later" ? "Campaign scheduled for " + SEND_ON.split(", ").slice(1).join(", ") : "Campaign sent to " + plural(au.instr.length, "instructor")); setTimeout(function () { S.newId = null; }, 2600); return; }
     if (a === "closesheet" || a === "closedlg") { closeFloating(); return; }
     if (a === "msg") { var s = r.students[r.sheet]; s.fu.unshift(["message", "Message sent", "Dec 9"]); var i = r.sheet; closeFloating(); render3(); openSheet(i); toast("Opens a new message to " + s.name.split(" ")[0] + " in Message Center"); return; }
     if (a === "ai") { var s2 = r.students[r.sheet]; s2.fu.unshift(["action", "Action item created · Advising Referral", "Dec 9"]); var j = r.sheet; closeFloating(); render3(); openSheet(j); toast("Opens New action item with " + s2.name + " filled in"); return; }

@@ -2007,3 +2007,7 @@ User: "Preview the email" had a black icon — wrong. Icons in outline and ghost
 
 ## 2026-12-16 — Wizard question preview: no checkboxes
 User: the checkboxes under "What instructors will be asked" are unnecessary — they look clickable but are only a preview. Concerns are now read-only pills (like the live page), wrapping in a row.
+
+## 2026-12-16 — Wizard: bottom bar at the screen edge; When to send
+- The wizard action bar (Step 1 of 3 · Cancel · Next) floated mid-screen when the content was short. The page now fills the screen, so the bar sits at the bottom edge on every step (sticky as before when content is long).
+- User: the live page says "Scheduling a send is unavailable in this environment" — an environment limit, not a setting; production lets you pick a date, so the design has it too. Step 3 gets "When to send": Right away (default) / On a date with a date field; the deadline counts from the send date; the button becomes "Schedule for <date>"; the campaign lands in the list as Scheduled with a toast.
