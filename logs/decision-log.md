@@ -2066,3 +2066,6 @@ User: the chevron still read as "expand", and the popover went under the Back/Ne
 
 ## 2026-12-16 — Step 2: courses collapsed by default
 User: expanded courses make the list long. Every course in the results now starts collapsed; its head still shows "N sections · M added" and Add all / Remove all, so a whole course can be added without opening it. The chevron opens it.
+
+## 2026-12-16 — Wizard buttons under the stepper on desktop
+User: put the "Step N of 3 · Back · Next" row under the stepper, above the content, so the buttons never move with how long a step is (expanded courses, long lists). At >=1024 the row sits 24px under the stepper and 24px above the content, right edge on the content edge; there is no button row at the bottom. Below 1024 the sticky bottom bar stays as before. Replaces the earlier "inline under the content" placement.

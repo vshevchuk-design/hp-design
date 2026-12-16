@@ -451,7 +451,8 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
 #app:has(> .actionbar) { flex: 1 0 auto; display: flex; flex-direction: column; }
 #app > .actionbar { margin-top: auto; }
 /* desktop: wizard buttons sit right under the step content, no bar (a white bar on the page edge was hard to see); below 1024 they stay a sticky bottom bar */
-@media (min-width: 1024px) { #app > .actionbar.wizbar { position: static; width: 100%; max-width: 1120px; box-sizing: border-box; height: auto; margin: -24px auto 0; padding: 0 32px 48px; background: none; border: 0; } } #app:has(> .actionbar) > .wrap { width: 100%; box-sizing: border-box; } /* keep full width inside the flex column */
+.wiztop { display: none; }
+@media (min-width: 1024px) { #app > .actionbar.wizbar { display: none; position: static; } .wiztop { display: flex; align-items: center; gap: 8px; } .wiztop .actionbar__info { margin-right: auto; } } #app:has(> .actionbar) > .wrap { width: 100%; box-sizing: border-box; } /* keep full width inside the flex column */
 .savebar .actionbar__info { display: flex; align-items: center; gap: 8px; }
 .savebar .actionbar__info i { width: 8px; height: 8px; border-radius: 999px; background: var(--warn-icon); }
 @media (max-width: 767px) { .srow { grid-template-columns: 1fr; padding: 16px; } .scard__head { padding: 16px; } }
@@ -848,8 +849,12 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var body = w.step === 1 ? step1(w) : w.step === 2 ? step2(w, a) : step3(w, a);
     var info = "Step " + w.step + " of 3"; /* same on every step; the counts live in the Audience panel and the step 3 summary */
     var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + (w.when === "later" && !S.noSched ? ic("clock") + (w.sendOn ? "Schedule for " + fmtD(w.sendOn) : "Schedule") : ic("mail") + "Send to " + plural(a.instr.length, "instructor")) + "</button>";
-    return '<div class="wrap wrap--narrow">' + stepper + body + "</div>" +
-      '<div class="actionbar wizbar"><span class="actionbar__info">' + info + "</span>" + (w.step > 1 ? '<button class="btn btn--ghost" type="button" data-act="back">Back</button>' : '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>') + next + "</div>";
+    var btns = (w.step > 1 ? '<button class="btn btn--ghost" type="button" data-act="back">Back</button>' : '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>') + next;
+    /* desktop (>=1024): the step's buttons sit under the stepper, above the content; below 1024: sticky bar at the bottom */
+    return '<div class="wrap wrap--narrow">' + stepper +
+      '<!-- ui-next: desktop — a row under the Stepper: "Step N of 3" left, buttons right; nothing at the bottom of the page -->' +
+      '<div class="wiztop"><span class="actionbar__info">' + info + "</span>" + btns + "</div>" + body + "</div>" +
+      '<div class="actionbar wizbar"><span class="actionbar__info">' + info + "</span>" + btns + "</div>";
   }
   function step1(w) {
     var e = w.err;
