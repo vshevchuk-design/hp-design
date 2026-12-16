@@ -354,7 +354,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     <!-- rule: departments: one line under the name, cut with "…" when they don't fit; the full list in a Tooltip on hover. The name is one line, cut with "…" (the full name in the Tooltip too). The text is only cut visually — screen readers read it in full, so the Tooltip needs no keyboard trigger -->
     <!-- rule: phone is a tel: link, email a mailto: link (cut with "…" when long, full address in a Tooltip). A missing value leaves the cell empty -->
     <!-- state: "Loading": 3 SkeletonLine rows. "No advisors" (My Advisors): EmptyState "No advisors assigned to you yet". "No search results": EmptyState "No advisors match “<search text>”" — or "No advisors in the selected departments" when only the filter is on, "No advisors match these filters" when both are on -->
-    <!-- phone (widths of the content area): 768px and wider = table. Tablet, 560–767px: each row becomes a card — Avatar, then name, role, departments (up to 2 lines, then …), then phone and email side by side (wrapping when they don't fit); the "Actions" Button at the top right of the card, like the table's Actions column. Phone, below 560px: the same card, with the "Actions" Button full width at the bottom of the card (under the avatar and text). The Actions button stays a labelled Button at every width — it is the main action on this page, never a ⋯ icon. See OPEN QUESTIONS 1 -->
+    <!-- phone (widths of the content area): 768px and wider = table. Tablet, 560–767px: each row becomes a card — Avatar, then name, role, departments (up to 2 lines, then …), then phone and email side by side (wrapping when they don't fit); the "Actions" Button at the top right of the card, like the table's Actions column. Phone, below 560px: the same card, with the "Actions" Button full width at the bottom of the card (under the avatar and text); its DropdownMenu is as wide as the button. The Actions button stays a labelled Button at every width — it is the main action on this page, never a ⋯ icon. See OPEN QUESTIONS 1 -->
     <!-- ui-next: Button | variant="outline", label "Actions" with a chevron-down icon, aria-label "Actions for <full name>"; size="sm" in the table, size="base" on cards (below 768px, an easier tap target) -->
     <!-- ui-next: DropdownMenu | opens under the button, right-aligned (above it when there is no room below); items are links (each opens another page), each with an icon, in this order: -->
     <!--   1. "Send message" (icon chat) — rule: shown when the advisor's department has messaging on AND the advisor's role has the send-message permission; if the department limits messaging to assigned advisors, the advisor must also be one of the student's assigned advisors (so on Advisor Search it can be missing for advisors who aren't the student's). action: opens a new message to this advisor in the Message Center, recipient filled in; sending and its errors happen there -->
@@ -546,8 +546,10 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     var a = list()[+btn.dataset.menu], m = $("#menu");
     $("#menu-list").innerHTML = items(a).map(function (it) { return '<li role="none"><a class="dropdown-menu__item" role="menuitem" href="' + it[2] + '">' + it[1] + "<span>" + it[0] + "</span></a></li>"; }).join("");
     m.hidden = false; btn.setAttribute("aria-expanded", "true"); menuBtn = btn;
-    var r = btn.getBoundingClientRect(), h = m.offsetHeight, w = m.offsetWidth;
-    m.style.left = Math.max(8, r.right - w) + "px";
+    var r = btn.getBoundingClientRect(), wide = btn.classList.contains("card__act") && r.width > 240;
+    m.style.width = wide ? r.width + "px" : "";
+    var h = m.offsetHeight, w = m.offsetWidth;
+    m.style.left = (wide ? r.left : Math.max(8, r.right - w)) + "px";
     m.style.top = (r.bottom + 4 + h > window.innerHeight ? r.top - 4 - h : r.bottom + 4) + "px";
     m.querySelector("a").focus();
   }
