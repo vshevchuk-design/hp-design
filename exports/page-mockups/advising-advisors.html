@@ -37,7 +37,7 @@ ITEMS:
 OPEN QUESTIONS:
   1. Role: is the role always set for an assigned advisor? If it can be empty, the cell is left empty (mockup does that).
   2. Data sources: where do the assigned advisors, the advisor directory, the departments, the advisor photos and the per-advisor Actions flags come from (PeopleSoft pages or HighPoint services)?
-  3. New appointment page: see its own OPEN QUESTIONS (booking window, data).
+  3. New appointment page: see its own OPEN QUESTIONS (data).
 CHECKED IN THE UI-NEXT GALLERY (2026-11-19, avatars again 2026-12-16): PersonAvatar (sizes sm / base / lg, square, generic; palettes teal, orange, red, amber, violet, pink, blue, green), Dropdown Menu, Select with multiple + searchable (the gallery's "Select multiple" block), Table.
 STATES NOT SHOWN: Other user types — only students use this page. ("Error saving" is "Message not sent", the only thing this page sends.)
 -->
@@ -860,7 +860,7 @@ PURPOSE: pick the department and meeting type, see that advisor's open times, pi
 LOOKS LIKE: the "Pick a time" page of the new Scheduling (week, time-of-day tabs, day tiles, time slots, a "Your appointment" summary on the right), with the fields old scheduling needs above the week: Department, Meeting type, Meeting modes, and "What would you like to accomplish?" in the summary.
 URL: its own page; the advisor in the URL (e.g. ?advisor=E10482). Opening it with an advisor the student can't book → the Advisors page.
 KNOWN BEFORE LOAD: the advisor (name, role, avatar).
-DATA: the advisor's departments where the student can book them; per department its meeting types (name, length, description); per department its description; the advisor's open times for 4 weeks from today (per time: which meeting modes are free — In person, Phone, Virtual); the in-person location per department; the student's time zone. Source: old scheduling, as on the live page.
+DATA: the advisor's departments where the student can book them; per department its meeting types (name, length, description); per department its description; the advisor's open times, loaded one week at a time from today, with no end date (per time: which meeting modes are free — In person, Phone, Virtual); the in-person location per department; the student's time zone. Source: old scheduling, as on the live page.
 ACTIONS: choose department, meeting type, meeting modes (filter); move between weeks; filter by time of day; pick a day and a time; pick how to meet; write what they'd like to accomplish; Schedule appointment; back to Advisors.
 STATES (switcher): "New appointment" (nothing chosen), "New appointment · time picked" (everything filled, ready to book), "New appointment · no open times", "New appointment · time taken" (booking failed because the time was just taken). Not in the switcher: loading the times (after choosing the meeting type or moving to another week) — SkeletonLine blocks in place of the day tiles and the times; failing to load them — ErrorState in the same place, title "Couldn't load open times", message "Check your connection and try again.", onRetry loads that week again. Loading the departments and meeting types — the select shows SkeletonLine in its list; failing — the Field's error "Couldn't load the options. Try again." with the select still usable to retry.
 ITEMS:
@@ -871,8 +871,7 @@ ITEMS:
   - Time slot — one per free start time of the chosen day: start time + the icons of its free modes.
 SAVING: nothing saves automatically; leaving the page (back button, browser Back, another link) drops what was chosen and typed, without asking.
 OPEN QUESTIONS:
-  1. Booking window: the mockup lets the student look 4 weeks ahead (Next week is disabled after that). Is it a fixed 4 weeks, or a setting per department / meeting type?
-  2. Data: where meeting types (with their length and description), department descriptions, in-person locations and the advisor's open times come from in old scheduling — the sample ones in the mockup are made up.
+  1. Data: where meeting types (with their length and description), department descriptions, in-person locations and the advisor's open times come from in old scheduling — the sample ones in the mockup are made up.
 -->
 <main class="wrap" id="appt" hidden>
   <!-- ui-next: PersonAvatar | the middle of its three sizes (40px), round, as in the Advisors list -->
@@ -910,12 +909,12 @@ OPEN QUESTIONS:
         </div>
       </div>
       <!-- ui-next: EmptyState | text "Choose a department and meeting type to see open times." -->
-      <!-- state: until both required fields are chosen; also "<advisor first name> has no open times for <meeting type> in the next 4 weeks. Try another meeting type, or send <first name> a message." when there are none (the switcher's "no open times") -->
+      <!-- state: until both required fields are chosen; also "<advisor first name> has no open times for <meeting type> right now. Try another meeting type, or send <first name> a message." when the advisor has no open time at all for it from today on are none (the switcher's "no open times") -->
       <div class="empty" id="na-empty"><span class="empty__text">Choose a department and meeting type to see open times.</span></div>
       <div id="na-times" hidden>
         <!-- ui-next: Text | the week shown, "Dec 16 – 22" (18px, semibold) -->
         <!-- ui-next: IconButton | two, variant="secondary", size="sm", icons chevron_left / chevron_right, aria-labels "Previous week" / "Next week" -->
-        <!-- rule: weeks start today; you can go 4 weeks ahead (the booking window); "Previous week" is disabled on the first week, "Next week" on the last -->
+        <!-- rule: weeks start today; there is no limit on how far ahead the student can look (user decision 2026-12-16); "Previous week" is disabled on the first week, "Next week" is never disabled. A week with no open times: every tile reads Full or Closed and, in place of the times, "No open times this week. Try the next week." (12px, secondary) -->
         <div class="na-week"><h3 id="na-range">Dec 16 – 22</h3><div class="na-week__nav"><button type="button" id="na-prev" aria-label="Previous week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button><button type="button" id="na-next" aria-label="Next week"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button></div></div>
         <!-- ui-next: SegmentedTabs | small size: Any time / Morning (before 12 PM) / Afternoon (12–5 PM) / Evening (after 5 PM); full width below 768px -->
         <!-- action: filters the day tiles' counts and the times; the picked time stays picked even if it's filtered out of view -->
@@ -1312,23 +1311,23 @@ OPEN QUESTIONS:
     naFill($("#na-mode"), NA.modes.length && t && NA.modes.length < t[3].length ? NA.modes.map(function (x) { return MODES[x][0]; }).join(", ") : "", "All modes");
     var ready = NA.dept && t;
     $("#na-times").hidden = !ready || NA.none; $("#na-empty").hidden = ready && !NA.none;
-    $("#na-empty").innerHTML = '<span class="empty__text">' + (NA.none ? esc(a[1]) + " has no open times for " + esc(t[0]) + " in the next 4 weeks. Try another meeting type, or send " + esc(a[1]) + " a message." : "Choose a department and meeting type to see open times.") + "</span>";
+    $("#na-empty").innerHTML = '<span class="empty__text">' + (NA.none ? esc(a[1]) + " has no open times for " + esc(t[0]) + " right now. Try another meeting type, or send " + esc(a[1]) + " a message." : "Choose a department and meeting type to see open times.") + "</span>";
     if (ready && !NA.none) {
       var w0 = NA.week * 7, d0 = dayAt(w0), d6 = dayAt(w0 + 6);
       $("#na-range").textContent = MON[d0.getMonth()].slice(0, 3) + " " + d0.getDate() + " – " + (d6.getMonth() !== d0.getMonth() ? MON[d6.getMonth()].slice(0, 3) + " " : "") + d6.getDate();
-      $("#na-prev").disabled = NA.week === 0; $("#na-next").disabled = NA.week === 3;
+      $("#na-prev").disabled = NA.week === 0; $("#na-next").disabled = false;
       if (NA.day === null || NA.day < w0 || NA.day > w0 + 6) { NA.day = null; for (var i = w0; i <= w0 + 6; i++) { var sl = slotsOf(i); if (sl && sl.filter(function (x) { return inTod(x.m); }).length) { NA.day = i; break; } } if (NA.day === null) NA.day = w0; }
-      var html = "";
+      var html = "", weekHas = false;
       for (var j = w0; j <= w0 + 6; j++) {
         var d = dayAt(j), ss = slotsOf(j), n = ss ? ss.filter(function (x) { return inTod(x.m); }).length : 0;
-        var lab = ss === null ? "Closed" : n ? n + (n === 1 ? " time" : " times") : "Full";
+        if (n) weekHas = true; var lab = ss === null ? "Closed" : n ? n + (n === 1 ? " time" : " times") : "Full";
         html += '<button type="button" class="na-day" data-day="' + j + '" aria-pressed="' + (j === NA.day) + '"' + (n ? "" : " disabled") + "><b>" + DOW[d.getDay()].toUpperCase() + "</b><strong>" + d.getDate() + "</strong><small>" + lab + "</small></button>";
       }
       $("#na-days").innerHTML = html;
       var dd = dayAt(NA.day), list2 = (slotsOf(NA.day) || []).filter(function (x) { return inTod(x.m); });
       $("#na-dayname").textContent = DOWL[dd.getDay()] + ", " + MON[dd.getMonth()] + " " + dd.getDate();
       $("#na-daycount").textContent = list2.length + (list2.length === 1 ? " open time" : " open times");
-      $("#na-slots").innerHTML = list2.length ? list2.map(function (x) { return '<button type="button" class="na-slot" data-slot="' + x.k + '" aria-pressed="' + (NA.slot && NA.slot.k === x.k) + '"><span>' + fmtT(x.m) + '</span><span class="na-slot__modes">' + modeIcons(x.modes) + "</span></button>"; }).join("") : '<p class="na-hint">No open times this ' + ({ am: "morning", pm: "afternoon", eve: "evening" }[NA.tod] || "day") + ".</p>";
+      $("#na-slots").innerHTML = list2.length ? list2.map(function (x) { return '<button type="button" class="na-slot" data-slot="' + x.k + '" aria-pressed="' + (NA.slot && NA.slot.k === x.k) + '"><span>' + fmtT(x.m) + '</span><span class="na-slot__modes">' + modeIcons(x.modes) + "</span></button>"; }).join("") : '<p class="na-hint">' + (weekHas ? "No open times this " + ({ am: "morning", pm: "afternoon", eve: "evening" }[NA.tod] || "day") + "." : "No open times this week. Try the next week.") + "</p>";
       $$("#na-tod .tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tod === NA.tod); });
     }
     // summary
