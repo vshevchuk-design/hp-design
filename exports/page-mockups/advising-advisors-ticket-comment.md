@@ -7,18 +7,18 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 **States to check first**
 - **Menu open** — the Actions menu. Each item is checked on its own, per advisor (rules in the Actions menu note). Tony Reed's menu has all three items, Abigail Reed's has two.
 - **After switchover** — old scheduling is off, so no menu shows "New appointment".
-- **Advisor Search** — search by name or ID and the multi-select department filter, on the same row as the tabs.
+- **Advisor Search** — the multi-select department filter, then search by name or ID, on the same row as the tabs.
 - **Many rows** — 86 advisors (9 pages) with long names, long department lists and long emails; the page buttons shorten with "…".
 - **Phone (390px) and tablet (560–767px)** — cards instead of the table. The Actions button stays a labelled button: top right of the card on tablet, full width at the bottom of the card on phone. Resize the window to see them.
 - **Loading, Loading (Advisor Search), No advisors, No search results, Error loading, Page messages.**
 
 **Design changes compared with the current build**
 1. **SegmentedTabs on the page**, not inside a card. No counters on the tabs: a counter means something needs the student's attention, and the number of advisors doesn't.
-2. **Search and the department filter sit on the tabs row** (Advisor Search only). On phone the department filter and a search button share one row under the tabs; the button opens the search field over that row, with a ghost × button that clears and closes it (Message Center pattern, with × instead of the "Close" link).
+2. **The department filter and search sit on the tabs row**, filter first (Advisor Search only). On phone the department filter and a search button share one row under the tabs; the button opens the search field over that row, with a ghost × button that clears and closes it (Message Center pattern, with × instead of the "Close" link).
 3. **No count heading above the table.** The total is in the pagination ("1–10 of 49").
 4. **The card holds only the table.** Pagination is under it: "Rows per page" (10 / 20 / 50) on the left, the range and page buttons on the right. Page buttons are hidden when everything fits on one page.
 5. **Department filter** is a multi-select with a search box, "All departments" as the placeholder and no visible label (agreed exception, the label stays for screen readers).
-6. **Advisor column**: PersonAvatar, size base (photo, or initials on a colour picked from the name), the name, and the departments as one grey line cut with "…", with the full list in a Tooltip.
+6. **Advisor column**: PersonAvatar, 40px (photo, or initials on a colour picked from the name), the name, and the departments as one grey line cut with "…", with the full list in a Tooltip. On cards the departments get two lines, and tapping them shows the same Tooltip (there is no hover on touch screens).
 7. **Phone and email are links** (tel: / mailto:). A missing value leaves the cell empty, never "—".
 8. **Actions** is an outline button with a chevron (sm in the table, base on cards). It stays a labelled button at every width, never a ⋯ icon, because it is the main action on the page. It is hidden for an advisor with no available items.
 9. **Sorting** on Advisor (by last name) and, on My Advisors, on Role. Phone cards can't be re-sorted.
@@ -29,7 +29,7 @@ The file has a PAGE note at the top, and a note before each part. The notes say 
 - **Why are there both "New appointment" and "Schedule with this advisor"?** They open two different systems (old and new scheduling). Both can show while an institution runs them side by side. "New appointment" goes away after the switchover.
 - **When is each Actions item shown?** Each is checked per advisor: messaging settings and permission for Send message, old scheduling settings and permission for New appointment, Appointments on in Scheduling Settings plus at least one bookable service for Schedule with this advisor.
 - **Cards on phone and tablet?** ui-next Table has no stacked layout, so below 768px the card holds a plain list built from existing parts (PersonAvatar, Text, links, the Actions Button). No new component.
-- **Which avatar?** PersonAvatar from the ui-next gallery, size base, round — not the plain Avatar.
+- **Which avatar?** PersonAvatar from the ui-next gallery, 40px, round — not the plain Avatar.
 - **Can Advisor Search be turned off?** No. Both tabs are always shown to every student.
 
 **Still open — for the developers** (the details are in the PAGE note)
