@@ -1957,3 +1957,9 @@ User: one standard for tablet — cards, not a table on one page and cards on an
 
 ## 2026-12-16 — Tabs back to 48 (reverted sm and phone stretch)
 Misread: the user wanted to keep SegmentedTabs at 48 (base 40 + 4px padding) with the 40px search centred on the row, as Advisors has it — not 40 overall. Reverted both the sm change (all four prototypes) and the Progress Reports phone full-width tabs, and removed the sm rule from PROJECT-INSTRUCTIONS. Toolbars already align items to the centre: measured every state of PR and Scheduling at 1440, 1100 and 768 — no field off the tab row centre.
+
+## 2026-12-16 — Cards: tablet columns, phone summary line, desktop View button
+User did not like tablet cards with label | value rows on the right. Now:
+- Tablet (560–1023, Progress Reports + Scheduling): label above value, the facts side by side in columns under the name (hairline above), actions on their own row.
+- Phone campaign cards (user picked option A, like History): one summary line under the name ("7 of 9 instructors responded · 23 students flagged · 5 days left" — user wording), status + chevron on the right, the whole card opens the campaign.
+- Desktop: chevron replaced by a View tint button (like History/Notes); desktop rows no longer look clickable (no hover/pointer). Progress Reports campaigns + students, Scheduling appointments + campaigns.

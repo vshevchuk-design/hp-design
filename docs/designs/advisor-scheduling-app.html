@@ -111,6 +111,10 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 .t1 { font-weight: 600; }
 .rowbtn { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowbtn:hover { text-decoration: underline; }
+.btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
+.btn--tint:hover { background: #c7dffc; }
+/* desktop rows are not clickable (user, 2026-12-16): the View button opens the item; cards below 1024 stay tappable */
+@media (min-width: 1024px) { tr.click { cursor: default; } tr.click:hover td { background: none; } }
 .chev { color: var(--icon-2); }
 .right { text-align: right; }
 .num { font-variant-numeric: tabular-nums; }
@@ -421,13 +425,20 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 }
 /* tablet (560-1023): the label | value rows move to a right-hand column next to the name, like Advisors' tablet cards */
 @media (min-width: 560px) and (max-width: 1023px) {
-  .mcards tr:not(.mc-group) { grid-template-columns: minmax(0, 1fr) minmax(260px, 40%); grid-auto-flow: row dense; column-gap: 32px; }
-  .mcards td.mc-main, .mcards td:first-child:not([data-label]):not(.mc-hide) { grid-column: 1; grid-row: 1 / span 6; align-self: start; }
-  .mcards td[data-label], .mcards td.mc-full { grid-column: 2; }
-  .mcards td.mc-full { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+  /* tablet (user, 2026-12-16): label ABOVE value, the facts side by side in columns under the name (not label | value rows on the right) */
+  .mcards tr:not(.mc-group) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 24px; }
+  .mcards td.mc-main, .mcards td:first-child:not([data-label]):not(.mc-hide) { order: -2; flex: 1 0 calc(100% - 200px); }
+  .mcards td.mc-top { order: -1; flex: none; margin-left: auto; }
+  .mcards td[data-label] { flex: 1 1 0; min-width: 140px; display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); text-align: left; }
+  .mcards td[data-label]::before { display: block; margin: 0 0 4px; padding: 0; }
+  .mcards td[data-label], .mcards td[data-label] *:not(.btn) { font-size: 14px; line-height: 20px; }
+  .mcards td[data-label]::before { font-size: 12px; line-height: 16px; }
+  .mcards td[data-label] .two, .mcards td[data-label] .resp { justify-content: flex-start; }
+  .mcards td[data-label] .two .t2 { font-size: 12px; }
+  .mcards td.mc-full { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
   .mcards td.mc-full .btn { width: auto; }
-  .mcards td.mc-first { margin-top: 8px; }
-  .mcards td.mc-alert { grid-column: 1 / -1; }
+  .mcards td.mc-first { margin-top: 12px; }
+  .mcards td.mc-alert { flex: 0 0 100%; }
 }
 @media (max-width: 767px) {
   .btn--sq-sm { width: 40px; padding: 0; }
@@ -712,10 +723,10 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     rows.forEach(function (a) { if (a.off !== last) { groups.push({ off: a.off, items: [] }); last = a.off; } groups[groups.length - 1].items.push(a); });
     return '<div class="wrap"><div class="titlebar"><div><h2>Appointments</h2><p>Everything students booked with you, you booked for them, or a campaign booked.</p></div><div class="titlebar__end"><span class="locline">' + ic("room") + esc(S.loc) + ' <button class="linkbtn" type="button" data-act="loc">Change location</button></span></div></div>' +
       '<div class="toolbar"><div class="seg" role="tablist">' + tabs.map(function (t) { var n = apptsFor(t[0]).length; return '<button class="tab" role="tab" type="button" data-atab="' + t[0] + '" aria-selected="' + (S.appTab === t[0]) + '">' + t[1] + ' <span class="count' + (t[0] === "needs" && n ? " count--danger" : "") + '">' + n + "</span></button>"; }).join("") + '</div><div class="toolbar__end"><button class="select" type="button" data-act="range" style="width:160px;min-width:0">' + ic("cal") + "<span>All time</span>" + ic("chevD") + '</button><div class="search">' + ic("search") + '<label class="vh" for="aq">Search appointments</label><input id="aq" type="search" placeholder="Student, ID or service" value="' + esc(S.appQ) + '" /></div></div></div>' +
-      (rows.length ? '<section class="card panel mcards"><div class="tablewrap"><table><colgroup><col style="width:150px"><col><col style="width:24%"><col style="width:22%"><col style="width:150px"><col style="width:44px"></colgroup><thead><tr><th>When</th><th>Student</th><th>Service</th><th>How</th><th>Status</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      (rows.length ? '<section class="card panel mcards"><div class="tablewrap"><table><colgroup><col style="width:150px"><col><col style="width:24%"><col style="width:22%"><col style="width:150px"><col style="width:80px"></colgroup><thead><tr><th>When</th><th>Student</th><th>Service</th><th>How</th><th>Status</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
         groups.map(function (g) {
           return '<tr class="mc-group"><td colspan="6" style="background:var(--surface-dim);padding:8px 16px;font-size:12px;font-weight:700;color:var(--text-2)">' + dRel(g.off) + (Math.abs(g.off) > 1 ? "" : " · " + dShort(g.off)) + "</td></tr>" + g.items.map(function (a) {
-            return '<tr class="click" data-appt="' + a.id + '"><td class="num mc-first" data-label="When"><span class="two"><span class="t1">' + hm(a.start) + '</span><span class="t2">' + a.dur + ' min</span></span></td><td class="mc-main"><span class="person">' + av(a.who) + '<span class="two"><span class="t1">' + esc(a.who) + (a.group && a.group.length ? " +" + a.group.length : "") + '</span><span class="t2">' + (a.group && a.group.length ? "Group appointment" : sid(a.who)) + "</span></span></span></td><td data-label=\"Service\"><span class=\"two\"><span>" + esc(a.svc) + '</span><span class="t2">' + esc(a.dept) + "</span></span></td><td data-label=\"How\">" + modeLine(a.mode) + "</td><td class=\"mc-top\">" + sBadge(a.status) + (a.status === "completed" && !a.summary ? '<span class="t2" style="display:block;margin-top:4px;color:var(--amber-text)">No summary yet</span>' : "") + '</td><td class="right chev">' + ic("chev") + "</td></tr>";
+            return '<tr class="click" data-appt="' + a.id + '"><td class="num mc-first" data-label="When"><span class="two"><span class="t1">' + hm(a.start) + '</span><span class="t2">' + a.dur + ' min</span></span></td><td class="mc-main"><span class="person">' + av(a.who) + '<span class="two"><span class="t1">' + esc(a.who) + (a.group && a.group.length ? " +" + a.group.length : "") + '</span><span class="t2">' + (a.group && a.group.length ? "Group appointment" : sid(a.who)) + "</span></span></span></td><td data-label=\"Service\"><span class=\"two\"><span>" + esc(a.svc) + '</span><span class="t2">' + esc(a.dept) + "</span></span></td><td data-label=\"How\">" + modeLine(a.mode) + "</td><td class=\"mc-top\">" + sBadge(a.status) + (a.status === "completed" && !a.summary ? '<span class="t2" style="display:block;margin-top:4px;color:var(--amber-text)">No summary yet</span>' : "") + '</td><td class="right chev"><button class="btn btn--tint" type="button">View</button></td></tr>';
           }).join("");
         }).join("") + "</tbody></table></div></section>" + foot(rows.length, rows.length) : '<div class="empty"><span>' + (S.appTab === "needs" ? "Every finished appointment has a summary" : "No appointments match") + "</span></div>") + "</div>";
   }
@@ -801,10 +812,10 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     var cq = (S.campQ || "").trim().toLowerCase(); var rows = CAMPS.filter(function (c) { return (S.campTab === "all" || c.st === S.campTab) && (!cq || (c.n + " " + c.subj).toLowerCase().indexOf(cq) > -1); });
     return '<div class="wrap"><div class="titlebar"><div><h2>Campaigns</h2><p>Invite a group of students to book with you. Each gets an email with a link to your open times.</p></div><div class="titlebar__end"><button class="btn btn--primary" type="button" data-act="newcamp">' + ic("plus") + "New campaign</button></div></div>" +
       '<div class="toolbar"><div class="seg" role="tablist">' + tabs.map(function (t) { var n = CAMPS.filter(function (c) { return c.st === t[0]; }).length; return '<button class="tab" role="tab" type="button" data-ctab="' + t[0] + '" aria-selected="' + (S.campTab === t[0]) + '">' + t[1] + (t[0] === "active" ? ' <span class="count">' + n + "</span>" : "") + "</button>"; }).join("") + '</div><div class="search">' + ic("search") + '<label class="vh" for="cq">Search campaigns</label><input id="cq" type="search" placeholder="Search campaigns" value="' + esc(S.campQ || "") + '" /></div></div>' + (!rows.length ? '<div class="empty"><span>No campaigns match</span></div></div>' : "") +
-      '<section class="card panel mcards"><div class="tablewrap"><table><colgroup><col><col style="width:120px"><col style="width:24%"><col style="width:190px"><col style="width:44px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Booked</th><th>Window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      '<section class="card panel mcards"><div class="tablewrap"><table><colgroup><col><col style="width:120px"><col style="width:24%"><col style="width:190px"><col style="width:80px"></colgroup><thead><tr><th>Campaign</th><th>Status</th><th>Booked</th><th>Window</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
       rows.map(function (c) {
         var pct = Math.round(c.booked / c.inv * 100);
-        return '<tr class="click" data-camp="' + c.id + '"><td><span class="two"><span class="t1">' + esc(c.n) + '</span><span class="t2">“' + esc(c.subj) + "” · " + esc(c.svc) + '</span></span></td><td class="mc-top"><span class="badge ' + CST[c.st][1] + '">' + CST[c.st][0] + "</span></td><td class=\"mc-first\" data-label=\"Booked\">" + (c.st === "scheduled" ? '<span class="muted">Sends ' + c.from + " to " + c.inv + "</span>" : '<div class="resp"><span><b class="num">' + c.booked + "</b> of " + c.inv + ' students</span><span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>') + '</td><td data-label="Window"><span class="two"><span>' + c.from + " – " + c.to + '</span>' + (c.st === "active" ? '<span class="t2">' + (c.id === "c1" ? "22" : "9") + " days left</span>" : "") + '</span></td><td class="right chev">' + ic("chev") + "</td></tr>";
+        return '<tr class="click" data-camp="' + c.id + '"><td><span class="two"><span class="t1">' + esc(c.n) + '</span><span class="t2">“' + esc(c.subj) + "” · " + esc(c.svc) + '</span></span></td><td class="mc-top"><span class="badge ' + CST[c.st][1] + '">' + CST[c.st][0] + "</span></td><td class=\"mc-first\" data-label=\"Booked\">" + (c.st === "scheduled" ? '<span class="muted">Sends ' + c.from + " to " + c.inv + "</span>" : '<div class="resp"><span><b class="num">' + c.booked + "</b> of " + c.inv + ' students</span><span class="bar bar--sm"><span class="f-primary" style="width:' + pct + '%"></span></span></div>') + '</td><td data-label="Window"><span class="two"><span>' + c.from + " – " + c.to + '</span>' + (c.st === "active" ? '<span class="t2">' + (c.id === "c1" ? "22" : "9") + " days left</span>" : "") + '</span></td><td class="right chev"><button class="btn btn--tint" type="button">View</button></td></tr>';
       }).join("") + "</tbody></table></div></section>" +
       foot(rows.length, rows.length) + "</div>";
   }
