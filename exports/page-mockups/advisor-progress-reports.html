@@ -44,7 +44,7 @@ STATES (switcher "Campaigns" group):
   Error loading: the list failed to load; ErrorState in the Card.
   Many rows: 60 campaigns with long names and departments, 3 pages.
   Not an admin: the same list without the Admin link.
-  Turned off: an admin turned progress reports off in the settings — no "New campaign" button; the list stays.
+  Turned off: progress reports are turned off in the settings, seen by an advisor who isn't an admin — no Admin link and no "New campaign"; the list stays. (An admin sees "New campaign" as usual.)
   Just sent: back from New campaign after sending — the toast "Campaign sent to 9 instructors" and the new campaign highlighted for a moment at the top.
   Phone (390px) and tablet (560–1023px): resize the window — cards instead of the table.
 -->
@@ -548,7 +548,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   <!-- ui-next: AnchorButton | "Admin": variant="ghost", size="base" — a link to the Progress report settings page -->
   <!-- rule: shown only to users with the Progress Reports admin permission (State "Not an admin" hides it) -->
   <!-- ui-next: AnchorButton | "New campaign": variant="primary", size="base", icon plus before the label — a link to the New campaign page (3 steps) -->
-  <!-- rule: shown to every advisor who can see this page; hidden while an admin has turned progress reports off (Progress report settings → "Let advisors run progress reports" off) — the list stays as it is (user decision 2026-12-16; State "Turned off") -->
+  <!-- rule: shown to every advisor who can see this page; while an admin has turned progress reports off (Progress report settings → "Let advisors run progress reports" off) it is hidden for advisors who aren't admins; admins still see it and can create campaigns. The list stays as it is (user decision 2026-12-16; State "Turned off") -->
   <span id="top-end"></span>
   <!-- ui-next: IconButton | variant="outline", size="base", icon settings, aria-label "Settings" — the app's global header button, the same on every page; DropdownMenu "Preferences": Institutions, About (each opens that app page) -->
   <span style="position:relative;display:inline-flex"><button class="iconbtn iconbtn--outline" type="button" aria-label="Settings" aria-haspopup="menu" aria-expanded="false" id="prefs-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></button><div class="menu" id="prefs-menu" role="menu" aria-label="Preferences" hidden style="right:0;left:auto"><div class="t2" style="padding:8px 8px 4px;font-weight:700">Preferences</div><button class="mi" role="menuitem" type="button" data-prefs-item="Institutions">Institutions</button><button class="mi" role="menuitem" type="button" data-prefs-item="About">About</button></div></span>
@@ -900,8 +900,8 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   function viewSettings() {
     var v = S.sv;
     var general = '<section class="card" aria-labelledby="sv-g"><div class="scard__head"><h2 id="sv-g">Progress reports at your institution</h2><p class="t2">These defaults apply to every advisor\'s campaign.</p></div>' +
-      '<div class="srow"><div class="srow__text"><b>Let advisors run progress reports</b><span>When this is off, no one can start a campaign, and nothing more is sent — not even reminders for campaigns that are already open.</span></div>' + svSwitch("on", v.on, "Let advisors run progress reports") + "</div>" +
-      (!v.on ? '<div class="srow srow--stack"><div class="alert alert--warn">' + ic("warn") + "<div><p><b>Progress reports are off.</b> " + CAMPAIGNS.filter(function (c) { return c.status === "open"; }).length + " open campaigns stop sending reminders once you save. Responses already in stay readable.</p></div></div></div>" : "") +
+      '<div class="srow"><div class="srow__text"><b>Let advisors run progress reports</b><span>When this is off, advisors can't start new campaigns. Admins still can, and campaigns already sent carry on as usual.</span></div>' + svSwitch("on", v.on, "Let advisors run progress reports") + "</div>" +
+      (!v.on ? '<div class="srow srow--stack"><div class="alert alert--warn">' + ic("warn") + "<div><p><b>Advisors can\'t start campaigns.</b> Once you save, only admins can create new ones. The " + CAMPAIGNS.filter(function (c) { return c.status === "open"; }).length + " open campaigns carry on as usual.</p></div></div></div>" : "") +
       "</section>";
     var timing = '<section class="card' + (v.on ? "" : " dim") + '" aria-labelledby="sv-t"><div class="scard__head"><h2 id="sv-t">Deadline and reminders</h2><p class="t2">What a new campaign starts with. Advisors can change the deadline on each campaign.</p></div>' +
       '<div class="srow"><div class="srow__text"><b>Response window</b><span>How long instructors have to respond after the email goes out.</span></div><span class="inline-set">' + svStep("win", v.win, "Response window in days", 1, 60) + "<span>days</span></span></div>" +
@@ -1081,7 +1081,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
   function go(s) {
     $$(".mk button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.go === s); });
     S.tab = "all";
-    if (/^list/.test(s)) { S.view = "list"; S.pg = 1; S.listQ = ""; S.srch = false; S.noadmin = s === "list-noadmin"; S.off = s === "list-off"; S.lst = { "list-loading": "loading", "list-empty": "empty", "list-error": "error", "list-many": "many" }[s] || "default"; if (s === "list-nores") S.listQ = "biology"; if (s === "list-sent") { if (!camp(99)) CAMPAIGNS.unshift({ id: 99, name: "Week 10 check-in", dept: "Academic Advising", status: "open", sent: "Dec 9", closes: "Dec 23", left: 14, resp: 0, inst: 9, viewed: 0, students: 214, risk: 0, ok: 0, secs: CAMPAIGNS[0].secs }); S.newId = 99; render(); toast("Campaign sent to 9 instructors"); return; } S.newId = null; render(); return; }
+    if (/^list/.test(s)) { S.view = "list"; S.pg = 1; S.listQ = ""; S.srch = false; S.noadmin = s === "list-noadmin"; S.off = s === "list-off"; if (S.off) S.noadmin = true; S.lst = { "list-loading": "loading", "list-empty": "empty", "list-error": "error", "list-many": "many" }[s] || "default"; if (s === "list-nores") S.listQ = "biology"; if (s === "list-sent") { if (!camp(99)) CAMPAIGNS.unshift({ id: 99, name: "Week 10 check-in", dept: "Academic Advising", status: "open", sent: "Dec 9", closes: "Dec 23", left: 14, resp: 0, inst: 9, viewed: 0, students: 214, risk: 0, ok: 0, secs: CAMPAIGNS[0].secs }); S.newId = 99; render(); toast("Campaign sent to 9 instructors"); return; } S.newId = null; render(); return; }
     if (/^new/.test(s)) {
       S.view = "new"; S.w = freshWizard();
       if (s !== "new1") { S.w.name = "Week 10 check-in"; S.w.dept = "Academic Advising"; }

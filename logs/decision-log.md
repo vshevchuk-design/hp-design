@@ -1995,3 +1995,6 @@ User: the Campaigns page design is agreed; go through the guide prompts for this
 
 ## 2026-12-16 — Campaigns page: answers to open questions
 User answers: data source — always leave open (rule for all mockups). "New or updated reports" — kept per advisor, the same on every device (not per browser as on live). Progress reports turned off by an admin → "New campaign" hidden, list stays (new State "Turned off"). Opening Scheduled / Send failed — open until those pages are designed.
+
+## 2026-12-16 — Turning progress reports off affects advisors only
+User: the settings switch "Let advisors run progress reports" turns campaigns off only for advisors; admins can still create them. Campaigns page: "New campaign" hidden only for non-admin advisors when off (State "Turned off" shows a non-admin). Settings texts updated to match: off = advisors can't start new campaigns, admins still can, campaigns already sent carry on (no more "nothing is sent, not even reminders").
