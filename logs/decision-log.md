@@ -1942,3 +1942,6 @@ Desktop campaign rows: the "4 new" badge became a primary 12px line with a bell 
 
 ## 2026-12-16 — Progress Reports: phone "N new" alert = ui-next Alert info
 User asked if ui-next has this; yes, Alert tone="info" with a bold lead inline. Restyled to match: bg.primary #d9eaff + border.primary #b2d4fe, text.default 14/20 (not blue text — DS: colour on tint is two colour languages; the icon carries it), icon.primary 20px, bold lead. Bell kept as the icon (custom icon in Alert — confirm with devs). Border sits inside 12/16 padding so the two-line alert is 64px (4px grid).
+
+## 2026-12-16 — Decision: phone "N new" alert stays the ui-next Alert info
+User preferred the lighter custom version visually but kept the DS one ("хай буде цей") so devs get a stock ui-next Alert, no new compact variant.
