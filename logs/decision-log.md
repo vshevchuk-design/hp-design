@@ -2093,3 +2093,6 @@ User OK'd the five review fixes and pointed out the follow-up date sitting lower
 
 ## 2026-12-18 — View button back; panel no longer shifts the switcher
 User prefers the View button to a bare chevron and sees no problem with View + Follow up side by side: View is back on student rows. Bug from his screenshot: with the student panel open after scrolling, the top strip of the page showed undimmed and the prototype switcher was gone. Cause: the scroll lock hid overflow on body as well as html, which broke the sticky switcher. Now only html is locked; the switcher stays on top and the panel starts right under it.
+
+## 2026-12-18 — Concern tags amber
+User asked for yellow concerns. Concern tags use the amber badge colours (amber bg, amber text, weight 500): softer than the red At risk badge but still a warning, not grey. Same tags in the student panel.
