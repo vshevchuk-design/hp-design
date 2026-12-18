@@ -11,6 +11,7 @@ const FONTS = [
   { id: "sora", name: "Sora (previous)", family: "Sora", q: "Sora:wght@400;500;600;700" },
   { id: "manrope", name: "Manrope", family: "Manrope", q: "Manrope:wght@400;500;600;700" },
   { id: "inter", name: "Inter", family: "Inter", q: "Inter:wght@400;500;600;700" },
+  { id: "dmsans", name: "DM Sans", family: "DM Sans", q: "DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700" },
 ];
 const SORA_LINK = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap";
 const SORA_FAMILY = 'font-family: "Plus Jakarta Sans", system-ui, sans-serif;';
