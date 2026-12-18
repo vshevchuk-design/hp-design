@@ -2096,3 +2096,10 @@ User prefers the View button to a bare chevron and sees no problem with View + F
 
 ## 2026-12-18 — Concern tags amber
 User asked for yellow concerns. Concern tags use the amber badge colours (amber bg, amber text, weight 500): softer than the red At risk badge but still a warning, not grey. Same tags in the student panel.
+
+## 2026-12-18 — Results toolbar: underline tabs + one filter row
+User: the toolbar looked off, especially Filters (grey fill, weight 400 — it read like an input, not a button). Now:
+- Students / Instructors are DS Tabs underline (40px, counters, full-width rule) on their own row, so they no longer look like a second filter segmented control.
+- One row under them: outcome segmented · search (grows) · course Select · Filters, all 40px.
+- Filters is a plain DS secondary Button (white, 600) like Export.
+Wraps on tablet/phone; the outcome tabs scroll inside their row on a phone as before.
