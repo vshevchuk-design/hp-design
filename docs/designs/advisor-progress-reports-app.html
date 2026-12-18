@@ -327,15 +327,17 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .meta .dot-sep::before { content: "·"; margin-right: 8px; color: var(--text-muted); }
 .rhead__actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
-.overview > section { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.overview > section { padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; }
 .overview > section + section { border-left: 1px solid var(--border); }
-.ov-top { display: flex; align-items: baseline; gap: 8px; }
-.ov-top .big { font-size: 32px; }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-.legend button { display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; margin: -4px -8px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; }
+.ov-line { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; font-size: 14px; }
+.ov-line > span > b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.ov-line .linkbtn { font-size: 14px; } .ov-line .t2 { font-size: 14px; } /* who only opened the form shows in the Instructors tab */
+.bar--thin { height: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.legend button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; margin: -4px -8px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; font: inherit; font-size: 14px; }
 .legend button:hover { background: var(--surface-dim); }
-.legend i { width: 10px; height: 10px; border-radius: 3px; }
-.legend b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.legend i { width: 8px; height: 8px; border-radius: 2px; }
+.legend b { font-variant-numeric: tabular-nums; }
 .note { display: flex; gap: 8px; align-items: center; color: var(--text-2); font-size: 12px; }
 .note svg { width: 16px; height: 16px; color: var(--icon-2); }
 .fu { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--success-text); font-weight: 600; }
@@ -935,12 +937,13 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var head = '<div class="rhead"><div class="rhead__title"><h2>' + esc(c.name) + '</h2><div class="meta"><span class="badge ' + st[1] + '">' + st[0] + "</span><span>" + esc(c.dept) + '</span><span class="dot-sep">Sent ' + c.sent + '</span><span class="dot-sep">' + (open ? "Closes " + c.closes + " · " + c.left + " days left" : "Closed " + c.closes) + "</span></div></div>" +
       '<div class="rhead__actions">' + (open ? '<button class="btn" type="button" data-act="remind">' + ic("bell") + "Remind " + plural(c.inst - c.resp, "instructor") + "</button>" : "") + '<button class="btn" type="button" data-act="export">' + ic("dl") + 'Export</button><span class="pos"><button class="btn" type="button" data-act="more" aria-haspopup="menu" aria-label="More actions" style="width:40px;padding:0">' + ic("more") + "</button>" +
       (r.menu ? '<div class="menu" role="menu"><button class="mi" role="menuitemcheckbox" aria-checked="' + r.digest + '" type="button" data-act="digest">' + ic("mail") + '<span>Daily email digest</span><span class="sw' + (r.digest ? " is-on" : "") + '"></span></button>' + (open ? '<div class="mi-sep"></div><button class="mi" role="menuitem" type="button" data-act="extend">' + ic("clock") + 'Extend the deadline</button><button class="mi mi--danger" role="menuitem" type="button" data-act="cancelc">' + ic("stop") + "Cancel campaign</button>" : "") + "</div>" : "") + "</span></div></div>";
-    var ov = '<section class="card overview" aria-label="Overview">' +
-      '<section><span class="lbl t1">Instructor responses</span><div class="ov-top"><span class="big num">' + c.resp + '</span><span class="muted">of ' + c.inst + " responded · " + pct + '%</span></div><span class="bar"><span class="f-primary" style="width:' + pct + '%"></span></span>' +
-        '<p class="t2">' + (c.inst - c.resp ? plural(c.inst - c.resp, "instructor") + " haven't responded" + (c.viewed > c.resp ? " · " + (c.viewed - c.resp) + " opened the form" : "") : "Everyone responded") + ' · <button class="linkbtn" type="button" data-rtab="instr" style="font-size:12px">See who</button></p>' +
+    /* compact overview: one line of figures + a thin bar per half (was title + 32px number + bar + caption) */
+    var ov = '<!-- ui-next: Card, two halves in one row (stacked below 768); each half = one line of figures + ProgressBar sm. Legend items are buttons that filter the Students table -->' +
+      '<section class="card overview" aria-label="Overview">' +
+      '<section><p class="ov-line"><span><b class="num">' + c.resp + '</b> <span class="t2">of ' + c.inst + " instructors responded · " + pct + "%" + '</span></span><button class="linkbtn" type="button" data-rtab="instr">See who</button></p><span class="bar bar--thin"><span class="f-primary" style="width:' + pct + '%"></span></span>' +
         (!open && c.resp < c.inst ? '<p class="note">' + ic("info") + "The window has closed, so reminders can't go out any more.</p>" : "") + "</section>" +
-      '<section><span class="lbl t1">Students</span><div class="ov-top"><span class="big num">' + studs.length + '</span><span class="muted">reported on</span></div><span class="bar"><span class="f-danger" style="width:' + (nRisk / studs.length * 100) + '%"></span><span class="f-success" style="width:' + (nOk / studs.length * 100) + '%"></span><span class="f-grey" style="width:' + (nAw / studs.length * 100) + '%"></span></span>' +
-        '<div class="legend"><button type="button" data-oc="risk"><i class="f-danger"></i><span><b>' + nRisk + '</b> <span class="t2">at risk</span></span></button><button type="button" data-oc="ok"><i class="f-success"></i><span><b>' + nOk + '</b> <span class="t2">on track</span></span></button><button type="button" data-oc="await"><i class="f-grey"></i><span><b>' + nAw + '</b> <span class="t2">waiting for a report</span></span></button></div></section></section>';
+      '<section><p class="ov-line"><span><b class="num">' + studs.length + '</b> <span class="t2">students reported on</span></span><span class="legend"><button type="button" data-oc="risk"><i class="f-danger"></i><span><b>' + nRisk + '</b> <span class="t2">at risk</span></span></button><button type="button" data-oc="ok"><i class="f-success"></i><span><b>' + nOk + '</b> <span class="t2">on track</span></span></button><button type="button" data-oc="await"><i class="f-grey"></i><span><b>' + nAw + '</b> <span class="t2">waiting</span></span></button></span></p>' +
+        '<span class="bar bar--thin"><span class="f-danger" style="width:' + (nRisk / studs.length * 100) + '%"></span><span class="f-success" style="width:' + (nOk / studs.length * 100) + '%"></span><span class="f-grey" style="width:' + (nAw / studs.length * 100) + '%"></span></span></section></section>';
     var tabs = '<div class="seg" role="tablist" aria-label="Results"><button class="tab" role="tab" type="button" data-rtab="students" aria-selected="' + (r.tab === "students") + '">Students <span class="count">' + studs.length + '</span></button><button class="tab" role="tab" type="button" data-rtab="instr" aria-selected="' + (r.tab === "instr") + '">Instructors <span class="count">' + c.inst + "</span></button></div>";
     return '<div class="wrap">' + head + ov + (r.tab === "students" ? resStudents(r, nRisk, nOk, nAw, tabs) : resInstr(c, tabs)) + "</div>";
   }

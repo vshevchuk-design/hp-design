@@ -2078,3 +2078,6 @@ User asked whether the picked-sections list should scroll inside the panel on a 
 
 ## 2026-12-17 — Wizard bar on phone and tablet
 User: on a phone the bar had "Step N of 3" on one line and Back/Next huddled on the left. Now on a phone (<600px) the step stays on its own line and the two buttons share the full width; on a tablet (600–1023px) it's one row, step left and buttons right.
+
+## 2026-12-18 — Results: compact overview
+User: the analytics block took too much of the screen. Each half is now one line of figures plus a thin 6px bar, padding 16/24: "7 of 9 instructors responded · 78%" with See who on the right; "214 students reported on" with the legend (23 at risk · 160 on track · 31 waiting, still filters the table) on the right. Card titles and the caption line are gone; "N opened the form" lives only in the Instructors tab. Desktop height 80px (was about 210); stacked halves on tablet/phone.
