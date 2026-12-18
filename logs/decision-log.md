@@ -2090,3 +2090,6 @@ User OK'd the five review fixes and pointed out the follow-up date sitting lower
 - "changed after submit" (3 lines) → "Updated" on one line, with a tooltip.
 - Instructors: Responded is quiet text with a green check ("Responded · Dec 3"); Opened, not submitted / Not opened keep their badges and the Remind button.
 - Student panel: "View action item" instead of "Create action item" when one already exists.
+
+## 2026-12-18 — View button back; panel no longer shifts the switcher
+User prefers the View button to a bare chevron and sees no problem with View + Follow up side by side: View is back on student rows. Bug from his screenshot: with the student panel open after scrolling, the top strip of the page showed undimmed and the prototype switcher was gone. Cause: the scroll lock hid overflow on body as well as html, which broke the sticky switcher. Now only html is locked; the switcher stays on top and the panel starts right under it.
