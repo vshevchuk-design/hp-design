@@ -2081,3 +2081,12 @@ User: on a phone the bar had "Step N of 3" on one line and Back/Next huddled on 
 
 ## 2026-12-18 — Results: compact overview
 User: the analytics block took too much of the screen. Each half is now one line of figures plus a thin 6px bar, padding 16/24: "7 of 9 instructors responded · 78%" with See who on the right; "214 students reported on" with the legend (23 at risk · 160 on track · 31 waiting, still filters the table) on the right. Card titles and the caption line are gone; "N opened the form" lives only in the Instructors tab. Desktop height 80px (was about 210); stacked halves on tablet/phone.
+
+## 2026-12-18 — Results: quieter table, instructors and panel
+User OK'd the five review fixes and pointed out the follow-up date sitting lower than its label.
+- Follow-up: "Action item · Dec 4" on one line, same 12px, centred.
+- Concern tags are neutral grey (dark text); only the At risk badge stays red.
+- No View button on student rows: the whole row opens the panel, a 20px chevron on the right hints at it (campaign table keeps its View button).
+- "changed after submit" (3 lines) → "Updated" on one line, with a tooltip.
+- Instructors: Responded is quiet text with a green check ("Responded · Dec 3"); Opened, not submitted / Not opened keep their badges and the Remind button.
+- Student panel: "View action item" instead of "Create action item" when one already exists.
