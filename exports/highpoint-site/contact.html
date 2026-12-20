@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" data-pal="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact Us | HighPoint</title>
+<meta name="description" content="Let's look at your PeopleSoft setup together. Demos, pricing and proposals: sales@highpoint.io. General questions: info@highpoint.io.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+/* ===== contact.html: page-only styles (kit variables only) ===== */
+/* form errors are the one place red is allowed: Kit --danger, deepened toward ink for text contrast */
+:root{--err:color-mix(in srgb,var(--danger) 72%,var(--ink));--err-soft:color-mix(in srgb,var(--danger) 8%,transparent)}
+
+.contact{padding:96px 0 32px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:start}
+.contact .eyebrow{display:block;margin-bottom:24px}
+.contact h1{font-size:clamp(40px,5.2vw,68px);letter-spacing:-.045em;line-height:1.02}
+.contact .lead{margin-top:24px}
+
+.routes{display:grid;gap:0;margin-top:40px;border-top:1px solid var(--border)}
+.route-row{display:flex;align-items:center;gap:16px;padding:20px 0;border-bottom:1px solid var(--border)}
+.route-row .ic{width:40px;height:40px;border-radius:12px;background:var(--primary-soft);display:grid;place-items:center;flex:none}
+.route-row .ic svg{width:18px;height:18px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.route-row .lbl{font-size:13px;color:var(--muted-2)}
+.route-row a{display:block;font-size:17px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.route-row a:hover{color:var(--primary)}
+.route-row .arr{margin-left:auto;color:var(--muted-2);transition:transform .25s,color .25s}
+.route-row:hover .arr{transform:translateX(4px);color:var(--primary)}
+
+.preview{margin-top:40px}
+.preview .ui{box-shadow:var(--shadow-card)}
+.preview .cap{font-size:13px;color:var(--muted);margin:12px 4px 0}
+.hold .swap{display:grid;margin-left:auto}
+.hold .swap>*{grid-area:1/1;justify-self:end;transition:opacity .4s}
+.hold .ok{opacity:0}
+.hold[data-step="1"] .ok{opacity:1}
+.hold[data-step="1"] .no{opacity:0}
+.hold .regb{background:var(--border-2);transition:background .4s}
+.hold[data-step="1"] .regb{background:var(--primary)}
+
+/* form panel */
+.fpanel{border:1px solid var(--border);border-radius:24px;background:#fff;padding:40px;box-shadow:var(--shadow-card);position:sticky;top:100px}
+.fpanel h2{font-size:28px;letter-spacing:-.03em;line-height:1.15}
+.fpanel .note{margin:8px 0 28px;color:var(--muted);font-size:15px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fld{margin-bottom:20px}
+.fld label,.fld legend{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:8px;padding:0}
+.fld label .opt,.fld legend .opt{font-weight:400;color:var(--muted-2)}
+.fld input,.fld textarea{width:100%;height:48px;border:1px solid var(--border-2);border-radius:12px;padding:0 16px;font:400 16px var(--font-b);color:var(--fg);background:#fff;transition:border-color .2s,box-shadow .2s}
+.fld textarea{height:128px;padding:12px 16px;resize:vertical;line-height:1.5}
+.fld input:hover,.fld textarea:hover{border-color:var(--muted-2)}
+.fld input:focus,.fld textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px var(--primary-soft)}
+.fld input::placeholder,.fld textarea::placeholder{color:var(--muted-2)}
+.fld .err{display:none;align-items:center;gap:6px;margin-top:8px;font-size:13px;font-weight:500;color:var(--err)}
+.fld .err::before{content:"!";display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--err);color:#fff;font-size:11px;font-weight:700;flex:none}
+.fld.invalid input,.fld.invalid textarea{border-color:var(--err);background:var(--err-soft)}
+.fld.invalid input:focus{box-shadow:0 0 0 4px var(--err-soft)}
+.fld.invalid .err{display:flex}
+fieldset.fld{border:0;margin:0 0 24px;padding:0;min-width:0}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick label{margin:0;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick span{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);transition:all .2s}
+.pick span:hover{border-color:var(--border-2);color:var(--fg)}
+.pick input:checked+span{background:var(--primary-soft);border-color:color-mix(in srgb,var(--primary) 45%,transparent);color:var(--primary)}
+.pick input:checked+span::before{content:"✓";font-size:11px}
+.pick input:focus-visible+span{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--primary)}
+.fpanel .btn-dark{width:100%;justify-content:center;font-size:16px}
+.fpanel .fine{margin:16px 0 0;font-size:13px;color:var(--muted-2);text-align:center}
+.fpanel .fine a{color:var(--primary)}
+.summary{display:none;margin-bottom:20px;padding:12px 16px;border-radius:12px;background:var(--err-soft);color:var(--err);font-size:14px;font-weight:500}
+.summary.on{display:block}
+.sent{display:none;text-align:left}
+.sent .tick{width:48px;height:48px;border-radius:50%;background:var(--ok-soft);display:grid;place-items:center;margin-bottom:24px}
+.sent .tick svg{width:22px;height:22px;stroke:var(--ok);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sent p{color:var(--muted);font-size:16px;line-height:1.6;margin:12px 0 24px}
+.fpanel.done form{display:none}
+.fpanel.done .sent{display:block}
+
+@media (max-width:960px){
+  .cgrid{grid-template-columns:1fr;gap:0}
+  .cleft{display:contents}
+  .fpanel{position:static;order:2;margin-top:40px}
+  .preview{order:3;margin-top:48px}
+}
+@media (max-width:600px){
+  .contact{padding-top:56px}
+  .frow{grid-template-columns:1fr;gap:0}
+  .fpanel{padding:28px 20px;border-radius:20px}
+}
+</style>
+</head>
+<body>
+<!-- ===================== NAV ===================== -->
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="logo" href="index.html"><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint"></a>
+    <nav class="links">
+      <a href="products.html">Products<span class="chev"></span></a>
+      <a href="about.html">About</a>
+      <a href="partners.html">Partners</a>
+      <a href="resources.html">Resources</a>
+    </nav>
+    <a class="btn btn-primary" href="contact.html">Talk to an Expert</a>
+  </div>
+</header>
+
+<main>
+<section class="contact">
+  <div class="wrap cgrid">
+    <!-- left: context, routes, live preview -->
+    <div class="cleft">
+      <span class="eyebrow rv">Contact us</span>
+      <h1 class="rv d1">Let's look at your PeopleSoft setup together</h1>
+      <p class="lead rv d2">Tell us a little about your institution and what you're working on. Our team is happy to meet with you and your colleagues on a live call or in person to talk through your goals and walk you through our solutions.</p>
+
+      <div class="routes rv d3">
+        <div class="route-row">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></span>
+          <div><div class="lbl">Demos, pricing and proposals</div><a href="mailto:sales@highpoint.io">sales@highpoint.io</a></div>
+          <span class="arr" aria-hidden="true">→</span>
+        </div>
+        <div class="route-row">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+          <div><div class="lbl">General questions</div><a href="mailto:info@highpoint.io">info@highpoint.io</a></div>
+          <span class="arr" aria-hidden="true">→</span>
+        </div>
+        <div class="route-row">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 11v5M8 8h.01M12 16v-5M12 13a2 2 0 0 1 4 0v3"/></svg></span>
+          <!-- TODO: live LinkedIn company URL not captured in the crawl -->
+          <div><div class="lbl">Follow along</div><a href="#linkedin" rel="noopener">HighPoint on LinkedIn</a></div>
+          <span class="arr" aria-hidden="true">→</span>
+        </div>
+      </div>
+
+      <div class="preview rv">
+        <div class="ui hold" data-cycle="2400,4400" aria-label="A registration hold clears and the student can register">
+          <div class="ps-head"><b>PeopleSoft Campus Solutions</b><span class="sp">Campus Experience</span></div>
+          <div class="app-top"><h5>Hello Ava!</h5><span class="badge b-info" style="margin-left:auto"><span class="live-dot" style="width:6px;height:6px"></span>Live PeopleSoft data</span></div>
+          <div class="wbody">
+            <div class="card">
+              <div class="row"><div style="flex:1"><b>Registration hold</b><div class="sub">Advising appointment</div></div><span class="swap"><span class="badge b-warn no">On hold</span><span class="badge b-ok ok">Cleared · just now</span></span></div>
+              <div class="row"><div style="flex:1"><b>Spring 2027</b><div class="sub">Opens Monday at 8:00 AM</div></div><span class="mbtn regb">Register</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="cap">We'll walk you through our solutions working inside PeopleSoft, on a live call or in person.</p>
+      </div>
+    </div>
+
+    <!-- right: form (client-side only, no submission endpoint wired) -->
+    <div class="fpanel rv d1" id="fpanel">
+      <form id="cform" novalidate>
+        <h2>Send us a message</h2>
+        <p class="note">Your message goes straight to our sales team.</p>
+        <div class="summary" id="summary" role="alert">Please fix the highlighted fields.</div>
+        <div class="frow">
+          <div class="fld"><label for="f-first">First name</label><input id="f-first" name="first" autocomplete="given-name" required><div class="err" id="e-first">Enter your first name</div></div>
+          <div class="fld"><label for="f-last">Last name</label><input id="f-last" name="last" autocomplete="family-name" required><div class="err" id="e-last">Enter your last name</div></div>
+        </div>
+        <div class="fld"><label for="f-email">Work email</label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@institution.edu" required><div class="err" id="e-email">Enter a work email, like name@institution.edu</div></div>
+        <div class="frow">
+          <div class="fld"><label for="f-inst">Institution</label><input id="f-inst" name="institution" autocomplete="organization" required><div class="err" id="e-inst">Enter your institution</div></div>
+          <div class="fld"><label for="f-title">Job title <span class="opt">(optional)</span></label><input id="f-title" name="title" autocomplete="organization-title"></div>
+        </div>
+        <fieldset class="fld">
+          <legend>Interested in <span class="opt">(optional)</span></legend>
+          <div class="pick" id="pick">
+            <label><input type="checkbox" name="product" value="campus-experience"><span>Campus Experience</span></label>
+            <label><input type="checkbox" name="product" value="degree-planner"><span>Degree Planner</span></label>
+            <label><input type="checkbox" name="product" value="degree-audit-wizard"><span>Degree Audit Wizard</span></label>
+            <label><input type="checkbox" name="product" value="schedule-builder"><span>Schedule Builder</span></label>
+            <label><input type="checkbox" name="product" value="advisee-relationship-management"><span>Advisee Relationship Management</span></label>
+            <label><input type="checkbox" name="product" value="message-center"><span>Message Center</span></label>
+            <label><input type="checkbox" name="product" value="course-auditor"><span>Course Auditor</span></label>
+            <label><input type="checkbox" name="product" value="packaging-automation"><span>Packaging Automation</span></label>
+            <label><input type="checkbox" name="product" value="checklist-forms"><span>Checklist Forms</span></label>
+            <label><input type="checkbox" name="product" value="sis-automation"><span>SIS Automation</span></label>
+            <label><input type="checkbox" name="product" value="workflow-and-forms-builder"><span>Workflow and Forms Builder</span></label>
+          </div>
+        </fieldset>
+        <div class="fld"><label for="f-msg">How can we help? <span class="opt">(optional)</span></label><textarea id="f-msg" name="message" placeholder="What are you working on?"></textarea></div>
+        <button class="btn btn-dark" type="submit">Send message</button>
+        <p class="fine">See our <a href="privacy.html">Privacy Policy</a>.</p>
+      </form>
+      <div class="sent" role="status" aria-live="polite">
+        <span class="tick"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span>
+        <h2>Thanks, <span id="sent-name">there</span>.</h2>
+        <p>Your message is on its way to our sales team. For anything urgent, write to <a href="mailto:sales@highpoint.io" style="color:var(--primary);font-weight:600">sales@highpoint.io</a>.</p>
+        <a class="btn btn-line" href="partners.html">Meet our partners</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint" style="height:26px"><p>Empowering higher education institutions to optimize PeopleSoft Campus Solutions — driving operational efficiency, student engagement, and measurable outcomes.</p></div>
+      <div><h6>Products</h6><ul><li><a href="product-campus-experience.html">Campus Experience</a></li><li><a href="product-degree-planner.html">Degree Planner</a></li><li><a href="product-degree-audit-wizard.html">Degree Audit Wizard</a></li><li><a href="product-schedule-builder.html">Schedule Builder</a></li><li><a href="product-advisee-relationship-management.html">Advisee Relationship Management</a></li><li><a href="product-message-center.html">Message Center</a></li></ul></div>
+      <div><h6>More Products</h6><ul><li><a href="product-course-auditor.html">Course Auditor</a></li><li><a href="product-packaging-automation.html">Packaging Automation</a></li><li><a href="product-checklist-forms.html">Checklist Forms</a></li><li><a href="product-sis-automation.html">SIS Automation</a></li><li><a href="product-workflow-and-forms-builder.html">Workflow and Forms Builder</a></li></ul></div>
+      <div><h6>Company</h6><ul><li><a href="about.html">About Us</a></li><li><a href="partners.html">Our Partners</a></li><li><a href="contact.html">Contact Us</a></li></ul></div>
+    </div>
+    <div class="fbot"><span>© 2026 HighPoint Technology &amp; Consulting. All rights reserved.</span><a href="privacy.html">Privacy Policy</a> <a href="vpat.html">Accessibility (VPAT)</a></div>
+  </div>
+</footer>
+<script src="assets/site.js"></script>
+<script>
+/* contact form: client-side validation only. No submission endpoint is wired (prototype).
+   Prefill: contact.html?product=degree-planner,schedule-builder&message=... (from referring CTAs) */
+(function(){
+  var form = document.getElementById('cform'), panel = document.getElementById('fpanel'), sum = document.getElementById('summary');
+  var q = new URLSearchParams(location.search);
+  (q.get('product') || '').split(',').forEach(function(v){ var b = form.querySelector('input[name="product"][value="' + v.trim() + '"]'); if(b) b.checked = true; });
+  if(q.get('message')) form.message.value = q.get('message');
+  var rules = {
+    first: function(v){ return v.trim().length > 0; },
+    last: function(v){ return v.trim().length > 0; },
+    email: function(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()); },
+    institution: function(v){ return v.trim().length > 0; }
+  };
+  function check(name){
+    var el = form.elements[name], ok = rules[name](el.value), f = el.closest('.fld');
+    f.classList.toggle('invalid', !ok); el.setAttribute('aria-invalid', !ok);
+    if(!ok) el.setAttribute('aria-describedby', f.querySelector('.err').id); else el.removeAttribute('aria-describedby');
+    return ok;
+  }
+  Object.keys(rules).forEach(function(n){
+    var el = form.elements[n];
+    el.addEventListener('blur', function(){ if(el.value) check(n); });
+    el.addEventListener('input', function(){ if(el.closest('.fld').classList.contains('invalid')) check(n); });
+  });
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var bad = Object.keys(rules).filter(function(n){ return !check(n); });
+    sum.classList.toggle('on', bad.length > 0);
+    if(bad.length){ form.elements[bad[0]].focus(); return; }
+    document.getElementById('sent-name').textContent = form.first.value.trim();
+    panel.classList.add('done');
+    panel.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+})();
+</script>
+</body>
+</html>
