@@ -1257,8 +1257,11 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
   /* ---------- perimeter: tabs + data-copy lines ---------- */
   var peri = document.getElementById('peri'), ptabs = [].slice.call(document.querySelectorAll('#ptabs .ptab'));
   var svg = document.getElementById('peri-lines');
+  /* lines are drawn on load/resize only; packets move by rAF while the block is on screen (SMIL re-inserted on every scroll-in stalled in Chrome) */
+  var pk = [], periVis = false, raf = 0, sized = '';
   function drawLines(){
     var r = peri.getBoundingClientRect(); if(!r.width) return;
+    var key = Math.round(r.width) + 'x' + Math.round(r.height); if(key === sized) return; sized = key;
     svg.setAttribute('viewBox', '0 0 ' + r.width + ' ' + r.height);
     var p = peri.querySelector('.perimeter').getBoundingClientRect();
     var cx = p.left - r.left + p.width / 2, cy = p.top - r.top + p.height / 2;
@@ -1268,12 +1271,18 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
       var vx = left ? b.right - r.left : b.left - r.left, vy = b.top - r.top + b.height / 2;
       var sx = left ? p.left - r.left : p.right - r.left, sy = cy + (vy - cy) * .35;
       var mx = (sx + vx) / 2, d = 'M' + sx + ',' + sy + ' C' + mx + ',' + sy + ' ' + mx + ',' + vy + ' ' + vx + ',' + vy;
-      html += '<path id="pl' + i + '" d="' + d + '"/>' +
-        '<circle class="pk" r="3.5"><animateMotion dur="' + (2.2 + i * .25) + 's" repeatCount="indefinite"><mpath href="#pl' + i + '"/></animateMotion></circle>';
+      html += '<path d="' + d + '"/><circle class="pk" r="3.5" cx="-10" cy="-10"/>';
     });
     svg.innerHTML = html;
+    var paths = svg.querySelectorAll('path'), dots = svg.querySelectorAll('.pk');
+    pk = [].map.call(paths, function(pa, i){ return { el: dots[i], path: pa, len: pa.getTotalLength(), dur: 2200 + i * 250, off: i * 370 }; });
   }
-  drawLines(); addEventListener('resize', drawLines);
+  function tick(t){
+    pk.forEach(function(k){ var u = ((t + k.off) % k.dur) / k.dur, pt = k.path.getPointAtLength(u * k.len); k.el.setAttribute('cx', pt.x); k.el.setAttribute('cy', pt.y); });
+    raf = periVis ? requestAnimationFrame(tick) : 0;
+  }
+  function startPk(){ if(!raf && !reduce) raf = requestAnimationFrame(tick); }
+  drawLines(); addEventListener('resize', function(){ sized = ''; drawLines(); });
   var pStep = 0, pTimer, PDUR = 5200;
   function setP(i, user){
     pStep = i; peri.dataset.step = i;
@@ -1281,7 +1290,10 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
     clearTimeout(pTimer); pTimer = setTimeout(function(){ setP((pStep + 1) % 4); }, user ? PDUR * 2 : PDUR);
   }
   ptabs.forEach(function(t){ t.addEventListener('click', function(){ setP(+t.dataset.s, true); }); });
-  new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ drawLines(); setP(pStep); } else clearTimeout(pTimer); }); }, {threshold:.3}).observe(peri);
+  new IntersectionObserver(function(es){ es.forEach(function(e){
+    if(e.isIntersecting){ if(!periVis){ periVis = true; drawLines(); setP(pStep); startPk(); } }
+    else { periVis = false; clearTimeout(pTimer); }
+  }); }, {threshold:0}).observe(peri);
 
   /* ---------- suite tabs ---------- */
   var sbtn = [].slice.call(document.querySelectorAll('#suite-tabs button'));
