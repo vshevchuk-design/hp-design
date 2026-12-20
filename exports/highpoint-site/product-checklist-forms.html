@@ -14,50 +14,211 @@
 <link rel="stylesheet" href="assets/site.css">
 <style>
 
-/* product page template (Operations: CF / SIS / WFB). Kit variables only. */
-.img-slot{display:grid;place-items:center;background:var(--secondary);border:1px dashed var(--border-2);border-radius:12px;color:var(--muted-2);font-size:12px;font-weight:500;text-align:center;padding:8px}
-.h3x{font-size:clamp(32px,3.6vw,44px);letter-spacing:-.03em;line-height:1.08}
-.ui .wbody{background:var(--surface)}
-[data-show][hidden]{display:none!important}
-/* 1 hero (P10) */
-.phero{padding:40px 0 112px;overflow:hidden}
-.crumb{display:flex;gap:8px;font-size:13px;color:var(--muted-2)}
+/* kit overrides for this page only: no violet tints */
+.blk.c3{background:color-mix(in srgb,var(--ink) 8%,#fff);border-color:var(--ink)}
+.course.v{border-left-color:var(--ink)}
+.tint-row{background:color-mix(in srgb,var(--primary) 6%,#fff)}
+/* live widgets: generic value swaps are handled in page JS (data-vals / data-w / data-cls) */
+.ui .wbody .bar>i{transition:width 1.2s var(--ease)}
+/* compact perimeter (P5 compact) */
+.pd-peri-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center}
+.pd-peri h2{font-size:clamp(32px,3.6vw,48px);line-height:1.08;margin-top:16px;max-width:560px}
+.pd-peri .lead{font-size:17px;line-height:28px}
+.pmap{padding:24px;display:grid;grid-template-columns:minmax(0,.8fr) 56px minmax(0,1.2fr);align-items:center;gap:0;background:var(--surface)}
+.pm-out{display:grid;gap:8px}
+.pm-out .lbl,.pm-core .lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);margin-bottom:4px}
+.pm-chip{position:relative;padding:8px 12px;border:1px dashed var(--border-2);border-radius:10px;background:#fff;font-size:12px;color:var(--muted);transition:opacity .6s,transform .6s var(--ease)}
+.pm-chip b{display:block;color:var(--fg);font-size:12px}
+.pm-chip::after{content:"";position:absolute;left:12px;right:12px;top:50%;height:1.5px;background:var(--muted-2);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.pmap[data-step="1"] .pm-chip::after,.pmap[data-step="2"] .pm-chip::after{transform:scaleX(1)}
+.pmap[data-step="2"] .pm-chip{opacity:.3;transform:translateX(-6px)}
+.pm-wire{height:100%;min-height:120px;width:56px}
+.pm-wire path{fill:none;stroke:var(--border-2);stroke-width:1.5;stroke-dasharray:4 5;animation:wire 1.2s linear infinite;transition:opacity .5s}
+.pmap[data-step="2"] .pm-wire path{opacity:0}
+@keyframes wire{to{stroke-dashoffset:-18}}
+.pm-core{border:1.5px solid var(--primary);border-radius:16px;background:#fff;padding:16px;box-shadow:0 0 0 8px color-mix(in srgb,var(--primary) 6%,transparent);transition:box-shadow .6s}
+.pmap[data-step="2"] .pm-core{box-shadow:0 0 0 16px color-mix(in srgb,var(--primary) 8%,transparent)}
+.pm-core .ph{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--primary);margin-bottom:12px}
+.pm-core .ph svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.pm-recs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pm-recs span{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:500}
+.pm-recs svg{width:12px;height:12px;stroke:var(--primary);fill:none;stroke-width:2;flex:none}
+.pm-in{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--primary-soft);font-size:12px;font-weight:600;color:var(--primary)}
+.pm-count{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.pm-count b{font-size:20px;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
+.pc4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:48px}
+.pc4>div{border:1px solid var(--border);border-radius:16px;padding:20px;background:#fff}
+.pc4 .pi{width:32px;height:32px;border-radius:8px;background:var(--primary-soft);display:grid;place-items:center}
+.pc4 .pi svg{width:16px;height:16px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pc4 h4{font-size:16px;line-height:24px;letter-spacing:-.01em;margin:12px 0 4px}
+.pc4 p{margin:0;font-size:14px;line-height:22px;color:var(--muted)}
+@media (max-width:1000px){.pd-peri-grid{grid-template-columns:1fr;gap:40px}.pc4{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.pmap{grid-template-columns:1fr;gap:12px;padding:16px}.pm-wire{display:none}.pc4{grid-template-columns:1fr}}
+
+/* ---------- 1 · P10 product hero (split) ---------- */
+.crumb{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--muted-2);margin-bottom:32px}
 .crumb a:hover{color:var(--primary)}
-.crumb b{font-weight:500;color:var(--fg)}
-.phero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:64px;align-items:center;margin-top:48px}
-.phero .eyebrow{display:block;margin-bottom:20px}
-.phero h1{font-size:clamp(40px,4.4vw,56px);line-height:1.07}
-.phero h1 .nm{display:block;font-size:20px;line-height:28px;letter-spacing:-.01em;color:var(--primary);margin-bottom:16px}
-.phero .lead{font-size:18px;line-height:28px;margin-top:24px}
-.phero .ctas{display:flex;gap:16px;align-items:center;margin-top:32px;flex-wrap:wrap}
-.livechip{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:14px;font-weight:600;color:var(--ink)}
-.hstage{position:relative}
-.hstage .ui{min-height:480px;display:flex;flex-direction:column}
-.hstage .ui .wbody{flex:1}
-.capchip{position:relative;margin:16px 0 0 auto;width:max-content;max-width:100%;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:999px;padding:0 20px 0 16px;height:48px;font-size:14px;box-shadow:var(--shadow-card);white-space:nowrap}
-.capchip b{font-weight:600;color:var(--ink)}
-.capchip span{color:var(--muted)}
-/* 2 logos */
-.plogos{padding:0 0 96px}
-.plogos p{text-align:center;font-size:13px;color:var(--muted-2);margin:0 0 24px}
-.plogos .lrow{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
-.plogos .img-slot{height:64px}
-/* 3+4 challenge -> shift (P11) */
-.shift{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.shift-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;align-items:center}
-.shift-txt .sblk+.sblk{margin-top:48px;padding-top:48px;border-top:1px solid var(--border)}
-.shift-txt .eyebrow{display:block;margin-bottom:16px}
-.shift-txt .sblk:first-child .eyebrow{color:var(--attn-text)}
-.shift-txt p{font-size:17px;line-height:28px;color:var(--muted);margin:16px 0 0}
-.ba{font-size:13px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-ui);overflow:hidden}
-.bseg{display:grid;grid-template-columns:1fr 1fr;background:var(--secondary);border:1px solid var(--border);border-radius:10px;padding:4px;margin:16px;position:relative}
-.bseg button{position:relative;z-index:1;border:0;background:none;height:32px;font:600 13px var(--font-b);color:var(--muted);cursor:pointer;transition:color .3s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
-.bseg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:#fff;border-radius:7px;box-shadow:0 1px 3px hsl(220 30% 20% / .12);transition:transform .45s var(--ease)}
-.ba[data-view="after"] .bseg::before{transform:translateX(100%)}
-.ba[data-view="before"] .bseg button:first-child,.ba[data-view="after"] .bseg button:last-child{color:var(--fg)}
-.ba-views{position:relative;height:384px}
-.ba-v{position:absolute;inset:0;padding:0 16px 16px;transition:opacity .5s,transform .5s var(--ease)}
-.ba[data-view="before"] .ba-v.aft,.ba[data-view="after"] .ba-v.bef{opacity:0;transform:translateX(12px);pointer-events:none;visibility:hidden;transition:opacity .3s,transform .3s,visibility 0s .3s}
+.crumb [aria-current]{color:var(--ink);font-weight:500}
+.pd-hero{position:relative;padding:56px 0 0;overflow:hidden}
+.pd-hero::before{content:"";position:absolute;inset:-240px -10% auto 30%;height:800px;background:radial-gradient(50% 50% at 60% 40%,color-mix(in srgb,var(--bright) 12%,transparent),transparent 70%);pointer-events:none}
+.pd-hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:64px;align-items:center}
+.pd-name{margin:16px 0 0;font-size:20px;line-height:28px;font-weight:600;color:var(--primary);letter-spacing:-.01em}
+.pd-hero h1{font-size:clamp(40px,4.6vw,56px);letter-spacing:-.04em;line-height:1.07;margin-top:12px;max-width:600px}
+.pd-hero .lead{font-size:17px;line-height:28px;margin-top:16px;max-width:520px}
+.pd-ctas{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-top:32px}
+.pd-chip{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:13px;font-weight:600}
+.pd-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.pd-badge{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--border);border-radius:999px;font-size:13px;font-weight:500;color:var(--ink);background:#fff}
+.pd-badge svg{width:16px;height:16px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pd-badge a{color:var(--primary);font-weight:600}
+.pd-badge a:hover{text-decoration:underline}
+.pd-stage{position:relative;padding:32px 0 56px}
+.pd-stage .float-chip{left:-24px;bottom:24px;animation-delay:.9s}
+.pd-sig{height:440px;display:flex;flex-direction:column}
+.pd-sig>.app{flex:1;min-height:0}
+.pd-sig .app-main{display:flex;flex-direction:column;min-width:0}
+.pd-sig .wbody{flex:1;min-height:0}
+/* ---------- 2 · P2 partner names + verified proof ---------- */
+.pd-logos{padding:48px 0 0}
+.pd-logos p{text-align:center;font-size:13px;color:var(--muted-2);margin:0 0 20px;letter-spacing:.02em}
+.pd-names{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px}
+.pd-names span{font-size:18px;line-height:28px;font-weight:600;letter-spacing:-.015em;color:var(--muted-2)}
+.pd-proof{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;margin-top:48px}
+.pd-stats{display:grid;gap:12px}
+.pd-stats>div{border:1px solid var(--border);border-radius:16px;padding:20px 24px;background:#fff;display:flex;align-items:center;gap:16px}
+.pd-stats b{flex:none;font-size:36px;line-height:40px;font-weight:600;letter-spacing:-.04em;color:var(--primary);white-space:nowrap;min-width:124px}
+.pd-stats span{font-size:14px;line-height:22px;color:var(--muted)}
+.pd-proof blockquote{margin:0;border-radius:16px;background:var(--band);color:#fff;padding:32px;font-size:20px;line-height:30px;font-weight:500;letter-spacing:-.01em;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.pd-proof cite{font-style:normal;font-size:14px;line-height:20px;font-weight:500;color:var(--line)}
+.pd-logos .pd-src{margin:12px 0 0;font-size:12px;color:var(--muted-2);text-align:left}
+@media (max-width:900px){.pd-proof{grid-template-columns:1fr}.pd-proof blockquote{font-size:17px;line-height:26px;padding:24px}.pd-stats b{font-size:28px;min-width:96px;white-space:normal}}
+/* ---------- 3+4 · P11 challenge -> shift ---------- */
+.pd-shift-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:64px;align-items:center}
+.pd-blk h2{font-size:clamp(28px,3vw,40px);line-height:1.1;letter-spacing:-.03em;margin-top:12px}
+.pd-blk p{font-size:16px;line-height:26px;color:var(--muted);margin:16px 0 0}
+.pd-blk+.pd-blk{margin-top:40px;padding-top:40px;border-top:1px solid var(--border)}
+.pd-blk .eyebrow.mute{color:var(--muted-2)}
+.pd-seg{display:grid;grid-template-columns:1fr 1fr;background:var(--secondary);border:1px solid var(--border);border-radius:10px;padding:3px;margin:12px 12px 0;position:relative}
+.pd-seg button{position:relative;z-index:1;border:0;background:none;height:32px;padding:0 8px;font:600 13px var(--font-b);color:var(--muted);cursor:pointer;transition:color .3s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:#fff;border-radius:7px;box-shadow:0 1px 3px hsl(220 30% 20% / .12);transition:transform .45s var(--ease)}
+.pd-flip[data-view="after"] .pd-seg::before{transform:translateX(100%)}
+.pd-flip[data-view="before"] .pd-seg button:first-child,.pd-flip[data-view="after"] .pd-seg button:last-child{color:var(--fg)}
+.pd-views{position:relative;height:404px}
+.pd-view{position:absolute;inset:0;padding:12px;display:flex;flex-direction:column;transition:opacity .5s,transform .5s var(--ease),visibility 0s}
+.pd-flip[data-view="before"] .pd-view.after,.pd-flip[data-view="after"] .pd-view.before{opacity:0;transform:translateX(12px);visibility:hidden;transition:opacity .3s,transform .3s,visibility 0s .3s}
+.pd-view .sync{margin:auto -12px -12px}
+.pd-view .sync.off .live-dot{background:var(--muted-2)}
+.pd-view .sync.off .live-dot::after{display:none}
+/* ---------- 5 · P13 live-sync callout ---------- */
+.pd-live-in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:32px;align-items:center;padding:28px 32px;border:1px solid var(--border);border-radius:20px;background:var(--surface)}
+.pd-live-in p{margin:0;font-size:18px;line-height:28px;color:var(--ink);font-weight:500;letter-spacing:-.01em}
+.pd-live-in .pd-live-note{margin-top:8px;font-size:14px;line-height:20px;font-weight:400;color:var(--muted);letter-spacing:0}
+.sclk{position:relative;height:40px;width:280px;flex:none}
+.sclk>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;white-space:nowrap;border-radius:999px;font-size:13px;font-weight:600;transition:opacity .45s,transform .45s var(--ease)}
+.sclk .o{background:#fff;border:1px solid var(--border);color:var(--muted-2)}
+.sclk .o::after{content:"";position:absolute;left:24px;right:24px;top:50%;height:1.5px;background:var(--muted-2);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+.sclk[data-step="1"] .o::after,.sclk[data-step="2"] .o::after{transform:scaleX(1)}
+.sclk[data-step="2"] .o{opacity:0;transform:translateY(-8px)}
+.sclk .n{background:var(--primary);color:#fff;opacity:0;transform:translateY(8px)}
+.sclk .n .live-dot{background:#fff}.sclk .n .live-dot::after{border-color:#fff}
+.sclk[data-step="2"] .n{opacity:1;transform:none}
+/* ---------- 6 · P12 feature-step story (inactive steps: muted colour, never opacity) ---------- */
+.pd-steps-sec h2{font-size:clamp(32px,3.6vw,48px);margin-top:16px}
+.pd-story{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:64px;align-items:center;margin-top:48px}
+.pd-steplist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pd-steplist li{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:20px 20px 28px;border-radius:16px;cursor:pointer;transition:background .3s;outline:0}
+.pd-steplist li:hover{background:color-mix(in srgb,var(--surface) 60%,#fff)}
+.pd-steplist li:focus-visible{box-shadow:0 0 0 2px var(--primary)}
+.pd-steplist li.on{background:var(--surface)}
+.pd-steplist .n{width:40px;height:40px;border-radius:12px;border:1px solid var(--border);background:#fff;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--muted);transition:all .3s}
+.pd-steplist li.on .n{background:var(--primary);border-color:var(--primary);color:#fff}
+.pd-steplist h3{font-size:20px;line-height:28px;letter-spacing:-.02em;padding-top:6px;color:var(--muted);transition:color .3s}
+.pd-steplist li.on h3,.pd-steplist li:hover h3{color:var(--ink)}
+.pd-steplist p{margin:4px 0 0;color:var(--muted);font-size:15px;line-height:24px}
+.pd-steplist .pg{position:absolute;left:76px;right:20px;bottom:12px;height:2px;border-radius:2px;background:var(--border);overflow:hidden;opacity:0}
+.pd-steplist li.on .pg{opacity:1}
+.pd-steplist .pg i{display:block;height:100%;width:0;background:var(--primary)}
+.pd-steplist li.on .pg i{animation:fill var(--dur,6400ms) linear forwards}
+.pd-stagecard{height:440px;display:flex;flex-direction:column}
+.pd-scs{position:relative;flex:1;min-height:0;background:var(--surface);overflow:hidden}
+/* ---------- 7 · P14 what changes + capability grid (icon + title on every card, no mini UIs: equal heights) ---------- */
+.pd-what-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:64px;align-items:start}
+.pd-what h2{font-size:clamp(32px,3.6vw,48px);line-height:1.06;margin-top:16px}
+.pd-what .lead{font-size:17px;line-height:28px}
+.pd-photo{margin-top:40px;border-radius:24px;overflow:hidden;background:var(--secondary)}
+.pd-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.pd-caps{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.capt{border:1px solid var(--border);border-radius:16px;padding:20px;background:#fff;min-height:148px;display:flex;flex-direction:column;gap:16px;transition:border-color .3s,box-shadow .3s}
+.capt:hover{border-color:var(--border-2);box-shadow:var(--shadow-card)}
+.capt .pi{width:40px;height:40px;border-radius:12px;background:var(--primary-soft);display:grid;place-items:center;flex:none}
+.capt .pi svg{width:20px;height:20px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.capt b{font-size:16px;line-height:24px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+/* ---------- 9 · P9 See it for yourself: eyebrow -> H2 -> paragraph -> buttons (own band, kit .demo untouched) ---------- */
+.pd-see{padding:112px 0 0}
+.pd-demo{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,560px);gap:56px;align-items:center;border-radius:24px;padding:64px;background:var(--secondary)}
+.pd-demo.has-mini{grid-template-columns:minmax(0,1fr) minmax(0,440px)}
+.pd-demo>*{position:relative;z-index:1}
+.pd-demo .topo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;z-index:0;pointer-events:none;opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent 50%,#000 78%);mask-image:linear-gradient(90deg,transparent 50%,#000 78%)}
+.pd-demo h2{font-size:clamp(30px,3.2vw,40px);line-height:1.1;letter-spacing:-.03em;margin-top:16px}
+.pd-demo p{margin:16px 0 0;color:var(--muted);font-size:17px;line-height:28px;max-width:560px}
+.pd-demo .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.pd-mini>.ui{height:320px;display:flex;flex-direction:column}
+.pd-mini>.ui .wbody{flex:1;min-height:0}
+/* ---------- 10 · P28 pager + related ---------- */
+.pd-next{padding:64px 0 0}
+.pd-pager{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pd-pager a{border:1px solid var(--border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:4px;transition:border-color .3s,box-shadow .3s,transform .3s var(--ease)}
+.pd-pager a:hover{border-color:var(--border-2);box-shadow:var(--shadow-card);transform:translateY(-2px)}
+.pd-pager a.next{text-align:right;align-items:flex-end}
+.pd-pager small{font-size:13px;color:var(--muted-2)}
+.pd-pager b{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.pd-rel{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:56px}
+.pd-rel h6{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin:0 0 8px;font-weight:600}
+.rel-list a{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:16px 0;border-top:1px solid var(--border);font-size:15px;line-height:24px}
+.rel-list a b{font-weight:600;color:var(--ink)}
+.rel-list a span{color:var(--muted);font-size:14px}
+.rel-list a em{font-style:normal;color:var(--primary);font-weight:600;white-space:nowrap;font-size:14px}
+.rel-list a:hover b{color:var(--primary)}
+/* ---------- responsive ---------- */
+@media (prefers-reduced-motion:reduce){.pd-view,.pd-steplist li,.pd-steplist .n{transition:none!important}.pd-steplist li.on .pg i{animation:none;width:100%}}
+@media (max-width:1000px){
+  .pd-hero-grid,.pd-shift-grid,.pd-story,.pd-what-grid{grid-template-columns:minmax(0,1fr);gap:40px}
+  .pd-demo.has-mini{grid-template-columns:minmax(0,1fr)}
+  .pd-stage .float-chip{display:flex;left:12px;bottom:12px}
+  .pd-story .pd-stagecard{order:-1}
+  .pd-live-in{grid-template-columns:1fr;gap:16px}
+}
+@media (max-width:600px){
+  .pd-hero{padding-top:32px}
+  .pd-hero h1{font-size:36px;line-height:40px}
+  .pd-sig,.pd-stagecard{height:auto;min-height:400px}
+  .pd-sig .wbody{min-height:320px}
+  .pd-stage .float-chip{position:relative;left:auto;bottom:auto;margin-top:12px;white-space:normal;font-size:13px}
+  .pd-views{height:440px}
+  .pd-stagecard{height:460px}
+  .pd-caps{grid-template-columns:1fr}
+  .capt{min-height:0}
+  .pd-pager,.pd-rel{grid-template-columns:1fr}
+  .pd-pager a.next{text-align:left;align-items:flex-start}
+  .pd-names{gap:8px 24px}.pd-names span{font-size:16px}
+  .pd-stats>div{flex-direction:column;align-items:flex-start;gap:4px}.pd-stats b{min-width:0}
+  .sclk{width:100%}
+  .pd-demo{padding:40px 24px}.pd-mini{display:none}
+}
+/* phones: the hero app card drops the nav rail and keeps two plan terms, so nothing clips */
+@media (max-width:479px){
+  .pd-sig .rail{display:none}
+  .pd-sig .mini-terms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pd-sig .mini-terms>.term:nth-child(n+3){display:none}
+  .pd-sig .ps-head .sp{display:none}
+}
+
+/* family C UI cards only (CF, SIS, WFB); sections, chrome and JS come from product-shared.mjs */
+.img-slot{display:grid;place-items:center;background:var(--secondary);border:1px dashed var(--border-2);border-radius:12px;color:var(--muted-2);font-size:12px;font-weight:500;text-align:center;padding:8px}
+[data-show][hidden]{display:none!important}
+.pd-sig .wbody,.pd-mini .wbody,.pd-stagecard .wbody{background:var(--surface)}
+/* C hero cards carry more rows than A/B: grow from the shared 440 instead of clipping */
+.pd-sig{height:auto;min-height:440px}
 .elsewhere{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted-2);margin-bottom:12px}
 .elsewhere::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--border-2)}
 .withhp{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--primary);margin-bottom:12px}
@@ -75,82 +236,11 @@
 .paper .pi svg{width:20px;height:20px;stroke:var(--muted-2);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .paper .ar{color:var(--border-2);font-size:16px}
 .note{margin-top:12px;padding:12px;border-radius:8px;background:var(--attn-soft);color:var(--attn-text);font-size:12px;font-weight:600;transform:rotate(-1.5deg);width:max-content;max-width:100%;filter:grayscale(.6)}
-/* 5 live-sync callout (P13) */
-.syncsec{padding:96px 0 0}
-.syncbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:32px;align-items:center;border:1px solid var(--border);border-radius:20px;padding:28px 32px;background:#fff;box-shadow:var(--shadow-card)}
-.syncbar .eyebrow{white-space:nowrap}
-.syncbar p{margin:0;font-size:17px;line-height:28px;color:var(--fg)}
-.sclock{position:relative;display:grid;gap:4px;justify-items:end;min-width:200px}
-.sclock .old{font-size:13px;color:var(--muted-2);transition:all .5s;position:relative}
-.sclock .old::after{content:"";position:absolute;left:0;top:50%;height:1.5px;width:0;background:var(--attn);transition:width .5s var(--ease)}
-.sclock .now{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:13px;font-weight:600;opacity:0;transform:translateY(4px);transition:all .5s var(--ease)}
-.syncbar[data-step="1"] .old{opacity:.6}
-.syncbar[data-step="1"] .old::after{width:100%}
-.syncbar[data-step="1"] .now{opacity:1;transform:none}
-/* 6 feature-step story (P12) */
-.fgrid2{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:72px;align-items:center;margin-top:56px}
-.fsteps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.fsteps li{display:grid;grid-template-columns:48px 1fr;gap:16px;padding:20px;border-radius:16px;border:1px solid transparent;transition:background .4s,border-color .4s,box-shadow .4s;position:relative;overflow:hidden}
-.fsteps li>*{opacity:.45;transition:opacity .4s}
-.fsteps li .n{font-size:14px;font-weight:600;color:var(--muted-2);font-variant-numeric:tabular-nums;padding-top:4px}
-.fsteps li h3{font-size:20px;line-height:28px;letter-spacing:-.015em}
-.fsteps li p{margin:8px 0 0;color:var(--muted);font-size:15px;line-height:24px}
-.fsteps li.on{border-color:var(--border);background:#fff;box-shadow:var(--shadow-card)}
-.fsteps li.on>*{opacity:1}
-.fsteps li.on .n{color:var(--primary)}
-.fsteps li::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--primary)}
-.fsteps li.on::after{animation:fill var(--dur,4s) linear forwards}
-.fstage .ui{height:464px;display:flex;flex-direction:column}
-.fstage .scs{position:relative;flex:1;background:var(--surface)}
+/* story scenes: .sc.on follows the card's hp:step (PAGE_JS [data-steps]) */
 .sc{position:absolute;inset:0;padding:16px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s,transform .2s,visibility 0s .2s}
 .sc.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s,transform .45s var(--ease),visibility 0s}
 .sc .st{opacity:0;transform:translateY(6px)}
 .sc.on .st{animation:pop .5s var(--ease) both;animation-delay:calc(var(--i,0) * .4s + .15s)}
-/* 7 what changes (P14) */
-.chg-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:72px;align-items:start}
-.chg-grid p.body{font-size:17px;line-height:28px;color:var(--muted);margin:20px 0 0}
-.wcimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px;margin-top:32px}
-.caps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.cap1{border:1px solid var(--border);border-radius:14px;padding:20px;background:#fff;display:flex;flex-direction:column;gap:12px}
-.cap1 .ci{width:32px;height:32px;border-radius:8px;background:var(--primary-soft);display:grid;place-items:center}
-.cap1 .ci svg{width:16px;height:16px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.cap1>b{font-size:16px;line-height:24px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
-.cap1.wide{grid-column:1/-1}
-.micro{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:12px;font-size:12px}
-/* 8 perimeter (P5 compact) */
-.peri-c{background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:56px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:start}
-.peri-c .eyebrow{display:block;margin-bottom:16px}
-.peri-c h2{font-size:clamp(28px,3vw,36px);letter-spacing:-.03em;line-height:1.12}
-.peri-c .pl{font-size:16px;line-height:26px;color:var(--muted);margin:16px 0 0}
-.peri-c .pchipl{display:inline-flex;align-items:center;gap:10px;margin-top:24px;height:40px;padding:0 16px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:13px;font-weight:600;color:var(--ink)}
-.peri-c .pchipl em{font-style:normal;color:var(--primary)}
-.pcards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pc{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px}
-.pc .pi{width:32px;height:32px;border-radius:8px;background:var(--secondary);display:grid;place-items:center;margin-bottom:12px}
-.pc .pi svg{width:16px;height:16px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.pc h3{font-size:16px;line-height:24px;letter-spacing:-.01em;margin-bottom:4px}
-.pc p{margin:0;font-size:14px;line-height:22px;color:var(--muted)}
-/* 9 see it (P9, kit demo band + mini loop of the hero card) */
-.demo.has-ui{grid-template-columns:minmax(0,520px) minmax(0,1fr)!important;gap:48px!important;align-items:center}
-.demo .mini{justify-self:end;width:100%;max-width:400px}
-.demo .seeit{display:block;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--primary);margin-bottom:12px}
-.demo p.seel{font-size:18px;line-height:28px;color:var(--ink);margin:0 0 20px;font-weight:500}
-.demo .mini .ui{height:300px;display:flex;flex-direction:column}
-.demo .mini .ui .wbody{flex:1}
-/* 10 pager (P28) */
-.pager{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.pg{display:flex;flex-direction:column;gap:4px;border:1px solid var(--border);border-radius:16px;padding:24px;transition:border-color .3s,box-shadow .3s}
-.pg:hover{border-color:var(--border-2);box-shadow:var(--shadow-card)}
-.pg small{font-size:13px;color:var(--muted-2)}
-.pg b{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.015em;color:var(--ink)}
-.pg.nx{text-align:right}
-.related{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
-.relbox{border:1px solid var(--border);border-radius:16px;padding:24px}
-.relbox h6{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--muted-2)}
-.relbox a{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-weight:600;font-size:15px;color:var(--ink);border-top:1px solid var(--border)}
-.relbox a:first-of-type{border-top:0}
-.relbox a span{color:var(--primary)}
-.relbox a:hover{color:var(--primary)}
 /* card helpers */
 .kv{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}
 .prog-line{display:flex;align-items:center;gap:12px;font-size:12px;margin-bottom:12px}
@@ -232,34 +322,15 @@
 .aibub svg{width:16px;height:16px;flex:none;stroke:var(--primary);fill:none;stroke-width:1.8;margin-top:1px}
 .aif{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
 .aif span{height:28px;border:1px solid var(--border);border-radius:6px;background:#fff;display:flex;align-items:center;padding:0 8px;font-size:11.5px;color:var(--muted)}
-@media (max-width:1000px){
-  .phero-grid,.shift-grid,.fgrid2,.chg-grid,.peri-c{grid-template-columns:minmax(0,1fr);gap:48px}
-  .fstage{order:-1}
-  .demo.has-ui{grid-template-columns:1fr!important}
-}
 @media (max-width:600px){
-  .phero{padding-bottom:88px}
-  .capchip{margin-left:0;white-space:normal;height:auto;padding:10px 16px;border-radius:16px}
-  .plogos .lrow{grid-template-columns:repeat(2,1fr)}
-  .syncbar{grid-template-columns:1fr;gap:16px;padding:24px}
-  .sclock{justify-items:start}
-  .caps,.pcards,.pager,.related{grid-template-columns:1fr}
-  .cap1.wide{grid-column:auto}
-  .peri-c{padding:32px 20px;border-radius:20px}
-  .pg.nx{text-align:left}
-  .ba-views{height:420px}
-  .bseg button{font-size:12px}
   .legacy .lr{flex-wrap:wrap}
-  .fsteps li{grid-template-columns:32px 1fr;padding:16px}
   .lane{grid-template-columns:1fr}
   .lane .col{min-height:0}
-  .fstage .ui{height:auto;min-height:480px}
   .field{grid-template-columns:96px 1fr}
   .field .src{display:none}
-  .demo{padding:40px 24px!important}
   .hbar{grid-template-columns:104px 1fr 20px}
   .tabsm{display:none}
-  .hstage .ps-head .sp{display:none}
+  .pd-sig .ps-head .sp{display:none}
   .par{grid-template-columns:1fr;margin-left:0}
   .parlbl{margin-left:0}
 }
@@ -267,12 +338,13 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <!-- ===================== NAV ===================== -->
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="index.html"><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint"></a>
     <nav class="links">
-      <a href="products.html">Products<span class="chev"></span></a>
+      <a href="products.html" aria-current="page">Products</a>
       <a href="about.html">About</a>
       <a href="partners.html">Partners</a>
       <a href="resources.html">Resources</a>
@@ -281,22 +353,23 @@
   </div>
 </header>
 
-<main>
 
-<!-- 1 HERO (P10) -->
-<section class="phero">
-  <div class="wrap">
-    <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a>/<a href="products.html">Products</a>/<b>Checklist Forms</b></nav>
-    <div class="phero-grid">
-      <div>
-        <span class="eyebrow rv">HighPoint / Operations</span>
-        <h1 class="rv d1"><span class="nm">Checklist Forms</span>Remove the paper chase from the student journey.</h1>
-        <p class="lead rv d2">A student should not have to print, scan, and email a document to complete one more item on an institutional checklist. Checklist Forms makes it easier to collect information from a phone and keep it connected to PeopleSoft.</p>
-        <div class="ctas rv d3"><a class="btn btn-dark" href="contact.html">Request a Demo</a><span class="livechip"><span class="live-dot"></span>100% real-time in PeopleSoft</span></div>
-      </div>
-      <div class="hstage rv d2">
-        
-<div class="ui" data-cycle="1600,1800,1800,4400">
+<main id="main">
+<!-- ===================== 1 · HERO (P10) ===================== -->
+<section class="pd-hero">
+  <div class="wrap pd-hero-grid">
+    <div>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><a href="products.html">Products</a><span aria-hidden="true">/</span><span aria-current="page">Checklist Forms</span></nav>
+      <span class="eyebrow rv">HighPoint / Operations</span>
+      <p class="pd-name rv d1">Checklist Forms</p>
+      <h1 class="rv d1">Remove the paper chase from the student journey.</h1>
+      <p class="lead rv d2">A student should not have to print, scan, and email a document to complete one more item on an institutional checklist. Checklist Forms makes it easier to collect information from a phone and keep it connected to PeopleSoft.</p>
+      <div class="pd-ctas rv d3"><a class="btn btn-dark" href="contact.html">Request a Demo</a><span class="pd-chip"><span class="live-dot"></span>100% real-time in PeopleSoft</span></div>
+      
+    </div>
+    <div class="pd-stage rv d2">
+      
+<div class="ui pd-sig" data-cycle="1600,1800,1800,4400">
   <div class="ps-head"><b>PeopleSoft</b> Campus Solutions<span class="sp">Ava Reyes · AA0533</span></div>
   <div class="app-top"><h5>My checklist</h5><span class="badge b-info" style="margin-left:auto">Financial Aid · 2026–27</span></div>
   <div class="wbody" style="padding:16px">
@@ -314,131 +387,159 @@
     <div class="toast" data-at="3"><span class="live-dot"></span>Checklist updated in PeopleSoft · just now</div>
   </div>
 </div>
-        <div class="capchip"><span class="live-dot"></span><b>Live PeopleSoft data</b><span>· 100% Real-time. No waiting.</span></div>
-      </div>
+      <div class="float-chip"><span class="live-dot"></span>Live PeopleSoft data · 100% Real-time. No waiting.</div>
     </div>
   </div>
 </section>
 
-<!-- 2 LOGOS (P2) -->
-<section class="plogos">
-  <div class="wrap">
-    <p class="rv">Some of our partner institutions using Checklist Forms</p>
-    <div class="lrow rv d1"><div class="img-slot" data-img="LOGO-CF-1">LOGO-CF-1 · partner logo</div><div class="img-slot" data-img="LOGO-CF-2">LOGO-CF-2 · partner logo</div><div class="img-slot" data-img="LOGO-CF-3">LOGO-CF-3 · partner logo</div><div class="img-slot" data-img="LOGO-CF-4">LOGO-CF-4 · partner logo</div><div class="img-slot" data-img="LOGO-CF-5">LOGO-CF-5 · partner logo</div></div>
-  </div>
-</section>
-<!-- 3+4 CHALLENGE -> SHIFT (P11) -->
-<section class="sec shift">
-  <div class="wrap shift-grid">
-    <div class="shift-txt">
-      <div class="sblk rv"><span class="eyebrow">The challenge</span><h2 class="h3x">Small paperwork hurdles become big delays.</h2><p>An incomplete form or missing document can hold up a process that matters deeply to a student. Staff then spend time chasing submissions, matching attachments to records, and explaining where the student stands.</p></div>
-      <div class="sblk rv"><span class="eyebrow">A different way forward</span><h2 class="h3x">Make the checklist the place where the work happens.</h2><p>Checklist Forms lets students submit information and upload documents against checklist items from a mobile-friendly experience. The data stays in PeopleSoft, avoiding another external form repository to reconcile.</p></div>
+
+<!-- ===================== 3+4 · CHALLENGE -> SHIFT (P11) ===================== -->
+<section class="sec">
+  <div class="wrap pd-shift-grid">
+    <div>
+      <div class="pd-blk rv"><span class="eyebrow mute">The challenge</span><h2>Small paperwork hurdles become big delays.</h2><p>An incomplete form or missing document can hold up a process that matters deeply to a student. Staff then spend time chasing submissions, matching attachments to records, and explaining where the student stands.</p></div>
+      <div class="pd-blk rv"><span class="eyebrow">A different way forward</span><h2>Make the checklist the place where the work happens.</h2><p>Checklist Forms lets students submit information and upload documents against checklist items from a mobile-friendly experience. The data stays in PeopleSoft, avoiding another external form repository to reconcile.</p></div>
     </div>
-    <div class="ba rv d1" data-view="before" data-cycle="3200,7000">
-      <div class="bseg" role="group" aria-label="Compare"><button type="button" data-v="before">How it works elsewhere</button><button type="button" data-v="after">With Checklist Forms</button></div>
-      <div class="ba-views">
-        <div class="ba-v bef"><span class="elsewhere">How it works elsewhere</span>
-    <div class="paper"><div class="pi"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/></svg>Print</div><span class="ar">→</span><div class="pi"><svg viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="8" rx="2"/><path d="M6 12l3-8h6l3 8"/></svg>Sign &amp; scan</div><span class="ar">→</span><div class="pi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</div></div>
+    <div class="ui pd-flip rv d1" data-view="before" aria-label="Checklist Forms: how it works elsewhere versus with HighPoint">
+      <div class="pd-seg" role="group" aria-label="Compare"><button type="button" data-v="before" aria-pressed="true">How it works elsewhere</button><button type="button" data-v="after" aria-pressed="false">With HighPoint</button></div>
+      <div class="pd-views">
+        <div class="pd-view before"><div class="paper"><div class="pi"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v8H6z"/></svg>Print</div><span class="ar">→</span><div class="pi"><svg viewBox="0 0 24 24"><rect x="3" y="12" width="18" height="8" rx="2"/><path d="M6 12l3-8h6l3 8"/></svg>Sign &amp; scan</div><span class="ar">→</span><div class="pi"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Email</div></div>
     <div class="legacy">
       <div class="lh">Shared inbox · Financial Aid <small>23 unmatched</small></div>
       <div class="lr"><div><b>scan_0042.pdf</b><div>From a personal email · no student ID</div></div><span class="age">Pending 6 days</span></div>
       <div class="lr"><div><b>Tax transcript (2025)</b><div>Checklist item · not matched to a record</div></div><span class="badge">Outstanding</span></div>
       <div class="lr"><div><b>Reply to student</b><div>"Did you get my form?"</div></div><span class="age">2 days</span></div>
     </div></div>
-        <div class="ba-v aft"><span class="withhp"><span class="live-dot"></span>With Checklist Forms · in PeopleSoft</span>
-    <div class="card">
+        <div class="pd-view after"><div class="card">
       <div class="row done"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>FAFSA verification</b><div class="sub">Received Oct 14</div></div><span class="badge b-ok">Received</span></div>
       <div class="row done"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>Enrollment agreement</b><div class="sub">Signed online Oct 20</div></div><span class="badge b-ok">Received</span></div>
       <div class="row done"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1;min-width:0"><b>Tax transcript (2025)</b><div class="sub">Uploaded from phone · on AA0533</div></div><span class="badge b-ok">Received</span></div>
       <div class="row"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>Entrance counseling</b><div class="sub">Due Nov 15</div></div><span class="badge b-neutral">To do</span></div>
     </div>
-    <div class="card" style="margin-top:12px;padding:12px 14px"><div class="kv"><span class="sub">Staff view · Ava Reyes</span><b>1 item outstanding</b></div></div></div>
+    <div class="card" style="margin-top:12px;padding:12px 14px"><div class="kv"><span class="sub">Staff view · Ava Reyes</span><b>1 item outstanding</b></div></div><div class="sync"><span class="live-dot"></span>With Checklist Forms · in PeopleSoft</div></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 5 REAL-TIME (P13) -->
-<section class="syncsec">
+<!-- ===================== 5 · REAL-TIME IN PEOPLESOFT (P13) ===================== -->
+<section>
   <div class="wrap">
-    <div class="syncbar rv" data-cycle="1800,6000">
+    <div class="pd-live-in rv">
       <span class="eyebrow">Real-time in PeopleSoft</span>
       <p>A submitted item updates the PeopleSoft workflow directly, so students and staff can act on current checklist progress without a separate form system's transfer delay.</p>
-      <div class="sclock" aria-hidden="true"><span class="old">Form system transfer · 11:00 PM</span><span class="now"><span class="live-dot"></span>Live · just now</span></div>
+      <div class="sclk" data-cycle="1600,1200,5200" aria-hidden="true"><span class="o">Form system transfer · 11:00 PM</span><span class="n"><span class="live-dot"></span>Live · just now</span></div>
     </div>
   </div>
 </section>
 
-<!-- 6 STEPS (P12) -->
-<section class="sec fstory">
+<!-- ===================== 6 · STEPS (P12) ===================== -->
+<section class="sec pd-steps-sec">
   <div class="wrap">
     <span class="eyebrow rv">How it works</span>
-    <div class="fgrid2">
-      <ol class="fsteps"><li class="rv"><span class="n">01</span><div><h3>Ask for what is needed</h3><p>Configure checklist items and forms around the information your process actually requires.</p></div></li><li class="rv d1"><span class="n">02</span><div><h3>Make submission easier</h3><p>Let students provide information or upload supporting documents without a printer or office visit.</p></div></li><li class="rv d2"><span class="n">03</span><div><h3>Keep progress visible</h3><p>Use status updates and notifications to make it clearer what has arrived and what remains outstanding.</p></div></li></ol>
-      <div class="fstage rv d1">
-        <div class="ui" data-cycle="4400,4400,4400">
-          <div class="app-top"><h5>Checklist Forms</h5><span class="sub" style="margin-left:auto">Tax transcript (2025)</span></div>
-          <div class="scs"><div class="sc on"><div class="card st" style="--i:0"><div class="card-h">Checklist item setup <small>Financial Aid · 2026–27</small></div>
+    <h2 class="rv d1">Ask for it, collect it from a phone, keep it visible.</h2>
+    <div class="pd-story" data-steps="5200,5200,5200">
+      <ol class="pd-steplist rv">
+          <li class="on" data-i="0"><span class="n">01</span><div><h3>Ask for what is needed</h3><p>Configure checklist items and forms around the information your process actually requires.</p></div><span class="pg"><i></i></span></li>
+          <li class="" data-i="1"><span class="n">02</span><div><h3>Make submission easier</h3><p>Let students provide information or upload supporting documents without a printer or office visit.</p></div><span class="pg"><i></i></span></li>
+          <li class="" data-i="2"><span class="n">03</span><div><h3>Keep progress visible</h3><p>Use status updates and notifications to make it clearer what has arrived and what remains outstanding.</p></div><span class="pg"><i></i></span></li>
+      </ol>
+      <div class="ui pd-stagecard rv d1" data-step="0" aria-label="Checklist Forms: one state per step (live mockup)">
+        <div class="app-top"><h5>Checklist Forms</h5><span class="sub" style="margin-left:auto">Tax transcript (2025)</span></div>
+        <div class="pd-scs">
+          <div class="sc on"><div class="card st" style="--i:0"><div class="card-h">Checklist item setup <small>Financial Aid · 2026–27</small></div>
       <div class="field st" style="--i:1"><span class="lb">Item</span><span class="vl">Tax transcript (2025)</span><span></span></div>
       <div class="field st" style="--i:2"><span class="lb">Student name</span><span class="vl">Ava Reyes</span><span class="src">From PeopleSoft</span></div>
       <div class="field st" style="--i:3"><span class="lb">Student ID</span><span class="vl">AA0533</span><span class="src">From PeopleSoft</span></div>
       <div class="field st" style="--i:4"><span class="lb">Aid year</span><span class="vl">2026–27</span><span class="src">From PeopleSoft</span></div>
       <div class="field st" style="--i:5"><span class="lb">Upload</span><span class="vl">PDF or photo · required</span><span></span></div>
       <div class="field st" style="--i:6"><span class="lb">Due</span><span class="vl">Nov 1</span><span></span></div>
-    </div></div><div class="sc"><div class="phone st" style="--i:0"><div class="pt">Tax transcript (2025)</div><div class="pb">
+    </div></div>
+          <div class="sc"><div class="phone st" style="--i:0"><div class="pt">Tax transcript (2025)</div><div class="pb">
       <span class="sub">Take a photo of each page, or choose a file.</span>
       <div class="cam"><div class="docf"><i></i><i style="width:70%"></i><i></i><i style="width:50%"></i><i></i><i style="width:80%"></i></div><div class="corner"></div><div class="flash"></div></div>
       <span class="att st" style="--i:3"><svg viewBox="0 0 24 24"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>tax-transcript.jpg · 1.2 MB</span>
       <div class="pstack"><div class="pbtn st" style="--i:4">Submit</div><div class="pbtn ok st" style="--i:6">Submitted · in PeopleSoft</div></div>
-    </div></div></div><div class="sc"><div class="card st" style="--i:0">
+    </div></div></div>
+          <div class="sc"><div class="card st" style="--i:0">
       <div class="card-h">My checklist <small>3 of 4 complete</small></div>
       <div class="row done"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>FAFSA verification</b></div><span class="badge b-ok">Received</span></div>
       <div class="row done"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>Enrollment agreement</b></div><span class="badge b-ok">Received</span></div>
       <div class="row done st" style="--i:1;background:var(--ok-soft)"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>Tax transcript (2025)</b><div class="sub">Reviewed by Financial Aid</div></div><span class="badge b-ok">Received</span></div>
       <div class="row"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>Entrance counseling</b><div class="sub">Due Nov 15</div></div><span class="badge b-warn">Outstanding</span></div>
     </div>
-    <div class="aibub st" style="--i:3;margin-top:12px"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><div><b>Tax transcript received.</b> One item left: entrance counseling, due Nov 15.</div></div></div></div>
+    <div class="aibub st" style="--i:3;margin-top:12px"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><div><b>Tax transcript received.</b> One item left: entrance counseling, due Nov 15.</div></div></div>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 7 WHAT CHANGES (P14) -->
-<section class="sec" style="padding-top:0">
-  <div class="wrap chg-grid">
-    <div class="rv"><span class="eyebrow">What changes</span><h2 class="h3x" style="margin-top:16px">Fewer handoffs between students, staff, and systems.</h2><p class="body">When the submission is connected to the record, teams spend less time collecting and matching materials. Students have a more straightforward way to finish what the institution has asked them to do.</p><img class="wcimg" src="assets/img/evening-study.jpg" alt="A student studying in the evening at a monitor" loading="lazy"></div>
-    <div class="caps"><div class="cap1 rv"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><b>Mobile-optimized form submissions</b></div><div class="cap1 rv d1"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg></span><b>Document upload and attachment</b></div><div class="cap1 rv"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></span><b>Configurable checklist items</b></div><div class="cap1 rv d1"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M7 13h10M7 17h4"/></svg></span><b>Auto-population from PeopleSoft data</b></div><div class="cap1 rv"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><b>Status tracking and notifications</b></div><div class="cap1 rv d1"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>Secure, in-system data storage</b><div class="micro" data-cycle="1400,1600,4000"><div class="kv" style="flex-wrap:wrap"><span class="att"><svg viewBox="0 0 24 24"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>tax-transcript.jpg</span><span class="badge b-neutral" data-show="0">Uploading</span><span class="badge b-info" data-show="1">Saving to PeopleSoft</span><span class="badge b-ok" data-show="2">Stored in PeopleSoft</span></div><div class="kv" style="margin-top:8px"><span class="sub">Copies in an external form repository</span><b>0</b></div></div></div></div>
-  </div>
-</section>
-
-<!-- 8 PERIMETER (P5 compact) -->
-<section style="padding:0 0 128px">
-  <div class="wrap">
-    <div class="peri-c rv">
-      <div>
-        <span class="eyebrow">HighPoint lives in PeopleSoft</span>
-        <h2>Every outside vendor is another copy of your students' data.</h2>
-        <p class="pl">Checklist Forms runs directly inside PeopleSoft. No student data is copied to an outside cloud, your existing security roles decide who sees what, and there is no overnight sync to fail or fall behind.</p>
-        <span class="pchipl"><span class="live-dot"></span>Copies outside PeopleSoft: <em>0</em></span>
-      </div>
-      <div class="pcards"><div class="pc"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><h3>Data never leaves PeopleSoft</h3><p>No copies in a vendor's cloud. Student records, grades, holds and advising notes stay inside the system you already secure and audit.</p></div><div class="pc"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M18 5l3 3M15 8l2 2"/></svg></span><h3>Your rules and security, unchanged</h3><p>Your existing PeopleSoft roles and permissions decide who sees what. Nothing to rebuild, nothing to keep in sync.</p></div><div class="pc"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Less FERPA exposure</h3><p>Every third-party tool that copies student data is another contract, another security review and another place a breach can happen.</p></div><div class="pc"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h3>One partner, one perimeter</h3><p>Replace a ring of outside vendors with one partner that lives inside PeopleSoft — modernizing the student journey, your rules, security and AI capabilities.</p></div></div>
+<!-- ===================== 7 · WHAT CHANGES (P14) ===================== -->
+<section class="sec pd-what" style="background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="wrap pd-what-grid">
+    <div>
+      <span class="eyebrow rv">What changes</span>
+      <h2 class="rv d1">Fewer handoffs between students, staff, and systems.</h2>
+      <p class="lead rv d2">When the submission is connected to the record, teams spend less time collecting and matching materials. Students have a more straightforward way to finish what the institution has asked them to do.</p>
+      <div class="pd-photo rv d2" style="aspect-ratio:4/3;max-width:440px"><img src="assets/img/evening-study.jpg" alt="A student studying in the evening at a monitor" loading="lazy"></div>
+    </div>
+    <div class="pd-caps">
+        <div class="capt rv"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><b>Mobile-optimized form submissions</b></div>
+        <div class="capt rv d1"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg></span><b>Document upload and attachment</b></div>
+        <div class="capt rv"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg></span><b>Configurable checklist items</b></div>
+        <div class="capt rv d1"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h6M7 13h10M7 17h4"/></svg></span><b>Auto-population from PeopleSoft data</b></div>
+        <div class="capt rv"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><b>Status tracking and notifications</b></div>
+        <div class="capt rv d1"><span class="pi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><b>Secure, in-system data storage</b></div>
     </div>
   </div>
 </section>
 
-<!-- 9 SEE IT (P9) -->
-<section>
+<!-- ===================== PERIMETER (compact) ===================== -->
+<section class="sec pd-peri" style="padding-top:112px">
   <div class="wrap">
-    <div class="demo has-ui rv"><img class="topo" src="assets/contours/crest.svg" alt="" aria-hidden="true">
+    <div class="pd-peri-grid">
       <div>
-        <span class="seeit">See it for yourself</span>
-        <p class="seel">See a student checklist submission and the corresponding PeopleSoft workflow in a demo.</p>
-        <h3>Make the next required step easier to finish.</h3>
-        <p>Tell us what your institution is trying to improve. We’ll show you how Checklist Forms fits into the PeopleSoft environment you already have.</p>
-        <div class="ctas" style="margin-top:28px"><a class="btn btn-dark" href="contact.html">Request a Demo</a></div>
+        <span class="eyebrow rv">HighPoint lives in PeopleSoft</span>
+        <h2 class="rv d1">Every outside vendor is another copy of your students’ data.</h2>
+        <p class="lead rv d2">Checklist Forms runs directly inside PeopleSoft. No student data is copied to an outside cloud, your existing security roles decide who sees what, and there is no overnight sync to fail or fall behind.</p>
       </div>
-      <div class="mini" aria-hidden="true">
+      <div class="ui pmap rv d2" data-cycle="2000,1400,4600" aria-label="Diagram: outside copies of student data drop to zero">
+        <div class="pm-out">
+          <div class="lbl">Bolt-on tools</div>
+          <div class="pm-chip"><b>Outside planning tool</b>Nightly copy</div>
+          <div class="pm-chip"><b>Outside scheduler</b>Synced 11:00 PM</div>
+          <div class="pm-chip"><b>Outside messaging</b>Export via SFTP</div>
+        </div>
+        <svg class="pm-wire" viewBox="0 0 56 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 C28 30 28 80 56 80"/><path d="M0 80 L56 80"/><path d="M0 130 C28 130 28 80 56 80"/></svg>
+        <div class="pm-core">
+          <div class="ph"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>PeopleSoft Campus Solutions</div>
+          <div class="pm-recs"><span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Student records</span><span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Grades</span><span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Holds</span><span><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Advising notes</span></div>
+          <div class="pm-in"><span class="live-dot"></span>Checklist Forms · runs inside</div>
+          <div class="pm-count"><span>Copies outside PeopleSoft</span><b data-vals="3|3|0">3</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="pc4">
+      <div class="rv"><span class="pi"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><h4>Data never leaves PeopleSoft</h4><p>No copies in a vendor's cloud. Student records, grades, holds and advising notes stay inside the system you already secure and audit.</p></div>
+      <div class="rv d1"><span class="pi"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2M18 5l3 3M15 8l2 2"/></svg></span><h4>Your rules and security, unchanged</h4><p>Your existing PeopleSoft roles and permissions decide who sees what. Nothing to rebuild, nothing to keep in sync.</p></div>
+      <div class="rv d2"><span class="pi"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span><h4>Less FERPA exposure</h4><p>Every third-party tool that copies student data is another contract, another security review and another place a breach can happen.</p></div>
+      <div class="rv d3"><span class="pi"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h4>One partner, one perimeter</h4><p>Replace a ring of outside vendors with one partner that lives inside PeopleSoft — modernizing the student journey, your rules, security and AI capabilities.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 9 · SEE IT FOR YOURSELF (P9) ===================== -->
+<section class="pd-see">
+  <div class="wrap">
+    <div class="pd-demo has-mini rv"><img class="topo" src="assets/contours/crest.svg" alt="" aria-hidden="true">
+      <div>
+        <span class="eyebrow">See it for yourself</span>
+        <h2>Make the next required step easier to finish.</h2>
+        <p>See a student checklist submission and the corresponding PeopleSoft workflow in a demo. Tell us what your institution is trying to improve, and we’ll show you how Checklist Forms fits into the PeopleSoft environment you already have.</p>
+        <div class="ctas"><a class="btn btn-dark" href="contact.html">Request a Demo</a></div>
+      </div>
+      <div class="pd-mini" aria-hidden="true">
 <div class="ui" data-cycle="1600,1800,1800,4400">
   
   <div class="app-top"><h5>My checklist</h5><span class="badge b-info" style="margin-left:auto">Financial Aid · 2026–27</span></div>
@@ -461,20 +562,21 @@
   </div>
 </section>
 
-<!-- 10 PAGER (P28) -->
-<section style="padding:64px 0 0">
+<!-- ===================== 10 · PAGER + RELATED (P28) ===================== -->
+<section class="pd-next">
   <div class="wrap">
-    <div class="pager">
-      <a class="pg" href="product-packaging-automation.html"><small>← Previous product</small><b>Packaging Automation</b></a>
-      <a class="pg nx" href="product-sis-automation.html"><small>Next product →</small><b>SIS Automation</b></a>
-    </div>
-    <div class="related">
-      <div class="relbox"><h6>Related products</h6><a href="product-packaging-automation.html">Packaging Automation<span>→</span></a><a href="product-sis-automation.html">SIS Automation<span>→</span></a></div>
-      <div class="relbox"><h6>Read more</h6><a href="article-financial-aid-packaging-automation-isir-pell-loan.html">Aid Delivered Faster Is a Retention Strategy<span>→</span></a><a href="article-student-success-without-replacing-your-sis.html">Student Success Strategy Does Not Start With an SIS Replacement<span>→</span></a></div>
+    <nav class="pd-pager" aria-label="Product pager">
+      <a class="prev" href="product-packaging-automation.html"><small>← Previous product</small><b>Packaging Automation</b></a>
+      <a class="next" href="product-sis-automation.html"><small>Next product →</small><b>SIS Automation</b></a>
+    </nav>
+    <div class="pd-rel">
+      <div><h6>Works with</h6><div class="rel-list"><a href="product-packaging-automation.html"><span><b>Packaging Automation</b><br><span>Spend less time moving federal files, more time helping students.</span></span><em>Explore →</em></a><a href="product-sis-automation.html"><span><b>SIS Automation</b><br><span>Give essential student processes a way to keep moving.</span></span><em>Explore →</em></a></div></div>
+      <div><h6>Read more</h6><div class="rel-list"><a href="article-financial-aid-packaging-automation-isir-pell-loan.html"><span><b>Aid Delivered Faster Is a Retention Strategy</b><br><span>Article · Financial aid and operations</span></span><em>Read →</em></a><a href="article-student-success-without-replacing-your-sis.html"><span><b>Student Success Strategy Does Not Start With an SIS Replacement</b><br><span>Article · Student experience</span></span><em>Read →</em></a></div></div>
     </div>
   </div>
 </section>
 </main>
+
 
 <!-- ===================== FOOTER ===================== -->
 <footer>
@@ -483,34 +585,116 @@
       <div><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint" style="height:26px"><p>Empowering higher education institutions to optimize PeopleSoft Campus Solutions — driving operational efficiency, student engagement, and measurable outcomes.</p></div>
       <div><h6>Products</h6><ul><li><a href="product-campus-experience.html">Campus Experience</a></li><li><a href="product-degree-planner.html">Degree Planner</a></li><li><a href="product-degree-audit-wizard.html">Degree Audit Wizard</a></li><li><a href="product-schedule-builder.html">Schedule Builder</a></li><li><a href="product-advisee-relationship-management.html">Advisee Relationship Management</a></li><li><a href="product-message-center.html">Message Center</a></li></ul></div>
       <div><h6>More Products</h6><ul><li><a href="product-course-auditor.html">Course Auditor</a></li><li><a href="product-packaging-automation.html">Packaging Automation</a></li><li><a href="product-checklist-forms.html">Checklist Forms</a></li><li><a href="product-sis-automation.html">SIS Automation</a></li><li><a href="product-workflow-and-forms-builder.html">Workflow and Forms Builder</a></li></ul></div>
+      <div><h6>Briefs</h6><ul><li><a href="executive-briefing.html">Executive Briefing</a></li><li><a href="for-cio.html">For CIOs</a></li><li><a href="for-provost.html">For Provosts</a></li><li><a href="for-leadership.html">For Leadership</a></li><li><a href="for-financial-aid.html">For Financial Aid</a></li><li><a href="for-advising.html">For Advising</a></li></ul></div>
       <div><h6>Company</h6><ul><li><a href="about.html">About Us</a></li><li><a href="partners.html">Our Partners</a></li><li><a href="contact.html">Contact Us</a></li></ul></div>
     </div>
     <div class="fbot"><span>© 2026 HighPoint Technology &amp; Consulting. All rights reserved.</span><a href="privacy.html">Privacy Policy</a> <a href="vpat.html">Accessibility (VPAT)</a></div>
   </div>
 </footer>
 <script src="assets/site.js"></script>
+<script src="assets/nav.js"></script>
 <script>
-/* page-only: [data-show] swaps, before/after toggle, feature-step highlight (all driven by site.js hp:step) */
+(function(){
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pick(s, i){ var a = s.split('|'); return a[Math.min(i, a.length - 1)]; }
+  function countUp(el, to, ms, cb){ var t0 = performance.now();
+    (function f(now){ var p = Math.max(0, Math.min(1, (now - t0) / ms)), v = Math.round(to * (1 - Math.pow(1 - p, 3))); el.textContent = v.toLocaleString('en-US'); if(cb) cb(v); if(p < 1 && el.isConnected) requestAnimationFrame(f); })(t0); }
+  /* data-vals="a|b|c" text, data-w="10%|50%" width, data-cls="x|y" className: indexed by step (widgets) or phase (story scenes) */
+  function applyVals(root, i){
+    root.querySelectorAll('[data-vals]').forEach(function(e){ e.textContent = pick(e.dataset.vals, i); });
+    root.querySelectorAll('[data-w]').forEach(function(e){ e.style.width = pick(e.dataset.w, i); });
+    root.querySelectorAll('[data-cls]').forEach(function(e){ e.className = pick(e.dataset.cls, i); });
+    root.querySelectorAll('[data-run]').forEach(function(e){ var to = +e.dataset.run, at = +(e.dataset.runAt || 1), bar = root.querySelector('[data-run-bar]'), left = root.querySelector('[data-run-left]');
+      function paint(v){ if(bar) bar.style.width = (v / to * 100) + '%'; if(left) left.textContent = (to - v).toLocaleString('en-US'); }
+      if(i < at){ e.textContent = '0'; paint(0); } else if(i === at){ if(reduce){ e.textContent = to.toLocaleString('en-US'); paint(to); } else countUp(e, to, +(e.dataset.runMs || 2400), paint); } });
+  }
+  window.hpApplyVals = applyVals;
+  document.querySelectorAll('[data-cycle]').forEach(function(el){
+    var n = el.dataset.cycle.split(',').length;
+    if(reduce){ applyVals(el, n - 1); return; }
+    applyVals(el, 0);
+    el.addEventListener('hp:step', function(e){ applyVals(el, e.detail); });
+  });
+
+  /* P12 feature-step story: one card, one state per step; runs only on screen, restarts from 01 on every scroll-in, click jumps */
+  document.querySelectorAll('[data-story]').forEach(function(st){
+    var card = st.querySelector('.pd-stagecard'), items = [].slice.call(st.querySelectorAll('.pd-steplist li')),
+        scs = [].slice.call(card.querySelectorAll('.sc')), D = +st.dataset.story || 6400, k = 0, t, t1, t2, vis = false;
+    function clear(){ clearTimeout(t); clearTimeout(t1); clearTimeout(t2); }
+    function show(i, user){
+      clear(); k = i; card.dataset.step = i;
+      items.forEach(function(li, j){ li.classList.toggle('on', j === i); li.setAttribute('aria-current', j === i ? 'step' : 'false');
+        li.style.setProperty('--dur', (user ? D * 2 : D) + 'ms'); var g = li.querySelector('.pg i'); if(g){ g.style.animation = 'none'; void g.offsetWidth; g.style.animation = ''; } });
+      scs.forEach(function(s){ s.classList.remove('act', 'act2'); applyVals(s, 0); });
+      var s = scs[i];
+      if(reduce){ s.classList.add('act', 'act2'); applyVals(s, 2); return; }
+      t1 = setTimeout(function(){ s.classList.add('act'); applyVals(s, 1); }, 700);
+      t2 = setTimeout(function(){ s.classList.add('act2'); applyVals(s, 2); }, 2600);
+      if(vis) t = setTimeout(function(){ show((k + 1) % scs.length); }, user ? D * 2 : D);
+    }
+    items.forEach(function(li, j){ li.tabIndex = 0;
+      li.addEventListener('click', function(){ show(j, true); });
+      li.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); show(j, true); } }); });
+    new IntersectionObserver(function(es){ es.forEach(function(e){
+      if(e.isIntersecting && !vis){ vis = true; show(0); } else if(!e.isIntersecting && vis){ vis = false; clear(); } }); }, {threshold:.25}).observe(card);
+    show(0);
+  });
+
+  /* P12 for stage cards with their own scene mechanism (families B and C): [data-steps="ms,ms,..."] on .pd-story drives the
+     card's data-step, its [data-at] rows (.done / .flag, data-count-to) and an hp:step event, like a site.js data-cycle widget;
+     runs only on screen, restarts from 01 on every scroll-in, a click or Enter jumps to that step */
+  document.querySelectorAll('[data-steps]').forEach(function(st){
+    var card = st.querySelector('.pd-stagecard'), items = [].slice.call(st.querySelectorAll('.pd-steplist li')),
+        D = st.dataset.steps.split(',').map(Number), k = 0, t, vis = false;
+    function mark(i){
+      card.dataset.step = i;
+      card.querySelectorAll('[data-at]').forEach(function(r){
+        var w = r.closest('[data-cycle]'); if(w && card.contains(w)) return;
+        var at = +r.dataset.at;
+        if(r.hasAttribute('data-count-to')){ if(i === 0) r.textContent = '0'; else if(i === at) countUp(r, +r.dataset.countTo, 1200); return; }
+        r.classList.toggle(r.classList.contains('flagme') ? 'flag' : 'done', i >= at && i > 0);
+      });
+      card.dispatchEvent(new CustomEvent('hp:step', {detail:i}));
+    }
+    function show(i, user){
+      clearTimeout(t); k = i; mark(i);
+      items.forEach(function(li, j){ li.classList.toggle('on', j === i); li.setAttribute('aria-current', j === i ? 'step' : 'false');
+        li.style.setProperty('--dur', (user ? D[j] * 2 : D[j]) + 'ms'); var g = li.querySelector('.pg i'); if(g){ g.style.animation = 'none'; void g.offsetWidth; g.style.animation = ''; } });
+      if(vis && !reduce) t = setTimeout(function(){ show((k + 1) % D.length); }, user ? D[i] * 2 : D[i]);
+    }
+    items.forEach(function(li, j){ li.tabIndex = 0;
+      li.addEventListener('click', function(){ show(j, true); });
+      li.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); show(j, true); } }); });
+    new IntersectionObserver(function(es){ es.forEach(function(e){
+      if(e.isIntersecting && !vis){ vis = true; show(0); } else if(!e.isIntersecting && vis){ vis = false; clearTimeout(t); } }); }, {threshold:.25}).observe(card);
+    show(0);
+  });
+
+  /* P11 challenge -> shift: auto-flips Before -> With HighPoint on every scroll-in; a click takes over until the card leaves the screen */
+  document.querySelectorAll('.pd-flip').forEach(function(f){
+    var t, vis = false, manual = false, btns = [].slice.call(f.querySelectorAll('.pd-seg button'));
+    function set(v){ f.dataset.view = v; btns.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.v === v); }); }
+    function loop(){ set('before'); t = setTimeout(function(){ set('after'); t = setTimeout(loop, 7000); }, 3400); }
+    btns.forEach(function(b){ b.addEventListener('click', function(){ manual = true; clearTimeout(t); set(b.dataset.v); }); });
+    if(reduce){ set('after'); return; }
+    new IntersectionObserver(function(es){ es.forEach(function(e){
+      if(e.isIntersecting && !vis){ vis = true; if(!manual){ clearTimeout(t); loop(); } }
+      else if(!e.isIntersecting && vis){ vis = false; manual = false; clearTimeout(t); } }); }, {threshold:.3}).observe(f);
+  });
+})();
+
+/* family C: [data-show] swaps inside data-cycle widgets and the story card; story scenes follow the card's step */
 (function(){
   function apply(el, step){
-    el.querySelectorAll('[data-show]').forEach(function(n){ n.hidden = n.dataset.show.split(' ').indexOf(String(step)) < 0; });
+    el.querySelectorAll('[data-show]').forEach(function(n){ var w = n.parentElement.closest('[data-cycle],.pd-stagecard'); if(w === el) n.hidden = n.dataset.show.split(' ').indexOf(String(step)) < 0; });
   }
-  document.querySelectorAll('[data-cycle]').forEach(function(el){
+  document.querySelectorAll('[data-cycle],.pd-stagecard').forEach(function(el){
     apply(el, +(el.dataset.step || 0));
     el.addEventListener('hp:step', function(e){ if(e.target === el) apply(el, e.detail); });
   });
-  document.querySelectorAll('.ba').forEach(function(ba){
-    var pinned = false; ba.dataset.view = +(ba.dataset.step || 0) ? 'after' : 'before';
-    ba.addEventListener('hp:step', function(e){ if(e.target === ba && !pinned) ba.dataset.view = e.detail ? 'after' : 'before'; });
-    ba.querySelectorAll('.bseg button').forEach(function(b){ b.addEventListener('click', function(){ pinned = true; ba.dataset.view = b.dataset.v; }); });
-  });
-  document.querySelectorAll('.fstory').forEach(function(fs){
-    var ui = fs.querySelector('.fstage [data-cycle]'), lis = [].slice.call(fs.querySelectorAll('.fsteps li')), scs = [].slice.call(fs.querySelectorAll('.sc'));
-    var durs = ui.dataset.cycle.split(',').map(Number);
-    function set(i){ lis.forEach(function(l, k){ l.classList.remove('on'); l.style.setProperty('--dur', durs[k] + 'ms'); if(k === i){ void l.offsetWidth; l.classList.add('on'); } });
-      scs.forEach(function(s, k){ s.classList.toggle('on', k === i); }); }
-    set(+(ui.dataset.step || 0));
-    ui.addEventListener('hp:step', function(e){ if(e.target === ui) set(e.detail); });
+  document.querySelectorAll('.pd-stagecard').forEach(function(card){
+    var scs = [].slice.call(card.querySelectorAll('.pd-scs > .sc'));
+    card.addEventListener('hp:step', function(e){ if(e.target === card) scs.forEach(function(s, k){ s.classList.toggle('on', k === e.detail); }); });
   });
 })();
 </script>

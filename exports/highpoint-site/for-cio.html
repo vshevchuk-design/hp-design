@@ -29,7 +29,8 @@
 .rswitch a.on{background:var(--ink);border-color:var(--ink);color:#fff}
 /* brief header */
 .bh{position:relative;padding:88px 0 64px;overflow:hidden}
-.bh .topo{position:absolute;top:0;right:0;width:52%;height:100%;object-fit:cover;object-position:right center;opacity:.35;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 45%);mask-image:linear-gradient(90deg,transparent,#000 45%)}
+/* contours stay on the right edge (behind the TOC); the headline and lead sit on a solid field */
+.bh .topo{position:absolute;top:0;right:0;width:34%;height:100%;object-fit:cover;object-position:right center;opacity:.35;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 20%,#000 70%);mask-image:linear-gradient(90deg,transparent 0,transparent 20%,#000 70%)}
 .bh .wrap{position:relative}
 .bh-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:72px;align-items:end}
 .bh-meta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px;color:var(--muted-2)}
@@ -83,15 +84,17 @@
 .cmp-r .k{font-weight:600;color:var(--ink)}
 .cmp-r .old{justify-self:start;color:var(--muted);text-decoration:line-through;text-decoration-color:transparent;text-decoration-thickness:1.5px;transition:color .4s,text-decoration-color .4s}
 .cmp-r.done .old{color:var(--muted-2);text-decoration-color:var(--muted-2)}
-.cmp-r .new{display:flex;gap:10px;align-items:center;font-weight:500;color:var(--ink);opacity:0;transform:translateX(-8px);transition:opacity .5s .2s,transform .5s .2s var(--ease)}
+.cmp-r .new{display:flex;gap:10px;align-items:center;font-weight:500;color:var(--ink);transition:opacity .5s .2s,transform .5s .2s var(--ease)}
+/* values are in the markup; JS adds .cmp-js and only then hides them for the reveal (no JS: everything shows) */
+.cmp-js .cmp-r .new{opacity:0;transform:translateX(-8px)}
 .cmp-r .new .live-dot{width:6px;height:6px}
-.cmp-r.done .new{opacity:1;transform:none}
+.cmp-js .cmp-r.done .new{opacity:1;transform:none}
 .cmp .ml{display:none}
 /* perimeter compact (full variant uses the kit's .peri-ui as on index.html) */
-.peri-ui.compact{height:auto;margin-top:48px;padding:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
-.peri-ui.compact .perimeter{position:relative;left:auto;top:auto;transform:none;width:auto;height:auto}
-.peri-ui.compact .pc-copy{position:relative;font-size:15px;color:var(--muted);line-height:1.6}
-.peri-ui.compact .pc-copy b{display:block;font-size:44px;line-height:1;letter-spacing:-.04em;color:var(--ink);font-weight:600;margin-bottom:8px}
+.rb-peri.compact{height:auto;margin-top:48px;padding:40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.rb-peri.compact .perimeter{position:relative;left:auto;top:auto;transform:none;width:auto;height:auto}
+.rb-peri.compact .pc-copy{position:relative;font-size:15px;color:var(--muted);line-height:1.6}
+.rb-peri.compact .pc-copy b{display:block;font-size:44px;line-height:1;letter-spacing:-.04em;color:var(--ink);font-weight:600;margin-bottom:8px}
 /* record / quote card */
 .rec-card{border:1px solid var(--border);border-radius:20px;background:#fff;padding:48px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:48px;box-shadow:var(--shadow-card)}
 .rec-side{display:flex;flex-direction:column;gap:12px;padding-right:32px;border-right:1px solid var(--border);font-size:14px;color:var(--muted)}
@@ -117,7 +120,7 @@
 .q:has(input:checked) .qt{color:var(--muted)}
 .qbtns{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
 /* CTA band + other briefs */
-.demo h3{font-size:clamp(32px,3.6vw,44px)!important}
+.rb-demo h3{font-size:clamp(32px,3.6vw,44px)}
 .others{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:32px}
 .others .role{min-height:260px}
 .others-h{display:flex;align-items:end;justify-content:space-between;gap:24px}
@@ -311,14 +314,15 @@
 .who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px;align-items:center}
 .who p{font-size:17px;color:var(--muted);line-height:1.65;margin:20px 0 0}
 .person{display:flex;align-items:center;gap:16px;margin-top:32px;padding-top:24px;border-top:1px solid var(--border)}
-.person .img-slot{flex:none;width:72px;height:72px;border-radius:50%;padding:4px;font-size:9px;line-height:1.2}
+/* initials avatar until the portrait arrives: swap for <img> keyed by data-img */
+.rb-av{flex:none;width:72px;height:72px;border-radius:50%;background:var(--tint);color:var(--primary-deep);display:grid;place-items:center;font-size:24px;font-weight:600;letter-spacing:-.02em}
 .person b{display:block;font-size:17px;color:var(--ink)}
 .person span{font-size:14px;color:var(--muted)}
 .keep{display:flex;gap:16px;align-items:flex-start;margin-top:24px;padding:20px 24px;border-radius:14px;background:var(--surface);border:1px solid var(--border);font-size:15px;line-height:1.6;color:var(--ink)}
 .keep svg{flex:none;color:var(--primary);margin-top:3px}
-.relief{position:relative;margin:0;border-radius:24px;overflow:hidden;background:var(--band)}
-.relief img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:70% 50%}
-.relief figcaption{position:absolute;left:32px;top:32px;max-width:220px;color:#fff;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.rb-relief{position:relative;margin:0;border-radius:24px;overflow:hidden;background:var(--band)}
+.rb-relief img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:70% 50%}
+.rb-relief figcaption{position:absolute;left:32px;top:32px;max-width:220px;color:#fff;font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .reqgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:72px;align-items:start}
 .reqgrid .side{position:sticky;top:110px}
 .reqgrid .side p{font-size:17px;color:var(--muted);line-height:1.65;margin:20px 0 0}
@@ -346,6 +350,7 @@
 /* ===== responsive ===== */
 @media (max-width:1100px){
   .bh-grid{grid-template-columns:1fr}.toc{display:none}
+  .bh .topo{display:none}
   .sol,.qgrid,.frag,.who,.reqgrid,.xh-grid{grid-template-columns:1fr;gap:48px}
   .others{grid-template-columns:repeat(2,1fr)}
   .reqgrid .side{position:static}
@@ -358,7 +363,7 @@
   .cmp-r,.cmp.two .cmp-r{grid-template-columns:1fr;gap:6px;padding:20px}
   .cmp .ml{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);margin-top:6px}
   .cmp .ml.hp{color:var(--primary)}
-  .peri-ui.compact{grid-template-columns:1fr;padding:24px;gap:24px}
+  .rb-peri.compact{grid-template-columns:1fr;padding:24px;gap:24px}
   .rec-card{grid-template-columns:1fr;padding:28px;gap:24px}
   .rec-side{border-right:0;padding-right:0;flex-direction:row;align-items:center;gap:16px}
   .stats{grid-template-columns:1fr 1fr}
@@ -376,12 +381,11 @@
 }
 @media (max-width:600px){
   .bh{padding:56px 0 48px}
-  .bh .topo{width:100%;opacity:.16}
   .bh-meta span:last-child{white-space:nowrap}
-  .peri-ui .peri-panel{height:auto;display:grid}
-  .peri-ui .pp{position:relative;inset:auto;grid-area:1/1}
-  .peri-ui .pp td{vertical-align:top}
-  .demo .ctas .btn{height:auto;min-height:48px;padding:12px 24px;text-align:center;line-height:1.3}
+  .rb-peri .peri-panel{height:auto;display:grid}
+  .rb-peri .pp{position:relative;inset:auto;grid-area:1/1}
+  .rb-peri .pp td{vertical-align:top}
+  .rb-demo .ctas .btn{height:auto;min-height:48px;padding:12px 24px;text-align:center;line-height:1.3}
   .lui .ps-head .sp{display:none}
   .dem-act{flex-wrap:wrap}
   .cons{height:360px}
@@ -408,24 +412,25 @@
   .ctrs b{font-size:18px}
   .dem{grid-template-columns:88px minmax(0,1fr) 60px;gap:8px;padding:10px}
   .rec-card blockquote{font-size:19px}
-  .demo{padding:40px 24px!important}
-  .demo .ctas .btn{width:100%;justify-content:center}
+  .rb-demo{padding:40px 24px!important}
+  .rb-demo .ctas .btn{width:100%;justify-content:center}
   .form{padding:24px}
   .fmt,.fields{grid-template-columns:1fr}
   .land{height:340px}
   .xh{padding:56px 0 88px}
   .doc{padding:20px}
-  .relief figcaption{left:20px;top:20px;font-size:20px}
+  .rb-relief figcaption{left:20px;top:20px;font-size:20px}
 }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <!-- ===================== NAV ===================== -->
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="index.html"><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint"></a>
     <nav class="links">
-      <a href="products.html">Products<span class="chev"></span></a>
+      <a href="products.html">Products</a>
       <a href="about.html">About</a>
       <a href="partners.html">Partners</a>
       <a href="resources.html">Resources</a>
@@ -434,7 +439,7 @@
   </div>
 </header>
 
-<main>
+<main id="main">
 
 <!-- ===== ROLE SWITCHER ===== -->
 <div class="rswitch-bar"><div class="wrap"><nav class="rswitch" aria-label="Role briefs"><span class="lab">Briefs</span><a href="for-cio.html" class="on" aria-current="page">CIO &amp; IT</a><a href="for-provost.html">Provost</a><a href="for-advising.html">Advising &amp; Success</a><a href="for-financial-aid.html">Financial Aid</a><a href="for-leadership.html">President &amp; CFO</a></nav></div></div>
@@ -509,7 +514,7 @@
           </div>
         </div>
       </div>
-      <div class="lui-cap"><span class="live-dot"></span>Live mockup · objects, roles and sign-on are the ones you already run</div>
+      <div class="lui-cap"><span class="live-dot"></span>Illustrative · fictional data</div>
     </div>
   </div>
 </section>
@@ -533,7 +538,7 @@
     <span class="eyebrow rv">HighPoint lives in PeopleSoft</span>
     <h2 class="bh2 rv d1" style="max-width:900px">Every outside vendor is another copy of your students' data.</h2>
     <p class="sec-lead rv d2" style="max-width:780px">Most bolt-on tools work by copying PeopleSoft data into their own cloud, often overnight. Each copy adds risk, cost and delay. HighPoint works directly inside PeopleSoft, so your data stays where it is — secure, current and under your control.</p>
-    <div class="peri-ui rv" id="peri" data-step="0">
+    <div class="peri-ui rb-peri rv" id="peri" data-step="0">
       <div class="grid-bg"></div>
       <svg class="lines" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="vendors" aria-hidden="true">
@@ -596,7 +601,7 @@
 <!-- ===== CTA ===== -->
 <section class="bsec" style="padding-bottom:0">
   <div class="wrap">
-    <div class="demo rv"><img class="topo" src="assets/contours/crest.svg" alt="" aria-hidden="true">
+    <div class="demo rb-demo rv"><img class="topo" src="assets/contours/crest.svg" alt="" aria-hidden="true">
       <div><h3>See it from your seat, live in PeopleSoft.</h3></div>
       <div class="ctas"><a class="btn btn-dark" href="contact.html?role=cio&amp;request=architecture-walkthrough">Request a 30-minute architecture walkthrough</a><a class="btn btn-line" href="#" data-share>Share this brief</a></div>
     </div>
@@ -625,6 +630,7 @@
       <div><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint" style="height:26px"><p>Empowering higher education institutions to optimize PeopleSoft Campus Solutions — driving operational efficiency, student engagement, and measurable outcomes.</p></div>
       <div><h6>Products</h6><ul><li><a href="product-campus-experience.html">Campus Experience</a></li><li><a href="product-degree-planner.html">Degree Planner</a></li><li><a href="product-degree-audit-wizard.html">Degree Audit Wizard</a></li><li><a href="product-schedule-builder.html">Schedule Builder</a></li><li><a href="product-advisee-relationship-management.html">Advisee Relationship Management</a></li><li><a href="product-message-center.html">Message Center</a></li></ul></div>
       <div><h6>More Products</h6><ul><li><a href="product-course-auditor.html">Course Auditor</a></li><li><a href="product-packaging-automation.html">Packaging Automation</a></li><li><a href="product-checklist-forms.html">Checklist Forms</a></li><li><a href="product-sis-automation.html">SIS Automation</a></li><li><a href="product-workflow-and-forms-builder.html">Workflow and Forms Builder</a></li></ul></div>
+      <div><h6>Briefs</h6><ul><li><a href="executive-briefing.html">Executive Briefing</a></li><li><a href="for-cio.html">For CIOs</a></li><li><a href="for-provost.html">For Provosts</a></li><li><a href="for-leadership.html">For Leadership</a></li><li><a href="for-financial-aid.html">For Financial Aid</a></li><li><a href="for-advising.html">For Advising</a></li></ul></div>
       <div><h6>Company</h6><ul><li><a href="about.html">About Us</a></li><li><a href="partners.html">Our Partners</a></li><li><a href="contact.html">Contact Us</a></li></ul></div>
     </div>
     <div class="fbot"><span>© 2026 HighPoint Technology &amp; Consulting. All rights reserved.</span><a href="privacy.html">Privacy Policy</a> <a href="vpat.html">Accessibility (VPAT)</a></div>
@@ -642,6 +648,7 @@
     if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(function(){ say(msg); }, fb); } else fb();
   }
   /* reduced motion: site.js shows each widget's last step; show counters at their final value too */
+  document.querySelectorAll('.cmp[data-cycle]').forEach(function(c){ if(!reduce) c.classList.add('cmp-js'); });
   if(reduce) document.querySelectorAll('[data-count-to]').forEach(function(c){ c.textContent = (+c.dataset.countTo).toLocaleString('en-US'); });
   var url = function(){ return location.href.split('#')[0]; };
   document.querySelectorAll('[data-copy-link]').forEach(function(b){ b.addEventListener('click', function(){ copy(url(), 'Link copied'); }); });
@@ -684,5 +691,6 @@
   });
 })();
 </script>
+<script src="assets/nav.js"></script>
 </body>
 </html>

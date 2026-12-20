@@ -27,8 +27,13 @@
 .band .lead{color:hsl(0 0% 100% / .74);font-size:18px;line-height:28px;margin-top:20px}
 .band .crumb{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:hsl(0 0% 100% / .72)}
 .band .crumb:hover{color:#fff}
-.band.slim{min-height:0;grid-template-columns:minmax(0,760px);padding:56px 64px}
-.band.slim>img.bg{width:52%}
+.band.slim{min-height:0;grid-template-columns:minmax(0,600px);padding:56px 64px 64px}
+.band.slim>img.bg{width:46%}
+.band.slim::before{background:linear-gradient(90deg,var(--band) 56%,color-mix(in srgb,var(--band) 60%,transparent) 72%,transparent 92%)}
+/* what used to sit over the photo (dek, byline, session facts) lives under the band on white */
+.band-sub{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px 48px;padding:32px 0 0}
+.band-sub .lead{margin:0;max-width:760px;font-size:20px;line-height:32px;color:var(--ink)}
+.band-sub .bs-meta{font-size:14px;color:var(--muted)}
 .meta-l{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:24px;font-size:14px;color:hsl(0 0% 100% / .74)}
 .tchip{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;background:var(--primary-soft);color:var(--primary)}
 .band .tchip{background:hsl(0 0% 100% / .12);color:#fff}
@@ -131,10 +136,13 @@
   .band>img.bg{width:100%;height:220px;top:auto;bottom:0;opacity:.55}
   .band::before{background:linear-gradient(180deg,var(--band) 55%,color-mix(in srgb,var(--band) 40%,transparent))}
   .band.slim{padding:40px 24px 96px}
+  .band.slim::before{background:linear-gradient(180deg,var(--band) 55%,color-mix(in srgb,var(--band) 40%,transparent))}
   .sec-m{padding:72px 0}
 }
 @media (max-width:600px){
   .band-hero{padding:12px 0 0}.band-hero .wrap{padding:0 12px}
+  .band-sub{padding:24px 12px 0;gap:16px}
+  .band-sub .lead{font-size:18px;line-height:28px}
   .band{border-radius:20px}
   .rgrid,.proof{grid-template-columns:1fr}
   .rcard{min-height:0}
@@ -157,11 +165,11 @@
 
 .wh{display:flex;align-items:center;gap:16px;margin-top:24px}
 .band.slim h1{font-size:clamp(32px,3.8vw,48px)}
-.wmeta{display:grid;grid-template-columns:auto auto 1fr;gap:16px 40px;margin:28px 0 0}
-.wmeta dt{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--line)}
-.wmeta dd{margin:4px 0 0;font-size:15px;color:#fff}
-.share{margin-top:28px;height:40px;font-size:14px;background:none}
-.wgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:64px;align-items:start;padding-top:56px}
+.wmeta{display:grid;grid-template-columns:auto auto 1fr;gap:16px 40px;margin:0}
+.wmeta dt{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2)}
+.wmeta dd{margin:4px 0 0;font-size:16px;color:var(--ink)}
+.share{height:40px;font-size:14px}
+.wgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:64px;align-items:start;padding-top:48px}
 .wmain{max-width:720px}
 .wmain h2{font-size:28px;line-height:36px;letter-spacing:-.02em;margin:48px 0 16px;color:var(--ink)}
 .wmain p{font-size:18px;line-height:30px;margin:0 0 20px}
@@ -169,10 +177,11 @@
 .take li{border:1px solid var(--border);border-radius:16px;padding:20px;font-size:15px;line-height:1.5;background:#fff}
 .take li span{display:block;font-size:13px;font-weight:600;color:var(--primary);margin-bottom:8px}
 .spk{display:flex;flex-wrap:wrap;gap:24px}
-.sp{display:flex;gap:16px;align-items:center}
-.sp .img-slot{font-size:9px;border-radius:50%;padding:12px}
-.sp b{display:block;font-size:16px;color:var(--ink)}
-.sp span{font-size:14px;color:var(--muted)}
+.wb-spk{display:flex;gap:16px;align-items:center}
+/* initials avatar until headshots arrive: swap for <img> keyed by data-img */
+.wb-av{flex:none;width:80px;height:80px;border-radius:50%;background:var(--tint);color:var(--primary-deep);display:grid;place-items:center;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.wb-spk b{display:block;font-size:16px;color:var(--ink)}
+.wb-spk span{font-size:14px;color:var(--muted)}
 .relp{display:flex;gap:24px;align-items:center;justify-content:space-between;margin-top:48px;padding:24px;border-radius:16px;background:var(--surface);border:1px solid var(--border);flex-wrap:wrap}
 .relp h3{font-size:20px;letter-spacing:-.015em;margin-top:8px}
 .relp p{font-size:15px;line-height:1.5;margin:6px 0 0;color:var(--muted)}
@@ -182,12 +191,13 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <!-- ===================== NAV ===================== -->
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="index.html"><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint"></a>
     <nav class="links">
-      <a href="products.html">Products<span class="chev"></span></a>
+      <a href="products.html">Products</a>
       <a href="about.html">About</a>
       <a href="partners.html">Partners</a>
       <a href="resources.html" aria-current="page">Resources</a>
@@ -196,7 +206,7 @@
   </div>
 </header>
 
-<main>
+<main id="main">
   
 <section class="band-hero"><div class="wrap">
   <div class="band slim"><img class="bg" src="assets/img/twin-peaks.jpg" alt="" loading="eager">
@@ -204,9 +214,11 @@
       <a class="crumb" href="webinars.html">← All Resources</a>
       <div class="wh"><div class="dchip"><small>MAR</small><b>11</b></div><span class="tchip">Live webinar · 2:00 PM ET</span></div>
       <h1>Advisee Relationship Management (ARM) — What Is It, and How Can My Institution Benefit?</h1>
-      <dl class="wmeta"><div><dt>Date</dt><dd>Thu, Mar 11, 2027</dd></div><div><dt>Time</dt><dd>2:00 PM ET · 60 minutes</dd></div><div class="wide"><dt>For</dt><dd>Advising Leadership &amp; Student Success Teams</dd></div></dl>
-      <button class="btn btn-ghost-light share" data-copy type="button">Share this webinar</button>
     </div>
+  </div>
+  <div class="band-sub">
+    <dl class="wmeta"><div><dt>Date</dt><dd>Thu, Mar 11, 2027</dd></div><div><dt>Time</dt><dd>2:00 PM ET · 60 minutes</dd></div><div class="wide"><dt>For</dt><dd>Advising Leadership &amp; Student Success Teams</dd></div></dl>
+    <button class="btn btn-line share" data-copy type="button">Share this webinar</button>
   </div>
 </div></section>
 <section><div class="wrap">
@@ -231,7 +243,7 @@
       <h2>What you'll take away</h2>
       <ol class="take"><li><span>01</span>What ARM is and how it differs from generic CRMs</li><li><span>02</span>How caseload management and at-risk surfacing work</li><li><span>03</span>Why keeping advising data inside PeopleSoft matters</li><li><span>04</span>What a phased rollout looks like</li></ol>
       <h2>Speakers</h2>
-      <div class="spk"><div class="sp"><div class="img-slot" data-img="IMG-SPEAKER-AMALOR" style="aspect-ratio:1/1;width:80px">IMG-SPEAKER-AMALOR · headshot</div><div><b>George Amalor</b><span>CEO, HighPoint</span></div></div></div>
+      <div class="spk"><div class="wb-spk"><div class="wb-av" data-img="IMG-SPEAKER-AMALOR" aria-hidden="true">GA</div><div><b>George Amalor</b><span>CEO, HighPoint</span></div></div></div>
       <div class="relp"><div><span class="eyebrow">Related product</span><h3>Learn more about Advisee Relationship Management (ARM)</h3><p>Explore features and outcomes on the product page.</p></div><a class="btn btn-line" href="product-advisee-relationship-management.html">Explore Advisee Relationship Management →</a></div>
     </div>
     <aside class="wside">
@@ -279,6 +291,7 @@
       <div><img src="assets/brand/highpoint-logo-blue600.svg" alt="HighPoint" style="height:26px"><p>Empowering higher education institutions to optimize PeopleSoft Campus Solutions — driving operational efficiency, student engagement, and measurable outcomes.</p></div>
       <div><h6>Products</h6><ul><li><a href="product-campus-experience.html">Campus Experience</a></li><li><a href="product-degree-planner.html">Degree Planner</a></li><li><a href="product-degree-audit-wizard.html">Degree Audit Wizard</a></li><li><a href="product-schedule-builder.html">Schedule Builder</a></li><li><a href="product-advisee-relationship-management.html">Advisee Relationship Management</a></li><li><a href="product-message-center.html">Message Center</a></li></ul></div>
       <div><h6>More Products</h6><ul><li><a href="product-course-auditor.html">Course Auditor</a></li><li><a href="product-packaging-automation.html">Packaging Automation</a></li><li><a href="product-checklist-forms.html">Checklist Forms</a></li><li><a href="product-sis-automation.html">SIS Automation</a></li><li><a href="product-workflow-and-forms-builder.html">Workflow and Forms Builder</a></li></ul></div>
+      <div><h6>Briefs</h6><ul><li><a href="executive-briefing.html">Executive Briefing</a></li><li><a href="for-cio.html">For CIOs</a></li><li><a href="for-provost.html">For Provosts</a></li><li><a href="for-leadership.html">For Leadership</a></li><li><a href="for-financial-aid.html">For Financial Aid</a></li><li><a href="for-advising.html">For Advising</a></li></ul></div>
       <div><h6>Company</h6><ul><li><a href="about.html">About Us</a></li><li><a href="partners.html">Our Partners</a></li><li><a href="contact.html">Contact Us</a></li></ul></div>
     </div>
     <div class="fbot"><span>© 2026 HighPoint Technology &amp; Consulting. All rights reserved.</span><a href="privacy.html">Privacy Policy</a> <a href="vpat.html">Accessibility (VPAT)</a></div>
@@ -286,5 +299,6 @@
 </footer>
 <script src="assets/site.js"></script>
 <script>document.querySelectorAll('.fpanel form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();f.closest('.fpanel').classList.add('sent');});});document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var t=b.textContent;(navigator.clipboard?navigator.clipboard.writeText(location.href):Promise.reject()).then(function(){b.textContent='Link copied';setTimeout(function(){b.textContent=t;},1600);},function(){});});});</script>
+<script src="assets/nav.js"></script>
 </body>
 </html>
