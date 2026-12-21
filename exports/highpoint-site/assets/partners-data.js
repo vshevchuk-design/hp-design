@@ -2,13 +2,13 @@
    TO ADD PRODUCTS: put codes into the third field, e.g. 'cx dp sb'. An empty string shows the "Products to be added" placeholder.
    Codes: cx Campus Experience · dp Degree Planner · sb Schedule Builder · daw Degree Audit Wizard · arm Advisee Relationship Management
           mc Message Center · ca Course Auditor · pa Packaging Automation · cf Checklist Forms · sis SIS Automation · wfb Workflow and Forms Builder
-   Fields: name, logo file ('' = initials tile), products, optional { tag, href }
+   Fields: name, logo file in assets/partners/ ('' = initials tile), products, optional { tag, href }
    Product data source: the partner logos on each highpoint.io product page, plus the partner announcements. */
-window.HP_LOGO_BASE = 'https://www.highpoint.io/assets/highpoint/';
+window.HP_LOGO_BASE = 'assets/partners/';
 window.HP_PARTNERS = [
   ['University of Maine System', 'Group-48.png', 'dp sb cx daw', { tag: 'Now live' }],
   ['UC Santa Cruz', '', 'dp sb ca', { tag: 'New partner', ini: 'UCSC' }],
-  ['Glendale Community College', '', 'dp ca cx arm sb mc', { tag: 'New partner', ini: 'GCC' }],
+  ['Glendale Community College', 'glendale-logo.png', 'dp ca cx arm sb mc', { tag: 'New partner', ini: 'GCC' }],
   ['Virginia Community College System', 'Group-9.png', 'ca mc cx cf sis', { tag: 'Case study', href: 'case-study-vccs.html' }],
   ['University of Miami', 'miami-logo.png', 'mc cx', { tag: 'Case study', href: 'case-study-miami.html' }],
   ['The University of Southern Mississippi', 'Group-8.png', 'cx', { tag: 'Case study', href: 'case-study-usm.html' }],
@@ -34,9 +34,9 @@ window.HP_PARTNERS = [
   ['Florida State College at Jacksonville', 'fscj-logo.png', 'ca'],
   ['Cerritos College', 'cerritos-logo.png', 'sis'],
   ['Duke Kunshan University', 'duke-kunshan-logo.png', 'arm'],
-  ['Chico State', '', 'pa cf sis', { ini: 'CSU' }],
-  ['Singapore Management University', '', 'dp daw', { ini: 'SMU' }],
-  ['North Dakota University System', '', 'ca', { ini: 'NDUS' }],
+  ['Chico State', 'chico-state-logo.png', 'pa cf sis', { ini: 'CSU' }],
+  ['Singapore Management University', 'smu-singapore-logo.png', 'dp daw', { ini: 'SMU' }],
+  ['North Dakota University System', 'ndus-logo.png', 'ca', { ini: 'NDUS' }],
   /* products not known yet */
   ['Clarkson University', 'clarkson-logo.png', ''],
   ['College of Southern Nevada', 'southern-nevada-logo.png', ''],
