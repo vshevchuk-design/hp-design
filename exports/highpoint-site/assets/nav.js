@@ -65,3 +65,10 @@
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') set(false); });
   window.addEventListener('resize',function(){ if(innerWidth>900) set(false); else nav.classList.remove('mm-open'); });
 })();
+/* pause every CSS animation in sections that are off screen (perf) */
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var st=document.createElement('style'); st.textContent='.off-screen,.off-screen *{animation-play-state:paused!important}'; document.head.appendChild(st);
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('off-screen',!e.isIntersecting); }); },{rootMargin:'100px 0px'});
+  document.querySelectorAll('main > section, main > div, body > section, footer').forEach(function(s){ io.observe(s); });
+})();
