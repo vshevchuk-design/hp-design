@@ -13,12 +13,352 @@
 <link rel="stylesheet" href="assets/site.css">
 <style>
 /* phones: the hero Degree Planner card drops the app rail and the third term, so the plan header ("Expand all") and two terms fit */
-@media (max-width:479px){
+@media (max-width:759px){
   .hero-ui .rail{display:none}
   .hero-ui .dp-terms{grid-template-columns:repeat(2,minmax(0,1fr))}
   .hero-ui .dp-terms>.term:nth-child(n+3){display:none}
   .hero-ui .dp-terms .term h6{gap:4px}
 }
+</style>
+<style>
+/* ===================== hero · "one student, a live day": four HighPoint products on Ava's one PeopleSoft record ===================== */
+.hero-stage .hero-fade{display:none}
+.hero-stage .float-chip.c2{bottom:auto;top:-22px;right:48px}
+.hl-scenes{position:relative;height:340px;background:var(--surface);overflow:hidden}
+.hl-scene{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateX(24px);transition:opacity .45s,transform .55s var(--ease),visibility 0s .55s}
+.hl-scene.on{opacity:1;visibility:visible;transform:none;transition:opacity .55s .1s,transform .6s .1s var(--ease),visibility 0s}
+.hl-scene.out{transform:translateX(-24px)}
+.hl-scene .dash{height:100%}
+.hl-slot{border:1.5px dashed transparent;border-radius:7px;margin-bottom:6px;transition:border-color .3s}
+.hl-scene:not(.go) .hl-slot{border-color:color-mix(in srgb,var(--primary) 45%,transparent)}
+.hl-slot .course.hl-drop{margin:0;animation:none;opacity:0;transform:translateY(-18px) scale(.94);transition:opacity .4s,transform .55s cubic-bezier(.3,1.5,.5,1),box-shadow .6s}
+.hl-scene.go .hl-drop{opacity:1;transform:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}
+.hl-scene.go.settled .hl-drop{box-shadow:none}
+.hl-sb{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;padding:18px;height:100%}
+.hl-cart{align-self:start}
+.hl-hotrow{background:color-mix(in srgb,var(--primary) 5%,transparent)}
+.hl-wk{grid-template-rows:20px repeat(7,40px);background:repeating-linear-gradient(180deg,var(--border) 0 1px,transparent 1px 40px) 0 20px/100% 280px no-repeat,#fff}
+.hl-wk .blk{font-size:10.5px}
+.hl-wk .blk.hl-hot{box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 30%,transparent)}
+.hl-ce{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;padding:18px;height:100%;align-items:start}
+.hl-hello{font-family:var(--font-h);font-weight:600;font-size:22px;letter-spacing:-.02em;margin:2px 0 12px}
+.hl-scene .hold-row .cleared{opacity:0;transform:translateY(6px)}
+.hl-scene[data-step="1"] .hold-row .on-hold,.hl-scene[data-step="2"] .hold-row .on-hold{opacity:0;transform:translateY(-6px)}
+.hl-scene[data-step="1"] .hold-row .cleared,.hl-scene[data-step="2"] .hold-row .cleared{opacity:1;transform:none}
+.hl-regline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.hl-reg{background:hsl(220 13% 84%);position:relative;transition:background .4s}
+.hl-reg .t1{display:none}
+.hl-scene[data-step="1"] .hl-reg{background:var(--primary);animation:glow 1.6s 1}
+.hl-scene[data-step="2"] .hl-reg{background:var(--ok)}
+.hl-scene[data-step="2"] .hl-reg .t0{display:none}
+.hl-scene[data-step="2"] .hl-reg .t1{display:inline}
+.hl-mc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:18px;height:100%;align-items:start}
+.hl-list .row{background:#fff}
+.hl-list .row .ttl{font-weight:600;font-size:12px}
+.hl-list .row .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-list .new{background:color-mix(in srgb,var(--primary) 5%,#fff)}
+.hl-in{max-height:0;opacity:0;overflow:hidden;transition:max-height .6s var(--ease),opacity .4s}
+.hl-scene[data-step="1"] .hl-in,.hl-scene[data-step="2"] .hl-in,.hl-scene[data-step="3"] .hl-in{max-height:90px;opacity:1}
+.hl-scene[data-step="1"] .hl-in .row{border-bottom:1px solid var(--border)}
+.hl-rr{display:none;font-size:11px;font-weight:600;color:var(--primary);margin-top:2px}
+.hl-read{opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s var(--ease)}
+.hl-scene[data-step="2"] .hl-read,.hl-scene[data-step="3"] .hl-read{opacity:1;transform:none}
+.hl-msg{padding:14px;font-size:13px;line-height:1.55;color:var(--fg)}
+.hl-receipt{display:flex;align-items:center;gap:6px;justify-content:flex-end;padding:0 14px 14px;font-size:11.5px;font-weight:600;color:var(--primary);opacity:0;transition:opacity .4s}
+.hl-receipt svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hl-scene[data-step="3"] .hl-receipt{opacity:1}
+.hl-strip{display:flex;align-items:center;gap:20px;height:56px;padding:0 20px;background:#fff;border-top:1px solid var(--border)}
+.hl-segs{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hl-seg{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px 0;border:0;background:none;cursor:pointer;text-align:left;font:600 12px var(--font-b);color:var(--muted-2);transition:color .3s}
+.hl-seg:hover,.hl-seg.on{color:var(--ink)}
+.hl-seg i{display:block;height:3px;border-radius:2px;background:var(--border);overflow:hidden}
+.hl-seg i b{display:block;height:100%;width:0;background:var(--primary);border-radius:inherit}
+.hl-seg.done i b{width:100%}
+.hl-seg.on i b{animation:hlFill var(--dur,5000ms) linear forwards}
+.hero-ui.paused .hl-seg.on i b{animation-play-state:paused}
+.hero-ui.static .hl-seg.on i b{animation:none;width:100%}
+@keyframes hlFill{from{width:0}to{width:100%}}
+.hl-seg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-live{display:flex;align-items:center;gap:10px;flex:none;font-size:12px;font-weight:600;color:var(--primary);padding-left:20px;border-left:1px solid var(--border);height:28px}
+@media (max-width:900px){
+  .hl-scenes{height:400px}
+  .hl-scene[data-k="0"] .dash>div:last-child{display:none!important}
+  .hl-sb,.hl-ce,.hl-mc{grid-template-columns:minmax(0,1fr)}
+  .hl-cart,.hl-list>.row:last-child{display:none}
+  .hl-today .row:last-child{display:none}
+}
+@media (max-width:759px){
+  .hl-scenes{height:440px}
+  .hero-ui .app-top h5{white-space:nowrap}
+  .hero-ui .app-top .badge{min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px}
+  .hl-sb,.hl-ce,.hl-mc{padding:14px}
+  .hl-wk{grid-template-rows:20px repeat(7,44px);background-size:100% 308px}
+  .hl-strip{flex-direction:column;align-items:stretch;height:auto;gap:8px;padding:12px 14px}
+  .hl-seg span{display:none}
+  .hl-seg{padding:8px 0}
+  .hl-live{border-left:0;padding-left:0;height:auto;justify-content:space-between}
+  .hl-live::after{content:attr(data-now);color:var(--ink)}
+  .hl-regline{flex-direction:column;align-items:stretch}
+  .hl-regline .mbtn{height:40px}
+}
+/* ===================== A · registration day: each pain → the HighPoint product that fixes it ===================== */
+.dayx{--fixw:356px;--wire:80px;--pad:28px;position:relative;margin-top:64px;border:1px solid var(--border);border-radius:24px;background:#fff;overflow:hidden;box-shadow:var(--shadow-card)}
+.dayx::before{content:"";position:absolute;left:0;top:0;bottom:0;right:calc(var(--pad) + var(--fixw) + var(--wire) / 2);background:var(--surface);border-right:1px dashed var(--border-2)}
+.dayx::after{content:"";position:absolute;right:0;top:0;height:240px;width:calc(var(--pad) + var(--fixw) + var(--wire) / 2);background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 55%,transparent),transparent);pointer-events:none}
+.dx-head,.dx-list{position:relative;z-index:1}
+.dx-head{display:grid;grid-template-columns:minmax(0,1fr) var(--wire) var(--fixw);padding:20px var(--pad) 16px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.dx-head span{display:flex;align-items:center;gap:10px}
+.dx-h-else{color:var(--muted-2)}
+.dx-h-else i{width:14px;height:14px;border:1.5px dashed var(--muted-2);border-radius:4px}
+.dx-h-hp{grid-column:3;color:var(--primary)}
+.dx-h-hp img{width:20px;height:20px}
+.dx-list{list-style:none;margin:0;padding:0 var(--pad) 16px}
+.dx{display:grid;grid-template-columns:minmax(0,1fr) var(--wire) var(--fixw);align-items:center;padding:8px 0;border-top:1px solid var(--border);cursor:default}
+.dx-pain{display:grid;grid-template-columns:64px minmax(0,1fr) 200px;gap:18px;align-items:center;transition:opacity .4s}
+.dx:not(.on) .dx-pain{opacity:.5}
+.dayx.static .dx .dx-pain{opacity:1}
+.dx-t{font-size:13px;font-weight:600;color:var(--muted-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dx.on .dx-t{color:var(--attn-text)}
+.dx-pain p{margin:0;font-size:14.5px;line-height:1.4;color:var(--ink);font-weight:500}
+/* the "elsewhere" fragment: desaturated, dashed, stale — every one a different shape */
+.dx-frag{position:relative;height:56px;border:1px dashed var(--border-2);border-radius:10px;background:var(--secondary);color:var(--muted-2);font-size:11px;line-height:1.3;padding:8px 10px;display:flex;align-items:center;gap:8px;overflow:hidden;transition:border-color .3s,background .3s}
+.dx.on .dx-frag{border-color:color-mix(in srgb,var(--attn) 65%,transparent);background:#fff;animation:dxShake .5s .15s var(--ease)}
+@keyframes dxShake{25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-1px)}}
+.dx-frag b{color:var(--muted);font-weight:600}
+.dx-frag em{font-style:normal;display:flex;align-items:center;gap:4px}
+.dx-frag em svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2}
+.dx-frag .a,.dx-frag em.a{color:var(--attn-text)}
+.dx-frag .l{display:flex;flex-direction:column;min-width:0;gap:2px}
+.dx-frag .l b,.dx-frag .l em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dx-frag .tag{margin-left:auto;flex:none;height:20px;padding:0 8px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:10.5px;font-weight:600;display:inline-flex;align-items:center;color:var(--muted)}
+.dx-frag .tag.a{background:var(--attn-soft);border:1px dashed color-mix(in srgb,var(--attn) 60%,transparent);color:var(--attn-text)}
+.dx-frag .spin{margin-left:auto;flex:none;animation-play-state:paused}
+.dx.on .dx-frag .spin{animation-play-state:running}
+.dx-frag .av{width:26px;height:26px;background:#fff;border:1px solid var(--border);color:var(--muted-2);font-size:10px}
+.fr-win{padding:0}
+.fr-win .w{position:absolute;width:150px;height:38px;border:1px solid var(--border-2);border-radius:6px;background:#fff;padding:5px 8px 0;font-weight:600;color:var(--muted);box-shadow:0 2px 6px hsl(220 30% 20% / .06);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .4s var(--ease)}
+.fr-win .w i{display:inline-block;width:14px;height:4px;border-radius:2px;background:var(--border-2);margin-right:6px;vertical-align:2px}
+.fr-win .w em{display:block;font-weight:500;color:var(--muted-2)}
+.fr-win .w:nth-child(1){left:8px;top:4px}.fr-win .w:nth-child(2){left:24px;top:10px}.fr-win .w:nth-child(3){left:40px;top:16px}
+.dx.on .fr-win .w:nth-child(1){transform:translate(-2px,-1px)}.dx.on .fr-win .w:nth-child(3){transform:translate(2px,1px)}
+.fr-code{display:block;font-size:9.5px;line-height:1.45;letter-spacing:.02em;white-space:nowrap;padding:6px 10px;font-variant-numeric:tabular-nums}
+.fr-code b{color:var(--attn-text)}
+.fr-tabs{flex-direction:column;align-items:stretch;justify-content:center;gap:6px}
+.fr-tabs .strip{display:flex;gap:2px}
+.fr-tabs .strip i{flex:1;height:9px;border-radius:3px 3px 0 0;background:var(--border-2)}
+.fr-tabs .strip i.a{background:#fff;border:1px solid var(--border-2);border-bottom:0}
+.fr-tabs .l{flex-direction:row;justify-content:space-between;align-items:baseline}
+.dx-seat{font-variant-numeric:tabular-nums;color:var(--attn-text)}
+.fr-mail{gap:12px}
+.fr-mail .env{position:relative;flex:none}
+.fr-mail .env svg{width:26px;height:26px;fill:none;stroke:var(--muted-2);stroke-width:1.6;stroke-linejoin:round}
+.fr-mail .env b{position:absolute;right:-10px;top:-6px;height:16px;min-width:20px;padding:0 4px;border-radius:99px;background:var(--muted-2);color:#fff;font-size:9.5px;display:grid;place-items:center}
+.fr-mail .mlines{flex:1;display:grid;gap:5px}
+.fr-mail .mlines i{height:4px;border-radius:2px;background:var(--border-2)}
+.fr-mail .mlines i:nth-child(2n){width:80%}
+.fr-mail .mlines i.a{background:var(--attn);width:62%;opacity:.7}
+.pdf-i{flex:none;width:24px;height:30px;border-radius:4px;border:1px dashed color-mix(in srgb,var(--attn) 60%,transparent);background:var(--attn-soft);color:var(--attn-text);font-size:7.5px;font-weight:700;display:grid;place-items:end center;padding-bottom:3px}
+.stamp{margin-left:auto;flex:none;transform:rotate(-6deg);border:1.5px solid var(--muted-2);color:var(--muted);text-transform:uppercase;font-size:9px;font-weight:700;letter-spacing:.08em;padding:2px 6px;border-radius:4px}
+.fr-cost{border-color:color-mix(in srgb,var(--attn) 55%,transparent);background:var(--attn-soft);justify-content:space-around}
+.fr-cost span{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.fr-cost em{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--attn-text)}
+.fr-cost s{color:var(--muted-2)}
+.fr-cost b{color:var(--attn-text);font-size:13px}
+/* the wire: marching amber dashes on the pain side, a solid Blue 600 line once it reaches the fix */
+.dx-wire{position:relative;height:2px;margin:0 10px}
+.dx-wire::before{content:"";position:absolute;left:0;right:50%;top:0;height:2px;background:repeating-linear-gradient(90deg,var(--border-2) 0 6px,transparent 6px 11px)}
+.dx-wire::after{content:"";position:absolute;left:50%;right:0;top:0;height:2px;background:var(--border)}
+.dx-wire i{position:absolute;left:50%;right:0;top:0;height:2px;background:var(--primary);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease) .2s;z-index:1}
+.dx-wire i::after{content:"";position:absolute;right:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.dx.on .dx-wire::before{background:repeating-linear-gradient(90deg,var(--attn) 0 6px,transparent 6px 11px);animation:dxMarch .5s linear infinite}
+@keyframes dxMarch{to{background-position:11px 0}}
+.dx.on .dx-wire i,.dx.done .dx-wire i,.dayx.static .dx-wire i{transform:none}
+/* the fix: a crisp HighPoint chip that links to the product */
+.dx-fix{position:relative;display:flex;align-items:center;gap:12px;padding:10px 32px 10px 14px;min-height:60px;border-radius:14px;border:1px solid var(--border);background:#fff;color:inherit;transition:border-color .3s,box-shadow .3s,opacity .4s,transform .3s var(--ease)}
+.dx:not(.on):not(.done) .dx-fix{opacity:.6}
+.dayx.static .dx .dx-fix{opacity:1}
+.dx.on .dx-fix,.dx-fix:hover{border-color:var(--primary);box-shadow:var(--shadow-hover);opacity:1}
+a.dx-fix:hover{transform:translateY(-2px)}
+.dx-ic{flex:none;width:32px;height:32px;border-radius:10px;border:1.5px solid var(--border-2);display:grid;place-items:center;background:#fff;transition:background .35s .3s,border-color .35s .3s}
+.dx-ic svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .45s var(--ease) .5s}
+.dx-ic img{width:20px;height:20px}
+.dx.on .dx-ic,.dx.done .dx-ic,.dayx.static .dx-ic{background:var(--primary);border-color:var(--primary)}
+.dx.on .dx-ic svg,.dx.done .dx-ic svg,.dayx.static .dx-ic svg{stroke-dashoffset:0}
+.dx-sum .dx-ic,.dx.on .dx-sum .dx-ic{background:#fff;border-color:#fff}
+.dx-fx{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.dx-fx small{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);transition:color .3s}
+.dx.on .dx-fx small{color:var(--primary)}
+.dx-fx b{font-size:15px;color:var(--ink);font-weight:600;margin-top:1px}
+.dx-fx span{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);margin-top:1px}
+.dx-live{position:absolute;right:14px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--primary);opacity:0;transition:opacity .3s}
+.dx.on .dx-live{opacity:1;animation:dxPing 1.6s .6s infinite}
+@keyframes dxPing{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--primary) 45%,transparent)}100%{box-shadow:0 0 0 9px transparent}}
+.dx.cost .dx-t,.dx.cost p b{color:var(--attn-text)}
+.dx.cost{border-top:1px dashed color-mix(in srgb,var(--attn) 55%,transparent)}
+.dx-sum{background:var(--ink);border-color:var(--ink)}
+.dx-sum .dx-fx small{color:var(--line)}
+.dx-sum .dx-fx b{color:#fff}
+.dx-sum .dx-fx span{color:hsl(0 0% 100% / .72)}
+.dx.on .dx-sum{border-color:var(--ink)}
+.dx.on .dx-sum .dx-fx small{color:var(--line)}
+@media (max-width:1100px){ .dayx{--fixw:300px;--wire:64px} .dx-pain{grid-template-columns:64px minmax(0,1fr) 196px;gap:16px} }
+@media (max-width:899px){
+  .dayx{margin-top:40px;border-radius:20px}
+  .dayx::before,.dayx::after,.dx-head{display:none}
+  .dx-list{padding:8px 16px 16px}
+  .dx{grid-template-columns:minmax(0,1fr);padding:16px 0;border-top:0}
+  .dx+.dx{border-top:1px solid var(--border)}
+  .dx-pain{grid-template-columns:minmax(0,1fr);gap:10px;background:var(--surface);border:1px dashed var(--border-2);border-radius:16px;padding:14px}
+  .dx-frag{background:#fff}
+  .dx-wire{height:24px;width:2px;margin:0 0 0 30px}
+  .dx-wire::before{left:0;right:auto;top:0;bottom:50%;width:2px;height:auto;background:repeating-linear-gradient(180deg,var(--border-2) 0 4px,transparent 4px 7px)}
+  .dx-wire::after{left:0;right:auto;top:50%;bottom:0;width:2px;height:auto}
+  .dx-wire i{left:0;right:auto;top:50%;bottom:0;width:2px;height:auto;transform:scaleY(0);transform-origin:top}
+  .dx-wire i::after{right:-3px;top:auto;bottom:-4px}
+  .dx.on .dx-wire::before{background:repeating-linear-gradient(180deg,var(--attn) 0 4px,transparent 4px 7px);animation:none}
+}
+
+/* ===================== B · suites: every product card links, grids instead of a carousel ===================== */
+.suite-tabs .sn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--secondary);color:var(--muted);font-size:11px}
+.suite-tabs button.on .sn{background:hsl(0 0% 100% / .18);color:#fff}
+#suites .sgrid{display:grid;gap:20px}
+#suites .sg-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#suites .sg-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#suites .span2{grid-column:span 2}
+#suites .wcard{width:auto;flex:initial;background:#fff;border:1px solid var(--border);border-radius:20px;padding:10px 10px 18px;color:inherit;transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s}
+#suites .wcard:hover{border-color:var(--primary);box-shadow:var(--shadow-hover);transform:translateY(-4px)}
+#suites .wcard .ui{height:316px;box-shadow:none;border-radius:12px}
+#suites .wcard .cap{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px 8px 0;flex:1}
+#suites .wcard .cap div span{display:block;margin-top:4px;font-size:14px;color:var(--muted);line-height:1.45}
+#suites .wcard .cap .go{margin-top:auto;font-size:14px;font-weight:600;color:var(--primary)}
+#suites .wcard .cap .go i{font-style:normal;display:inline-block;transition:transform .25s}
+#suites .wcard:hover .cap .go i{transform:translateX(4px)}
+#suites .solo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:center}
+#suites .solo .wcard{padding:10px}
+#suites .solo .wcard .ui{height:344px}
+.solo-copy h4{font-size:clamp(24px,2.4vw,30px);line-height:1.15;margin:12px 0 0}
+.solo-list{list-style:none;margin:28px 0 32px;padding:0;display:grid;gap:18px}
+.solo-list li{position:relative;padding-left:36px}
+.solo-list li::before{content:"";position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--primary-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230468C4' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12l4 4 8-8'/%3E%3C/svg%3E") center/12px no-repeat}
+.solo-list b{display:block;font-size:16px;color:var(--ink);font-weight:600}
+.solo-list span{display:block;margin-top:4px;font-size:15px;color:var(--muted);line-height:1.5}
+.wf-form .row{font-size:12px}
+@media (max-width:1100px){ #suites .sg-3{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:900px){ #suites .solo{grid-template-columns:minmax(0,1fr);gap:32px} }
+@media (max-width:700px){ #suites .sg-3,#suites .sg-2{grid-template-columns:minmax(0,1fr)} #suites .span2{grid-column:auto} #suites .wcard .ui{height:372px} #suites .solo .wcard .ui{height:360px} }
+
+/* ===================== D · roles: expanding panels with a live preview of what each seat sees ===================== */
+.rolex{display:flex;gap:12px;margin-top:56px;height:488px}
+.rolex .rx{flex:1 1 0;min-width:0;min-height:0;overflow:hidden;position:relative;transition:flex-grow .6s var(--ease),transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s}
+.rolex .rx.on{flex-grow:2.8;border-color:color-mix(in srgb,var(--primary) 45%,transparent)}
+.rolex .rx .rh{margin-bottom:20px}
+.rolex .rx h4{transition:font-size .4s var(--ease)}
+.rolex .rx:not(.on) h4{font-size:18px}
+.rx-more{position:absolute;left:20px;right:20px;top:100%;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+.rx.on .rx-more{position:static;margin-top:20px}
+.rolex .rx::after{content:"";position:absolute;left:0;right:0;bottom:0;height:200px;background:url(assets/contours/fold.svg) center bottom/cover no-repeat;opacity:.22;-webkit-mask-image:linear-gradient(transparent,#000 70%);mask-image:linear-gradient(transparent,#000 70%);pointer-events:none;transition:opacity .4s}
+.rolex .rx.on::after{opacity:0}
+@media (min-width:1024px){ .rolex .rx:not(.on)>p{display:none} }
+.rolex .rx>*{position:relative;z-index:1}
+.rolex .rx>.rx-more{position:absolute}
+.rolex .rx.on>.rx-more{position:relative;top:auto;left:auto;right:auto}
+.rx.on .rx-more{opacity:1;visibility:visible;transition:opacity .5s .3s,visibility 0s}
+.rx-ui{box-shadow:none;border-radius:12px;font-size:12px}
+.rx-top{padding:9px 14px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);border-bottom:1px solid var(--border);background:var(--surface)}
+.rx-ui .row{padding:8px 14px;gap:10px;min-height:37px}
+.rx-ui .row:last-child{border-bottom:0}
+.rx .p-out{transition:opacity .5s,color .5s}
+.rx[data-s="1"] .p-out{opacity:.4;text-decoration:line-through}
+.rx .p-in{max-height:0;min-height:0;opacity:0;overflow:hidden;padding-top:0;padding-bottom:0;border-top:0;transition:max-height .5s var(--ease),opacity .5s,padding .5s}
+.rx[data-s="1"] .p-in{max-height:60px;min-height:37px;opacity:1;padding-top:8px;padding-bottom:8px;border-top:1px solid var(--border)}
+.rx .p-in-b{display:none}
+.rx[data-s="1"] .badge.p-in-b{display:inline-flex;animation:pop .4s var(--ease) both}
+.rx[data-s="1"] b.p-in-b{display:inline}
+.rx[data-s="1"] .p-out-b{display:none}
+.rx .vd{width:8px;height:8px;border-radius:2px;background:var(--attn);flex:none}
+.rx .sh{width:18px;height:18px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rx .big-n{font-size:18px;color:var(--primary)}
+.rx .cnt{font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink);min-width:18px;text-align:right}
+.rx[data-s="1"] .cnt{color:var(--primary)}
+.rx .dm b{width:66px;flex:none}
+.rx .dbar{flex:1;height:8px;border-radius:99px;background:var(--secondary);position:relative}
+.rx .dbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:var(--primary);transition:width 1s var(--ease)}
+.rx[data-s="1"] .dbar i{width:var(--d)}
+.rx .dbar em{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--ink)}
+.rx .dm .badge{width:88px;justify-content:center}
+@media (max-width:1023px){
+  .rolex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
+  .rolex .rx:not(.on) h4{font-size:20px}
+  .rolex .rx>.rx-more,.rolex .rx.on>.rx-more{position:relative;top:auto;left:auto;right:auto;margin-top:20px;opacity:1;visibility:visible}
+  .rolex .rx::after{display:none}
+}
+@media (max-width:640px){ .rolex{grid-template-columns:minmax(0,1fr);margin-top:40px} }
+
+/* ===================== C · two ways: a draggable race between the two timelines ===================== */
+.race{margin-top:48px;background:#fff;border:1px solid var(--border);border-radius:20px;padding:20px 28px 24px;box-shadow:var(--shadow-card)}
+.race-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:8px}
+.race-hint{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2)}
+.race-hint svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.race-play{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:#fff;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;transition:border-color .2s}
+.race-play:hover{border-color:var(--primary)}
+.race-play svg{width:12px;height:12px;fill:var(--primary)}
+.race-body{--lab:240px;--t:0%;--tn:0;--tf:0%;--tl:0%;position:relative;padding-bottom:28px;cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:12px}
+.race-body:focus-visible{outline:2px solid var(--primary);outline-offset:6px}
+.lane{display:grid;grid-template-columns:var(--lab) minmax(0,1fr);gap:20px;align-items:center;padding:16px 0}
+.lane+.lane{border-top:1px solid var(--border)}
+.ln b{display:block;font-size:16px;font-weight:600;color:var(--ink)}
+.ln span{display:block;margin-top:2px;min-height:20px;font-size:13px;color:var(--muted-2);font-weight:500}
+.l-hp .ln b,.l-hp .ln span{color:var(--primary)}
+.lt{position:relative;height:40px}
+.l-sis .lt{margin-bottom:22px}
+.lt .ph{position:absolute;top:0;height:40px;border:2px solid #fff;border-radius:10px;background:repeating-linear-gradient(135deg,var(--secondary) 0 6px,#fff 6px 12px) padding-box;box-shadow:inset 0 0 0 1px var(--border);font-size:11.5px;font-weight:600;color:var(--muted-2);display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s}
+.lt .ph.on{color:var(--muted)}
+.l-hp .lt .ph{background:var(--tint) padding-box;box-shadow:none}
+.lt .fill{position:absolute;left:0;top:2px;height:36px;border-radius:9px;pointer-events:none}
+.l-sis .fill{width:var(--t);background:hsl(220 10% 40% / .14);box-shadow:inset -2px 0 0 var(--muted-2)}
+.l-hp .fill{width:var(--tf);background:var(--primary)}
+.risk{position:absolute;left:16%;top:48px;max-width:calc(var(--t) - 16%);font-size:11px;font-weight:600;color:var(--attn-text);border-top:2px dotted var(--attn);padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:84%}
+.l-hp .live{position:absolute;left:12%;top:2px;height:36px;width:var(--tl);border-radius:9px;display:flex;align-items:center;gap:10px;padding:0 12px;overflow:hidden;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 35%,transparent);background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--primary) 14%,#fff) 0 18px,color-mix(in srgb,var(--primary) 7%,#fff) 18px 36px);opacity:0;transition:opacity .3s;animation:rcLive 1.2s linear infinite;animation-play-state:paused}
+.race.hp-live .l-hp .live{opacity:1}
+.race.run .l-hp .live{animation-play-state:running}
+@keyframes rcLive{to{background-position:36px 0}}
+.axis{position:absolute;left:calc(var(--lab) + 20px);right:0;bottom:0;height:22px;border-top:1px solid var(--border)}
+.axis span{position:absolute;top:6px;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:var(--muted-2)}
+.axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}
+.axis span:nth-child(2){color:var(--primary)}
+.cursor{position:absolute;top:8px;bottom:22px;left:calc(var(--lab) + 20px + (100% - var(--lab) - 20px) * var(--tn));width:2px;margin-left:-1px;background:var(--ink);pointer-events:none;border-radius:1px}
+.cursor .knob{position:absolute;bottom:-9px;left:-7px;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--ink);box-shadow:0 2px 6px hsl(216 100% 11% / .25)}
+.cursor::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+#ways .way .big{margin-bottom:22px}
+/* seats light up once HighPoint is live in the race */
+#seats div .sv{display:flex;align-items:center;gap:6px;height:36px;margin:0 0 14px;opacity:.4;filter:grayscale(1);transition:opacity .5s,filter .5s}
+#seats.lit div .sv{opacity:1;filter:none}
+#seats.lit div:nth-child(2) .sv{transition-delay:.12s}#seats.lit div:nth-child(3) .sv{transition-delay:.24s}#seats.lit div:nth-child(4) .sv{transition-delay:.36s}
+#seats .sv>*{margin:0}
+#seats .sv .pill{display:inline-flex;font-size:11px;color:var(--fg);line-height:1}
+#seats .sv .pill.k{color:var(--primary)}
+#seats .sv .caret{display:inline-block}
+#seats .sv .av{display:grid;width:26px;height:26px;font-size:10px;border:2px solid var(--surface);margin-left:-8px}
+#seats .sv .av:first-child{margin-left:0}
+#seats .sv .live-dot{display:block;margin-left:8px}
+#seats .sv em{display:inline;font-style:normal;font-size:12px;font-weight:600;color:var(--primary)}
+#seats .sv svg{width:24px;height:24px;fill:none;stroke:var(--primary);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#seats .sv-pro{align-items:flex-end;gap:4px}
+#seats .sv-pro i{display:block;width:10px;border-radius:3px 3px 0 0;background:var(--primary)}
+#seats .sv-pro i:nth-child(odd){background:color-mix(in srgb,var(--primary) 45%,#fff)}
+@media (max-width:760px){
+  .race{padding:16px 16px 20px}
+  .race-body{--lab:0px}
+  .lane{grid-template-columns:minmax(0,1fr);gap:10px}
+  .lt .ph{font-size:0;padding:0}
+  .axis{left:0}
+  .cursor{left:calc(100% * var(--tn))}
+  .race-hint{font-size:11px}
+  .axis span:first-child{display:none}
+  .ln{position:relative;z-index:2;background:#fff;padding:2px 0}
+  .cursor{z-index:1}
+}
+@media (prefers-reduced-motion:reduce){ .dx.on .dx-frag{animation:none} }
 </style>
 </head>
 <body>
@@ -41,6 +381,10 @@
 
 <!-- ===================== HERO ===================== -->
 <section class="hero">
+  <div class="hero-terrain" aria-hidden="true">
+    <img class="ht ht-l" src="assets/contours/fold.svg" alt="">
+    <img class="ht ht-r" src="assets/contours/pass.svg" alt="">
+  </div>
   <div class="wrap">
     <span class="eyebrow rv">HighPoint for PeopleSoft Campus Solutions</span>
     <h1 class="rv d1">Don't replace PeopleSoft.<br><span class="grad">Reinvent it.</span></h1>
@@ -54,51 +398,127 @@
       <div class="float-chip c1"><span class="live-dot"></span>Live PeopleSoft data · <span id="hero-ago">updated just now</span></div>
       <div class="float-chip c2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary)"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Zero data leaves PeopleSoft</div>
 
-      <div class="ui hero-ui" aria-label="HighPoint Degree Planner running inside PeopleSoft (live mockup)">
+      <div class="ui hero-ui" id="hero-live" aria-label="HighPoint products running inside PeopleSoft on one student's record (live mockup)">
         <div class="ps-head"><b>PeopleSoft</b> Campus Solutions <span class="sp">Student Self Service</span></div>
         <div class="app">
-          <div class="rail"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="rail" id="hl-rail"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <div class="app-main">
-            <div class="app-top"><h5>Degree Planner</h5><span class="badge b-info" style="margin-left:auto">Biology, BS · Catalog 2026</span></div>
-            <div class="dash">
-              <div class="card">
-                <div class="card-h">Plan: 2 Years, 4 Terms <small>Expand all</small></div>
-                <div class="dp-terms">
-                  <div class="term"><h6>Fall 2026 <span>15 cr</span></h6>
-                    <div class="course" style="animation-delay:1.2s"><b>BIOL 210</b>Genetics</div>
-                    <div class="course g" style="animation-delay:1.3s"><b>CHEM 240</b>Organic Chemistry I</div>
-                    <div class="course v" style="animation-delay:1.4s"><b>MATH 140</b>Intro Statistics</div>
-                  </div>
-                  <div class="term"><h6>Spring 2027 <span>15 cr</span></h6>
-                    <div class="course" style="animation-delay:1.55s"><b>BIOL 310</b>Cell Biology</div>
-                    <div class="course g" style="animation-delay:1.65s"><b>CHEM 241</b>Organic Chemistry II</div>
-                    <div class="course o" style="animation-delay:1.75s"><b>ENGL 201</b>Writing in Sciences</div>
-                  </div>
-                  <div class="term"><h6>Fall 2027 <span>14 cr</span></h6>
-                    <div class="course" style="animation-delay:1.9s"><b>BIOL 340</b>Ecology</div>
-                    <div class="course v" style="animation-delay:2s"><b>PHYS 201</b>Physics I</div>
-                    <div class="course o" style="animation-delay:2.1s"><b>HIST 110</b>U.S. History</div>
-                  </div>
-                </div>
-              </div>
-              <div style="display:grid;gap:14px;align-content:start">
+            <div class="app-top"><h5 id="hl-title">Degree Planner</h5><span class="badge b-info" style="margin-left:auto" id="hl-badge">Biology, BS · Catalog 2026</span></div>
+            <div class="hl-scenes">
+              <!-- 1 · Degree Planner: Ava adds BIOL 310 to Spring 2027 -->
+              <div class="hl-scene on" data-k="0" data-title="Degree Planner" data-badge="Biology, BS · Catalog 2026">
+              <div class="dash">
                 <div class="card">
-                  <div class="card-h">Progress <small>Biology, BS</small></div>
-                  <div class="ring-wrap">
-                    <div class="ring"><svg width="84" height="84" viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="36"/><circle class="fi" id="hero-ring" cx="42" cy="42" r="36"/></svg><span id="hero-pct">0%</span></div>
-                    <div class="legend">
-                      <div><i></i>Completed<em>72 cr</em></div>
-                      <div><i style="background:var(--accent);opacity:.5"></i>In progress<em>15 cr</em></div>
-                      <div><i style="background:var(--border-2)"></i>Planned<em>29 cr</em></div>
+                  <div class="card-h">Plan: 2 Years, 4 Terms <small>Expand all</small></div>
+                  <div class="dp-terms">
+                    <div class="term"><h6>Fall 2026 <span>15 cr</span></h6>
+                      <div class="course" style="animation-delay:1.2s"><b>BIOL 210</b>Genetics</div>
+                      <div class="course g" style="animation-delay:1.3s"><b>CHEM 240</b>Organic Chemistry I</div>
+                      <div class="course v" style="animation-delay:1.4s"><b>MATH 140</b>Intro Statistics</div>
+                    </div>
+                    <div class="term"><h6>Spring 2027 <span>15 cr</span></h6>
+                      <div class="hl-slot"><div class="course hl-drop"><b>BIOL 310</b>Cell Biology</div></div>
+                      <div class="course g" style="animation-delay:1.65s"><b>CHEM 241</b>Organic Chemistry II</div>
+                      <div class="course o" style="animation-delay:1.75s"><b>ENGL 201</b>Writing in Sciences</div>
+                    </div>
+                    <div class="term"><h6>Fall 2027 <span>14 cr</span></h6>
+                      <div class="course" style="animation-delay:1.9s"><b>BIOL 340</b>Ecology</div>
+                      <div class="course v" style="animation-delay:2s"><b>PHYS 201</b>Physics I</div>
+                      <div class="course o" style="animation-delay:2.1s"><b>HIST 110</b>U.S. History</div>
                     </div>
                   </div>
                 </div>
-                <div class="card">
-                  <div class="card-h">Seats, Spring 2027 <small>live</small></div>
-                  <div class="row"><div style="flex:1"><b>BIOL 310</b> <span class="sub">· Sec 02</span></div><span class="sub"><span class="seat" id="seat-a">4</span> left</span></div>
-                  <div class="row"><div style="flex:1"><b>CHEM 241</b> <span class="sub">· Sec 01</span></div><span class="sub"><span class="seat" id="seat-b">11</span> left</span></div>
+                <div style="display:grid;gap:14px;align-content:start">
+                  <div class="card">
+                    <div class="card-h">Progress <small>Biology, BS</small></div>
+                    <div class="ring-wrap">
+                      <div class="ring"><svg width="84" height="84" viewBox="0 0 84 84"><circle class="tr" cx="42" cy="42" r="36"/><circle class="fi" id="hero-ring" cx="42" cy="42" r="36"/></svg><span id="hero-pct">0%</span></div>
+                      <div class="legend">
+                        <div><i></i>Completed<em>72 cr</em></div>
+                        <div><i style="background:var(--accent);opacity:.5"></i>In progress<em>15 cr</em></div>
+                        <div><i style="background:var(--border-2)"></i>Planned<em>29 cr</em></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card">
+                    <div class="card-h">Seats, Spring 2027 <small>live</small></div>
+                    <div class="row"><div style="flex:1"><b>BIOL 310</b> <span class="sub">· Sec 02</span></div><span class="sub"><span class="seat" id="seat-a">4</span> left</span></div>
+                    <div class="row"><div style="flex:1"><b>CHEM 241</b> <span class="sub">· Sec 01</span></div><span class="sub"><span class="seat" id="seat-b">11</span> left</span></div>
+                  </div>
                 </div>
               </div>
+              </div>
+              <!-- 2 · Schedule Builder: BIOL 310 drops into her week around work -->
+              <div class="hl-scene" data-k="1" data-title="Schedule Builder" data-badge="Spring 2027 · around work hours">
+                <div class="hl-sb">
+                  <div class="card hl-cart">
+                    <div class="card-h">Shopping cart <small>Ava Reyes</small></div>
+                    <div class="row hl-hotrow"><div style="flex:1"><b>BIOL 310</b><div class="sub">Cell Biology · Sec 02</div></div><span class="badge b-info">From plan</span></div>
+                    <div class="row"><div style="flex:1"><b>CHEM 241</b><div class="sub">Organic Chem II · Sec 01</div></div></div>
+                    <div class="row"><div style="flex:1"><b>ENGL 201</b><div class="sub">Writing in Sciences</div></div></div>
+                    <div class="row"><span class="sub" style="flex:1">Schedules around work</span><b class="counter"><span class="hl-sbn">0</span></b></div>
+                  </div>
+                  <div class="wk hl-wk">
+                    <div style="grid-row:1;grid-column:1"></div><div class="dh" style="grid-row:1;grid-column:2">Mon</div><div class="dh" style="grid-row:1;grid-column:3">Tue</div><div class="dh" style="grid-row:1;grid-column:4">Wed</div><div class="dh" style="grid-row:1;grid-column:5">Thu</div><div class="dh" style="grid-row:1;grid-column:6">Fri</div>
+                    <div class="hr" style="grid-row:2">9</div><div class="hr" style="grid-row:3">10</div><div class="hr" style="grid-row:4">11</div><div class="hr" style="grid-row:5">12</div><div class="hr" style="grid-row:6">1</div><div class="hr" style="grid-row:7">2</div><div class="hr" style="grid-row:8">3</div>
+                    <div class="blk work" style="grid-column:3;grid-row:2/6;transition-delay:0s">Work shift</div>
+                    <div class="blk work" style="grid-column:5;grid-row:2/6;transition-delay:.05s">Work shift</div>
+                    <div class="blk c1" style="grid-column:2;grid-row:4/5;transition-delay:.2s">CHEM 241</div>
+                    <div class="blk c1" style="grid-column:4;grid-row:4/5;transition-delay:.25s">CHEM 241</div>
+                    <div class="blk c3" style="grid-column:3;grid-row:6/7;transition-delay:.35s">ENGL 201</div>
+                    <div class="blk c3" style="grid-column:5;grid-row:6/7;transition-delay:.4s">ENGL 201</div>
+                    <div class="blk c2 hl-hot" style="grid-column:2;grid-row:2/3;transition-delay:1s">BIOL 310</div>
+                    <div class="blk c2 hl-hot" style="grid-column:4;grid-row:2/3;transition-delay:1.1s">BIOL 310</div>
+                    <div class="blk c2 hl-hot" style="grid-column:6;grid-row:6/8;transition-delay:1.2s">BIOL 310 Lab</div>
+                  </div>
+                </div>
+              </div>
+              <!-- 3 · Campus Experience: the hold clears, she registers -->
+              <div class="hl-scene" data-k="2" data-title="Dashboard" data-badge="Wed, Jan 13">
+                <div class="hl-ce">
+                  <div>
+                    <div class="hl-hello">Hello Ava!</div>
+                    <div class="card hl-reg-card">
+                      <div class="card-h">Spring 2027 registration <small>3 classes in cart</small></div>
+                      <div style="padding:14px">
+                        <div class="hold-row"><div class="on-hold"><b>Hold · Bursar</b><span style="margin-left:auto">Registration blocked</span></div><div class="cleared"><b>Hold cleared</b><span style="margin-left:auto">just now</span></div></div>
+                        <div class="hl-regline"><span class="sub">BIOL 310 · CHEM 241 · ENGL 201</span><span class="mbtn hl-reg"><span class="t0">Register for 3 classes</span><span class="t1">Registered ✓</span></span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card hl-today">
+                    <div class="card-h">Today's Schedule <small>2 classes</small></div>
+                    <div class="row"><div style="width:62px"><b>9:00 AM</b><div class="sub">75 min</div></div><div><b>ENGL 101</b><div class="sub">Humanities Hall 214</div></div></div>
+                    <div class="row"><div style="width:62px"><b>1:00 PM</b><div class="sub">75 min</div></div><div><b>MATH 140</b><div class="sub">Science Building 110</div></div></div>
+                    <div class="row"><div style="width:62px"><b>3:30 PM</b><div class="sub">30 min</div></div><div><b>Advising</b><div class="sub">Dr. Kim</div></div></div>
+                  </div>
+                </div>
+              </div>
+              <!-- 4 · Message Center: her advisor's message arrives, read receipt -->
+              <div class="hl-scene" data-k="3" data-title="Message Center" data-badge="Ava Reyes">
+                <div class="hl-mc">
+                  <div class="card hl-list">
+                    <div class="hl-in"><div class="row new"><span class="udot"></span><span class="av b">DK</span><div style="min-width:0;flex:1"><div class="ttl">Dr. Kim · Advisor</div><div class="sub">Your Spring schedule looks good</div><div class="hl-rr">Read · just now</div></div></div></div>
+                    <div class="row"><span class="av v">RG</span><div style="min-width:0;flex:1"><div class="ttl">Registrar</div><div class="sub">Registration confirmed: 3 classes</div></div></div>
+                    <div class="row"><span class="av g">BU</span><div style="min-width:0;flex:1"><div class="ttl">Bursar</div><div class="sub">Payment received. Thank you.</div></div></div>
+                    <div class="row"><span class="av p">CS</span><div style="min-width:0;flex:1"><div class="ttl">Career Services</div><div class="sub">Internship fair is next week</div></div></div>
+                  </div>
+                  <div class="card hl-read">
+                    <div class="card-h"><span style="display:flex;align-items:center;gap:10px"><span class="av b">DK</span>Dr. Kim</span><small>Advisor · Biology</small></div>
+                    <div class="hl-msg">Hi Ava, BIOL 310 fits around your work shift and keeps you on track for May 2029. See you at 3:30.</div>
+                    <div class="hl-receipt"><svg viewBox="0 0 24 24"><path d="M2 12l5 5L18 6M9 15l2 2 11-11"/></svg>Read · just now</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="hl-strip">
+              <div class="hl-segs">
+                <button class="hl-seg on" type="button" data-k="0"><i><b></b></i><span>Degree Planner</span></button>
+                <button class="hl-seg" type="button" data-k="1"><i><b></b></i><span>Schedule Builder</span></button>
+                <button class="hl-seg" type="button" data-k="2"><i><b></b></i><span>Campus Experience</span></button>
+                <button class="hl-seg" type="button" data-k="3"><i><b></b></i><span>Message Center</span></button>
+              </div>
+              <span class="hl-live"><span class="live-dot"></span>Live · one PeopleSoft record</span>
             </div>
           </div>
         </div>
@@ -134,101 +554,73 @@
     <h2 class="h2 rv">Students decide in real time.<br><span class="dim">Most campus software runs on yesterday.</span></h2>
     <p class="lead rv d1">Separate portals, copied data, PDF forms and overnight syncs. Each one is a small delay. Together they cost a student a semester. Here's one registration day.</p>
 
-    <div class="day-grid">
-      <ol class="steps" id="steps">
-        <li class="step on" data-i="0"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></span><div class="meta">7:45 AM <span class="badge b-neutral">Three portals</span></div><h4>Registration day. They sign into three different portals just to find out what's blocking them.</h4></li>
-        <li class="step" data-i="1"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div class="meta">8:10 AM <span class="badge b-neutral">Academic Advisement Report</span></div><h4>Their advisement report is pages of codes and asterisks. They can't tell what they still need to graduate.</h4></li>
-        <li class="step" data-i="2"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span><div class="meta">8:30 AM <span class="badge b-neutral">Audit report</span></div><h4>Worse, the audit is wrong. An approved transfer course still shows a core requirement as unmet.</h4></li>
-        <li class="step" data-i="3"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div class="meta">9:05 AM <span class="badge b-neutral">Registration</span></div><h4>They clear their hold in PeopleSoft. Their planning tool still shows it. It won't refresh until tonight.</h4></li>
-        <li class="step" data-i="4"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><div class="meta">10:20 AM <span class="badge b-neutral">Class search</span></div><h4>Fourteen tabs open, testing sections one by one around their job. Seats vanish while they check.</h4></li>
-        <li class="step" data-i="5"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11l2 2 4-4"/></svg></span><div class="meta">11:40 AM <span class="badge b-neutral">Advising</span></div><h4>Their advisor opens a separate system. Last week's notes and their updated plan aren't there.</h4></li>
-        <li class="step" data-i="6"><span class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg></span><div class="meta">1:15 PM <span class="badge b-neutral">Financial Aid</span></div><h4>They enroll in a course that doesn't count toward their program. No one catches it before aid is packaged.</h4></li>
-        <li class="step" data-i="7"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div class="meta">2:45 PM <span class="badge b-neutral">Campus email</span></div><h4>The warning about their aid goes to an inbox they never check, mixed in with forty campus newsletters.</h4></li>
-        <li class="step" data-i="8"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg></span><div class="meta">4:10 PM <span class="badge b-neutral">PDF forms</span></div><h4>Their prerequisite override is a PDF, emailed to a department chair. It sits unread for a week.</h4></li>
-        <li class="step cost" data-i="9"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span><div class="meta">Next term <span class="badge b-bad">The cost</span></div><h4>Aid reduced. Prerequisite missed. Graduation slips a semester — and another student considers leaving.</h4></li>
-      </ol>
-
-      <div class="day-stage">
-        <div class="ui scene-ui">
-          <div class="app-top"><h5 id="scene-title">Elsewhere · Three portals</h5><span class="badge b-neutral" id="scene-time">7:45 AM</span></div>
-          <div class="scenes" id="scenes">
-            <!-- 0 three portals -->
-            <div class="scene on"><div class="portals">
-              <div class="card portal st"><span class="av b">1</span><div><b>Student portal</b><div class="sub">Sign in again to continue</div></div><span class="sp spin"></span></div>
-              <div class="card portal st"><span class="av v">2</span><div><b>Financial aid portal</b><div class="sub">Session expired</div></div><span class="sp spin"></span></div>
-              <div class="card portal st"><span class="av o">3</span><div><b>Registration portal</b><div class="sub">You have 1 hold. Details in another system.</div></div><span class="sp badge b-bad">Hold</span></div>
-            </div></div>
-            <!-- 1 advisement codes -->
-            <div class="scene"><div class="code st">RG  0042  BIOLOGY BS ........... <span class="r">NOT SATISFIED</span>
-RQ  1009  LN 0030  ** CORE-QR **
-    UNITS:  3.00 REQ  0.00 TKN  <span class="r">*</span>
-RQ  1011  LN 0050  UPPER DIV
-    COURSES: 4 REQ   2 TKN   <span class="r">**</span>
-    NEEDS:   2 CRSES <span class="r">***</span>
-RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
-    *** SEE ADVISOR ***</div></div>
-            <!-- 2 audit wrong -->
-            <div class="scene"><div class="card st">
-              <div class="card-h">Core requirements <small>Audit report</small></div>
-              <div class="row"><div style="flex:1"><b>Written Communication</b><div class="sub">ENGL 101 · Completed</div></div><span class="badge b-ok">Met</span></div>
-              <div class="row"><div style="flex:1"><b>Quantitative Reasoning</b><div class="sub">MATH 1XX · Transfer credit · Approved</div></div><span class="badge b-bad">Unmet</span></div>
-              <div class="row"><div style="flex:1"><b>Natural Sciences</b><div class="sub">BIOL 101 · Completed</div></div><span class="badge b-ok">Met</span></div>
-            </div></div>
-            <!-- 3 hold still shows -->
-            <div class="scene"><div class="dual">
-              <div class="card st"><h6>PeopleSoft</h6><span class="badge b-ok">Hold cleared · 9:05 AM</span><div class="sub" style="margin-top:12px">Bursar · Balance $0.00</div></div>
-              <div class="card st"><h6>Planning tool</h6><span class="badge b-bad">Hold · Bursar</span><div class="sub" style="margin-top:12px">Last sync 11:00 PM yesterday<br>Next sync tonight</div></div>
-            </div>
-            <div class="card st" style="margin-top:10px;padding:14px;display:flex;align-items:center;gap:10px"><span class="spin"></span><span class="sub">Waiting for the overnight sync…</span></div></div>
-            <!-- 4 tabs + seats -->
-            <div class="scene">
-              <div class="tabs-strip st"><span>BIOL 310 · 01</span><span>BIOL 310 · 02</span><span class="a">BIOL 310 · 03</span><span>CHEM 241</span><span>ENGL 201</span><span>MATH…</span><span>PHYS…</span><span>…</span><span>…</span><span>…</span><span>…</span><span>…</span><span>…</span><span>…</span></div>
-              <div class="card st" style="border-top-left-radius:0;padding:18px">
-                <div class="sub">BIOL 310 · Section 03 · Tue/Thu 10:00 AM</div>
-                <div style="display:flex;align-items:flex-end;gap:12px;margin-top:14px"><span class="seatbig" id="seat-c">3</span><span class="sub" style="padding-bottom:6px">seats left</span></div>
-                <div class="sub" style="margin-top:14px">Conflicts with work shift, Tue 9:00 AM – 1:00 PM</div>
-              </div>
-            </div>
-            <!-- 5 advising separate system -->
-            <div class="scene"><div class="card st">
-              <div class="card-h">Advising system <small>Separate login</small></div>
-              <div class="row"><span class="av p">AR</span><div style="flex:1"><b>Ava Reyes</b><div class="sub">Last synced 6 days ago</div></div></div>
-              <div class="row"><div style="flex:1"><b>Advising notes</b></div><span class="sub">No notes found</span></div>
-              <div class="row"><div style="flex:1"><b>Academic plan</b></div><span class="badge b-warn">Outdated version</span></div>
-            </div></div>
-            <!-- 6 wrong course -->
-            <div class="scene"><div class="card st">
-              <div class="card-h">Enrollment · Spring 2027 <small>15 credits</small></div>
-              <div class="row"><div style="flex:1"><b>BIOL 310</b> <span class="sub">Cell Biology</span></div><span class="sub">In program</span></div>
-              <div class="row"><div style="flex:1"><b>CHEM 241</b> <span class="sub">Organic Chemistry II</span></div><span class="sub">In program</span></div>
-              <div class="row" style="background:var(--danger-soft)"><div style="flex:1"><b>ART 210</b> <span class="sub">Ceramics</span></div><span class="sub" style="color:var(--attn-text)">Not in program</span></div>
-            </div>
-            <div class="card st" style="margin-top:10px;padding:14px;display:flex;align-items:center;justify-content:space-between"><span><b>Aid package</b> <span class="sub">· Spring 2027</span></span><span class="badge b-neutral">Packaged</span></div></div>
-            <!-- 7 inbox -->
-            <div class="scene"><div class="card inbox st">
-              <div class="card-h">Inbox <small>41 unread</small></div>
-              <div class="row"><span class="udot"></span><div style="min-width:0"><b>Campus Rec</b><div class="sub">Spring intramurals are here!</div></div></div>
-              <div class="row"><span class="udot"></span><div style="min-width:0"><b>Library News</b><div class="sub">Extended hours for finals week</div></div></div>
-              <div class="row"><span class="udot"></span><div style="min-width:0"><b>Student Life</b><div class="sub">This week on campus: 12 events</div></div></div>
-              <div class="row buried"><span class="udot" style="background:var(--attn)"></span><div style="min-width:0"><b>Financial Aid</b><div class="sub">Action required: your aid may be reduced</div></div></div>
-              <div class="row"><span class="udot"></span><div style="min-width:0"><b>Dining Services</b><div class="sub">New menu at the commons</div></div></div>
-            </div></div>
-            <!-- 8 pdf -->
-            <div class="scene"><div class="card st">
-              <div class="card-h">To: Department Chair <small>Sent 7 days ago</small></div>
-              <div class="pdf"><div class="file">PDF</div><div><b>prerequisite_override_MATH240.pdf</b><div class="sub">Signed by hand, scanned, attached</div></div></div>
-              <div class="row"><span class="sub" style="flex:1">Status</span><span class="badge b-neutral">Unread</span></div>
-            </div></div>
-            <!-- 9 cost -->
-            <div class="scene"><div class="card st">
-              <div class="costline"><span>Financial aid</span><span><span class="old">$4,820</span> <b style="color:var(--attn-text)">$3,210</b></span></div>
-              <div class="costline" style="border-top:1px solid var(--border)"><span>MATH 240</span><span class="badge b-bad">Prerequisite missed</span></div>
-              <div class="costline" style="border-top:1px solid var(--border)"><span>Expected graduation</span><span><span class="old">May 2029</span> <b style="color:var(--attn-text)">Dec 2029</b></span></div>
-            </div></div>
-          </div>
-        </div>
-        <div class="day-progress" id="day-progress"></div>
+    <div class="dayx rv d2" id="dayx">
+      <div class="dx-head" aria-hidden="true">
+        <span class="dx-h-else"><i></i>Elsewhere · one registration day</span>
+        <span class="dx-h-hp"><img src="assets/brand/highpoint-symbol-blue600.svg" alt="">With HighPoint</span>
       </div>
+      <ol class="dx-list" id="dx-list">
+        <li class="dx" data-i="0">
+          <div class="dx-pain"><span class="dx-t">7:45 AM</span><p>Registration day. They sign into three different portals just to find out what's blocking them.</p>
+            <div class="dx-frag fr-win" aria-hidden="true"><span class="w"><i></i>Student portal<em>Session expired</em></span><span class="w"><i></i>Aid portal<em>Sign in again</em></span><span class="w"><i></i>Registration<em class="a">1 hold · see other system</em></span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-campus-experience.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Campus Experience</b><span>One modern way into every task.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="1">
+          <div class="dx-pain"><span class="dx-t">8:10 AM</span><p>Their advisement report is pages of codes and asterisks. They can't tell what they still need to graduate.</p>
+            <div class="dx-frag fr-code" aria-hidden="true">RQ 1009 LN 0030 ** CORE-QR **<br>UNITS 3.00 REQ 0.00 TKN <b>*</b><br>NEEDS: 2 CRSES <b>***</b> SEE ADVISOR</div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-degree-planner.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Degree Planner</b><span>A visual path to graduation.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="2">
+          <div class="dx-pain"><span class="dx-t">8:30 AM</span><p>Worse, the audit is wrong. An approved transfer course still shows a core requirement as unmet.</p>
+            <div class="dx-frag fr-row" aria-hidden="true"><span class="l"><b>Quant. Reasoning</b><em>Transfer · approved</em></span><span class="tag a">Unmet</span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-degree-audit-wizard.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Degree Audit Wizard</b><span>Audit rules on one clear screen.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="3">
+          <div class="dx-pain"><span class="dx-t">9:05 AM</span><p>They clear their hold in PeopleSoft. Their planning tool still shows it. It won't refresh until tonight.</p>
+            <div class="dx-frag fr-row" aria-hidden="true"><span class="l"><b>Hold · Bursar</b><em><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Last sync 11:00 PM</em></span><span class="spin"></span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-campus-experience.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Campus Experience</b><span>The same live record, the instant it changes.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="4">
+          <div class="dx-pain"><span class="dx-t">10:20 AM</span><p>Fourteen tabs open, testing sections one by one around their job. Seats vanish while they check.</p>
+            <div class="dx-frag fr-tabs" aria-hidden="true"><span class="strip"><i class="a"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="l"><em>BIOL 310 · Sec 03</em><b><span class="dx-seat">3</span> seats left</b></span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-schedule-builder.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Schedule Builder</b><span>Conflicts and open seats in one view.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="5">
+          <div class="dx-pain"><span class="dx-t">11:40 AM</span><p>Their advisor opens a separate system. Last week's notes and their updated plan aren't there.</p>
+            <div class="dx-frag fr-row" aria-hidden="true"><span class="av">AR</span><span class="l"><b>Ava Reyes</b><em>Last synced 6 days ago</em></span><span class="tag">No notes</span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-advisee-relationship-management.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Advisee Relationship Management</b><span>Today's record, not yesterday's export.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="6">
+          <div class="dx-pain"><span class="dx-t">1:15 PM</span><p>They enroll in a course that doesn't count toward their program. No one catches it before aid is packaged.</p>
+            <div class="dx-frag fr-row" aria-hidden="true"><span class="l"><b>ART 210 · Ceramics</b><em class="a">Not in program</em></span><span class="stamp">Aid packaged</span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-course-auditor.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Course Auditor</b><span>Catches aid eligibility issues early.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="7">
+          <div class="dx-pain"><span class="dx-t">2:45 PM</span><p>The warning about their aid goes to an inbox they never check, mixed in with forty campus newsletters.</p>
+            <div class="dx-frag fr-mail" aria-hidden="true"><span class="env"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><b>41</b></span><span class="mlines"><i></i><i></i><i class="a"></i><i></i></span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-message-center.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Message Center</b><span>Make sure the message reaches the student.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx" data-i="8">
+          <div class="dx-pain"><span class="dx-t">4:10 PM</span><p>Their prerequisite override is a PDF, emailed to a department chair. It sits unread for a week.</p>
+            <div class="dx-frag fr-row" aria-hidden="true"><span class="pdf-i">PDF</span><span class="l"><b>override_MATH240.pdf</b><em>Unread · sent 7 days ago</em></span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <a class="dx-fix" href="product-workflow-and-forms-builder.html"><span class="dx-ic"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="dx-fx"><small>Solved by HighPoint</small><b>Workflow and Forms Builder</b><span>Route it, decide it, write it back.</span></span><span class="dx-live"></span></a>
+        </li>
+        <li class="dx cost" data-i="9">
+          <div class="dx-pain"><span class="dx-t">Next term</span><p><b>The cost.</b> Aid reduced. Prerequisite missed. Graduation slips a semester — and another student considers leaving.</p>
+            <div class="dx-frag fr-cost" aria-hidden="true"><span><em>Aid</em><s>$4,820</s><b>$3,210</b></span><span><em>Graduation</em><s>May 2029</s><b>Dec 2029</b></span></div></div>
+          <span class="dx-wire" aria-hidden="true"><i></i></span>
+          <div class="dx-fix dx-sum"><span class="dx-ic"><img src="assets/brand/highpoint-symbol-blue600.svg" alt=""></span><span class="dx-fx"><small>With HighPoint</small><b>Every fix above runs inside PeopleSoft.</b><span>One live record. No overnight sync.</span></span></div>
+        </li>
+      </ol>
     </div>
   </div>
 </section>
@@ -332,19 +724,19 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
     <h2 class="h2 rv">One platform.<br>The whole student journey.</h2>
     <p class="lead rv d1">Eleven products across Student Success, Financial Aid, Degree Audit and Workflow &amp; Forms — sharing one live PeopleSoft record.</p>
 
-    <div class="suite-tabs rv d2" id="suite-tabs">
-      <button class="on" data-t="0">Student Success</button>
-      <button data-t="1">Financial Aid</button>
-      <button data-t="2">Degree Audit</button>
-      <button data-t="3">Workflow &amp; Forms</button>
+    <div class="suite-tabs rv d2" id="suite-tabs" role="tablist">
+      <button class="on" data-t="0" role="tab">Student Success <span class="sn">5</span></button>
+      <button data-t="1" role="tab">Financial Aid <span class="sn">4</span></button>
+      <button data-t="2" role="tab">Degree Audit <span class="sn">1</span></button>
+      <button data-t="3" role="tab">Workflow &amp; Forms <span class="sn">1</span></button>
     </div>
 
     <!-- Student Success -->
     <div class="suite on" data-t="0">
       <div class="suite-head"><h3>Register, plan and advise — live.</h3><p>Students plan, build schedules and register in a modern PeopleSoft, while advisors see the same live record the moment it changes.</p></div>
-      <div class="track">
+      <div class="sgrid sg-3">
         <!-- Degree Planner -->
-        <div class="wcard wide">
+        <a class="wcard span2" href="product-degree-planner.html">
           <div class="ui" data-cycle="2600,3200,3600">
             <div class="app-top"><h5>Degree Planner</h5><span class="badge b-ok x-in s2-in" style="margin-left:auto">On track · May 2029</span></div>
             <div class="wbody">
@@ -357,10 +749,10 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               <div class="req-line"><span style="width:150px">Upper-division biology</span><div class="bar"><i class="dp-bar" style="width:50%"></i></div><span class="sub dp-num">6 / 12</span></div>
             </div>
           </div>
-          <div class="cap"><span>A visual path to graduation on your live catalog.</span><a href="#">Explore Degree Planner →</a></div>
-        </div>
+          <div class="cap"><div><b>Degree Planner</b><span>A visual path to graduation on your live catalog.</span></div><span class="go">Explore Degree Planner <i>→</i></span></div>
+        </a>
         <!-- Campus Experience -->
-        <div class="wcard">
+        <a class="wcard" href="product-campus-experience.html">
           <div class="ui" data-cycle="2200,3600">
             <div class="app-top"><h5>Dashboard</h5><span class="sub" style="margin-left:auto">Wed, Oct 14</span></div>
             <div class="wbody">
@@ -373,10 +765,10 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               </div>
             </div>
           </div>
-          <div class="cap"><b>Campus Experience</b></div>
-        </div>
+          <div class="cap"><div><b>Campus Experience</b><span>A student experience worthy of the institution behind it.</span></div><span class="go">Explore Campus Experience <i>→</i></span></div>
+        </a>
         <!-- Schedule Builder -->
-        <div class="wcard">
+        <a class="wcard" href="product-schedule-builder.html">
           <div class="ui" data-cycle="1400,3000,3200">
             <div class="app-top"><h5>Schedule Builder</h5><span class="badge b-info" style="margin-left:auto">Spring 2027</span></div>
             <div class="wbody">
@@ -389,7 +781,6 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
                 <div class="hr" style="grid-row:5">12</div>
                 <div class="hr" style="grid-row:6">1</div>
                 <div class="hr" style="grid-row:7">2</div>
-                <!-- blocks placed by grid area -->
                 <div class="blk work" style="grid-column:3;grid-row:2/5;transition-delay:.0s">Work</div>
                 <div class="blk work" style="grid-column:5;grid-row:2/5;transition-delay:.05s">Work</div>
                 <div class="blk c1" style="grid-column:2;grid-row:2/3;transition-delay:.2s">BIOL 310</div>
@@ -402,10 +793,10 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               </div>
             </div>
           </div>
-          <div class="cap"><b>Schedule Builder</b></div>
-        </div>
+          <div class="cap"><div><b>Schedule Builder</b><span>Make the step from course plan to class schedule feel possible.</span></div><span class="go">Explore Schedule Builder <i>→</i></span></div>
+        </a>
         <!-- ARM -->
-        <div class="wcard">
+        <a class="wcard" href="product-advisee-relationship-management.html">
           <div class="ui arm" data-cycle="2400,3600">
             <div class="app-top"><h5>My Advisees</h5><span class="sub" style="margin-left:auto">24 students</span></div>
             <div class="wbody" style="padding:0">
@@ -416,10 +807,10 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               <div class="row"><span class="av v">CG</span><div style="flex:1"><b>Cait Genatossio</b><div class="sub">Biology, BS</div></div><span class="badge b-ok">On track</span></div>
             </div>
           </div>
-          <div class="cap"><b>Advisee Relationship Management</b></div>
-        </div>
+          <div class="cap"><div><b>Advisee Relationship Management</b><span>Give every advising conversation the context it deserves.</span></div><span class="go">Explore ARM <i>→</i></span></div>
+        </a>
         <!-- Message Center -->
-        <div class="wcard">
+        <a class="wcard" href="product-message-center.html">
           <div class="ui mc" data-cycle="2000,3800">
             <div class="app-top"><h5>Message Center</h5><span class="badge b-info" style="margin-left:auto"><span class="mc-n">2</span>&nbsp;new</span></div>
             <div class="wbody" style="padding:0">
@@ -430,16 +821,16 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               <div class="row"><span class="av p">CS</span><div style="min-width:0;flex:1"><div class="ttl">Career Services</div><div class="sub">Internship fair is next week</div></div></div>
             </div>
           </div>
-          <div class="cap"><b>Message Center</b></div>
-        </div>
+          <div class="cap"><div><b>Message Center</b><span>Make the message matter — and make sure it reaches the student.</span></div><span class="go">Explore Message Center <i>→</i></span></div>
+        </a>
       </div>
     </div>
 
     <!-- Financial Aid -->
     <div class="suite" data-t="1">
       <div class="suite-head"><h3>The manual work, gone.</h3><p>Aid packaging, enrollment checks, forms and routine SIS processes run on their own — so staff spend their time on students, not queues.</p></div>
-      <div class="track">
-        <div class="wcard">
+      <div class="sgrid sg-2">
+        <a class="wcard" href="product-course-auditor.html">
           <div class="ui aud" data-cycle="800,800,800,800,3000">
             <div class="app-top"><h5>Course Auditor</h5><span class="sub" style="margin-left:auto">Spring 2027</span></div>
             <div class="wbody" style="padding:0">
@@ -449,9 +840,9 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               <div class="row au" data-at="4"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>ENGL 201</b><div class="sub">Counts toward Biology, BS</div></div></div>
             </div>
           </div>
-          <div class="cap"><b>Course Auditor</b></div>
-        </div>
-        <div class="wcard">
+          <div class="cap"><div><b>Course Auditor</b><span>Catch course eligibility questions before they become aid problems.</span></div><span class="go">Explore Course Auditor <i>→</i></span></div>
+        </a>
+        <a class="wcard" href="product-packaging-automation.html">
           <div class="ui" data-cycle="300,3800">
             <div class="app-top"><h5>Packaging Automation</h5><span class="badge b-ok" style="margin-left:auto">Running</span></div>
             <div class="wbody">
@@ -467,9 +858,9 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               </div>
             </div>
           </div>
-          <div class="cap"><b>Packaging Automation</b></div>
-        </div>
-        <div class="wcard">
+          <div class="cap"><div><b>Packaging Automation</b><span>Spend less time moving federal files, more time helping students.</span></div><span class="go">Explore Packaging Automation <i>→</i></span></div>
+        </a>
+        <a class="wcard" href="product-checklist-forms.html">
           <div class="ui aud" data-cycle="900,900,900,3000">
             <div class="app-top"><h5>Checklist &amp; Forms</h5><span class="sub" style="margin-left:auto">Ava Reyes</span></div>
             <div class="wbody" style="padding:0">
@@ -479,9 +870,9 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               <div class="row"><span class="chk"></span><div style="flex:1"><b>Entrance counseling</b><div class="sub">Due Nov 1</div></div></div>
             </div>
           </div>
-          <div class="cap"><b>Checklist &amp; Forms</b></div>
-        </div>
-        <div class="wcard">
+          <div class="cap"><div><b>Checklist &amp; Forms</b><span>Remove the paper chase from the student journey.</span></div><span class="go">Explore Checklist Forms <i>→</i></span></div>
+        </a>
+        <a class="wcard" href="product-sis-automation.html">
           <div class="ui aud" data-cycle="1000,1000,1000,3000">
             <div class="app-top"><h5>SIS Automation</h5><span class="sub" style="margin-left:auto">Tonight's jobs, done now</span></div>
             <div class="wbody" style="padding:0">
@@ -491,19 +882,23 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               <div class="row"><span class="spin"></span><div style="flex:1"><b>Term activation</b><div class="sub">Queued</div></div></div>
             </div>
           </div>
-          <div class="cap"><b>SIS Automation</b></div>
-        </div>
+          <div class="cap"><div><b>SIS Automation</b><span>Give essential student processes a way to keep moving.</span></div><span class="go">Explore SIS Automation <i>→</i></span></div>
+        </a>
       </div>
     </div>
 
     <!-- Degree Audit -->
     <div class="suite" data-t="2">
       <div class="suite-head"><h3>Audit rules on one clear screen.</h3><p>Registrars code and maintain degree audit rules in one place, not ten — and every plan and advising conversation reflects them instantly.</p></div>
-      <div class="track">
-        <div class="wcard wide">
+      <div class="solo">
+        <a class="wcard" href="product-degree-audit-wizard.html" aria-label="Degree Audit Wizard product page">
           <div class="ui" data-cycle="2400,2400,3600">
             <div class="app-top"><h5>Degree Audit Wizard</h5><span class="badge b-neutral" style="margin-left:auto">Biology, BS</span></div>
             <div class="wbody">
+              <div class="rule" style="margin-bottom:10px">
+                <b>Upper-division biology</b>
+                <div class="cond"><span class="pill">Take</span><span class="pill k">12 credits</span><span class="pill">from</span><span class="pill k">BIOL 300–499</span></div>
+              </div>
               <div class="rule">
                 <b>Core · Quantitative Reasoning</b>
                 <div class="cond"><span class="pill">Take</span><span class="pill k">3 credits</span><span class="pill">from</span><span class="pill k">MATH 140, MATH 151</span></div>
@@ -515,7 +910,16 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               </div>
             </div>
           </div>
-          <div class="cap"><b>Degree Audit Wizard</b></div>
+        </a>
+        <div class="solo-copy">
+          <span class="eyebrow">Degree Audit Wizard</span>
+          <h4>Make the degree audit easier to build — and easier to trust.</h4>
+          <ul class="solo-list">
+            <li><b>Build with context</b><span>Work through program requirements and course lists in a visual rule-building environment.</span></li>
+            <li><b>Keep pace with change</b><span>Use bulk import and catalog synchronization to reduce repetitive setup when requirements evolve.</span></li>
+            <li><b>Check before students depend on it</b><span>Review comparisons, exceptions, and validation signals before an inaccurate audit shapes a student's decision.</span></li>
+          </ul>
+          <a class="btn btn-dark" href="product-degree-audit-wizard.html">Explore Degree Audit Wizard <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </div>
@@ -523,12 +927,16 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
     <!-- Workflow -->
     <div class="suite" data-t="3">
       <div class="suite-head"><h3>Forms and routing that close the loop.</h3><p>Replace paper and PDF forms with online forms students track themselves, route approvals to the right people, and update PeopleSoft automatically when a request is approved.</p></div>
-      <div class="track">
-        <div class="wcard wide">
+      <div class="solo">
+        <a class="wcard" href="product-workflow-and-forms-builder.html" aria-label="Workflow and Forms Builder product page">
           <div class="ui aud" data-cycle="900,900,900,900,3200">
             <div class="app-top"><h5>Prerequisite override · MATH 240</h5><span class="badge b-info" style="margin-left:auto">Ava Reyes</span></div>
             <div class="wbody">
-              <div class="card" style="padding:12px 14px">
+              <div class="card wf-form">
+                <div class="row"><span class="sub" style="width:72px">Course</span><b>MATH 240 · Linear Algebra</b></div>
+                <div class="row"><span class="sub" style="width:72px">Reason</span><span>Equivalent course completed at transfer institution</span></div>
+              </div>
+              <div class="card" style="padding:4px 14px;margin-top:10px">
                 <div class="route">
                   <div class="rnode au" data-at="1"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><b>Submitted by student</b><span class="when">9:12 AM</span></div>
                   <div class="rnode au" data-at="2"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><b>Advisor review</b><span class="when">9:40 AM</span></div>
@@ -538,7 +946,16 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
               </div>
             </div>
           </div>
-          <div class="cap"><b>Workflow and Forms Builder</b></div>
+        </a>
+        <div class="solo-copy">
+          <span class="eyebrow">Workflow and Forms Builder</span>
+          <h4>Every request, from first click to updated record, in one place.</h4>
+          <ul class="solo-list">
+            <li><b>Students start and track requests</b><span>Online forms replace paper and PDFs, and students can see where each request stands.</span></li>
+            <li><b>Requests reach the right people</b><span>Sequential, parallel and branching steps, with escalation when a deadline passes.</span></li>
+            <li><b>The loop closes in PeopleSoft</b><span>Approved requests can update the student record automatically, with no re-keying.</span></li>
+          </ul>
+          <a class="btn btn-dark" href="product-workflow-and-forms-builder.html">Explore Workflow and Forms Builder <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </div>
@@ -546,44 +963,139 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
 </section>
 
 <!-- ===================== ROLES ===================== -->
-<section class="sec">
+<section class="sec" id="roles">
   <div class="wrap">
     <h2 class="h2 rv">One platform.<br><span class="dim">Seen from your seat.</span></h2>
     <p class="lead rv d1">Pick your role for a three-minute brief written for you, and easy to share with your team.</p>
-    <div class="roles">
-      <a class="role rv" href="#"><div class="rh"><b>CIO &amp; IT</b>3 min read</div><h4>Every copy of student data is another place it can leak.</h4><p>Fewer vendors holding student data. Fewer integrations to break.</p><span class="more">Read the brief <span>→</span></span></a>
-      <a class="role rv d1" href="#"><div class="rh"><b>Provost</b>3 min read</div><h4>Students can't graduate on time through a course that's already full.</h4><p>Plan the schedule around real student demand, not last term's guess.</p><span class="more">Read the brief <span>→</span></span></a>
-      <a class="role rv d2" href="#"><div class="rh"><b>Advising &amp; Success</b>3 min read</div><h4>An advisor can only help with what the screen shows.</h4><p>Advise from today's record, not yesterday's export.</p><span class="more">Read the brief <span>→</span></span></a>
-      <a class="role rv d3" href="#"><div class="rh"><b>Financial Aid</b>3 min read</div><h4>When aid and balances disagree, students stop enrolling.</h4><p>Clear holds and answer questions with the numbers students see.</p><span class="more">Read the brief <span>→</span></span></a>
-      <a class="role rv d3" href="#"><div class="rh"><b>President &amp; CFO</b>3 min read</div><h4>You already paid for PeopleSoft. Get the full return on it.</h4><p>Fewer contracts, one accountable partner, and an investment you already own.</p><span class="more">Read the brief <span>→</span></span></a>
+    <div class="rolex rv d2" id="rolex">
+      <a class="role rx on" href="for-cio.html" data-r="0">
+        <div class="rh"><b>CIO &amp; IT</b>3 min read</div>
+        <h4>Every copy of student data is another place it can leak.</h4>
+        <p>Fewer vendors holding student data. Fewer integrations to break.</p>
+        <div class="rx-more">
+          <div class="ui rx-ui" aria-hidden="true">
+            <div class="rx-top">Where student data lives</div>
+            <div class="row p-out"><span class="vd"></span><span style="flex:1">Advising vendor</span><span class="badge b-warn">Nightly copy</span></div>
+            <div class="row p-out"><span class="vd"></span><span style="flex:1">Scheduling vendor</span><span class="badge b-warn">Synced 11:00 PM</span></div>
+            <div class="row p-out"><span class="vd"></span><span style="flex:1">Messaging vendor</span><span class="badge b-warn">Export via SFTP</span></div>
+            <div class="row p-in"><svg class="sh" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><b style="flex:1">Copies outside PeopleSoft</b><b class="big-n">0</b></div>
+          </div>
+        </div>
+        <span class="more">Read the brief <span>→</span></span>
+      </a>
+      <a class="role rx" href="for-provost.html" data-r="1">
+        <div class="rh"><b>Provost</b>3 min read</div>
+        <h4>Students can't graduate on time through a course that's already full.</h4>
+        <p>Plan the schedule around real student demand, not last term's guess.</p>
+        <div class="rx-more">
+          <div class="ui rx-ui" aria-hidden="true">
+            <div class="rx-top">Spring 2027 · planned demand vs seats</div>
+            <div class="row dm"><b>BIOL 310</b><span class="dbar"><i style="--d:92%"></i><em style="left:70%"></em></span><span class="badge b-bad p-in-b">Add a section</span></div>
+            <div class="row dm"><b>CHEM 241</b><span class="dbar"><i style="--d:58%"></i><em style="left:80%"></em></span><span class="badge b-ok p-in-b">Fits</span></div>
+            <div class="row dm"><b>ENGL 201</b><span class="dbar"><i style="--d:40%"></i><em style="left:75%"></em></span><span class="badge b-ok p-in-b">Fits</span></div>
+          </div>
+        </div>
+        <span class="more">Read the brief <span>→</span></span>
+      </a>
+      <a class="role rx" href="for-advising.html" data-r="2">
+        <div class="rh"><b>Advising &amp; Success</b>3 min read</div>
+        <h4>An advisor can only help with what the screen shows.</h4>
+        <p>Advise from today's record, not yesterday's export.</p>
+        <div class="rx-more">
+          <div class="ui rx-ui" aria-hidden="true">
+            <div class="row"><span class="av p">AR</span><div style="flex:1"><b>Ava Reyes</b><div class="sub">Biology, BS · Junior</div></div><span class="badge b-bad p-out-b">Hold · Bursar</span><span class="badge b-ok p-in-b">Registered</span></div>
+            <div class="row p-in"><span class="live-dot"></span><span style="flex:1"><b>Hold released</b> <span class="sub">· Bursar</span></span><span class="sub">just now</span></div>
+            <div class="row"><span style="flex:1">Advising note added <span class="sub">· Dr. Kim</span></span><span class="sub">Tue</span></div>
+          </div>
+        </div>
+        <span class="more">Read the brief <span>→</span></span>
+      </a>
+      <a class="role rx" href="for-financial-aid.html" data-r="3">
+        <div class="rh"><b>Financial Aid</b>3 min read</div>
+        <h4>When aid and balances disagree, students stop enrolling.</h4>
+        <p>Clear holds and answer questions with the numbers students see.</p>
+        <div class="rx-more">
+          <div class="ui rx-ui" aria-hidden="true">
+            <div class="rx-top">Ava Reyes · Spring 2027</div>
+            <div class="row"><span style="flex:1">Aid package</span><b>$4,820</b></div>
+            <div class="row"><span style="flex:1">Balance</span><b class="p-out-b" style="color:var(--attn-text)">$1,140 due</b><b class="p-in-b">$0.00</b></div>
+            <div class="row"><span style="flex:1">Registration hold</span><span class="badge b-bad p-out-b">Hold</span><span class="badge b-ok p-in-b">Cleared</span></div>
+          </div>
+        </div>
+        <span class="more">Read the brief <span>→</span></span>
+      </a>
+      <a class="role rx" href="for-leadership.html" data-r="4">
+        <div class="rh"><b>President &amp; CFO</b>3 min read</div>
+        <h4>You already paid for PeopleSoft. Get the full return on it.</h4>
+        <p>Fewer contracts, one accountable partner, and an investment you already own.</p>
+        <div class="rx-more">
+          <div class="ui rx-ui" aria-hidden="true">
+            <div class="rx-top">With one partner inside PeopleSoft</div>
+            <div class="row"><span style="flex:1">Contracts holding student data</span><b class="cnt" data-from="6" data-to="1">6</b></div>
+            <div class="row"><span style="flex:1">Security reviews</span><b class="cnt" data-from="6" data-to="1">6</b></div>
+            <div class="row"><span style="flex:1">Places a breach can happen</span><b class="cnt" data-from="6" data-to="1">6</b></div>
+          </div>
+        </div>
+        <span class="more">Read the brief <span>→</span></span>
+      </a>
     </div>
   </div>
 </section>
 
 <!-- ===================== TWO WAYS ===================== -->
-<section style="padding:0 0 32px">
+<section style="padding:0 0 32px" id="two-ways">
   <div class="wrap">
     <div class="panel">
       <h2 class="h2 rv">Two ways to modernize.<br><span class="dim">Only one is fast.</span></h2>
+
+      <div class="race rv d1" id="race">
+        <div class="race-bar">
+          <span class="race-hint"><svg viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M4 12h16"/></svg>Drag the timeline</span>
+          <button class="race-play" type="button" id="race-play"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>Replay</button>
+        </div>
+        <div class="race-body" id="race-body" role="slider" tabindex="0" aria-label="Time since the project started" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Start">
+          <div class="lane l-sis">
+            <div class="ln"><b>Replace the SIS</b><span id="rs-sis">Selection &amp; RFP</span></div>
+            <div class="lt">
+              <div class="ph" style="left:0;width:16%">Selection &amp; RFP</div>
+              <div class="ph" style="left:16%;width:40%">Migration &amp; consulting</div>
+              <div class="ph" style="left:56%;width:24%">Retraining</div>
+              <div class="ph" style="left:80%;width:20%">Cutover</div>
+              <i class="fill"></i>
+              <span class="risk">Campus-wide disruption · risk carried by every office</span>
+            </div>
+          </div>
+          <div class="lane l-hp">
+            <div class="ln"><b>Reinvent it with HighPoint</b><span id="rs-hp">Installing inside PeopleSoft</span></div>
+            <div class="lt">
+              <div class="ph" style="left:0;width:4%"></div>
+              <div class="ph" style="left:4%;width:8%"></div>
+              <i class="fill"></i>
+              <div class="live"><span class="live-dot"></span>Live in PeopleSoft — students using it</div>
+            </div>
+          </div>
+          <div class="axis"><span style="left:0">Start</span><span style="left:12%">Weeks</span><span style="left:100%">Years</span></div>
+          <div class="cursor" id="race-cursor"><span class="knob"></span></div>
+        </div>
+      </div>
+
       <div class="ways" id="ways">
         <div class="way rv">
           <div class="wl">Replace the SIS</div>
           <div class="big">Years</div>
-          <div class="tbar"><i></i></div>
           <ul><li>Multi-year migration and consulting</li><li>Campus-wide disruption and retraining</li><li>Risk carried by every office</li></ul>
         </div>
         <div class="way hp rv d1">
           <div class="wl">Reinvent it with HighPoint</div>
           <div class="big grad">Weeks</div>
-          <div class="tbar"><i></i></div>
           <ul><li>Installs inside PeopleSoft in minutes</li><li>Configuration, not custom code</li><li>Your data never leaves campus</li></ul>
         </div>
       </div>
-      <div class="seats">
-        <div class="rv"><b>Registrars</b><span>Degree audit rules on one clear screen.</span></div>
-        <div class="rv d1"><b>Advisors</b><span>One live view of every student.</span></div>
-        <div class="rv d2"><b>CIOs</b><span>No new cloud to secure. Data stays home.</span></div>
-        <div class="rv d3"><b>Provosts</b><span>Fewer students lost to stale data.</span></div>
+      <div class="seats" id="seats">
+        <div class="rv"><span class="sv sv-rule"><span class="pill">Take</span><span class="pill k">3 credits</span><span class="caret"></span></span><b>Registrars</b><span>Degree audit rules on one clear screen.</span></div>
+        <div class="rv d1"><span class="sv sv-adv"><span class="av p">AR</span><span class="av b">MB</span><span class="av g">EF</span><span class="live-dot"></span><em>live</em></span><b>Advisors</b><span>One live view of every student.</span></div>
+        <div class="rv d2"><span class="sv sv-cio"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><em>0 copies outside PeopleSoft</em></span><b>CIOs</b><span>No new cloud to secure. Data stays home.</span></div>
+        <div class="rv d3"><span class="sv sv-pro"><i style="height:40%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:80%"></i><i style="height:92%"></i></span><b>Provosts</b><span>Fewer students lost to stale data.</span></div>
       </div>
     </div>
   </div>
@@ -661,31 +1173,74 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
     el.textContent = v; el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); }, 900);
   }
 
-  /* ---------- registration day: scroll-driven steps + sticky UI ---------- */
-  var steps = [].slice.call(document.querySelectorAll('#steps .step'));
-  var scenes = [].slice.call(document.querySelectorAll('#scenes .scene'));
-  var prog = document.getElementById('day-progress');
-  steps.forEach(function(){ prog.appendChild(document.createElement('i')); });
-  var bars = [].slice.call(prog.children);
-  var sTitle = document.getElementById('scene-title'), sTime = document.getElementById('scene-time');
-  var curDay = -1, seatTimer;
-  function setDay(i){
-    if(i === curDay) return; curDay = i;
-    steps.forEach(function(s,k){ s.classList.toggle('on', k === i); });
-    scenes.forEach(function(s,k){ s.classList.toggle('on', k === i); });
-    bars.forEach(function(b,k){ b.classList.toggle('on', k <= i); });
-    var meta = steps[i].querySelector('.meta');
-    sTitle.textContent = 'Elsewhere · ' + meta.querySelector('.badge').textContent;
-    sTime.textContent = meta.firstChild.textContent.trim();
-    clearInterval(seatTimer);
-    if(i === 4){ var c = document.getElementById('seat-c'), v = 3; c.textContent = v;
-      seatTimer = setInterval(function(){ v = v > 0 ? v - 1 : 3; c.textContent = v; c.style.color = v === 0 ? 'var(--attn-text)' : ''; }, 1100); }
+  /* ---------- hero: one student, a live day — Degree Planner → Schedule Builder → Campus Experience → Message Center on one record
+     (runs only on screen, restarts on every scroll-in, pauses on hover, segments clickable; reduced motion: scene 1, static) ---------- */
+  var hl = document.getElementById('hero-live');
+  var hlSc = [].slice.call(hl.querySelectorAll('.hl-scene')), hlSeg = [].slice.call(hl.querySelectorAll('.hl-seg'));
+  var hlTitle = document.getElementById('hl-title'), hlBadge = document.getElementById('hl-badge'), hlRail = [].slice.call(document.querySelectorAll('#hl-rail i'));
+  var hlLive = hl.querySelector('.hl-live');
+  var HLD = [5200, 5400, 5600, 5800], hlK = 0, hlT = null, hlSub = [], hlVis = false, hlLeft = 0, hlT0 = 0;
+  function hlAt(ms, fn){ hlSub.push(setTimeout(fn, ms)); }
+  function hlShow(k){
+    hlSub.forEach(clearTimeout); hlSub = []; clearTimeout(hlT); hlK = k;
+    hlSc.forEach(function(s, i){ var was = s.classList.contains('on') && i !== k; s.classList.toggle('out', was);
+      if(i === k){ s.classList.remove('go', 'settled'); s.dataset.step = '0'; } s.classList.toggle('on', i === k); });
+    var sc = hlSc[k];
+    hlSeg.forEach(function(g, i){ g.classList.toggle('done', i < k); g.classList.remove('on'); g.style.setProperty('--dur', HLD[i] + 'ms'); });
+    void hlSeg[k].offsetWidth; hlSeg[k].classList.add('on');
+    hlTitle.textContent = sc.dataset.title; hlBadge.textContent = sc.dataset.badge;
+    hlRail.forEach(function(r, i){ r.classList.toggle('on', i === k); });
+    hlLive.dataset.now = hlSeg[k].textContent;
+    if(reduce){ sc.classList.add('go', 'settled'); return; }
+    if(k === 0){ hlAt(900, function(){ sc.classList.add('go'); }); hlAt(2600, function(){ sc.classList.add('settled'); }); }
+    if(k === 1){ var n = sc.querySelector('.hl-sbn'); n.textContent = '0';
+      hlAt(300, function(){ sc.dataset.step = '1'; }); hlAt(1500, function(){ countUp(n, 12, 900); }); }
+    if(k === 2){ hlAt(1300, function(){ sc.dataset.step = '1'; }); hlAt(3000, function(){ sc.dataset.step = '2'; }); }
+    if(k === 3){ hlAt(700, function(){ sc.dataset.step = '1'; }); hlAt(2000, function(){ sc.dataset.step = '2'; }); hlAt(3300, function(){ sc.dataset.step = '3'; }); }
+    hlLeft = HLD[k]; hlRun();
   }
-  setDay(0);
-  var dayIO = new IntersectionObserver(function(es){
-    es.forEach(function(e){ if(e.isIntersecting) setDay(+e.target.dataset.i); });
-  }, {rootMargin:'-45% 0px -50% 0px'});
-  steps.forEach(function(s){ dayIO.observe(s); s.addEventListener('click', function(){ setDay(+s.dataset.i); }); });
+  function hlRun(){ clearTimeout(hlT); if(!hlVis || reduce || hl.classList.contains('paused')) return; hlT0 = Date.now();
+    hlT = setTimeout(function(){ hlShow((hlK + 1) % hlSc.length); }, hlLeft); }
+  hlSeg.forEach(function(g, i){ g.addEventListener('click', function(){ hlShow(i); }); });
+  hl.addEventListener('mouseenter', function(){ if(reduce) return; clearTimeout(hlT); hlLeft = Math.max(400, hlLeft - (Date.now() - hlT0)); hl.classList.add('paused'); });
+  hl.addEventListener('mouseleave', function(){ if(reduce) return; hl.classList.remove('paused'); hlRun(); });
+  if(reduce){ hl.classList.add('static'); hlShow(0); }
+  else {
+    new IntersectionObserver(function(es){ es.forEach(function(e){
+      if(e.isIntersecting && !hlVis){ hlVis = true; hlShow(0); }
+      else if(!e.isIntersecting && hlVis){ hlVis = false; clearTimeout(hlT); hlSub.forEach(clearTimeout); }
+    }); }, {threshold:.25}).observe(hl);
+  }
+
+  /* ---------- registration day: one moment at a time, pain → the product that fixes it (desktop: timed while on screen, restarts on every scroll-in; phones: follows scroll) ---------- */
+  var dayx = document.getElementById('dayx'), dxs = [].slice.call(dayx.querySelectorAll('.dx'));
+  var dxCur = -1, dxTimer = null, dxVis = false, dxHover = false, dxSeatT = null, dxNarrow = matchMedia('(max-width:899px)');
+  function dxSet(i){
+    dxCur = i;
+    dxs.forEach(function(r, k){ r.classList.toggle('on', k === i); r.classList.toggle('done', k < i); });
+    clearInterval(dxSeatT);
+    var seat = dxs[i] && dxs[i].querySelector('.dx-seat');
+    if(seat){ var v = 3; seat.textContent = v; dxSeatT = setInterval(function(){ v = v > 0 ? v - 1 : 3; seat.textContent = v; }, 900); }
+  }
+  function dxLoop(){
+    clearTimeout(dxTimer); if(!dxVis || dxNarrow.matches) return;
+    dxTimer = setTimeout(function(){ if(!dxHover) dxSet((dxCur + 1) % dxs.length); dxLoop(); }, dxCur === dxs.length - 1 ? 5600 : 3000);
+  }
+  if(reduce){ dayx.classList.add('static'); }
+  else {
+    new IntersectionObserver(function(es){ es.forEach(function(e){
+      if(e.isIntersecting && !dxVis){ dxVis = true; if(!dxNarrow.matches){ dxSet(0); dxLoop(); } }
+      else if(!e.isIntersecting && dxVis){ dxVis = false; clearTimeout(dxTimer); clearInterval(dxSeatT); dxSet(-1); }
+    }); }, {threshold:.2}).observe(dayx);
+    var dxRowIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && dxNarrow.matches) dxSet(+e.target.dataset.i); }); }, {rootMargin:'-40% 0px -55% 0px'});
+    dxs.forEach(function(r, k){
+      dxRowIO.observe(r);
+      r.addEventListener('mouseenter', function(){ if(dxNarrow.matches) return; dxHover = true; if(dxCur !== k) dxSet(k); });
+      r.addEventListener('focusin', function(){ dxHover = true; if(dxCur !== k) dxSet(k); });
+    });
+    dayx.addEventListener('mouseleave', function(){ dxHover = false; });
+    dayx.addEventListener('focusout', function(){ dxHover = false; });
+  }
 
   /* ---------- generic step cycler for live widgets (runs only while visible) ---------- */
   function cycler(el, durs, onStep){
@@ -796,6 +1351,70 @@ RQ  1014  LN 0010  GEN ED  .... <span class="r">(I)</span>
     sbtn.forEach(function(x){ x.classList.toggle('on', x === b); });
     suites.forEach(function(s){ s.classList.toggle('on', s.dataset.t === b.dataset.t); });
   }); });
+
+  /* ---------- roles: expanding panels, each with a live preview (cycles only while on screen, restarts on every scroll-in, hover takes over) ---------- */
+  var rolex = document.getElementById('rolex'), rxs = [].slice.call(rolex.querySelectorAll('.rx'));
+  var rxCur = 0, rxT = null, rxVis = false, rxHover = false, rxWide = matchMedia('(min-width:1024px)');
+  function rxCounts(r, done){ r.querySelectorAll('.cnt').forEach(function(c){
+    var a = +c.dataset.from, b = +c.dataset.to; if(!done){ c.textContent = a; return; }
+    var t0 = performance.now(); (function f(now){ var p = Math.min(1, (now - t0) / 900); c.textContent = Math.round(a + (b - a) * p); if(p < 1) requestAnimationFrame(f); })(t0); }); }
+  function rxPreview(r){ clearTimeout(r._t); r.dataset.s = '0'; rxCounts(r, false);
+    r._t = setTimeout(function(){ r.dataset.s = '1'; rxCounts(r, true); }, 1000); }
+  function rxSet(i){ rxCur = i; rxs.forEach(function(r, k){ r.classList.toggle('on', k === i); }); rxPreview(rxs[i]); }
+  function rxLoop(){ clearTimeout(rxT); if(!rxVis || !rxWide.matches) return;
+    rxT = setTimeout(function(){ if(!rxHover) rxSet((rxCur + 1) % rxs.length); rxLoop(); }, 5200); }
+  if(reduce){ rxs.forEach(function(r){ r.dataset.s = '1'; r.querySelectorAll('.cnt').forEach(function(c){ c.textContent = c.dataset.to; }); }); }
+  else {
+    new IntersectionObserver(function(es){ es.forEach(function(e){
+      if(e.isIntersecting && !rxVis){ rxVis = true; if(rxWide.matches){ rxSet(0); rxLoop(); } else rxs.forEach(rxPreview); }
+      else if(!e.isIntersecting && rxVis){ rxVis = false; clearTimeout(rxT); rxs.forEach(function(r){ clearTimeout(r._t); }); }
+    }); }, {threshold:.3}).observe(rolex);
+    rxs.forEach(function(r, k){
+      r.addEventListener('mouseenter', function(){ if(!rxWide.matches) return; rxHover = true; if(rxCur !== k) rxSet(k); });
+      r.addEventListener('focus', function(){ rxHover = true; if(rxCur !== k) rxSet(k); });
+      r.addEventListener('blur', function(){ rxHover = false; });
+    });
+    rolex.addEventListener('mouseleave', function(){ rxHover = false; });
+  }
+
+  /* ---------- two ways: race timeline (auto-plays while on screen, restarts on every scroll-in; drag / arrow keys take over) ---------- */
+  var race = document.getElementById('race'), rb = document.getElementById('race-body'), seatsEl = document.getElementById('seats');
+  var rsSis = document.getElementById('rs-sis'), rsHp = document.getElementById('rs-hp');
+  var sisPh = [].slice.call(rb.querySelectorAll('.l-sis .ph')), SIS = [[16,'Selection & RFP'],[56,'Migration & consulting'],[80,'Retraining'],[100,'Cutover'],[101,'Go-live']];
+  var rT = 0, rRaf = 0, rVis = false, rHoldT = null, RDUR = 9000;
+  function rSet(t){
+    rT = Math.max(0, Math.min(100, t));
+    rb.style.setProperty('--t', rT + '%'); rb.style.setProperty('--tn', rT / 100);
+    rb.style.setProperty('--tf', Math.min(rT, 12) + '%'); rb.style.setProperty('--tl', Math.max(0, rT - 12) + '%');
+    var s = ''; for(var i = 0; i < SIS.length; i++){ if(rT < SIS[i][0]){ s = SIS[i][1]; break; } }
+    rsSis.textContent = s;
+    rsHp.textContent = rT < 4 ? 'Installing inside PeopleSoft' : rT < 12 ? 'Configuring, not custom code' : 'Live in PeopleSoft';
+    sisPh.forEach(function(p){ p.classList.toggle('on', rT > parseFloat(p.style.left)); });
+    race.classList.toggle('hp-live', rT >= 12); seatsEl.classList.toggle('lit', rT >= 12);
+    rb.setAttribute('aria-valuenow', Math.round(rT));
+    rb.setAttribute('aria-valuetext', 'Replace the SIS: ' + s + '. HighPoint: ' + rsHp.textContent + '.');
+  }
+  function rStop(){ cancelAnimationFrame(rRaf); rRaf = 0; clearTimeout(rHoldT); }
+  function rPlay(){ rStop(); if(reduce){ rSet(100); return; } var t0 = performance.now();
+    (function f(now){ var t = (now - t0) / RDUR * 100; rSet(t);
+      if(t < 100) rRaf = requestAnimationFrame(f);
+      else { rRaf = 0; rHoldT = setTimeout(function(){ if(rVis) rPlay(); }, 4000); } })(t0); }
+  function rFromX(x){ var r = rb.querySelector('.l-hp .lt').getBoundingClientRect(); return (x - r.left) / r.width * 100; }
+  rb.addEventListener('pointerdown', function(e){ rStop(); rb.setPointerCapture(e.pointerId); rSet(rFromX(e.clientX)); rb._drag = true; });
+  rb.addEventListener('pointermove', function(e){ if(rb._drag) rSet(rFromX(e.clientX)); });
+  rb.addEventListener('pointerup', function(){ rb._drag = false; });
+  rb.addEventListener('pointercancel', function(){ rb._drag = false; });
+  rb.addEventListener('keydown', function(e){
+    var k = e.key, d = k === 'ArrowRight' || k === 'ArrowUp' ? 4 : k === 'ArrowLeft' || k === 'ArrowDown' ? -4 : 0;
+    if(k === 'Home'){ rStop(); rSet(0); e.preventDefault(); } else if(k === 'End'){ rStop(); rSet(100); e.preventDefault(); }
+    else if(d){ rStop(); rSet(rT + d); e.preventDefault(); }
+  });
+  document.getElementById('race-play').addEventListener('click', rPlay);
+  rSet(reduce ? 100 : 0);
+  new IntersectionObserver(function(es){ es.forEach(function(e){
+    if(e.isIntersecting && !rVis){ rVis = true; race.classList.add('run'); rPlay(); }
+    else if(!e.isIntersecting && rVis){ rVis = false; race.classList.remove('run'); rStop(); }
+  }); }, {threshold:.3}).observe(race);
 })();
 </script>
 
