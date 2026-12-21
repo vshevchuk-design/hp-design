@@ -179,7 +179,7 @@
 .dx-wire::after{content:"";position:absolute;left:50%;right:0;top:0;height:2px;background:var(--border)}
 .dx-wire i{position:absolute;left:50%;right:0;top:0;height:2px;background:var(--primary);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease) .2s;z-index:1}
 .dx-wire i::after{content:"";position:absolute;right:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
-.dx.on .dx-wire::before{background:repeating-linear-gradient(90deg,var(--attn) 0 6px,transparent 6px 11px);animation:dxMarch .5s linear infinite}
+.dx.on .dx-wire::before{background:repeating-linear-gradient(90deg,var(--attn) 0 6px,transparent 6px 11px) 0 0/11px 100%;animation:dxMarch .5s linear infinite}
 @keyframes dxMarch{to{background-position:11px 0}}
 .dx.on .dx-wire i,.dx.done .dx-wire i,.dayx.static .dx-wire i{transform:none}
 /* the fix: a crisp HighPoint chip that links to the product */
@@ -343,10 +343,12 @@ a.dx-fix:hover{transform:translateY(-2px)}
 .l-sis .ph::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-2px;width:calc(clamp(0,(var(--tn) - var(--s)) / var(--w),1) * (100% + 4px));background:hsl(220 10% 40% / .16)}
 .l-hp .fill{left:2px;width:max(0px,calc(var(--tf) - 2px));background:var(--primary)}
 .risk{position:absolute;left:16%;top:48px;max-width:calc(var(--t) - 16%);font-size:11px;font-weight:600;color:var(--attn-text);border-top:2px dotted var(--attn);padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:84%}
-.l-hp .live{position:absolute;left:12%;top:2px;height:36px;width:var(--tl);border-radius:9px;display:flex;align-items:center;gap:10px;padding:0 12px;overflow:hidden;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 35%,transparent);background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--primary) 14%,#fff) 0 18px,color-mix(in srgb,var(--primary) 7%,#fff) 18px 36px);opacity:0;transition:opacity .3s;animation:rcLive 1.2s linear infinite;animation-play-state:paused}
+.l-hp .live{position:absolute;left:12%;top:2px;height:36px;width:var(--tl);border-radius:9px;display:flex;align-items:center;gap:10px;padding:0 12px;overflow:hidden;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 35%,transparent);isolation:isolate;opacity:0;transition:opacity .3s}
+/* stripes ride on their own layer, one period wider than the bar: tiling a background to the growing width left a jumping seam at the start */
+.l-hp .live::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-36px;right:0;background:linear-gradient(90deg,color-mix(in srgb,var(--primary) 14%,#fff) 50%,color-mix(in srgb,var(--primary) 7%,#fff) 50%) 0 0/36px 100%;animation:rcLive 1.2s linear infinite;animation-play-state:paused}
 .race.hp-live .l-hp .live{opacity:1}
-.race.run .l-hp .live{animation-play-state:running}
-@keyframes rcLive{to{background-position:36px 0}}
+.race.run .l-hp .live::before{animation-play-state:running}
+@keyframes rcLive{to{transform:translateX(36px)}}
 .axis{position:absolute;left:calc(var(--lab) + 20px);right:0;bottom:0;height:22px;border-top:1px solid var(--border)}
 .axis span{position:absolute;top:6px;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:var(--muted-2)}
 .axis span:first-child{transform:none}.axis span:last-child{transform:translateX(-100%)}
