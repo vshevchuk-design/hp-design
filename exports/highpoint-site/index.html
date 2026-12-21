@@ -435,10 +435,10 @@ a.dx-fix:hover{transform:translateY(-2px)}
 <!-- ===================== HERO ===================== -->
 <section class="hero">
   <div class="hero-pings" aria-hidden="true">
-    <div class="hp-chip p1"><span class="hp-av">AR</span><span><b>Added BIOL 310</b><small>Degree Planner · just now</small></span></div>
-    <div class="hp-chip p2"><span class="hp-ic ok">✓</span><span><b>Hold cleared</b><small>Campus Experience · just now</small></span></div>
-    <div class="hp-chip p3"><span class="hp-ic">3</span><span><b>Seats left · CHEM 241</b><small>Schedule Builder · live</small></span></div>
-    <div class="hp-chip p4"><span class="hp-av">DK</span><span><b>Message read</b><small>Message Center · 2s ago</small></span></div>
+    <div class="hp-chip p1"><div class="hp-t"><span class="hp-av">AR</span><span><b>Added BIOL 310</b><small>Degree Planner · just now</small></span></div></div>
+    <div class="hp-chip p2"><div class="hp-t"><span class="hp-ic ok">✓</span><span><b>Action item completed</b><small>Campus Experience · just now</small></span></div></div>
+    <div class="hp-chip p3"><div class="hp-t"><span class="hp-ic">3</span><span><b>3 seats left · CHEM 241</b><small>Schedule Builder · live</small></span></div></div>
+    <div class="hp-chip p4"><div class="hp-t"><span class="hp-av">DK</span><span><b>Message read</b><small>Message Center · 2s ago</small></span></div></div>
   </div>
   <div class="wrap">
     <span class="eyebrow rv">HighPoint for PeopleSoft Campus Solutions</span>
@@ -1195,6 +1195,25 @@ a.dx-fix:hover{transform:translateY(-2px)}
     es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); rvIO.unobserve(e.target); } });
   }, {threshold:.15});
   document.querySelectorAll('.rv, #ways').forEach(function(el){ rvIO.observe(el); });
+
+  /* hero pings lean in 3D toward the cursor. Hit-tested here because the headline block lies over them */
+  (function(){
+    var hero = document.querySelector('.hero'), chips = [].slice.call(document.querySelectorAll('.hp-chip'));
+    if(!hero || !matchMedia('(hover:hover) and (pointer:fine)').matches || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var x = 0, y = 0, raf = 0;
+    function lean(){ raf = 0;
+      chips.forEach(function(c){
+        var r = c.getBoundingClientRect(), t = c.firstElementChild, dx = (x - r.left - r.width / 2) / (r.width / 2), dy = (y - r.top - r.height / 2) / (r.height / 2);
+        var on = r.width > 0 && Math.abs(dx) < 1.12 && Math.abs(dy) < 1.35;
+        c.classList.toggle('lean', on);
+        if(!on){ t.style.transform = ''; return; }
+        dx = Math.max(-1, Math.min(1, dx)); dy = Math.max(-1, Math.min(1, dy));
+        t.style.transform = 'rotateX(' + (-dy * 24).toFixed(1) + 'deg) rotateY(' + (dx * 22).toFixed(1) + 'deg) scale(1.08)';
+      });
+    }
+    hero.addEventListener('pointermove', function(e){ x = e.clientX; y = e.clientY; if(!raf) raf = requestAnimationFrame(lean); }, {passive:true});
+    hero.addEventListener('pointerleave', function(){ x = y = -9999; if(!raf) raf = requestAnimationFrame(lean); });
+  })();
 
   /* logo marquee: each half is wide enough for the screen, so the strip never runs out; second half is the seamless copy */
   (function(){
