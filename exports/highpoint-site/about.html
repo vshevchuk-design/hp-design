@@ -351,6 +351,11 @@
 @media (max-width:600px){ .ax-list{grid-template-columns:1fr} .ax-form{transform:scale(.64)} }
 @media (prefers-reduced-motion:reduce){ .axc .ax-ic{background:var(--ok);border-color:var(--ok)} .axc .ax-ic svg{stroke-dashoffset:0} .axc .ax-bar i{width:100%} }
 .ax-stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40px;background:linear-gradient(transparent,var(--surface));pointer-events:none}
+
+/* safe area: dots bounce off the walls (JS-driven) */
+.dz-in{inset:6px;overflow:visible}
+.dz-in i{animation:none!important;left:0!important;top:0!important;will-change:transform}
+.tl2-ticks .now::after{display:none}
 </style>
 </head>
 <body>
@@ -473,7 +478,7 @@
     <div class="track-rec tr2">
       <div class="tl2" aria-hidden="true">
         <div class="tl2-rail"><i class="tl2-fill"></i><span class="tl2-dot"></span></div>
-        <div class="tl2-ticks"><span style="left:0%"><b>2006</b></span><span style="left:20%">2010</span><span style="left:45%">2015</span><span style="left:70%">2020</span><span class="now" style="left:100%"><b><span class="live-dot"></span>Today</b></span></div>
+        <div class="tl2-ticks"><span style="left:0%"><b>2006</b></span><span style="left:20%">2010</span><span style="left:45%">2015</span><span style="left:70%">2020</span><span class="now" style="left:100%"><b>Today</b></span></div>
       </div>
       <div class="stats">
         <div class="stat st-y rv"><b>2006</b><span class="lbl">In business since 2006</span><div class="sv sv-y"><span class="yrs"><em data-yrs>20</em> years on PeopleSoft</span></div></div>
@@ -622,6 +627,25 @@ document.querySelectorAll('.vz').forEach(function(v){ new IntersectionObserver(f
     if(reduce){ tiles.forEach(function(t){t.classList.add('dn');}); }
     else new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ cur=-1; tiles.forEach(function(t){t.classList.remove('dn','act');}); tm=setTimeout(loop,400); } else clearTimeout(tm); }); },{threshold:.4}).observe(oc);
   }
+})();
+</script>
+<script>
+(function(){
+  var box=document.querySelector('.dz-in'); if(!box) return;
+  var vz=box.closest('.vz'), dots=[].slice.call(box.children), R=7, st=[], raf, last=0;
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function init(){ var w=box.clientWidth, h=box.clientHeight;
+    st=dots.map(function(d,i){ var a=Math.random()*Math.PI*2, v=28+Math.random()*26;
+      return {x:R+Math.random()*(w-2*R), y:R+Math.random()*(h-2*R), vx:Math.cos(a)*v, vy:Math.sin(a)*v}; }); draw(); }
+  function draw(){ dots.forEach(function(d,i){ d.style.transform='translate('+(st[i].x-5)+'px,'+(st[i].y-5)+'px)'; }); }
+  function tick(t){ var dt=Math.min(.05,(t-(last||t))/1000); last=t; var w=box.clientWidth, h=box.clientHeight;
+    st.forEach(function(p){ p.x+=p.vx*dt; p.y+=p.vy*dt;
+      if(p.x<R){p.x=R;p.vx=Math.abs(p.vx);} if(p.x>w-R){p.x=w-R;p.vx=-Math.abs(p.vx);}
+      if(p.y<R){p.y=R;p.vy=Math.abs(p.vy);} if(p.y>h-R){p.y=h-R;p.vy=-Math.abs(p.vy);} });
+    draw(); raf=requestAnimationFrame(tick); }
+  init();
+  if(reduce) return;
+  new IntersectionObserver(function(es){ es.forEach(function(e){ cancelAnimationFrame(raf); last=0; if(e.isIntersecting) raf=requestAnimationFrame(tick); }); }).observe(vz);
 })();
 </script>
 </body>
