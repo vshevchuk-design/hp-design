@@ -69,6 +69,6 @@
 (function(){
   if(!('IntersectionObserver' in window)) return;
   var st=document.createElement('style'); st.textContent='.off-screen,.off-screen *{animation-play-state:paused!important}'; document.head.appendChild(st);
-  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('off-screen',!e.isIntersecting); }); },{rootMargin:'100px 0px'});
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('off-screen',!e.isIntersecting); }); },{rootMargin:'400px 0px'});
   document.querySelectorAll('main > section, main > div, body > section, footer').forEach(function(s){ io.observe(s); });
 })();
