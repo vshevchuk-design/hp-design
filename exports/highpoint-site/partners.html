@@ -25,9 +25,6 @@
 .phero-sub p b{color:var(--ink);font-weight:600}
 
 /* logo wall */
-.lwall{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:24px}
-.lwall div{height:96px;border:1px solid var(--border);border-radius:16px;display:grid;place-items:center;padding:16px 20px;background:#fff}
-.lwall img{max-height:48px;width:auto;max-width:100%;object-fit:contain;filter:grayscale(1);opacity:.75}
 .lnote{font-size:13px;color:var(--muted-2);margin:0;text-align:center}
 
 /* partner grid with product filter (P2) */
@@ -36,10 +33,6 @@
 .pfilter button:hover{color:var(--fg);border-color:var(--border-2)}
 .pfilter button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .pfilter .cnt{margin-left:auto;align-self:center;font-size:13px;color:var(--muted-2)}
-.pgrid .pcard{transition:opacity .3s,transform .3s var(--ease)}
-.pgrid .pcard.off{display:none}
-.pcard .where{margin:-8px 0 0;font-size:14px;color:var(--muted)}
-.pst.cs{color:var(--ink);background:var(--secondary)}
 .pchip.hit{border-color:color-mix(in srgb,var(--primary) 45%,transparent);color:var(--primary);background:var(--primary-soft)}
 
 /* customer stories */
@@ -120,7 +113,6 @@
 .cta .relief .ctas{margin-top:32px}
 
 @media (max-width:1000px){
-  .lwall{grid-template-columns:repeat(3,1fr)}
   .stories,.records{grid-template-columns:1fr}
   .reads{grid-template-columns:1fr 1fr}
   .reads .qcard{grid-column:1/-1}
@@ -133,8 +125,6 @@
   .phero-band img{object-position:78% 30%}
   .phero-band::after{background:linear-gradient(0deg,var(--band) 0,color-mix(in srgb,var(--band) 75%,transparent) 55%,transparent 85%)}
   .phero-band .copy{padding:32px 24px}
-  .lwall{grid-template-columns:1fr 1fr;gap:12px}
-  .lwall div{height:80px}
   .reads{grid-template-columns:1fr}
   .story .stage{padding:20px;min-height:0}
   .story .sb{padding:24px}
@@ -148,6 +138,28 @@
   .pfilter .cnt{width:100%}
   .cta .relief .ctas{flex-direction:column;align-items:flex-start}
 }
+
+/* ===== partner directory ===== */
+.pdir{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.pd-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:16px;background:#fff;overflow:hidden}
+.pd-card[hidden]{display:none}
+.pd-logo{position:relative;height:128px;display:grid;place-items:center;background:#fff;border-bottom:1px solid var(--border);overflow:hidden}
+.pd-logo img{height:132px;width:132px;margin:-12px 0;max-width:none;object-fit:contain;filter:brightness(1.06)}
+.pd-logo.tagged{height:128px;padding-top:28px}
+.pd-logo.tagged img:not(.own){height:116px;width:116px;margin:-8px 0}
+.pd-logo img.own{height:56px;width:auto;max-width:70%}
+.pd-ini{font-size:26px;font-weight:600;letter-spacing:-.02em;color:var(--primary-deep)}
+.pd-tag{position:absolute;left:12px;top:12px;font-size:12px;font-weight:600;line-height:1;padding:6px 10px;border-radius:999px;background:var(--primary);color:#fff}
+.pd-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px}
+.pd-body h3{font-size:16px;line-height:1.3;letter-spacing:-.01em}
+.pd-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pd-chips .pchip{font-size:12px;padding:3px 10px}
+.pd-more{border:0;background:none;padding:4px 8px 4px 0;min-height:28px;font-size:12px;font-weight:600;color:var(--primary);cursor:pointer}
+.pd-tbd{font-size:12px;padding:3px 10px;border:1px dashed var(--border-2);border-radius:999px;color:var(--muted-2)}
+.pd-go{margin-top:auto;font-size:14px;font-weight:600;color:var(--primary)}
+.pd-go:hover{text-decoration:underline}
+@media (max-width:1100px){ .pdir{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:760px){ .pdir{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .pd-logo{height:104px} .pd-logo.tagged{height:120px} .pd-logo:not(.tagged){height:120px} .pd-logo img{height:124px;width:124px} .pd-body{padding:12px} .pd-body h3{font-size:15px} .pd-tag{left:8px;top:8px;font-size:11px;padding:5px 8px} }
 </style>
 </head>
 <body>
@@ -181,14 +193,6 @@
       <p>Recognized for high quality solutions that deliver excellence and innovation in education.</p>
       <p><b>Join the leaders who rely on us to support their academic goals.</b></p>
     </div>
-    <div class="lwall rv d1" aria-label="Partner institution logos">
-      <div><img src="assets/fiu.svg" alt="FIU logo"></div>
-      <div><img src="assets/bu.svg" alt="Boston University logo"></div>
-      <div><img src="assets/berkeley.svg" alt="UC Berkeley logo"></div>
-      <div><img src="assets/miami.svg" alt="Miami University logo"></div>
-      <div><img src="assets/unc.svg" alt="UNC Chapel Hill logo"></div>
-      <div><img src="assets/houston.svg" alt="University of Houston logo"></div>
-    </div>
   </div>
 </section>
 
@@ -206,18 +210,13 @@
       <button data-f="arm" aria-pressed="false">Advisee Relationship Management</button>
       <button data-f="mc" aria-pressed="false">Message Center</button>
       <button data-f="ca" aria-pressed="false">Course Auditor</button>
-      <span class="cnt" id="pcount" aria-live="polite">8 institutions</span>
+      <button data-f="pa" aria-pressed="false">Packaging Automation</button>
+      <button data-f="cf" aria-pressed="false">Checklist Forms</button>
+      <button data-f="sis" aria-pressed="false">SIS Automation</button>
+      <span class="cnt" id="pcount" aria-live="polite"></span>
     </div>
-    <div class="pgrid" id="pgrid">
-      <article class="pcard rv" data-p="dp sb cx daw"><span class="pst live">Now live</span><h3>University of Maine System</h3><div class="pchips"><span class="pchip" data-k="dp">Degree Planner</span><span class="pchip" data-k="sb">Schedule Builder</span><span class="pchip" data-k="cx">Campus Experience</span><span class="pchip" data-k="daw">Degree Audit Wizard</span></div></article>
-      <article class="pcard rv d1" data-p="dp sb ca"><span class="pst">New partner</span><h3>UC Santa Cruz</h3><div class="pchips"><span class="pchip" data-k="dp">Degree Planner</span><span class="pchip" data-k="sb">Schedule Builder</span><span class="pchip" data-k="ca">Course Auditor</span></div></article>
-      <article class="pcard rv d2" data-p="dp ca cx arm sb mc"><span class="pst">New partner</span><h3>Glendale Community College</h3><div class="pchips"><span class="pchip" data-k="dp">Degree Planner</span><span class="pchip" data-k="ca">Course Auditor</span><span class="pchip" data-k="cx">Campus Experience</span><span class="pchip" data-k="arm">Advisee Relationship Management</span><span class="pchip" data-k="sb">Schedule Builder</span><span class="pchip" data-k="mc">Message Center</span></div></article>
-      <article class="pcard rv" data-p="ca mc cx"><span class="pst cs">Case study</span><h3>Virginia Community College System</h3><p class="where">23 colleges, 40 campuses, one shared PeopleSoft database</p><div class="pchips"><span class="pchip" data-k="ca">Course Auditor</span><span class="pchip" data-k="mc">Message Center</span><span class="pchip" data-k="cx">Campus Experience</span></div></article>
-      <article class="pcard rv d1" data-p="mc cx"><span class="pst cs">Case study</span><h3>University of Miami</h3><p class="where">More than 16,000 students across 11 schools</p><div class="pchips"><span class="pchip" data-k="mc">Message Center</span><span class="pchip" data-k="cx">Campus Experience</span></div></article>
-      <article class="pcard rv d2" data-p="cx"><span class="pst cs">Case study</span><h3>The University of Southern Mississippi</h3><p class="where">Roughly 14,500 students across two campuses</p><div class="pchips"><span class="pchip" data-k="cx">Campus Experience</span></div></article>
-      <article class="pcard rv" data-p="dp"><span class="pst cs">Case study</span><h3>Azusa Pacific University</h3><p class="where">100+ programs under a shared advising model</p><div class="pchips"><span class="pchip" data-k="dp">Degree Planner</span></div></article>
-      <article class="pcard rv d1" data-p="cx dp"><span class="pst cs">Customer story</span><h3>Duke University</h3><p class="where">Design and development partner</p><div class="pchips"><span class="pchip" data-k="cx">Campus Experience</span><span class="pchip" data-k="dp">Degree Planner</span></div></article>
-    </div>
+    <div class="pdir" id="pgrid"></div>
+    <noscript><p class="lead">Turn on JavaScript to see the partner directory.</p></noscript>
   </div>
 </section>
 
@@ -414,21 +413,43 @@ document.querySelectorAll('[data-cycle]').forEach(function(w){
   });
 });
 </script>
+<script src="assets/partners-data.js"></script>
 <script>
-/* partner grid: filter by product chip */
+/* partner directory: rendered from assets/partners-data.js, filtered by product */
 (function(){
-  var bar = document.getElementById('pfilter'), cards = [].slice.call(document.querySelectorAll('#pgrid .pcard')), cnt = document.getElementById('pcount');
+  var N = {cx:'Campus Experience',dp:'Degree Planner',sb:'Schedule Builder',daw:'Degree Audit Wizard',arm:'Advisee Relationship Management',mc:'Message Center',ca:'Course Auditor',pa:'Packaging Automation',cf:'Checklist Forms',sis:'SIS Automation',wfb:'Workflow and Forms Builder'};
+  var bar = document.getElementById('pfilter'), grid = document.getElementById('pgrid'), cnt = document.getElementById('pcount'), SHOW = 2;
+  function el(t, c, x){ var e = document.createElement(t); if(c) e.className = c; if(x) e.textContent = x; return e; }
+  function initials(tile, text){ tile.textContent = ''; tile.appendChild(el('span', 'pd-ini', text)); }
+  var cards = HP_PARTNERS.map(function(p){
+    var o = p[3] || {}, keys = p[2] ? p[2].split(' ') : [], c = el('article', 'pd-card'), tile = el('div', 'pd-logo');
+    var ini = o.ini || p[0].split(/[\s–]+/).filter(function(w){ return /^[A-Z]/.test(w) && w !== 'The'; }).map(function(w){ return w[0]; }).join('').slice(0, 4);
+    if(p[1]){ var im = el('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = function(){ initials(tile, ini); }; if(p[1].indexOf('/') > -1) im.className = 'own'; im.src = p[1].indexOf('/') > -1 ? p[1] : HP_LOGO_BASE + p[1]; tile.appendChild(im); }
+    else initials(tile, ini);
+    if(o.tag) tile.classList.add('tagged'), tile.appendChild(el('span', 'pd-tag', o.tag));
+    c.appendChild(tile);
+    var body = el('div', 'pd-body'); body.appendChild(el('h3', '', p[0]));
+    var chips = el('div', 'pd-chips'); body.appendChild(chips);
+    if(o.href){ var a = el('a', 'pd-go', o.tag === 'Case study' ? 'Read case study →' : 'Read story →'); a.href = o.href; a.setAttribute('aria-label', a.textContent.replace(' →', '') + ': ' + p[0]); body.appendChild(a); }
+    c.appendChild(body); grid.appendChild(c);
+    var open = false, f = 'all';
+    function draw(){
+      chips.textContent = '';
+      if(!keys.length){ chips.appendChild(el('span', 'pd-tbd', 'Products to be added')); return; }
+      var k = keys.slice(); if(f !== 'all' && k.indexOf(f) > -1){ k.splice(k.indexOf(f), 1); k.unshift(f); }
+      (open ? k : k.slice(0, SHOW)).forEach(function(x){ chips.appendChild(el('span', 'pchip' + (x === f ? ' hit' : ''), N[x])); });
+      if(k.length > SHOW){ var b = el('button', 'pd-more', open ? 'Show less' : '+' + (k.length - SHOW) + ' more'); b.type = 'button'; b.setAttribute('aria-expanded', open); b.setAttribute('aria-label', b.textContent + ' products, ' + p[0]); b.onclick = function(){ open = !open; draw(); chips.querySelector('.pd-more').focus(); }; chips.appendChild(b); }
+    }
+    draw();
+    return { set: function(v){ f = v; var hit = v === 'all' || keys.indexOf(v) > -1; c.hidden = !hit; draw(); return hit; } };
+  });
+  function apply(f){ var n = cards.filter(function(c){ return c.set(f); }).length; cnt.textContent = n + (n === 1 ? ' institution' : ' institutions'); }
   bar.addEventListener('click', function(e){
     var b = e.target.closest('button'); if(!b) return;
-    var f = b.dataset.f, n = 0;
     bar.querySelectorAll('button').forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-    cards.forEach(function(c){
-      var hit = f === 'all' || c.dataset.p.split(' ').indexOf(f) > -1;
-      c.classList.toggle('off', !hit); c.classList.add('in'); if(hit) n++;
-      c.querySelectorAll('.pchip').forEach(function(p){ p.classList.toggle('hit', f !== 'all' && p.dataset.k === f); });
-    });
-    cnt.textContent = n + (n === 1 ? ' institution' : ' institutions');
+    apply(b.dataset.f);
   });
+  apply('all');
 })();
 </script>
 </body>

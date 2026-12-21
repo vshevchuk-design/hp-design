@@ -1,0 +1,60 @@
+/* Partner directory (partners.html). One line per institution.
+   TO ADD PRODUCTS: put codes into the third field, e.g. 'cx dp sb'. An empty string shows the "Products to be added" placeholder.
+   Codes: cx Campus Experience · dp Degree Planner · sb Schedule Builder · daw Degree Audit Wizard · arm Advisee Relationship Management
+          mc Message Center · ca Course Auditor · pa Packaging Automation · cf Checklist Forms · sis SIS Automation · wfb Workflow and Forms Builder
+   Fields: name, logo file ('' = initials tile), products, optional { tag, href }
+   Product data source: the partner logos on each highpoint.io product page, plus the partner announcements. */
+window.HP_LOGO_BASE = 'https://www.highpoint.io/assets/highpoint/';
+window.HP_PARTNERS = [
+  ['University of Maine System', 'Group-48.png', 'dp sb cx daw', { tag: 'Now live' }],
+  ['UC Santa Cruz', '', 'dp sb ca', { tag: 'New partner', ini: 'UCSC' }],
+  ['Glendale Community College', '', 'dp ca cx arm sb mc', { tag: 'New partner', ini: 'GCC' }],
+  ['Virginia Community College System', 'Group-9.png', 'ca mc cx cf sis', { tag: 'Case study', href: 'case-study-vccs.html' }],
+  ['University of Miami', 'miami-logo.png', 'mc cx', { tag: 'Case study', href: 'case-study-miami.html' }],
+  ['The University of Southern Mississippi', 'Group-8.png', 'cx', { tag: 'Case study', href: 'case-study-usm.html' }],
+  ['Azusa Pacific University', 'azusa-logo.png', 'dp cx arm mc', { tag: 'Case study', href: 'case-study-apu.html' }],
+  ['Duke University', 'DUKE.png', 'cx dp sb mc cf sis', { tag: 'Customer story', href: 'article-duke-dukehub-modernization-peoplesoft-campus-experience.html' }],
+  ['Boston University', 'bu-logo.png', 'cx dp sb daw arm mc pa cf sis'],
+  ['Florida International University', 'fiu-logo.png', 'cx dp sb daw arm mc ca'],
+  ['UNC–Chapel Hill', 'assets/unc.svg', 'cx dp sb daw arm mc ca'],
+  ['Rose State College', 'rose-state-logo.png', 'cx dp sb daw arm mc ca pa sis'],
+  ['University of Pittsburgh', 'pittsburgh-logo.png', 'cx dp sb daw'],
+  ['University of Houston', 'houston-logo.png', 'dp sb daw ca'],
+  ['Los Rios Community College District', 'los-rios-logo.png', 'dp sb mc ca sis'],
+  ['Southern Methodist University', 'smu-logo-1.png', 'sb daw mc'],
+  ['University of Virginia', 'Group-27.png', 'cx cf sis'],
+  ['UC Berkeley', 'berkeley-logo-1.png', 'dp'],
+  ['Palomar College', 'Group-34.png', 'sb daw'],
+  ['University of Wisconsin–Platteville', 'platteville-logo.png', 'daw pa'],
+  ['Illinois Central College', 'icc-logo.png', 'arm sis'],
+  ['Madison Area Technical College', 'Group-51.png', 'mc sis'],
+  ['San Diego Community College District', 'san-diego-cc-logo.png', 'pa'],
+  ['Kentucky Community & Technical College System', 'Group-46.png', 'ca'],
+  ['University of Louisville', 'louisville-logo.png', 'ca'],
+  ['Florida State College at Jacksonville', 'fscj-logo.png', 'ca'],
+  ['Cerritos College', 'cerritos-logo.png', 'sis'],
+  ['Duke Kunshan University', 'duke-kunshan-logo.png', 'arm'],
+  ['Chico State', '', 'pa cf sis', { ini: 'CSU' }],
+  ['Singapore Management University', '', 'dp daw', { ini: 'SMU' }],
+  ['North Dakota University System', '', 'ca', { ini: 'NDUS' }],
+  /* products not known yet */
+  ['Clarkson University', 'clarkson-logo.png', ''],
+  ['College of Southern Nevada', 'southern-nevada-logo.png', ''],
+  ['Coppin State University', 'Group-36.png', ''],
+  ['Daytona State College', 'daytona-logo.png', ''],
+  ['Emory University', 'Group-38.png', ''],
+  ['Gettysburg College', 'gettysburg-logo.png', ''],
+  ['Houston Community College', 'Group-4.png', ''],
+  ['Indiana University', 'indiana-logo-1.png', ''],
+  ['Long Beach City College', 'Group-52.png', ''],
+  ['Lorain County Community College', 'lccc-logo-square.png', ''],
+  ['Loyola University Chicago', 'loyola-logo.png', ''],
+  ['Nevada State University', 'nevada-state-logo.png', ''],
+  ['Seminole State College of Florida', 'Group-6.png', ''],
+  ['Singapore University of Technology and Design', 'Group-47.png', ''],
+  ['Syracuse University', 'syracuse-logo-1.png', ''],
+  ['Towson University', 'Group-41.png', ''],
+  ['UMBC', 'umbc-logo.png', ''],
+  ['Walla Walla University', 'Group-25.png', ''],
+  ['Washington Community & Technical Colleges', 'Group-40.png', '']
+];
