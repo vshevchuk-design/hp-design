@@ -1196,8 +1196,19 @@ a.dx-fix:hover{transform:translateY(-2px)}
   }, {threshold:.15});
   document.querySelectorAll('.rv, #ways').forEach(function(el){ rvIO.observe(el); });
 
-  /* logo marquee: duplicate once for a seamless loop */
-  var lt = document.getElementById('logo-track'); lt.innerHTML += lt.innerHTML;
+  /* logo marquee: each half is wide enough for the screen, so the strip never runs out; second half is the seamless copy */
+  (function(){
+    var lt = document.getElementById('logo-track'), one = lt.innerHTML, copies = 0;
+    var hid = one.replace(/alt="[^"]*"/g, 'alt="" aria-hidden="true"');
+    function fit(){
+      var need = Math.max(2, Math.ceil(innerWidth / 900));
+      if(need <= copies) return;
+      copies = need;
+      lt.innerHTML = one + hid.repeat(copies * 2 - 1);
+      lt.style.animationDuration = 40 * copies + 's';
+    }
+    fit(); addEventListener('resize', fit);
+  })();
 
   /* ---------- hero: ring, live seats, "updated" ticker ---------- */
   setTimeout(function(){
