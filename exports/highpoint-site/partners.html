@@ -52,35 +52,6 @@
 .readbar{height:10px}
 .readbar i{width:0;transition:width 1.8s var(--ease) .2s}
 .miami[data-step="1"] .readbar i{width:80%}
-/* swaps never overlap: the outgoing label is gone before the incoming one starts, in both directions */
-.syncc .old{color:var(--muted-2);position:relative;transition:opacity .25s .25s}
-.syncc .old::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;background:var(--muted-2);transform:scaleX(0);transform-origin:left}
-.syncc[data-step="1"] .old::after{transform:scaleX(1);transition:transform .5s var(--ease)}
-.syncc .now{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--primary);opacity:0;transform:translateX(-6px);transition:opacity .2s,transform 0s .2s}
-.syncc[data-step="1"] .now{opacity:1;transform:none;transition:opacity .4s .9s,transform .4s var(--ease) .9s}
-.syncc[data-step="1"] .old{opacity:0;transition:opacity .25s .6s}
-.syncc .swap>*{justify-self:start}
-.syncc .swap{margin-left:0}
-.syncc .live-dot{width:6px;height:6px}
-.usm .saved{opacity:0;transition:opacity .2s}
-.usm[data-step="1"] .saved{opacity:1;transition:opacity .3s .25s}
-.usm .pending{transition:opacity .25s .25s}
-.usm[data-step="1"] .pending{opacity:0;transition:opacity .2s}
-.swap{position:relative;margin-left:auto;display:grid}
-.swap>*{grid-area:1/1;justify-self:end}
-
-/* public record cards (P16) */
-.records{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:56px}
-.record{position:relative;border:1px solid var(--border);border-radius:20px;background:#fff;padding:32px;display:flex;flex-direction:column;gap:20px}
-.record::before{content:"";position:absolute;left:32px;right:32px;top:0;height:3px;background:var(--primary);border-radius:0 0 3px 3px}
-.record .rh{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2)}
-.record .seal{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--border-2);display:grid;place-items:center;flex:none}
-.record .seal svg{width:18px;height:18px;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.record h3{font-size:22px;letter-spacing:-.02em}
-.record q{font-size:18px;line-height:1.6;color:var(--ink);quotes:"\201C" "\201D"}
-.record .src{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:20px;border-top:1px dashed var(--border-2)}
-.record .src span{font-size:12px;font-weight:500;border:1px solid var(--border);border-radius:999px;padding:4px 10px;color:var(--muted)}
-.record .src span.vote{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent);background:var(--ok-soft)}
 
 /* read more row */
 .reads{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;margin-top:56px}
@@ -99,7 +70,7 @@
 .cta .relief .ctas{margin-top:32px}
 
 @media (max-width:1000px){
-  .stories,.records{grid-template-columns:1fr}
+  .stories{grid-template-columns:1fr}
   .reads{grid-template-columns:1fr 1fr}
   .reads .qcard{grid-column:1/-1}
 }
@@ -108,8 +79,6 @@
   .story .stage{padding:20px;min-height:0}
   .story .sb{padding:24px}
   .flagbar{grid-template-columns:88px 1fr 56px}
-  .record{padding:24px}
-  .record::before{left:24px;right:24px}
   .pfilter .cnt{width:100%}
   .cta .relief .ctas{flex-direction:column;align-items:flex-start}
 }
@@ -197,6 +166,72 @@
 .story .who{gap:8px}
 .story .go{margin:0;white-space:nowrap}
 @media (max-width:600px){ .story .one{flex-direction:column;align-items:flex-start;gap:8px} .story .one p{max-width:none} .story .one strong{font-size:60px} }
+
+/* live scenes. .sw stacks two labels: .a leaves before .b arrives, in both directions */
+.sw{display:grid;justify-items:start}
+.sw>*{grid-area:1/1;white-space:nowrap}
+.sw>.a{transition:opacity .2s .2s}.sw>.a.done{opacity:0;transition:opacity .15s}
+.sw>.b{opacity:0;transition:opacity .15s}.sw>.b.done{opacity:1;transition:opacity .25s .2s}
+.app-top .sw,.feed .cr,.rec-r .sw,.sv .sw{justify-items:end}
+.sv .sw{justify-items:center}
+.story .live-dot{width:6px;height:6px}
+/* USM: phone writes straight to PeopleSoft */
+.fld{display:flex;align-items:center;gap:12px;padding:12px 14px;border-color:var(--border-2)}
+.usm[data-step="1"] .fld,.usm[data-step="2"] .fld{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent)}
+.fld{transition:border-color .25s,box-shadow .25s}
+.fv{flex:1;display:grid;gap:2px}.fv b{font-size:15px;font-weight:600;color:var(--ink)}
+.fv .typed{clip-path:inset(0 100% 0 0)}
+.fv .typed.done{clip-path:inset(0 0 0 0);transition:opacity 0s .2s,clip-path 1s steps(12) .2s}
+.sv{height:32px;padding:0 14px;border-radius:999px;background:var(--primary);color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;transition:background .3s,color .3s}
+.usm[data-step="2"] .sv{animation:press .45s var(--ease)}
+.usm[data-step="3"] .sv{background:var(--ok-soft);color:var(--ok)}
+@keyframes press{35%{transform:scale(.88);box-shadow:0 0 0 8px color-mix(in srgb,var(--primary) 18%,transparent)}}
+.wire{position:relative;height:40px;margin-left:28px;border-left:2px dashed color-mix(in srgb,var(--primary) 35%,transparent);display:flex;align-items:center;padding-left:14px}
+.wire .pk{position:absolute;left:-6px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 18%,transparent);opacity:0}
+.usm[data-step="2"] .pk{animation:pk .6s .3s cubic-bezier(.5,0,.4,1) both}
+@keyframes pk{0%{opacity:0;transform:none}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateY(40px)}}
+.psrec{overflow:hidden}
+.rec-h{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--ink);color:#fff;font-size:12px;font-weight:600}
+.rec-h .live-dot,.rec-h .live-dot::after{border-color:#7EB8FE}.rec-h .live-dot{background:#7EB8FE}
+.rec-r{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-size:13px}
+.rec-r+.rec-r{border-top:1px solid var(--border)}
+.rec-r b{font-weight:600;color:var(--ink)}
+.usm[data-step="3"] .hit{animation:hit 1.8s both}
+@keyframes hit{0%,35%{background:var(--ok-soft)}100%{background:transparent}}
+/* APU: a posted grade moves the plan */
+.syncc .course{position:relative;transition:border-color .3s,background .3s}
+.graded .gr{position:absolute;right:8px;top:50%;height:22px;min-width:28px;padding:0 6px;border-radius:999px;background:var(--ok);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;transform:translateY(-50%) scale(0);transition:transform .2s}
+.graded.done .gr{transform:translateY(-50%) scale(1);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.graded.done{border-left-color:var(--ok);background:var(--ok-soft)}
+.slot{border-radius:6px;outline:1.5px dashed var(--border-2);outline-offset:-1px;margin-bottom:6px}
+.slot .course{margin:0;opacity:0;transform:translateY(26px) scale(.96);transition:opacity .2s,transform 0s .2s}
+.slot .course.done{opacity:1;transform:none;transition:opacity .25s,transform .6s cubic-bezier(.2,1.2,.4,1)}
+.feed{margin-top:10px;padding:11px 14px;display:grid;gap:9px;transition:border-color .3s,box-shadow .3s}
+.syncc[data-step="1"] .feed{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent)}
+.feed-t{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.feed-t b{font-weight:600;color:var(--ink)}
+.feed .cr{margin-left:auto;font-weight:600;color:var(--ink)}
+.pbar{height:6px;border-radius:3px;background:var(--secondary);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:3px;background:var(--primary);width:60%;transition:width .3s}
+.pbar i.done{width:62.5%;transition:width .9s var(--ease)}
+/* public record: the source document itself, its key sentence marked */
+.story.doc:hover{border-color:var(--border);box-shadow:none;transform:none}
+.story.doc:hover .stage .ui{transform:none}
+.doc .di{width:16px;height:16px;margin-right:8px;flex:none;stroke:var(--primary);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.doc .page{flex:1;padding:22px 28px 0;background:#fff;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.doc .ln{display:grid;gap:8px}.doc .ln i{height:6px;border-radius:3px;background:var(--secondary)}
+.doc .page p{margin:0;font-size:16px;line-height:1.7;color:var(--ink)}
+.doc q{quotes:none;padding:3px 0;background:linear-gradient(color-mix(in srgb,var(--primary) 16%,#fff),color-mix(in srgb,var(--primary) 16%,#fff)) 0 0/0 100% no-repeat;transition:background-size .3s}
+.doc q.done{background-size:100% 100%;transition:background-size 2.2s cubic-bezier(.4,0,.3,1)}
+.votes{display:flex;align-items:center;gap:6px;font-size:13px}
+.votes .sub{margin-right:4px}
+.votes i{width:20px;height:20px;border-radius:50%;background:var(--ok);display:grid;place-items:center;transform:scale(0);transition:transform .2s}
+.votes.done i{transform:none;transition:transform .35s calc(var(--n)*90ms) cubic-bezier(.3,1.6,.5,1)}
+.votes svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.votes b{margin-left:6px;font-weight:600;color:var(--ok);opacity:0;transition:opacity .2s;white-space:nowrap}
+.votes.done b{opacity:1;transition:opacity .3s .8s}
+.tag-d{font-size:13px;color:var(--muted)}
+@media (max-width:600px){ .doc .page{padding:18px 18px 0;gap:14px} .doc .page p{font-size:14px;line-height:1.65} .votes{gap:4px} .votes i{width:16px;height:16px} .votes .sub{display:none} }
 </style>
 </head>
 <body>
@@ -306,14 +341,15 @@
       <!-- USM -->
       <article class="story rv">
         <div class="stage">
-          <div class="ui usm" data-cycle="2000,4600" aria-label="A change on mobile writes straight back to PeopleSoft">
-            <div class="app-top"><h5>Dashboard</h5><span class="sub" style="margin-left:auto">Mobile</span></div>
+          <div class="ui usm" data-cycle="1500,1500,900,5200" role="img" aria-label="A student changes her address on her phone and the PeopleSoft record updates in real time">
+            <div class="app-top"><h5>Campus Experience</h5><span class="sub" style="margin-left:auto">Ava's phone</span></div>
             <div class="wbody">
-              <div style="font-weight:600;font-size:18px;letter-spacing:-.02em;margin-bottom:10px">Hello Ava!</div>
-              <div class="card">
-                <div class="row" style="font-size:12px"><div style="flex:1"><b>Address update</b><div class="sub">Hattiesburg campus</div></div><span class="swap"><span class="badge b-neutral pending">Saving…</span><span class="badge b-ok saved">Saved to PeopleSoft</span></span></div>
-                <div class="row" style="font-size:12px"><div style="flex:1"><b>Holds</b><div class="sub">None on your account</div></div><span class="badge b-ok">Clear</span></div>
-                <div class="row" style="font-size:12px"><div style="flex:1"><b>Spring classes</b><div class="sub">4 enrolled</div></div><span class="sub">Real-time</span></div>
+              <div class="card fld"><div class="fv"><span class="sub">Home address</span><span class="sw"><b class="a" data-at="1">118 Pine St</b><b class="b typed" data-at="1">412 Hardy St</b></span></div><span class="sv" data-at="2"><span class="sw"><span class="a" data-at="3">Save</span><span class="b" data-at="3">Saved ✓</span></span></span></div>
+              <div class="wire"><i class="pk" data-at="2"></i><span class="sub">Real time</span></div>
+              <div class="card psrec">
+                <div class="rec-h"><span class="live-dot"></span>PeopleSoft record</div>
+                <div class="rec-r hit" data-at="3"><span class="sub">Home address</span><span class="sw"><b class="a" data-at="3">118 Pine St</b><b class="b" data-at="3">412 Hardy St</b></span></div>
+                <div class="rec-r"><span class="sub">Campus</span><b>Hattiesburg</b></div>
               </div>
             </div>
           </div>
@@ -328,14 +364,17 @@
       <!-- APU -->
       <article class="story rv d1">
         <div class="stage">
-          <div class="ui syncc" data-cycle="2000,5000" aria-label="Plans drawn from the live PeopleSoft record instead of an overnight sync">
-            <div class="app-top"><h5>Degree Planner</h5><span class="badge b-ok" style="margin-left:auto">On track</span></div>
+          <div class="ui syncc" data-cycle="1700,1700,1500,5200" role="img" aria-label="A grade posts in PeopleSoft, the degree plan updates at once and the last course is added">
+            <div class="app-top"><h5>Degree Planner</h5><span class="sw" style="margin-left:auto"><span class="badge b-warn a" data-at="3">1 course to plan</span><span class="badge b-ok b" data-at="3">On track</span></span></div>
             <div class="wbody">
               <div class="mini-terms" style="grid-template-columns:1fr 1fr">
-                <div class="term"><h6>Fall 26</h6><div class="course"><b>BIOL 210</b>Genetics</div><div class="course g"><b>CHEM 240</b>Org Chem I</div></div>
-                <div class="term"><h6>Spring 27</h6><div class="course g"><b>CHEM 241</b>Org Chem II</div><div class="course"><b>BIOL 310</b>Cell Biology</div></div>
+                <div class="term"><h6>Fall 26</h6><div class="course graded" data-at="2"><b>BIOL 210</b>Genetics<span class="gr">A−</span></div><div class="course g"><b>CHEM 240</b>Org Chem I</div></div>
+                <div class="term"><h6>Spring 27</h6><div class="course g"><b>CHEM 241</b>Org Chem II</div><div class="slot"><div class="course" data-at="3"><b>BIOL 310</b>Cell Biology</div></div></div>
               </div>
-              <div class="card" style="margin-top:10px"><div class="row" style="font-size:12px"><span class="sub" style="width:56px">Source</span><span class="usm-swap swap"><span class="old">Overnight batch sync</span><span class="now"><span class="live-dot"></span>Live PeopleSoft record</span></span></div></div>
+              <div class="card feed" data-at="1">
+                <div class="feed-t"><span class="live-dot"></span><span class="sw"><span class="a" data-at="1">Live PeopleSoft record</span><span class="b" data-at="1"><b>BIOL 210</b> grade posted</span></span><span class="sw cr"><span class="a" data-at="2">72 / 120 cr</span><span class="b" data-at="2">75 / 120 cr</span></span></div>
+                <div class="pbar"><i data-at="2"></i></div>
+              </div>
             </div>
           </div>
         </div>
@@ -354,18 +393,40 @@
   <div class="wrap">
     <span class="eyebrow rv">On the public record</span>
     <h2 class="h2 rv d1" style="margin-top:20px">What peer boards of trustees<br><span class="dim">have documented.</span></h2>
-    <div class="records">
-      <article class="record rv">
-        <div class="rh"><span class="seal"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></span>Board minutes</div>
-        <h3>Florida International University</h3>
-        <q>By consolidating three (3) existing systems, Civitas, Edunav, and EAB to HighPoint Technology Solutions, Inc, the University anticipates saving approximately $166,000.</q>
-        <div class="src"><span>Board of Trustees Finance &amp; Facilities Committee minutes</span><span>Sept. 14, 2023</span></div>
+    <div class="stories">
+      <article class="story doc rv">
+        <div class="stage">
+          <div class="ui" data-cycle="900,2600,9000">
+            <div class="app-top"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg><h5>Board minutes</h5><span class="sub" style="margin-left:auto">Sept. 14, 2023</span></div>
+            <div class="page">
+              <div class="ln" aria-hidden="true"><i style="width:38%"></i><i></i><i style="width:84%"></i></div>
+              <p>“<q data-at="1">By consolidating three (3) existing systems, Civitas, Edunav, and EAB to HighPoint Technology Solutions, Inc, the University anticipates saving approximately $166,000.</q>”</p>
+              <div class="ln" aria-hidden="true"><i></i><i style="width:92%"></i><i style="width:64%"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="sb">
+          <h3>Florida International University</h3>
+          <div class="one"><strong>$166K</strong><p>approximate saving anticipated, <b>by consolidating three systems into HighPoint</b></p></div>
+          <div class="ft"><div class="who"><span class="tag-d">Board of Trustees Finance &amp; Facilities Committee minutes</span></div></div>
+        </div>
       </article>
-      <article class="record rv d1">
-        <div class="rh"><span class="seal"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg></span>Board resolution</div>
-        <h3>Illinois State University</h3>
-        <q>Other, similar solutions require a separate system to install and operate… introducing additional potential vectors for service interruptions or data loss.</q>
-        <div class="src"><span>Board of Trustees Resolution 2025.12/41</span><span>Dec. 12, 2025</span><span class="vote">Approved 8–0</span></div>
+      <article class="story doc rv d1">
+        <div class="stage">
+          <div class="ui" data-cycle="900,2600,9000">
+            <div class="app-top"><svg class="di" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg><h5>Board resolution</h5><span class="sub" style="margin-left:auto">Dec. 12, 2025</span></div>
+            <div class="page">
+              <div class="ln" aria-hidden="true"><i style="width:38%"></i><i></i><i style="width:84%"></i></div>
+              <p>“<q data-at="1">Other, similar solutions require a separate system to install and operate… introducing additional potential vectors for service interruptions or data loss.</q>”</p>
+              <div class="votes" data-at="2"><span class="sub">Vote</span><i style="--n:0"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><i style="--n:1"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><i style="--n:2"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><i style="--n:3"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><i style="--n:4"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><i style="--n:5"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><i style="--n:6"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><i style="--n:7"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></i><b>Approved 8–0</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="sb">
+          <h3>Illinois State University</h3>
+          <div class="one"><strong>8–0</strong><p>board vote to approve, <b>citing the risks of running a separate system</b></p></div>
+          <div class="ft"><div class="who"><span class="tag-d">Board of Trustees Resolution 2025.12/41</span></div></div>
+        </div>
       </article>
     </div>
   </div>
