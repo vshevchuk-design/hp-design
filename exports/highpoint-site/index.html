@@ -331,8 +331,10 @@ a.dx-fix:hover{transform:translateY(-2px)}
 .lt .ph.on{color:var(--muted)}
 .l-hp .lt .ph{background:var(--tint) padding-box;box-shadow:none}
 .lt .fill{position:absolute;left:0;top:2px;height:36px;border-radius:9px;pointer-events:none}
-.l-sis .fill{width:var(--t);background:hsl(220 10% 40% / .14);box-shadow:inset -2px 0 0 var(--muted-2)}
-.l-hp .fill{width:var(--tf);background:var(--primary)}
+/* each phase fills inside its own rounded shape; -2px / +4px put the edge exactly under the cursor despite the 2px border */
+.l-sis .ph{isolation:isolate}
+.l-sis .ph::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:-2px;width:calc(clamp(0,(var(--tn) - var(--s)) / var(--w),1) * (100% + 4px));background:hsl(220 10% 40% / .16)}
+.l-hp .fill{left:2px;width:max(0px,calc(var(--tf) - 2px));background:var(--primary)}
 .risk{position:absolute;left:16%;top:48px;max-width:calc(var(--t) - 16%);font-size:11px;font-weight:600;color:var(--attn-text);border-top:2px dotted var(--attn);padding-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:84%}
 .l-hp .live{position:absolute;left:12%;top:2px;height:36px;width:var(--tl);border-radius:9px;display:flex;align-items:center;gap:10px;padding:0 12px;overflow:hidden;white-space:nowrap;font-size:12.5px;font-weight:600;color:var(--primary);border:1px solid color-mix(in srgb,var(--primary) 35%,transparent);background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--primary) 14%,#fff) 0 18px,color-mix(in srgb,var(--primary) 7%,#fff) 18px 36px);opacity:0;transition:opacity .3s;animation:rcLive 1.2s linear infinite;animation-play-state:paused}
 .race.hp-live .l-hp .live{opacity:1}
@@ -1102,11 +1104,10 @@ a.dx-fix:hover{transform:translateY(-2px)}
           <div class="lane l-sis">
             <div class="ln"><b>Replace the SIS</b><span id="rs-sis">Selection &amp; RFP</span></div>
             <div class="lt">
-              <div class="ph" style="left:0;width:16%">Selection &amp; RFP</div>
-              <div class="ph" style="left:16%;width:40%">Migration &amp; consulting</div>
-              <div class="ph" style="left:56%;width:24%">Retraining</div>
-              <div class="ph" style="left:80%;width:20%">Cutover</div>
-              <i class="fill"></i>
+              <div class="ph" style="--s:0;--w:0.16;left:0;width:16%">Selection &amp; RFP</div>
+              <div class="ph" style="--s:0.16;--w:0.4;left:16%;width:40%">Migration &amp; consulting</div>
+              <div class="ph" style="--s:0.56;--w:0.24;left:56%;width:24%">Retraining</div>
+              <div class="ph" style="--s:0.8;--w:0.2;left:80%;width:20%">Cutover</div>
               <span class="risk">Campus-wide disruption · risk carried by every office</span>
             </div>
           </div>
