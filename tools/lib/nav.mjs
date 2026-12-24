@@ -154,6 +154,7 @@ export const DESIGN_PRODUCTS = {
   "arm-admin": {
     label: "ARM Admin",
     items: {
+      "arm-admin-pages": { label: "ARM Admin pages", href: "designs/arm-admin-pages.html" },
       "arm-global-settings": { label: "Global Settings", href: "designs/arm-global-settings.html" },
     },
   },

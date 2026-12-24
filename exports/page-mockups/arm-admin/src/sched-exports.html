@@ -1,0 +1,148 @@
+@@meta
+{ "narrow": true, "states": [["default","MIS-SS"],["var","VAR"],["mis-preview","MIS-SS preview"],["var-preview","VAR preview"],["preview-loading","Preview loading"],["preview-empty","Preview empty"],["missing","Missing fields"],["error-preview","Error preview"],["error-download","Error download"],["view","View an export"],["delete","Delete"],["many","Many exports"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling Admin — Exports (MIS-SS and VAR)
+FOR: staff who prepare the state report files, mainly at California community colleges
+PURPOSE: Previews and downloads the two state files for a term, and keeps the history of what was exported.
+LOOKS LIKE: the two current live pages, "MIS-SS Export" and "VAR Export" (same fields, buttons and history), drawn like the HighPoint design pages. On the live page the Exports tab is a menu with these two; here they are two tabs on one page. Names are the same as on Settings, Compliance, where both files are set up. Sample data is invented.
+URL: /arm/ui/scheduling/admin/mis-ss-export and /arm/ui/scheduling/admin/mis-vr-export. The term and the preview are not kept.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (seen on the live page):
+  - Submission history: /scheduling/reports/mis-ss/history and /scheduling/reports/mis-vr/history; names of the people: /scheduling/lookups/people/<id>.
+  - Terms for VAR: /scheduling/lookups/term. What fills the preview: OPEN QUESTIONS 1.
+ACTIONS: switch between the files; choose a term; preview the rows; download the file, which also adds it to the history; view, download again or delete a past export.
+ITEMS:
+  - History row: term in words (2026 Fall), date and time, who exported it, number of rows, checksum (first 12 characters, the whole one is what a screen reader and the copy get), row menu.
+  - Preview row, MIS-SS: one student with the values of SS06 to SS11. Preview row, VAR: one student, program and service with the number of contacts. Codes are shown with their names where there is one.
+OPEN QUESTIONS:
+  1. The previews and "View" weren't opened on the live page (they show real students). Their columns here come from the page's own texts: per student for SS06 to SS11, and per student, program and service for VAR. Confirm the columns and the call.
+  2. MIS-SS asks for the term as a typed code (STRM), VAR has a list of terms. Can MIS-SS use the same list? The mockup uses the list for both.
+  3. MIS-SS asks for the District-College ID here and again on Settings, Compliance. Should this field be filled from Settings, or go away?
+  4. What the page says when the ID in Settings is empty, or a file has errors the state would reject. The live text also says the MIS-SS column positions are "provisional pending DED verification": is that still true, and should users see it?
+  5. Does deleting from the history remove the file for good, and who may do it?
+  6. Is a term exported twice normal? The mockup adds a second row and doesn't warn.
+  7. Is the MIS-SS history the same table as VAR? It was empty on the live page.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", two links: "Migration" and "My schedule" -->
+  <!-- action: Migration opens Scheduling Migration; My schedule opens the advisor's own Scheduling page (/arm/ui/scheduling/staff) -->
+  <!-- phone: both move into a DropdownMenu behind an IconButton "More" -->
+  <a class="tlink" href="sched-migration.html">Migration</a><a class="tlink" href="#">My schedule</a>
+  <span class="pos tmore"><button class="iconbtn iconbtn--outline" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><i data-ic="more"></i></button><div class="menu" id="more-menu" role="menu" hidden><a class="mi" role="menuitem" href="sched-migration.html">Migration</a><a class="mi" role="menuitem" href="#">My schedule</a></div></span>
+
+@@style
+.tlink { padding: 8px; border-radius: var(--radius); color: var(--text-2); font-weight: 600; white-space: nowrap; } .tlink:hover { background: var(--neutral-hover); color: var(--text); text-decoration: none; } .tmore { display: none; } .tmore a.mi { color: var(--text); text-decoration: none; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.exf { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; padding: 0 24px 24px; } .exf .field { width: 240px; } .exf__b { display: flex; gap: 8px; padding-top: 28px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.rowmenu { display: inline-flex; vertical-align: middle; } .rowmenu .menu { min-width: 180px; text-align: left; } .rowact { width: 32px; height: 32px; background: var(--surface); }
+.panel { overflow: visible; } .card > .alert { margin: 0 24px 24px; } .dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .dlg .mcards { border: 1px solid var(--border); border-radius: var(--radius); }
+@media (min-width: 1024px) { .card .mcards th:first-child, .card .mcards td:first-child { padding-left: 24px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .card .mcards tr { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 1023px) { .mcards td.act { text-align: left; } .mcards td[data-label].right { text-align: right; } }
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td[data-label].right { text-align: left; } }
+@media (max-width: 1023px) { #hist td.act { position: absolute; top: 12px; right: 16px; margin: 0; flex: none; width: auto; } #hist .mcards tr { position: relative; } #hist .mcards td.mc-full .btn { width: 32px; } #hist .mcards td:first-child { min-height: 28px; } }
+#pbody th, #vbody th { white-space: normal; vertical-align: bottom; }
+@media (min-width: 560px) and (max-width: 1023px) { .mcards tr:not(.mc-group) td:first-child:not([data-label]):not(.mc-hide) { flex: 0 0 100%; } #pbody td[data-label], #vbody td[data-label] { flex: 1 1 28%; } #hist td.act { right: 24px; } }
+@media (max-width: 767px) {
+  .tlink { display: none; } .tmore { display: flex; } .topbar__end { width: auto; }
+  .exf { padding: 0 16px 16px; } .exf .field, .exf__b { width: 100%; } .exf__b { padding-top: 0; } .exf__b .btn { flex: 1; } .card > .alert { margin: 0 16px 16px; }
+}
+
+@@body
+  <!-- ui-next: SegmentedTabs | "MIS-SS" and "VAR" -->
+  <!-- action: shows the other file and changes the address to its own (URL); a preview is dropped -->
+  <!-- phone: the same, on the left -->
+  <div class="toolbar"><div class="seg" role="tablist" aria-label="State report file"><button class="tab" role="tab" type="button" data-tab="mis">MIS-SS</button><button class="tab" role="tab" type="button" data-tab="var">VAR</button></div></div>
+
+  <!-- ===== THE FILE ===== -->
+  <!-- ui-next: Card | title Text as="h2" and one line: "MIS-SS export" / "The California Community Colleges Student Success file (SS06 to SS11) for one term. A download is added to the submission history; you send the file to the state." or "VAR export" / "The Vision-Aligned Reporting (VR) file for one term: how many contacts each student had, by program and service. A download is added to the submission history; you send the file through the usual MIS submission." -->
+  
+  <section class="card" aria-labelledby="x-t"><div class="scard__head"><div><h2 id="x-t"></h2><p class="t2" id="x-d"></p></div></div>
+    <div class="exf">
+      <!-- ui-next: Field + SelectField | "Term", required, search inside the list; each term with its code, "2026 Fall (2609)", newest first --><!-- rule: empty: "Choose a term." Changing it drops the preview -->
+      <div class="field" data-f="term" id="f-term"></div>
+      <!-- state: only for MIS-SS --><!-- ui-next: Field + TextInput | "District-College ID", required, hint "3 characters, field GI01." --><!-- rule: empty or not 3 characters: "Enter the 3-character ID." -->
+      <div class="field" data-f="gi" id="f-gi"><label for="gi">District-College ID<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="gi" type="text" maxlength="3" aria-required="true" /></div><p class="hint">3 characters, field GI01.</p><p class="err" hidden></p></div>
+      <div class="exf__b">
+        <!-- ui-next: Button | variant="outline", "Preview" --><!-- action: checks the fields, then loads the rows into the Preview card below; nothing is saved --><!-- rule: both buttons are always active and say what is missing (disabled without a reason on the live page) -->
+        <button class="btn" type="button" id="prev">Preview</button>
+        <!-- ui-next: Button | variant="primary", "Download file"; while preparing disabled, "Preparing…" --><!-- action: checks the fields, builds the fixed-width file, downloads it and adds it to the submission history; toast variant="success" "File downloaded and added to the history". Failed: the Alert below; nothing is added to the history --><!-- rule: works without a preview, as on the live page -->
+        <button class="btn btn--primary" type="button" id="down"><i data-ic="dl"></i>Download file</button></div></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't create the file", detail "Nothing was added to the history. Try again." --><!-- state: "Error download" -->
+    <div class="alert alert--danger" role="alert" data-show="error-download"><i data-ic="err"></i><div><p><b>Couldn't create the file.</b> Nothing was added to the history. Try again.</p></div></div>
+  </section>
+
+  <!-- ===== PREVIEW ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Preview", under it the term and the number of rows --><!-- state: after Preview; goes away when the term, the ID or the file changes -->
+  <!-- ui-next: Table | MIS-SS: Student ID, SS06 Orientation, SS07 Assessment, SS08 Counseling, SS09 Education plan, SS10 Probation, SS11 Other services. VAR: Student ID, Program (VR01), Service (VR02), Contacts (VR03, on the right) -->
+  <!-- data: OPEN QUESTIONS 1 --><!-- rule: an empty value shows "–" -->
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 and page buttons, under the table --><!-- rule: a term can have thousands of rows -->
+  <!-- ui-next: LoadingState | label "Preparing the preview" --><!-- state: "Preview loading" -->
+  <!-- ui-next: EmptyState | "No contacts to report for 2026 Fall" (the chosen term) --><!-- state: "Preview empty" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the preview", message "Check your connection and try again.", onRetry: loads the preview again --><!-- state: "Error preview" -->
+  <!-- phone: below 1024px every row is a card with the student ID on top; the values as columns on a tablet, as label and value lines on a phone -->
+  <section class="card panel" id="pcard" aria-labelledby="p-t" hidden><div class="scard__head"><div><h2 id="p-t">Preview</h2><p class="t2" id="p-d"></p></div></div><div id="pbody"></div><div id="ppg"></div></section>
+
+  <!-- ===== HISTORY ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Submission history" --><!-- data: past exports of the chosen file, newest first -->
+  <!-- ui-next: Table | columns Term, Exported, By, Rows (on the right), Checksum, and a last column with only a screen-reader heading "Actions" -->
+  <!-- ui-next: DropdownMenu | behind IconButton variant="outline", size="sm", "Actions for 2026 Fall, exported Dec 4, 2026, 10:11 AM": View, Download, a line, Delete (red) -->
+  <!-- action: View opens the DialogWindow with the rows of that export; Download gets the same file again, toast variant="success" "File downloaded" and no new history row; Delete asks first -->
+  <!-- ui-next: SkeletonLine | "Loading"; ui-next: ErrorState | title "Couldn't load the submission history", message "Check your connection and try again.", onRetry: loads it again. The file card above works meanwhile -->
+  <!-- ui-next: EmptyState | "No exports yet" -->
+  <!-- phone: cards below 1024px: the term with the menu top right, then Exported, By, Rows and Checksum -->
+  <section class="card panel" id="hist" aria-labelledby="h-t"><div class="scard__head"><div><h2 id="h-t">Submission history</h2></div></div>
+    <div class="skel" data-show="loading" aria-busy="true"><div class="skel__row"><span style="width:16%"></span><span style="width:24%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:14%"></span><span style="width:26%"></span><span style="width:18%"></span></div></div>
+    <div class="errst" data-show="error-loading"><p class="errst__t">Couldn't load the submission history</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>
+    <div id="hrows" data-hide="loading error-loading"></div></section>
+
+  <!-- ui-next: DialogWindow | title as="h2" "<file> export, <term>", under it "Exported <date> by <name> · <n> rows"; the same table and pages as the preview; Close at the bottom --><!-- state: after View --><!-- phone: 16px from the edges, scrolls inside -->
+  <div class="dlg" id="v-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" style="width:min(880px,100%)" role="dialog" aria-modal="true" aria-labelledby="v-t"><div class="dhead"><div><h2 id="v-t"></h2><p class="t2" id="v-d"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div><div id="vbody"></div><div id="vpg"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Close</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Delete this export?", text "The <file> export for <term>, made <date> by <name>, will be removed from the submission history.", buttons "Keep it" and "Delete" (variant="danger") -->
+  <!-- action: removes the row; toast variant="success" "Export deleted". Failed: the window stays open with InlineAlert tone="error" "Couldn't delete it. Try again." -->
+  <div class="dlg" id="d-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="d-t"><h2 id="d-t">Delete this export?</h2><p id="d-x"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep it</button><button class="btn btn--danger" type="button" id="d-go">Delete</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, file = "mis", term = "", H, cur, pv = false, vr = [];
+  var F = { mis: ["MIS-SS", "The California Community Colleges Student Success file (SS06 to SS11) for one term. A download is added to the submission history; you send the file to the state."], "var": ["VAR", "The Vision-Aligned Reporting (VR) file for one term: how many contacts each student had, by program and service. A download is added to the submission history; you send the file through the usual MIS submission."] };
+  var TERMS = ["2027 Spring (2703)", "2026 Fall (2609)", "2026 Summer (2606)", "2026 Spring (2603)", "2025 Fall (2509)"];
+  function base() { return { mis: [["2026 Fall", "Dec 4, 2026, 10:11 AM", "Dana Whitfield", 4812, "7c1e09ab52d4f3"], ["2026 Spring", "Jun 11, 2026, 2:40 PM", "Dana Whitfield", 5067, "e40b7716c9ad20"]], "var": [["2026 Fall", "Dec 4, 2026, 10:26 AM", "Dana Whitfield", 1386, "b92f6d013e8c47"], ["2026 Summer", "Aug 28, 2026, 9:05 AM", "Marcus Oyelaran", 402, "05da83fb1176ce"], ["2026 Spring", "Jun 11, 2026, 2:58 PM", "Dana Whitfield", 1274, "9a3c5512be07d1"]] }; }
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(".err", w), b = $(".tf, .select", w); b.classList.toggle("is-invalid", !!m); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + m + "</span>" : ""; }
+  function drawTerm() { $("#f-term").innerHTML = '<span class="lbl" id="tl">Term<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="tb" aria-labelledby="tl tb" aria-haspopup="listbox" aria-expanded="false" aria-controls="tm"><span class="' + (term ? "" : "ph") + '">' + (term || "Choose a term") + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="tm" hidden>' + TERMS.map(function (t) { return '<button class="opt" type="button" role="option" aria-selected="' + (t === term) + '">' + t + "</button>"; }).join("") + '</div></div><p class="err" hidden></p>'; }
+  // rows are made up from the row number, only to fill the table
+  var opt = function (a, i) { return a[i % a.length] || "–"; };
+  function rows(k, n) { var out = []; for (var i = 0; i < n; i++) out.push(k === "mis" ? ["SM" + (10214 + i * 7), opt(["Y", "", "Y", "Y"], i), opt(["2", "", "4"], i), opt(["Y", "Y", ""], i), opt(["C", "A", "", "C"], i), opt(["", "", "A", "", "C"], i), opt(["3", "", "2", ""], i)] : ["SM" + (10214 + i * 7), opt(["SE · EOPS", "SD · Disabled Student Programs and Services (DSPS)", "VT · Transfer Center", "SC · CalWORKs"], i), opt(["C01 · Counseling: Academic", "S08 · Education Plan", "C06 · Counseling: Transfer", "C04 · Counseling: Career"], i), 1 + i * 3 % 6]); return out; }
+  var MC = [["Student ID", "112px"], ["SS06 Orientation"], ["SS07 Assessment"], ["SS08 Counseling"], ["SS09 Education plan"], ["SS10 Probation"], ["SS11 Other services"]], VC = [["Student ID", "128px"], ["Program (VR01)"], ["Service (VR02)"], ["Contacts (VR03)", "148px"]];
+  function table(el, foot, get) { function mk(k) { return SM.list({ el: el, foot: foot, size: 25, none: "", empty: "", rows: function () { return get(k); }, cols: (k === "mis" ? MC : VC).map(function (c, i) { return { h: c[0], w: c[1], right: k === "var" && i === 3, cls: i ? "" : "num", cell: function (r) { return i ? esc(r[i]) : "<b class='t1'>" + r[0] + "</b>"; } }; }) }); } return { mis: mk("mis"), "var": mk("var") }; }
+  var P = table("#pbody", "#ppg", function (k) { return k === file && pv ? rows(k, k === "mis" ? 4812 : 1386) : []; }), W = table("#vbody", "#vpg", function (k) { return k === file ? vr : []; });
+  function head() { $$("[data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === file)); }); $("#x-t").textContent = F[file][0] + " export"; $("#x-d").textContent = F[file][1]; $("#f-gi").hidden = file !== "mis"; }
+  function hist() {
+    var a = SM.state === "many" ? [].concat.apply([], ["2026", "2025", "2024", "2023", "2022", "2021"].map(function (y) { return [["Fall", "Dec 4"], ["Fall", "Dec 2"], ["Summer", "Aug 28"], ["Spring", "Jun 11"]].map(function (s, i) { return [y + " " + s[0], s[1] + ", " + y + ", 10:" + (11 + i) + " AM", i % 2 ? "Bartholomew Featherstonehaugh-Castellanos" : "Dana Whitfield", 4100 + i * 311, "7c1e09ab52d" + i + y]; }); })) : H[file];
+    hist.a = a; $("#hrows").innerHTML = !a.length ? '<div class="empty"><span>No exports yet</span></div>' : '<div class="tablewrap mcards"><table><colgroup><col style="width:16%"><col style="width:24%"><col><col style="width:88px"><col style="width:148px"><col style="width:72px"></colgroup><thead><tr><th>Term</th><th>Exported</th><th>By</th><th class="right">Rows</th><th>Checksum</th><th><span class="vh">Actions</span></th></tr></thead><tbody>' + a.map(function (r, i) { return '<tr><td><span class="t1">' + r[0] + '</span></td><td data-label="Exported">' + r[1] + '</td><td data-label="By">' + r[2] + '</td><td class="right num" data-label="Rows">' + r[3].toLocaleString("en-US") + '</td><td data-label="Checksum"><span class="mono" title="' + r[4] + '">' + r[4].slice(0, 12) + '…</span></td><td class="act mc-full"><span class="pos rowmenu"><button class="btn btn--sm rowact" style="padding:0" type="button" aria-label="Actions for ' + r[0] + ", exported " + r[1] + '" aria-haspopup="menu" aria-expanded="false" aria-controls="hm' + i + '">' + ic("more") + '</button><span class="menu" id="hm' + i + '" role="menu" hidden><button class="mi" role="menuitem" type="button" data-v="' + i + '">' + ic("eye") + 'View</button><button class="mi" role="menuitem" type="button" data-toast="File downloaded">' + ic("dl") + '<span>Download</span></button><span class="mi-sep" style="display:block"></span><button class="mi mi--danger" role="menuitem" type="button" data-x="' + i + '">' + ic("trash") + "Delete</button></span></span></td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+  var tn = function () { return term.replace(/ \(.*/, ""); };
+  function preview(mode) { var c = $("#pcard"), n = file === "mis" ? 4812 : 1386; c.hidden = !mode; pv = mode === "rows"; $("#ppg").innerHTML = ""; $("#p-d").textContent = tn() + (pv ? " · " + n.toLocaleString("en-US") + " rows" : ""); if (!mode) return;
+    if (pv) { P[file].reset(); var f = $("#ppg .foot"); if (f) f.style.cssText = "padding:12px 24px;border-top:1px solid var(--border)"; } else $("#pbody").innerHTML = mode === "load" ? '<div class="loading" role="status">Preparing the preview</div>' : mode === "none" ? '<div class="empty"><span>No contacts to report for ' + tn() + "</span></div>" : '<div class="errst"><p class="errst__t">Couldn\'t load the preview</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" id="again">Try again</button></div>'; }
+  function ok() { err("term", term ? "" : "Choose a term."); err("gi", file !== "mis" || $("#gi").value.trim().length === 3 ? "" : "Enter the 3-character ID."); var x = $$(".exf .is-invalid").filter(function (e) { return e.offsetParent; })[0]; if (x) (x.querySelector("input") || x).focus(); return !x; }
+  function go(k) { file = k; head(); preview(""); drawTerm(); err("gi", ""); hist(); }
+  function view(i) { cur = hist.a[i]; vr = rows(file, cur[3]); $("#v-t").textContent = F[file][0] + " export, " + cur[0]; $("#v-d").textContent = "Exported " + cur[1] + " by " + cur[2] + " · " + cur[3].toLocaleString("en-US") + " rows"; W[file].reset(); SM.open("v-dlg"); }
+  function del(i) { cur = hist.a[i]; $("#d-x").textContent = "The " + F[file][0] + " export for " + cur[0] + ", made " + cur[1] + " by " + cur[2] + ", will be removed from the submission history."; SM.open("d-dlg"); }
+  document.addEventListener("tab", function (e) { go(e.detail); });
+  document.addEventListener("pick", function (e) { if (e.target.id === "tm") { term = e.detail.textContent; err("term", ""); preview(""); } });
+  $("#gi").addEventListener("input", function () { err("gi", ""); preview(""); });
+  $("#prev").addEventListener("click", function () { if (ok()) preview(SM.state === "error-preview" ? "err" : "rows"); });
+  $("#down").addEventListener("click", function () { if (!ok() || SM.state === "error-download") return; H[file].unshift([tn(), "Dec 24, 2026, 10:30 AM", "Dana Whitfield", file === "mis" ? 4812 : 1386, "4be8d20f97a613"]); hist(); SM.toast("File downloaded and added to the history"); });
+  $("#d-go").addEventListener("click", function () { H[file] = H[file].filter(function (r) { return r !== cur; }); hist(); SM.close("d-dlg"); SM.toast("Export deleted"); });
+  document.addEventListener("click", function (e) { var b, t = e.target; if (t.closest('a[href="#"]')) e.preventDefault(); if ((b = t.closest("[data-v]"))) view(+b.getAttribute("data-v")); else if ((b = t.closest("[data-x]"))) del(+b.getAttribute("data-x")); else if (t.closest("#again")) preview("rows"); });
+  SM.onState(function (k) {
+    window.scrollTo(0, 0); H = base(); if (k === "default" || k === "missing") H.mis = []; term = /preview|download/.test(k) ? TERMS[1] : ""; $("#gi").value = /preview|download/.test(k) ? "061" : "";
+    go(/^(var|var-preview|view|delete|preview-empty)$/.test(k) ? "var" : "mis");
+    if (k === "mis-preview" || k === "var-preview") preview("rows"); if (k === "preview-loading") preview("load"); if (k === "preview-empty") preview("none"); if (k === "error-preview") preview("err");
+    if (k === "missing") ok(); if (k === "view") view(1); if (k === "delete") del(0);
+  });
+})();

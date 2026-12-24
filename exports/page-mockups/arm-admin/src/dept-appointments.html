@@ -1,0 +1,235 @@
+@@meta
+{ "states": [["default","Default"],["all-statuses","All statuses"],["selected","Two selected"],["cancel","Cancel, dialog"],["cancel-error","Cancel, no reason"],["cancelling-failed","Cancel failed"],["date-picker","Date picker"],["filtered","Nothing matches"],["empty","No appointments"],["many","Many rows"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin, Department Appointments, Appointments (list)
+FOR: people who run a department's front desk or its advising team, and may see and cancel appointments for all its advisors
+PURPOSE: Lists a department's appointments between two dates, to find one or cancel several at once.
+LOOKS LIKE: the current live page (same filters, dates, columns and action), drawn like the HighPoint design pages. The live "Actions" menu holds one item, "Cancel"; here that item is the button itself. Everyone here is invented.
+URL: /arm/ui/departments/<department id>/appointments?startDate=…&endDate=…&status=[…] : the dates and the statuses. Whether the other filters, sorting and page are kept was not checked.
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, the dates.
+DATA (GraphQL, /arm/api/graphql; query names seen on the live page):
+  - Department name: DepartmentName. Departments this user may open: DepartmentListForLayout.
+  - Appointments, one page at a time: AppointmentsList.
+  - Department members in the filter: DepartmentMembersWithAppointments (members with appointments; the calendar's filter uses another list).
+  - Reasons in the cancel window: StaffCancellationReasons. They are edited in Settings, Codes and Reasons.
+ACTIONS: change the dates; filter by status, meeting type, mode and department member; sort; change page and rows per page; open an appointment; add one; tick appointments and cancel them together.
+ITEMS:
+  - Appointment row: tick box; student (Avatar with photo or initials, name, ID); advisor (the same); date with the time under it, "9:00 AM PST (30 min)", in the institution's time zone; meeting type with the mode and its icon under it (In person, Phone, Virtual); status Badge, appearance="tint", size="sm"; View.
+  - Status: Completed tone="success"; Past amber (the time is over, no summary yet); Upcoming tone="primary"; Cancelled tone="neutral"; No show tone="danger".
+  - Tick box: Past, Upcoming and No show can be ticked. Completed and Cancelled can't, their box is disabled.
+SEEN / NOT SEEN: the Cancel item was seen but never pressed, so its window is drawn from what a cancelled appointment shows (a reason) and from the reasons the page loads (OPEN QUESTIONS 1).
+OPEN QUESTIONS:
+  1. What the live cancel window asks (only a reason, or also a message?), whether it names the number of appointments, and whether students and advisors are told by email. The mockup asks for one reason for all and says nothing about emails.
+  2. Can a past appointment really be cancelled? The live page lets you tick it.
+  3. What the arrows next to the dates do when the dates are not one week. Here they move by as many days as are shown.
+  4. Several departments: how to switch. Not designed here; see the Calendar page.
+-->
+
+@@style
+.dhd { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .dhd h2 { font-size: 20px; line-height: 28px; font-weight: 600; min-width: 0; }
+.calnav { display: flex; align-items: center; gap: 8px; min-width: 0; } .calnav .select { min-width: 0; background: var(--surface); } .calnav .select--wk { width: 208px; } .calnav .select--d { width: 152px; }
+.select > svg:first-child { color: var(--icon-2); transform: none !important; } .calnav .iconbtn { flex: none; }
+.flt { display: flex; flex-wrap: wrap; gap: 12px; } .flt .select { width: 200px; }
+.chips { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.fchip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.fchip:hover { background: var(--neutral-hover); } .fchip i { width: 8px; height: 8px; border-radius: 999px; } .fchip[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-tint); color: var(--primary-text); }
+.chips .iconbtn { flex: none; }
+.ms { width: 280px; max-height: none; overflow: visible; } .ms .search { width: auto; margin: 4px; } .ms__bar { display: flex; justify-content: space-between; padding: 4px 8px; font-size: 12px; color: var(--text-2); } .ms__l { max-height: 252px; overflow-y: auto; }
+.opt[aria-selected="true"] .cbx { background: var(--primary); border-color: var(--primary); } .opt[aria-selected="true"] .cbx svg { display: block; }
+.mcal { width: 280px; } .popover:has(.mcal) { width: 314px; } .mcal__h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .mcal__h b, .popover .mcal__h b { margin: 0; font-weight: 600; }
+.mcal__g { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; } .mcal__g > span { height: 24px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-align: center; }
+.mcal__g button { height: 40px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-variant-numeric: tabular-nums; } .mcal__g button:hover { background: var(--neutral-hover); } .mcal__g .out { color: var(--text-muted); } .mcal__g button:disabled { color: var(--text-disabled); background: none; cursor: default; }
+.mcal__g .now { box-shadow: inset 0 0 0 1px var(--primary); } .mcal__g .in { background: var(--primary-tint); border-radius: 0; } .mcal__g .on { background: var(--primary); color: #fff; } .mcal__g .in.a { border-radius: 8px 0 0 8px; } .mcal__g .in.b { border-radius: 0 8px 8px 0; }
+@media (min-width: 768px) { .flt .ms { left: auto; right: 0; } }
+@media (max-width: 767px) { .flt { width: 100%; } .flt .pos { width: 100%; } .flt .select { width: 100%; } .ms { width: auto; } .calnav { width: 100%; gap: 4px; } .calnav .btn { padding: 0 8px; } .calnav .pos { min-width: 0; } .calnav .select { padding: 0 8px; gap: 4px; } .calnav .select > svg { width: 16px; height: 16px; } .calnav .select > svg:first-child { display: none; } .calnav .pos { flex: 1; width: auto !important; } .calnav .select--wk, .calnav .select--d { width: 100%; } .chips { margin-right: -16px; padding-right: 16px; } }
+@media (max-width: 767px) { .chips { max-width: calc(100vw - 28px); } .dlg__foot .btn { flex: 1; padding: 0 8px; } }
+.dash { color: var(--text-2); } .rows input[type="checkbox"]:disabled { background: var(--surface-dim); border-color: var(--border); cursor: default; }
+.stu { display: flex; align-items: center; gap: 16px; min-width: 0; } .stu .crow { flex: none; padding: 4px; margin: -4px; } .thsel { display: flex; align-items: center; gap: 16px; } .thsel .crow { padding: 4px; margin: -4px; }
+.md { display: inline-flex; align-items: center; gap: 4px; } .md svg { width: 16px; height: 16px; color: var(--icon-2); }
+.selbar { display: flex; align-items: center; gap: 12px; min-height: 40px; } .selbar b { font-weight: 600; } .selbar .btn { margin-left: auto; color: var(--danger-text); }
+.cxl { margin: 0; padding-left: 20px; color: var(--text-2); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.pagesel { display: none; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+tr:has(input:checked) td { background: var(--row-selected); }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+@media (max-width: 1023px) { .pagesel { display: block; } .mcards tr:has(input:checked) { background: var(--row-selected); } .mcards td[data-label] .avatar { display: none; } .mcards td[data-label] .two.tm .t2::before { content: ""; } }
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td[data-label] .two.tm { flex-direction: column; gap: 0; } }
+@media (max-width: 559px) { .mcards td[data-label] .two.tm > span:last-child::before { content: "· "; } }
+@media (max-width: 767px) { .yr { display: none; } .dash { display: none; } .calnav .select--d { padding: 0 8px; } .bar2 { flex-direction: column; align-items: stretch; } }
+
+@@body
+  <div class="dhd">
+    <!-- ui-next: Text | as="h2" --><!-- data: the department's name -->
+    <h2>Academic Advising</h2>
+    <!-- ui-next: AnchorButton | variant="primary", size="base", plus icon, "Add appointment" -->
+    <!-- action: a link to /departments/<id>/appointment/new with the dates and returnTab=appointments in the address, so Back returns here -->
+    <a class="btn btn--primary" href="dept-appointment.html"><i data-ic="plus"></i>Add appointment</a>
+  </div>
+
+  <!-- ui-next: Toolbar | dates on the left, three filters on the right -->
+  <!-- phone: dates on one row across the full width, without icons and without the year (kept when it is not this year), filters stacked under them -->
+  <div class="toolbar">
+    <div class="calnav">
+      <!-- ui-next: IconButton | variant="outline", size="base", aria-label "Earlier" / "Later" --><!-- action: moves both dates back or forward and loads the list; kept in the address (OPEN QUESTIONS 3) -->
+      <button class="iconbtn iconbtn--outline" type="button" data-mv="-1" aria-label="Earlier"><i data-ic="chevL"></i></button>
+      <!-- ui-next: DateField | two, accessible labels "From" and "To", shown as "Dec 6, 2026"; each opens its own Calendar --><!-- action: picking a day loads the list -->
+      <!-- rule: at first the current week, Sunday to Saturday. A From after To moves To to the same day, and the other way round. No visible labels on purpose -->
+      <span class="pos"><button class="select select--d" type="button" aria-label="From" aria-haspopup="dialog" aria-expanded="false" aria-controls="d-from"><i data-ic="cal"></i><span id="from"></span></button><div class="popover" id="d-from" style="top:calc(100% + 4px);left:0" hidden></div></span><span class="dash" aria-hidden="true">–</span>
+      <span class="pos"><button class="select select--d" type="button" aria-label="To" aria-haspopup="dialog" aria-expanded="false" aria-controls="d-to"><i data-ic="cal"></i><span id="to"></span></button><div class="popover" id="d-to" style="top:calc(100% + 4px);left:0" hidden></div></span>
+      <button class="iconbtn iconbtn--outline" type="button" data-mv="1" aria-label="Later"><i data-ic="chev"></i></button>
+      <!-- ui-next: Button | variant="outline", size="base", "This week" (live: "Current") --><!-- action: puts the current week back -->
+      <button class="btn" type="button" data-mv="0">This week</button>
+    </div>
+    <div class="flt">
+      <!-- ui-next: MultiSelectCombobox | "All meeting types", "All meeting modes", "All members"; search, "Select all" and "Clear all" in each list. Accessible labels "Meeting types", "Meeting modes", "Department members"; no visible labels on purpose, the text names what each one filters -->
+      <!-- action: filters at once and goes back to page 1 -->
+      <!-- rule: nothing ticked means all. One ticked shows its name, more show "2 members" -->
+      <span class="pos" id="f-type"></span><span class="pos" id="f-mode"></span><span class="pos" id="f-adv"></span>
+    </div>
+  </div>
+  <!-- ui-next: FilterChip | one per status, several can be on --><!-- action: filters at once; kept in the address -->
+  <!-- rule: at first Completed, Past and Upcoming are on -->
+  <!-- ui-next: IconButton | variant="ghost", size="sm", undo icon, aria-label "Reset to the usual statuses" --><!-- action: puts the three back on and the other two off -->
+  <!-- phone: one row that scrolls sideways -->
+  <div class="chips" id="chips" role="group" aria-label="Statuses"></div>
+
+  <!-- ui-next: Toolbar | "<n> selected", Clear, "Cancel appointments" -->
+  <!-- state: while at least one appointment is ticked; it stands above the table and pushes it down -->
+  <!-- rule: changing the page, a filter or the dates clears the ticks -->
+  <!-- ui-next: Button | variant="link", "Clear" --><!-- action: clears the ticks -->
+  <!-- ui-next: Button | variant="outline", size="base", red label, "Cancel appointment" for one, "Cancel appointments" for more --><!-- action: opens the ConfirmDialog -->
+  <div class="selbar" id="selbar" role="status" hidden><b></b><button class="linkbtn" type="button" data-clr>Clear</button><button class="btn" type="button" data-cx></button></div>
+
+  <!-- state: "Loading" --><!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading appointments"><div class="skel"><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:16%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:18%"></span><span style="width:22%"></span><span style="width:24%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load appointments", message "Check your connection and try again.", onRetry: loads the list again; "Copy details" next to it as on the Calendar page -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load appointments</p><p class="errst__m">Check your connection and try again.</p><div class="rowacts"><button class="btn" type="button" data-go="default">Try again</button><button class="btn" type="button" data-toast="Details copied"><i data-ic="copy"></i>Copy details</button></div></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Student (live: Advisee), Advisor, Time, Type, Status, and a last column with only a screen-reader heading "Actions" -->
+  <!-- ui-next: SortHeader | all five; Time first, latest first. The header text stays grey, only the arrow of the sorted column is darker -->
+  <!-- ui-next: Checkbox | in the first column and in its header; accessible names "Select <student>, <date and time>" and "Select all on this page" -->
+  <!-- rule: the header box ticks only what can be ticked on this page (ITEMS) -->
+  <!-- ui-next: none | needs a new component: Avatar, a round photo or initials, 32px -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View <student>, <date and time>": a link to /departments/<id>/appointment/<appointment id> -->
+  <!-- ui-next: EmptyState | "No appointments in these dates"; with filters "No appointments match these filters" -->
+  <!-- phone: below 1024px each row is a card and the sort headers are gone; "Select all on this page" stands in a row above the cards. Tablet: student with the status top right, then Advisor, Time and Type side by side, label above value. Phone: the same three as label and value on one line each; View full width at the bottom -->
+  <section class="card panel rows" data-hide="loading error-loading" aria-label="Appointments"><label class="crow pagesel" id="pagesel"><span style="flex-direction:row;gap:8px"><input type="checkbox" data-allp />Select all on this page</span></label><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" on the left, "1–10 of 14" and page buttons on the right -->
+  <!-- rule: the live page starts at 10 rows. Hidden while the list is empty, loading or failed -->
+  <!-- phone: centred, the two parts wrap onto two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Cancel 2 appointments?" ("Cancel this appointment?" for one) -->
+  <!-- state: after "Cancel appointments" --><!-- action: X, "Keep them", Esc or a click outside closes it; the ticks stay -->
+  <!-- phone: 16px from the screen edges, the two buttons share the width -->
+  <div class="dlg" id="cx" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="cx-t">
+    <div class="dhead"><h2 id="cx-t"></h2>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't cancel the appointments", detail "Nothing was cancelled. Try again." --><!-- state: "Cancel failed" -->
+    <!-- rule: if only some fail, the window closes, the failed ones stay ticked and the Alert shows above the table: title "Couldn't cancel 1 of 2 appointments", detail "It is still selected. Try again." -->
+    <div class="alert alert--danger" id="cx-a" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't cancel the appointments.</b> Nothing was cancelled. Try again.</p></div></div>
+    <!-- ui-next: Text | as="p", what will be cancelled: up to 3 as "<student>, <date>, <time>", then "and 4 more" -->
+    <ul class="cxl" id="cx-l"></ul>
+    <!-- ui-next: Field + SelectField | label "Cancel reason", required, placeholder "Choose a reason" --><!-- data: the staff cancellation reasons in use -->
+    <!-- rule: one reason for all. Empty: "Choose a reason." -->
+    <div class="field" id="cx-f"><span class="lbl" id="cx-rl">Cancel reason<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="cx-r" aria-labelledby="cx-rl cx-r" aria-haspopup="listbox" aria-expanded="false" aria-controls="cx-o"><span class="ph">Choose a reason</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="cx-o" hidden><button class="opt" type="button" role="option">Schedule conflict</button><button class="opt" type="button" role="option">Advisor unavailable</button><button class="opt" type="button" role="option">Student asked to cancel</button></div></div><p class="err" hidden><i data-ic="err"></i><span>Choose a reason.</span></p></div>
+    <div class="dlg__foot">
+      <!-- ui-next: Button | variant="outline", "Keep them" ("Keep it" for one) -->
+      <button class="btn" type="button" data-close id="cx-k"></button>
+      <!-- ui-next: Button | variant="danger", "Cancel 2 appointments" ("Cancel appointment" for one); while it works it is disabled and says "Cancelling…" -->
+      <!-- action: cancels them with the reason. Worked: the window closes, ticks cleared, list loaded again, toast variant="success" "2 appointments cancelled" / "Appointment cancelled". Failed: the Alert above -->
+      <button class="btn btn--danger" type="button" id="cx-y"></button></div>
+  </div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
+  SM_ICONS.room = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"; SM_ICONS.video = "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"; SM_ICONS.phone = "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z";
+  SM_ICONS.undo = "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"; SM_ICONS.openall = "M12 5.83 15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z"; SM_ICONS.closeall = "M7.41 18.59 8.83 20 12 16.83 15.17 20l1.41-1.41L12 14l-4.59 4.59zm9.18-13.18L15.17 4 12 7.17 8.83 4 7.41 5.41 12 10l4.59-4.59z";
+  // days are counted from Sunday, December 6, 2026; "today" is Wednesday, December 9, 10:40 AM
+  var TODAY = 3, NOW = 640, DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function D(o) { return new Date(2026, 11, 6 + o); } function off(d) { return Math.round((d - D(0)) / 864e5); }
+  function dl(o) { var d = D(o); return MON[d.getMonth()] + " " + d.getDate(); }
+  function hm(m) { var h = Math.floor(m / 60), n = m % 60; return ((h + 11) % 12 + 1) + ":" + (n < 10 ? "0" : "") + n + (h < 12 ? " AM" : " PM"); }
+  var ADV = [["Dana Whitfield", "AD1042", "blue"], ["Helen Brandt", "AD1067", "teal"], ["Joy Nakamura", "AD1093", "violet"], ["Marcus Oyelaran", "AD1110", "green"], ["Priya Raman", "AD1128", "magenta"], ["Tomás Ibarra", "AD1135", "teal"]];
+  var STU = [["Maya Ortiz", "ST20418"], ["Devon Clarke", "ST20533"], ["Aisha Rahman", "ST20671"], ["Lukas Brandvold", "ST20702"], ["Nina Petrova", "ST20815"], ["Caleb Winslow", "ST20944"], ["Sofia Lindqvist", "ST21006"], ["Jamal Everett", "ST21177"], ["Hannah Osei", "ST21240"], ["Theo Marchetti", "ST21388"], ["Alexandria Montgomery-Castellanos", "ST21402"]];
+  var TYPES = ["Change of Major", "Education Plan", "Outreach", "Probation"], MODES = { i: ["In person", "room"], p: ["Phone", "phone"], v: ["Virtual", "video"] };
+  var ST = { completed: ["Completed", "b-success", "#12a150"], past: ["Past", "b-amber", "#c17702"], upcoming: ["Upcoming", "", "#077fec"], cancelled: ["Cancelled", "b-neutral", "#758191"], noshow: ["No show", "b-danger", "#e0173d"] };
+  // day, start, minutes, student, advisor, type, mode, status
+  var APPT = [[1, 540, 30, 0, 0, 1, "i", "completed"], [1, 600, 60, 3, 0, 0, "v", "completed"], [1, 630, 30, 5, 3, 3, "i", "noshow"], [1, 840, 30, 7, 4, 2, "p", "past"], [2, 570, 30, 1, 1, 1, "i", "completed"], [2, 660, 30, 8, 5, 3, "i", "cancelled"], [2, 780, 60, 6, 2, 0, "v", "past"], [2, 900, 30, 2, 0, 1, "p", "completed"],
+    [3, 510, 30, 4, 0, 1, "i", "completed"], [3, 570, 30, 9, 3, 3, "i", "past"], [3, 600, 30, 10, 1, 2, "v", "past"], [3, 660, 30, 0, 0, 1, "i", "upcoming"], [3, 690, 60, 7, 4, 0, "v", "upcoming"], [3, 780, 30, 2, 0, 3, "i", "upcoming"], [3, 780, 30, 5, 5, 2, "p", "cancelled"], [3, 840, 30, 8, 2, 1, "i", "upcoming"], [4, 540, 60, 1, 1, 0, "i", "upcoming"], [4, 630, 30, 3, 4, 1, "p", "upcoming"], [5, 600, 30, 6, 0, 1, "v", "upcoming"], [-5, 600, 30, 2, 1, 1, "i", "completed"], [-4, 660, 30, 5, 3, 3, "i", "past"], [-3, 840, 60, 9, 0, 0, "v", "noshow"], [8, 570, 30, 4, 2, 1, "i", "upcoming"], [9, 780, 30, 7, 0, 3, "p", "upcoming"]];
+  function initials(n) { var p = n.split(" "); return p[0][0] + p[p.length - 1][0]; }
+  function badge(s) { return '<span class="badge ' + ST[s][1] + '">' + ST[s][0] + "</span>"; }
+  function link(a) { return "dept-appointment.html#state=view-" + a[7]; }
+  var stat, F; // stat: chosen statuses; F: what is ticked in each filter
+  function chips() { $("#chips").innerHTML = Object.keys(ST).map(function (k) { return '<button class="fchip" type="button" data-st="' + k + '" aria-pressed="' + !!stat[k] + '"><i style="background:' + ST[k][2] + '"></i>' + ST[k][0] + "</button>"; }).join("") + '<button class="iconbtn" type="button" data-streset aria-label="Reset to the usual statuses" title="Reset to the usual statuses">' + ic("undo") + "</button>"; }
+  function usual() { stat = { completed: 1, past: 1, upcoming: 1 }; }
+  function ok(a) { return stat[a[7]] && (!F.type.length || F.type.indexOf(String(a[5])) > -1) && (!F.mode.length || F.mode.indexOf(a[6]) > -1); }
+  // one filter: a select that opens a list with search, "Select all" and checkboxes
+  function ms(k, name, all, many, opts) {
+    var n = F[k].length; $("#f-" + k).innerHTML = '<button class="select" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="ms-' + k + '" aria-label="' + name + '"><span>' + txt() + "</span>" + ic("chevD") + '</button><div class="listbox ms" role="listbox" aria-multiselectable="true" aria-label="' + name + '" id="ms-' + k + '" data-ms="' + k + '" hidden><div class="search">' + ic("search") + '<input type="search" placeholder="Search" aria-label="Search ' + name.toLowerCase() + '"></div><div class="ms__bar"><span></span><button class="linkbtn" type="button">Clear all</button></div><div class="ms__l"><button class="opt" type="button" role="option" data-v="*">' + cb() + "<span>Select all</span></button>" + opts.map(function (o) { return '<button class="opt" type="button" role="option" data-v="' + o[0] + '">' + cb() + "<span>" + esc(o[1]) + "</span></button>"; }).join("") + "</div></div>"; sync();
+    function cb() { return '<span class="cbx">' + ic("check") + "</span>"; }
+    function txt() { n = F[k].length; return !n ? (k === "adv" && many === "advisors" ? "No advisors" : all) : n === opts.length ? all : n === 1 ? esc(opts.filter(function (o) { return o[0] === F[k][0]; })[0][1]) : n + " " + many; }
+    function sync() { var h = $("#f-" + k), all2 = F[k].length === opts.length; $(".select > span", h).innerHTML = txt(); $(".ms__bar", h).hidden = !F[k].length; $(".ms__bar span", h).textContent = F[k].length + " selected"; $$(".opt", h).forEach(function (o) { var v = o.getAttribute("data-v"); o.setAttribute("aria-selected", String(v === "*" ? all2 : F[k].indexOf(v) > -1)); }); }
+    $("#f-" + k).onclick = function (e) { var b = e.target.closest(".opt"), c = e.target.closest(".linkbtn"); if (!b && !c) return; e.stopPropagation(); if (c) F[k] = []; else { var v = b.getAttribute("data-v"); if (v === "*") F[k] = F[k].length === opts.length ? [] : opts.map(function (o) { return o[0]; }); else { var i = F[k].indexOf(v); if (i > -1) F[k].splice(i, 1); else F[k].push(v); } } sync(); draw(); };
+    $("#f-" + k).oninput = function (e) { var q = e.target.value.toLowerCase(); $$(".opt", this).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(q) < 0; }); };
+  }
+  // month calendar. o: { from, to (days shown as chosen), dis(day), pick(day) }
+  function mcal(host, o) {
+    var v = D(o.from == null ? TODAY : o.from), y = v.getFullYear(), m = v.getMonth();
+    function dr() { var s = off(new Date(y, m, 1)) - new Date(y, m, 1).getDay(), h = ""; for (var i = 0; i < 42; i++) { var x = s + i, d = D(x), r = o.to != null && o.to !== o.from && x >= o.from && x <= o.to, on = x === o.from || x === o.to; if (i === 35 && d.getMonth() !== m) break; h += '<button type="button" data-d="' + x + '" aria-label="' + DOW[d.getDay()] + ", " + MONTH[d.getMonth()] + " " + d.getDate() + '"' + (on ? ' aria-pressed="true"' : "") + (o.dis && o.dis(x) ? " disabled" : "") + ' class="' + (d.getMonth() !== m ? "out " : "") + (x === TODAY ? "now " : "") + (r ? "in " : "") + (x === o.from && r ? "a " : "") + (x === o.to && r ? "b " : "") + (on ? "on" : "") + '">' + d.getDate() + "</button>"; }
+      host.innerHTML = '<div class="mcal"><div class="mcal__h"><button class="iconbtn" type="button" data-mm="-1" aria-label="Previous month">' + ic("chevL") + "</button><b>" + MONTH[m] + " " + y + '</b><button class="iconbtn" type="button" data-mm="1" aria-label="Next month">' + ic("chev") + '</button></div><div class="mcal__g">' + ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(function (x) { return "<span>" + x + "</span>"; }).join("") + h + "</div></div>"; }
+    host.onclick = function (e) { var b; if ((b = e.target.closest("[data-mm]"))) { e.stopPropagation(); m += +b.getAttribute("data-mm"); var n = new Date(y, m, 1); y = n.getFullYear(); m = n.getMonth(); dr(); } else if ((b = e.target.closest("[data-d]"))) { e.stopPropagation(); SM.closeFloat(); o.pick(+b.getAttribute("data-d")); } }; dr();
+  }
+  var from, to, sel = {}, CXR = $("#cx-r > span"), list;
+  function yr(o) { return dl(o) + '<span class="yr">, ' + D(o).getFullYear() + "</span>"; }
+  function when(a) { return dl(a[0]) + ", " + hm(a[1]); }
+  function id(a) { return a.join("-"); } function can(a) { return a[7] !== "completed" && a[7] !== "cancelled"; }
+  function person(n, i, c) { return '<span class="avatar av-' + c + '" aria-hidden="true">' + initials(n) + '</span><span class="two"><span class="t1">' + esc(n) + '</span><span class="t2">' + i + "</span></span>"; }
+  var MANY = []; for (var i = 0; i < 74; i++) { var d = -40 + Math.floor(i * .7), g = D(d).getDay(); d += g === 0 ? 1 : g === 6 ? -1 : 0; MANY.push([d, 480 + (i * 90) % 480, i % 4 ? 30 : 60, i % 11, i % 6, i % 4, "ipv"[i % 3], d < TODAY ? (i % 3 ? "completed" : "past") : d > TODAY ? "upcoming" : "past"]); }
+  function all() { return SM.state === "many" ? MANY : APPT; }
+  function rows() { return /^(empty|loading|error-loading)$/.test(SM.state) ? [] : all().filter(function (a) { return a[0] >= from && a[0] <= to && ok(a) && (!F.adv.length || F.adv.indexOf(String(a[4])) > -1); }); }
+  list = SM.list({ el: "#rows", foot: "#pager", size: 10, sort: ["Time", -1], empty: "", none: "", rows: rows,
+    cols: [{ h: "Student", w: "26%", sort: function (a) { return STU[a[3]][0]; }, cell: function (a) { return '<span class="stu"><label class="crow"><input type="checkbox" data-sel="' + id(a) + '"' + (sel[id(a)] ? " checked" : "") + (can(a) ? "" : " disabled") + '><span class="vh">Select ' + esc(STU[a[3]][0]) + ", " + when(a) + '</span></label><span class="person">' + person(STU[a[3]][0], STU[a[3]][1], ["blue", "green", "violet", "teal", "magenta"][a[3] % 5]) + "</span></span>"; } },
+      { h: "Advisor", sort: function (a) { return ADV[a[4]][0]; }, cell: function (a) { return '<span class="person">' + person(ADV[a[4]][0], ADV[a[4]][1], ADV[a[4]][2]) + "</span>"; } },
+      { h: "Time", w: "20%", sort: function (a) { return a[0] * 1440 + a[1]; }, cell: function (a) { return '<span class="two tm num"><span class="t2">' + dl(a[0]) + ", " + D(a[0]).getFullYear() + "</span><span>" + hm(a[1]) + " PST (" + a[2] + " min)</span></span>"; } },
+      { h: "Type", w: "15%", sort: function (a) { return TYPES[a[5]]; }, cell: function (a) { return '<span class="two"><span>' + TYPES[a[5]] + '</span><span class="t2 md">' + ic(MODES[a[6]][1]) + MODES[a[6]][0] + "</span></span>"; } },
+      { h: "Status", w: "124px", top: true, sort: function (a) { return ST[a[7]][0]; }, cell: function (a) { return badge(a[7]); } }],
+    acts: function (a) { return '<a class="btn btn--tint" href="' + link(a) + '" aria-label="View ' + esc(STU[a[3]][0]) + ", " + when(a) + '">View</a>'; } });
+  var ld = list.draw; list.draw = function () { ld(); post(); };
+  function draw() { sel = {}; list.page = 1; list.draw(); }
+  function post() {
+    var n = Object.keys(sel).length, has = !!$("#rows table"), b = $$("#rows [data-sel]:not(:disabled)"), on = b.length && b.every(function (x) { return x.checked; });
+    if (has) { var th = $("#rows th"); th.innerHTML = '<span class="thsel"><label class="crow"><input type="checkbox" data-allp><span class="vh">Select all on this page</span></label>' + th.innerHTML + "</span>"; var rp = $("#pager .listbox"); if (rp && !/^10$/.test(rp.firstChild.textContent)) rp.insertAdjacentHTML("afterbegin", '<button class="opt" type="button" role="option" aria-selected="' + (list.size === 10) + '">10</button>'); }
+    else { var filt = F.type.length || F.mode.length || F.adv.length; $("#rows .empty span").textContent = filt ? "No appointments match these filters" : "No appointments in these dates"; }
+    $("#pagesel").hidden = !has; $$("[data-allp]").forEach(function (x) { x.checked = !!on; x.indeterminate = !on && n > 0; x.disabled = !b.length; });
+    $("#selbar").hidden = !n; $("#selbar b").textContent = n + " selected"; $("#selbar [data-cx]").textContent = n === 1 ? "Cancel appointment" : "Cancel appointments";
+    $("#from").innerHTML = yr(from); $("#to").innerHTML = yr(to);
+    mcal($("#d-from"), { from: from, to: from, pick: function (d) { from = d; if (to < d) to = d; draw(); } }); mcal($("#d-to"), { from: to, to: to, pick: function (d) { to = d; if (from > d) from = d; draw(); } });
+  }
+  function err(on) { $("#cx-f .err").hidden = !on; $("#cx-r").classList.toggle("is-invalid", on); }
+  function dlg() { var L = all().filter(function (a) { return sel[id(a)]; }), n = L.length; $("#cx-t").textContent = n === 1 ? "Cancel this appointment?" : "Cancel " + n + " appointments?"; $("#cx-k").textContent = n === 1 ? "Keep it" : "Keep them"; $("#cx-y").textContent = n === 1 ? "Cancel appointment" : "Cancel " + n + " appointments"; $("#cx-l").innerHTML = L.slice(0, 3).map(function (a) { return "<li>" + esc(STU[a[3]][0]) + ", " + when(a) + "</li>"; }).join("") + (n > 3 ? "<li>and " + (n - 3) + " more</li>" : ""); CXR.textContent = "Choose a reason"; CXR.className = "ph"; $$("#cx-o .opt").forEach(function (o) { o.setAttribute("aria-selected", "false"); }); err(false); $("#cx-a").hidden = true; SM.open("cx"); }
+  $("#cx-o").addEventListener("pick", function () { err(false); });
+  $("#cx-y").addEventListener("click", function () { if (CXR.className === "ph") { err(true); $("#cx-r").focus(); return; } if (SM.state === "cancelling-failed") { $("#cx-a").hidden = false; return; } var n = Object.keys(sel).length; SM.close("cx"); draw(); SM.toast(n === 1 ? "Appointment cancelled" : n + " appointments cancelled"); });
+  document.addEventListener("click", function (e) { var b;
+    if ((b = e.target.closest("[data-mv]"))) { var n = +b.getAttribute("data-mv"), w = to - from + 1; if (n) { from += n * w; to += n * w; } else { from = 0; to = 6; } draw(); }
+    else if ((b = e.target.closest("[data-st]"))) { var s = b.getAttribute("data-st"); stat[s] = !stat[s]; chips(); draw(); }
+    else if (e.target.closest("[data-streset]")) { usual(); chips(); draw(); }
+    else if (e.target.closest("[data-clr]")) { sel = {}; list.draw(); } else if (e.target.closest("[data-cx]")) dlg();
+    else if (e.target.closest("[data-lpg]")) { sel = {}; list.draw(); } });
+  document.addEventListener("change", function (e) { var t = e.target;
+    if (t.matches("[data-sel]")) { if (t.checked) sel[t.getAttribute("data-sel")] = 1; else delete sel[t.getAttribute("data-sel")]; list.draw(); }
+    else if (t.matches("[data-allp]")) { var on = t.checked; $$("#rows [data-sel]:not(:disabled)").forEach(function (x) { if (on) sel[x.getAttribute("data-sel")] = 1; else delete sel[x.getAttribute("data-sel")]; }); list.draw(); } });
+  SM.onState(function (k) {
+    usual(); if (k === "all-statuses") stat.cancelled = stat.noshow = 1; F = { type: k === "filtered" ? ["3"] : [], mode: k === "filtered" ? ["v"] : [], adv: [] }; from = k === "many" ? -40 : 0; to = k === "many" ? 12 : 6; sel = {};
+    chips(); ms("type", "Meeting types", "All meeting types", "types", TYPES.map(function (t, i) { return [String(i), t]; })); ms("mode", "Meeting modes", "All meeting modes", "modes", Object.keys(MODES).map(function (m) { return [m, MODES[m][0]]; })); ms("adv", "Department members", "All members", "members", ADV.map(function (a, i) { return [String(i), a[0] + " (" + a[1] + ")"]; }));
+    if (/^(selected|cancel|cancel-error|cancelling-failed)$/.test(k)) { sel[id(APPT[13])] = 1; sel[id(APPT[15])] = 1; } list.reset();
+    if (/^cancel/.test(k)) { dlg(); if (k === "cancel-error") $("#cx-y").click(); if (k === "cancelling-failed") { CXR.textContent = "Advisor unavailable"; CXR.className = ""; $("#cx-y").click(); } }
+    if (k === "date-picker") setTimeout(function () { $('[aria-controls="d-from"]').click(); });
+  });
+})();

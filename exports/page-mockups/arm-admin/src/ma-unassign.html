@@ -1,0 +1,199 @@
+@@meta
+{"title":"Unassign","back":["ma-processes","Back to Manual Assignment"],"states":[["default","Start"],["advisors","Choosing advisors"],["filters-missing","No filter chosen"],["loading","Loading"],["results","Results"],["selected","Some selected"],["empty","No assignments"],["error-loading","Error loading"],["missing","Nothing selected"],["label-error","Label too long"],["many","Many rows"],["error-saving","Error saving"]]}
+
+@@note
+<!--
+PAGE: ARM Admin — Manual Assignment, Unassign
+FOR: administrators who take advisors off many students at once
+PURPOSE: Finds the assignments of an advisor or a role and removes the selected ones.
+LOOKS LIKE: the current live page (same filters, columns and actions), drawn like the other Manual Assignment flows. All people are invented.
+URL: /arm/ui/assignment/manual/unassign?assignedAdvisorIds=["ADV1042"]&advisorRoleId=null&pagination={"pageIndex":0,"pageSize":10}&sorting={"dir":"Ascending","field":"STUDENT_ID"} — keeps the filters, the page, rows per page and sorting, so a reload shows the same results. Selected rows and the label are not kept.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences. With filters in the address the search runs at once.
+DATA (operation names seen on the live page):
+  - Roles and advisors for the filters: /arm/api/graphql (UnassignBootstrapData).
+  - Assignments found, one page at a time and already sorted, and their number: /arm/api/graphql (AssignedStudents).
+  - Also seen: /manual-assignment/api/graphql (ManualAssignmentUserLabels), probably the process labels used before.
+ACTIONS: filter by role, by advisors, or both; reset the filters; sort and page through the assignments; select them; add a process label; unassign them.
+ITEMS:
+  - Assignment row: Checkbox with the student's "Last name, First name"; ID; career; program; plan; the advisor's name and ID; the advisor's role; "–" where empty. One student has a row for every advisor, role and plan.
+  - Advisor choice: Checkbox, "Last name, First name (ID)".
+OPEN QUESTIONS:
+  1. "Unassign" was not pressed on the live page, to be safe. Does it ask before it runs? If not, a ConfirmDialog is worth adding: "Unassign <n> students? They lose this advisor. This can't be undone here." with "Unassign" and "Cancel".
+  2. From which date are the students unassigned? The other flows have an effective date, this one doesn't. If it is the same day, the page should say so.
+  3. Which assignments can't be unassigned? The live page only says that the number is "not the advisor's total advisee count". For one advisor this page found 7 rows and Reassign 10.
+  4. Does "Select all" take every page of the results or only the rows shown? Here it takes all of them, and the count says how many.
+  5. Can the search run with only a role and no advisor? It could return thousands of rows. Here one of the two is enough.
+  6. Are selected rows kept when going to another page or sorting? Here they are.
+  7. The students' and advisors' names are "First Last" on the live page. Here they are "Last, First", as in the other flows. Is that fine?
+-->
+
+@@style
+/* ===== shared assign flow ===== (steps, people picker, set up, review, bottom bar: the same in every Manual Assignment flow) */
+.lead { color: var(--text-2); max-width: 720px; }
+.steps { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; gap: 12px; flex: none; } .steps li:not(:last-child) { flex: 1; } .steps li:not(:last-child)::after { content: ""; flex: 1; height: 1px; min-width: 16px; background: var(--border-strong); }
+.stp { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; border-radius: 8px; } .stp:disabled { cursor: default; }
+.stp i { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--sunken); color: var(--text-2); font-size: 12px; font-style: normal; font-weight: 600; } .stp svg { width: 16px; height: 16px; }
+.stp[aria-current] { color: var(--text); font-weight: 600; } .stp[aria-current] i, .stp.is-done i { background: var(--primary); color: #fff; }
+.flow { display: flex; flex-direction: column; gap: 20px; padding: 24px; } .flow h2 { font-size: 16px; line-height: 24px; font-weight: 600; } .flow h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; } .flow .t2 { max-width: 720px; }
+.flow__head { display: flex; flex-direction: column; gap: 4px; } .flow .utabs { margin-top: -8px; } .flow .btn { align-self: flex-start; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-dim); text-align: center; } .drop.is-invalid { border-color: var(--danger-text); }
+.orline { display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: 12px; } .orline::before, .orline::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.src { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; } .src__facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; min-width: 0; } .src__facts div { min-width: 0; } .src__facts dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .src__facts dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.src__acts { display: flex; gap: 8px; flex: none; }
+.missing { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; } .missing p { overflow-wrap: anywhere; }
+.pickall { display: inline-flex; align-items: center; } .pickall b { font-weight: 600; }
+#people .crow { align-items: center; } #people .crow input { margin: 0; } #people .crow span { display: inline; }
+.fgrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; }
+.flowtable { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .flowtable .tf { width: 160px; } .flowtable .select { min-width: 0; width: 104px; } .flowtable .err { margin-top: 4px; } .flowtable:has(.listbox:not([hidden])) { overflow: visible; }
+.flowbar { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 12px 16px 12px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 17px 0 var(--page), 0 -4px 8px rgba(21, 25, 30, .06); } .flowbar__info { flex: 1; min-width: 0; color: var(--text-2); } .flowbar__info b { color: var(--text); font-weight: 600; } .flowbar .err { margin-top: 2px; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dlg__win--xl { width: min(880px, 100%); max-height: 100%; overflow: auto; } .dlg .steps { max-width: 360px; } .dlgtools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; } .dlgtools .search { margin-left: auto; } .dlgtools .crow { height: 40px; align-items: center; } .dlgtools .crow input { margin: 0; }
+.prompt { display: flex; gap: 8px; } .prompt .tf { flex: 1; } .plist { display: flex; flex-direction: column; gap: 16px; max-width: 400px; }
+.names { margin: 0; padding: 0; list-style: none; } .names li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--border); } .names li:first-child { border-top: 0; } .names span { color: var(--text-2); font-size: 12px; }
+@media (max-width: 1023px) { .mcards td[data-label] .tf input { font-size: 16px; } .fgrid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #people .mcards td.mc-full { display: none; } }
+@media (min-width: 560px) and (max-width: 1023px) { #people .mcards td:first-child, .flowtable .mcards td:first-child { flex: 0 0 100% !important; } }
+@media (min-width: 768px) { .dlg #q-kindf { width: 200px; } }
+@media (max-width: 559px) { .flowtable td[data-label] .err { max-width: 160px; text-align: left; } }
+@media (max-width: 767px) {
+  .steps { gap: 4px; align-items: flex-start; } .steps li { gap: 4px; align-items: flex-start; } .steps li:not(:last-child)::after { margin-top: 12px; min-width: 8px; } .stp { flex-direction: column; gap: 4px; font-size: 12px; line-height: 16px; } .dlg .steps { max-width: none; }
+  .flow { padding: 16px; } .fgrid3 { grid-template-columns: 1fr; } .src__acts { width: 100%; } .src__acts .btn:not(.btn--icon) { flex: 1; } .src__facts { flex-direction: column; }
+  .flowbar { flex-wrap: wrap; bottom: 0; margin: 0 -16px; padding: 12px 16px; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -4px 8px rgba(21, 25, 30, .06); } .flowbar__info { flex: 1 0 100%; } .flowbar .btn { flex: 1; } .flowbar .btn--primary { flex: 2; }
+  .dlg .search { width: 100%; margin: 0; } .dlg__win { padding: 16px; } .plist { max-width: none; } .flowtable { margin: 0 -16px; border-left: 0; border-right: 0; border-radius: 0; }
+}
+/* ===== this page ===== */
+.crow input[type="checkbox"]:indeterminate { border-color: var(--primary); background: linear-gradient(#fff, #fff) center / 8px 2px no-repeat, var(--primary); }
+.toolbar .rowsn .pos { flex: none; width: auto; }
+#f-card { padding: 16px 24px 20px; } .ffields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; } .ffields .btn { align-self: flex-end; } #s-start .empty { border-top: 0; } .ffields .field { flex: 1 1 260px; max-width: 360px; }
+#a-list { max-height: 360px; min-width: 280px; } .lbhead { display: flex; justify-content: space-between; gap: 8px; padding: 8px; font-size: 12px; color: var(--text-2); } #a-list .search { height: 36px; width: auto; margin-bottom: 4px; } #a-list .opt[aria-selected="true"] .cbx { border-color: var(--primary); background: var(--primary); } #a-list .opt[aria-selected="true"] .cbx svg { display: block; }
+.rowsn { display: inline-flex; align-items: center; gap: 4px; } #found .crow { align-items: center; } #found .crow input { margin: 0; } #found .crow span { display: inline; }
+.flowbar .blabel { display: flex; align-items: center; gap: 8px; } .blabel label { font-weight: 600; white-space: nowrap; } .blabel .tf { width: 240px; } .blabel .err { margin: 4px 0 0; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+@media (min-width: 560px) and (max-width: 1023px) { #found .mcards td:first-child { flex: 0 0 100% !important; } }
+@media (min-width: 768px) { .flowbar .blabel { align-items: flex-start; } .blabel label { line-height: 40px; } .flowbar .btn--danger { align-self: flex-start; } }
+@media (max-width: 1023px) { .ffields .field { flex-basis: 200px; } .flowbar { flex-wrap: wrap; } .flowbar__info { flex: 1 0 100%; } .flowbar .blabel { flex: 1; } .blabel > div { flex: 1; } .blabel .tf { width: 100%; } }
+@media (max-width: 767px) { #f-card { padding: 16px; } .ffields .field { flex: 1 0 100%; max-width: none; } .ffields .btn { flex: 1; } .flowbar .blabel { flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 4px; } .flowbar .btn--danger { flex: 1; } }
+
+@@body
+  <!-- ui-next: Text | as="p", secondary colour: what this flow does -->
+  <p class="lead">Takes advisors off students. Find the assignments first, then select the ones to remove.</p>
+
+  <!-- ui-next: Card | the filters; title Text as="h2" "Find assignments" -->
+  <!-- phone: edge to edge; the fields one under another, Search and Reset share a line -->
+  <section class="card flow" id="f-card" aria-labelledby="f-h" style="gap:12px">
+    <h2 id="f-h">Find assignments</h2>
+    <div class="ffields">
+      <!-- ui-next: Field + SelectField | label "Advisor role", first choice "Any role", with search inside the list -->
+      <!-- data: the institution's advising roles (UnassignBootstrapData) -->
+      <div class="field"><span class="lbl" id="r-l">Advisor role</span><div class="pos"><button class="select" type="button" id="r-b" aria-labelledby="r-l r-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="r-list"><span>Any role</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="r-list" aria-labelledby="r-l" hidden></div></div></div>
+      <!-- ui-next: Field + MultiSelectCombobox | label "Assigned advisors"; inside: search, "<n> selected" with "Clear all", "Select all", then the advisors. The field shows the first name and "+<n>" for the rest -->
+      <!-- data: advisors with their IDs (UnassignBootstrapData) -->
+      <!-- rule: "Select all" takes only the names the search inside the list shows. Nothing found: "No advisors match your search" -->
+      <div class="field"><span class="lbl" id="a-l">Assigned advisors</span><div class="pos"><button class="select" type="button" id="a-b" aria-labelledby="a-l a-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="a-list"><span class="ph">Choose advisors</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="a-list" aria-multiselectable="true" aria-labelledby="a-l" hidden><label class="search"><i data-ic="search"></i><span class="vh">Search advisors</span><input type="search" id="a-q" placeholder="Search advisors" /></label><div class="lbhead" id="a-head"><span id="a-n"></span><button class="linkbtn" type="button" id="a-clear">Clear all</button></div><button class="opt" type="button" id="a-every"><span class="cbx"><i data-ic="check"></i></span><span>Select all</span></button><div id="a-opts"></div></div></div></div>
+      <!-- ui-next: Button | variant="outline", size="base", "Search" -->
+      <!-- action: finds the assignments that match, on page 1, and keeps the filters in the address. The selection starts again -->
+      <!-- rule: always active. With no role and no advisor: "Choose a role or an advisor." under the fields; the live page keeps it disabled without saying why -->
+      <button class="btn" type="button" id="f-go"><i data-ic="search"></i>Search</button>
+      <!-- ui-next: Button | variant="ghost", size="base", "Reset" --><!-- action: empties both filters, the results and the selection -->
+      <button class="btn btn--ghost" type="button" id="f-reset">Reset</button>
+    </div>
+    <!-- ui-next: InlineAlert | tone="error" -->
+    <p class="err" id="f-err" role="alert" hidden></p>
+  </section>
+
+  <!-- state: "Start", nothing searched yet -->
+  <!-- ui-next: EmptyState | "Search to see who can be unassigned" -->
+  <section class="card" id="s-start"><div class="empty"><span>Search to see who can be unassigned</span></div></section>
+  <!-- state: "Loading", while the search runs -->
+  <!-- ui-next: LoadingState | label "Finding assignments" -->
+  <section class="card" id="s-load" hidden><div class="loading" role="status">Finding assignments</div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the assignments", message "Your filters are kept. Try again.", onRetry: runs the same search -->
+  <section class="card" id="s-err" hidden><div class="errst"><p class="errst__t">Couldn't load the assignments</p><p class="errst__m">Your filters are kept. Try again.</p><button class="btn" type="button" data-go="results">Try again</button></div></section>
+
+  <!-- state: the search is done -->
+  <div id="found" class="stack" style="gap:16px" hidden>
+    <h2 class="vh">Assignments</h2>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't unassign the students", detail "Nothing has changed. Your selection is still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="alert alert--danger" id="b-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't unassign the students.</b> Nothing has changed. Your selection is still here. Try again.</p></div></div>
+    <!-- ui-next: Toolbar | "Select all" and the info button -->
+    <div class="toolbar" id="t-bar"><span class="rowsn">
+      <!-- ui-next: CheckboxRow | "Select all", then "<selected> of <all> assignments selected" -->
+      <!-- rule: nothing is selected at first. Some selected: half-filled box. Which rows it takes: OPEN QUESTIONS 4 -->
+      <label class="crow pickall"><input type="checkbox" id="t-all" /><span>Select all · <b id="t-cnt"></b> selected</span></label>
+      <!-- ui-next: InfoButton | accessible name "About this number"; text: "Only assignments that can be removed are counted. The advisor may have more students." -->
+      <span class="pos"><button class="infobtn" type="button" aria-label="About this number" aria-expanded="false" aria-controls="t-pop"><i data-ic="info"></i></button><span class="popover" id="t-pop" style="top:28px;left:0" hidden><p>Only assignments that can be removed are counted. The advisor may have more students.</p></span></span></span></div>
+    <!-- ui-next: Card + Table | columns Student, ID, Career, Program, Plan, Advisor, Advisor role; the name cell starts with a Checkbox, accessible name "Select <student>, <role>" -->
+    <!-- ui-next: SortHeader | every column; ID, smallest first, when the page opens. Goes back to page 1; kept in the address -->
+    <!-- ui-next: EmptyState | "No assignments match your filters" -->
+    <!-- phone: below 1024px every row is a card and the sort headers are gone. Tablet: checkbox and name, the other values side by side with the label above. Phone: label and value on one line each -->
+    <section class="card panel" aria-label="Assignments"><div id="rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" on the left, "1–7 of 7" and page buttons on the right; both kept in the address. The live page starts at 10 rows per page -->
+    <!-- phone: centred, the two parts wrap onto two lines -->
+    <div id="pager"></div>
+  </div>
+
+  <!-- ui-next: Toolbar | bar at the bottom of the screen: what is selected, the process label, Unassign -->
+  <!-- state: only when the search found something -->
+  <!-- phone: edge to edge; one under another: what is selected, the label with its field, the button full width. Tablet: what is selected on its own line -->
+  <div class="flowbar" id="bar" hidden>
+    <div class="flowbar__info"><p id="b-info" aria-live="polite"></p>
+      <!-- ui-next: InlineAlert | tone="error" --><!-- state: Unassign was pressed with nothing selected: "Select at least one assignment." -->
+      <p class="err" id="b-err" role="alert" hidden></p></div>
+    <!-- ui-next: Field + TextInput | label "Process label", optional; the label sits in front of the field -->
+    <!-- rule: longer than 50 characters: "Use 50 characters or fewer." It names the process in the Manual Assignment list -->
+    <!-- phone: the label sits above the field -->
+    <div class="blabel"><label for="b-label">Process label <span class="muted" style="font-weight:400">(optional)</span></label><div><div class="tf"><input id="b-label" type="text" /></div><p class="err" id="b-lerr" hidden></p></div></div>
+    <!-- ui-next: Button | variant="danger", size="base"; "Unassign", and with a selection "Unassign <n> students" (students, not rows) -->
+    <!-- action: submits the selected assignments (OPEN QUESTIONS 1). While sending it is disabled and says "Submitting…". Worked: opens Manual Assignment, toast variant="success" "Assignment submitted"; the new process is first in the list. Failed: the "Error saving" Alert -->
+    <!-- rule: always active; the live page keeps it disabled until a row is selected -->
+    <button class="btn btn--danger" type="button" id="b-go">Unassign</button>
+  </div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, num = function (n) { return n.toLocaleString("en-US"); }, plural = function (n, w) { return num(n) + " " + w + (n === 1 ? "" : "s"); };
+  // sample people, all invented
+  var LN = "Abernathy Albright Baird Calloway Chandra Dalton Eastman Fairbanks Galindo Holloway Ibarra Kimura Lowry Marchetti Nakamura Okafor Prescott Rinaldi Sinclair Thorne Vasquez Winslow Yates Zamora".split(" "), FN = "Amara Blake Camille Devon Elena Felix Grace Hassan Imani Jonah Keiko Liam Maya Noel Priya Quinn Rosa".split(" ");
+  var ADV = [["ADV1042", "Bennett, Laura"], ["ADV1057", "Castillo, Marco"], ["ADV1063", "Deng, Wei"], ["ADV1088", "Foster, Keisha"], ["ADV1101", "Hughes, Daniel"], ["ADV1119", "Moreno, Ana"], ["ADV1126", "Patel, Rina"], ["ADV1140", "Whitfield, Dana"]];
+  var ROLES = ["Advisor", "College Advisor", "Department Advisor", "Faculty Advisor", "Financial Aid Counselor", "Qualifying Exam Committee", "Thesis Committee"], PLANS = ["Biology BS", "History BA", "", "Psychology BA", "Economics BA"];
+  function make(n, adv) { var o = []; for (var i = 0; i < n; i++) { var j = i % 7 === 6 ? i - 1 : i, a = adv[i % adv.length]; o.push({ k: "r" + i, id: "S" + (204500 + j * 37), n: LN[(j * 7) % 24] + (j % 11 === 10 ? "-Featherstonehaugh Montgomery" : "") + ", " + FN[(j * 5 + (j / 24 | 0)) % 17], career: "Undergraduate", prog: "Liberal Arts", plan: PLANS[(j * 3) % 5], adv: a, role: ROLES[i % 7 === 6 ? 1 : i % 5 === 3 ? 3 : 0] }); } return o; }
+  var data = [], on = {}, who = {}, role = "", view;
+  var col = function (h, f, w) { return { h: h, w: w, sort: f, cell: function (r) { return esc(f(r) || "–"); } }; };
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, sort: ["ID", 1], empty: "No assignments match your filters", none: "No assignments match your filters", rows: function () { return data; },
+    cols: [{ h: "Student", w: "22%", sort: function (r) { return r.n; }, cell: function (r) { return '<label class="crow"><input type="checkbox" data-pick="' + r.k + '"' + (on[r.k] ? " checked" : "") + ' aria-label="Select ' + esc(r.n) + ", " + r.role + '" /><span class="t1">' + esc(r.n) + "</span></label>"; } }, col("ID", function (r) { return r.id; }, "10%"), col("Career", function (r) { return r.career; }), col("Program", function (r) { return r.prog; }), col("Plan", function (r) { return r.plan; }), { h: "Advisor", w: "16%", sort: function (r) { return r.adv[1]; }, cell: function (r) { return '<span class="two"><span>' + esc(r.adv[1]) + '</span><span class="t2">' + r.adv[0] + "</span></span>"; } }, col("Advisor role", function (r) { return r.role; })] });
+  function msg(el, t) { el = $(el); el.hidden = !t; el.innerHTML = t ? ic("err") + "<span>" + t + "</span>" : ""; }
+  function picked() { return data.filter(function (r) { return on[r.k]; }); }
+  function counts() { var p = picked(), s = {}, c = $("#t-all"); p.forEach(function (r) { s[r.id] = 1; }); var n = Object.keys(s).length; $("#t-cnt").textContent = num(p.length) + " of " + plural(data.length, "assignment"); c.checked = p.length > 0 && p.length === data.length; c.indeterminate = p.length > 0 && p.length < data.length; $("#b-info").innerHTML = "<b>" + plural(p.length, "assignment") + "</b> selected"; $("#b-go").textContent = n ? "Unassign " + plural(n, "student") : "Unassign"; if (p.length) msg("#b-err", ""); }
+  function show(v) { view = v; $("#s-start").hidden = v !== "start"; $("#s-load").hidden = v !== "load"; $("#s-err").hidden = v !== "err"; $("#found").hidden = v !== "found"; $("#bar").hidden = v !== "found" || !data.length; $("#t-bar").hidden = !data.length; if (v === "found") { list.page = 1; list.draw(); counts(); } }
+  function hits() { var q = $("#a-q").value.trim().toLowerCase(); return ADV.filter(function (a) { return a.join(" ").toLowerCase().indexOf(q) >= 0; }); }
+  function advs() { var h = hits(), s = ADV.filter(function (a) { return who[a[0]]; }), t = $("#a-b > span"); $("#a-opts").innerHTML = h.length ? h.map(function (a) { return '<button class="opt" type="button" role="option" data-adv="' + a[0] + '" aria-selected="' + !!who[a[0]] + '"><span class="cbx">' + ic("check") + "</span><span>" + a[1] + " (" + a[0] + ")</span></button>"; }).join("") : '<div class="empty"><span>No advisors match your search</span></div>';
+    $("#a-every").hidden = !h.length; $("#a-every").setAttribute("aria-selected", String(h.length > 0 && h.every(function (a) { return who[a[0]]; }))); $("#a-head").hidden = !s.length; $("#a-n").textContent = s.length + " selected"; t.textContent = s.length ? s[0][1] + (s.length > 1 ? " +" + (s.length - 1) : "") : "Choose advisors"; t.className = s.length ? "" : "ph"; }
+  function setRole(r) { role = r; $("#r-b > span").textContent = r || "Any role"; $("#r-list").innerHTML = ["Any role"].concat(ROLES).map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === (r || "Any role")) + '">' + x + "</button>"; }).join(""); }
+  function search() { var a = ADV.filter(function (x) { return who[x[0]]; }); if (!a.length && !role) { msg("#f-err", "Choose a role or an advisor."); return; } msg("#f-err", ""); on = {}; data = make(7 * (a.length || 8), a.length ? a : ADV).filter(function (r) { return !role || r.role === role; }); show("load"); setTimeout(function () { if (view === "load" && SM.state !== "loading") show("found"); }, 900); }
+  $("#a-q").addEventListener("input", advs);
+  $("#a-list").addEventListener("pick", function (e) { var id = e.detail.getAttribute("data-adv"); if (who[id]) delete who[id]; else who[id] = 1; setTimeout(advs, 0); msg("#f-err", ""); });
+  $("#r-list").addEventListener("pick", function (e) { var t = e.detail.textContent; setTimeout(function () { setRole(t === "Any role" ? "" : t); }, 0); msg("#f-err", ""); });
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest("#a-every")) { var h = hits(), all = h.every(function (a) { return who[a[0]]; }); h.forEach(function (a) { if (all) delete who[a[0]]; else who[a[0]] = 1; }); advs(); }
+    else if (t.closest("#a-clear")) { who = {}; advs(); }
+    else if (t.closest("#f-go")) search();
+    else if (t.closest("#f-reset")) { who = {}; setRole(""); $("#a-q").value = ""; advs(); data = []; on = {}; msg("#f-err", ""); show("start"); }
+    else if (t.closest("#b-go")) { var long = $("#b-label").value.length > 50; $("#b-label").parentNode.classList.toggle("is-invalid", long); msg("#b-lerr", long ? "Use 50 characters or fewer." : ""); msg("#b-err", picked().length ? "" : "Select at least one assignment."); if (long || !picked().length) return; if (SM.state === "error-saving") { $("#b-alert").hidden = false; window.scrollTo(0, 0); return; } location.href = "ma-processes.html#state=submitted"; }
+  });
+  document.addEventListener("change", function (e) { var p = e.target.getAttribute("data-pick"); if (p) { if (e.target.checked) on[p] = 1; else delete on[p]; counts(); } if (e.target.id === "t-all") { on = {}; if (e.target.checked) data.forEach(function (r) { on[r.k] = 1; }); list.draw(); counts(); } });
+  SM.onState(function (k) {
+    who = {}; on = {}; data = []; $("#a-q").value = ""; $("#b-label").value = ""; $("#b-label").parentNode.classList.remove("is-invalid"); ["#f-err", "#b-err", "#b-lerr"].forEach(function (x) { msg(x, ""); }); $("#b-alert").hidden = true; setRole(""); list.reset();
+    if (!/^(default|filters-missing)$/.test(k)) who = { ADV1042: 1 }; if (k === "advisors" || k === "many") who.ADV1057 = 1;
+    if (k === "empty") setRole("Thesis Committee"); advs();
+    if (/^(results|selected|missing|label-error|error-saving)$/.test(k)) data = make(7, [ADV[0]]); if (k === "many") data = make(243, ADV.slice(0, 2));
+    if (/^(selected|label-error|error-saving)$/.test(k)) [0, 5, 6].forEach(function (i) { on["r" + i] = 1; });
+    show({ "default": "start", advisors: "start", "filters-missing": "start", loading: "load", "error-loading": "err" }[k] || "found");
+    if (k === "advisors") $("#a-b").click(); if (k === "filters-missing") $("#f-go").click();
+    if (k === "label-error") $("#b-label").value = "Remove advisors who left the College of Liberal Arts, fall 2026";
+    if (/^(missing|label-error|error-saving)$/.test(k)) $("#b-go").click();
+    window.scrollTo(0, 0);
+  });
+})();

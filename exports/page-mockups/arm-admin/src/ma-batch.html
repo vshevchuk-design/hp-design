@@ -1,0 +1,139 @@
+@@meta
+{"title":"Batch Assign","back":["ma-processes","Back to Manual Assignment"],"narrow":true,"states":[["default","Default"],["file","File chosen"],["no-file","No file"],["wrong-type","Wrong file type"],["too-large","File too large"],["unreadable","Can't be read"],["loading","Submitting"],["error-saving","Error saving"]]}
+
+@@note
+<!--
+PAGE: ARM Admin — Manual Assignment, Batch Assign
+FOR: administrators who already have a spreadsheet of who gets which advisor
+PURPOSE: Assigns advisors to students from a file, one student and one advisor per row.
+LOOKS LIKE: the current live page (the same instructions, copy buttons and file area), drawn like the other Manual Assignment flows. All IDs in the examples are invented.
+URL: /arm/ui/assignment/manual/batch-assign — the address keeps nothing; the chosen file is lost on reload.
+KNOWN BEFORE LOAD: the signed-in user. The page asks the server for nothing when it opens (seen on the live page), so it has no loading or empty state.
+DATA: the column names are fixed text. The largest file (10 MB on the live page) and the file types are fixed text or come from the server (OPEN QUESTIONS).
+ACTIONS: copy the column names for a spreadsheet or for a CSV file; choose or drop a file; remove it; submit it.
+ITEMS:
+  - Column row: the column's exact name; what goes in it; an example; "Required" or "Optional".
+OPEN QUESTIONS:
+  1. What the live page does after a file is chosen was not seen: no file was uploaded, to be safe. Does it assign at once, or first show the rows to check? Here the file waits until "Upload and assign" is pressed. If there is a preview of the rows, it needs its own design.
+  2. Where does the administrator see rows that failed (unknown ID, wrong date, missing column)? Here nothing is said before submitting; the process in the Manual Assignment list is the likely place.
+  3. Should the page say how many students the file changes before it runs? It can't tell without reading the file first.
+  4. May the columns be in any order, and must the names match exactly? The page says "in any order" nowhere until this is known.
+  5. Can the file have a process label, like the other flows? The live page shows no field for it.
+  6. Where the file limits come from, and which request sends the file.
+  7. The explanations and examples in the table are new; the live page only lists the names. Check them with someone who prepares these files.
+-->
+
+@@style
+/* ===== shared assign flow ===== (steps, people picker, set up, review, bottom bar: the same in every Manual Assignment flow) */
+.lead { color: var(--text-2); max-width: 720px; }
+.steps { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; gap: 12px; flex: none; } .steps li:not(:last-child) { flex: 1; } .steps li:not(:last-child)::after { content: ""; flex: 1; height: 1px; min-width: 16px; background: var(--border-strong); }
+.stp { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; border-radius: 8px; } .stp:disabled { cursor: default; }
+.stp i { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--sunken); color: var(--text-2); font-size: 12px; font-style: normal; font-weight: 600; } .stp svg { width: 16px; height: 16px; }
+.stp[aria-current] { color: var(--text); font-weight: 600; } .stp[aria-current] i, .stp.is-done i { background: var(--primary); color: #fff; }
+.flow { display: flex; flex-direction: column; gap: 20px; padding: 24px; } .flow h2 { font-size: 16px; line-height: 24px; font-weight: 600; } .flow h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; } .flow .t2 { max-width: 720px; }
+.flow__head { display: flex; flex-direction: column; gap: 4px; } .flow .utabs { margin-top: -8px; } .flow .btn { align-self: flex-start; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-dim); text-align: center; } .drop.is-invalid { border-color: var(--danger-text); }
+.orline { display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: 12px; } .orline::before, .orline::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.src { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; } .src__facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; min-width: 0; } .src__facts div { min-width: 0; } .src__facts dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .src__facts dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.src__acts { display: flex; gap: 8px; flex: none; }
+.missing { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; } .missing p { overflow-wrap: anywhere; }
+.pickall { display: inline-flex; align-items: center; } .pickall b { font-weight: 600; }
+#people .crow { align-items: center; } #people .crow input { margin: 0; } #people .crow span { display: inline; }
+.fgrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; }
+.flowtable { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .flowtable .tf { width: 160px; } .flowtable .select { min-width: 0; width: 104px; } .flowtable .err { margin-top: 4px; } .flowtable:has(.listbox:not([hidden])) { overflow: visible; }
+.flowbar { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 12px 16px 12px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 17px 0 var(--page), 0 -4px 8px rgba(21, 25, 30, .06); } .flowbar__info { flex: 1; min-width: 0; color: var(--text-2); } .flowbar__info b { color: var(--text); font-weight: 600; } .flowbar .err { margin-top: 2px; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dlg__win--xl { width: min(880px, 100%); max-height: 100%; overflow: auto; } .dlg .steps { max-width: 360px; } .dlgtools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; } .dlgtools .search { margin-left: auto; } .dlgtools .crow { height: 40px; align-items: center; } .dlgtools .crow input { margin: 0; }
+.prompt { display: flex; gap: 8px; } .prompt .tf { flex: 1; } .plist { display: flex; flex-direction: column; gap: 16px; max-width: 400px; }
+.names { margin: 0; padding: 0; list-style: none; } .names li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--border); } .names li:first-child { border-top: 0; } .names span { color: var(--text-2); font-size: 12px; }
+@media (max-width: 1023px) { .mcards td[data-label] .tf input { font-size: 16px; } .fgrid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #people .mcards td.mc-full { display: none; } }
+@media (min-width: 560px) and (max-width: 1023px) { #people .mcards td:first-child, .flowtable .mcards td:first-child { flex: 0 0 100% !important; } }
+@media (min-width: 768px) { .dlg #q-kindf { width: 200px; } }
+@media (max-width: 559px) { .flowtable td[data-label] .err { max-width: 160px; text-align: left; } }
+@media (max-width: 767px) {
+  .steps { gap: 4px; align-items: flex-start; } .steps li { gap: 4px; align-items: flex-start; } .steps li:not(:last-child)::after { margin-top: 12px; min-width: 8px; } .stp { flex-direction: column; gap: 4px; font-size: 12px; line-height: 16px; } .dlg .steps { max-width: none; }
+  .flow { padding: 16px; } .fgrid3 { grid-template-columns: 1fr; } .src__acts { width: 100%; } .src__acts .btn:not(.btn--icon) { flex: 1; } .src__facts { flex-direction: column; }
+  .flowbar { flex-wrap: wrap; bottom: 0; margin: 0 -16px; padding: 12px 16px; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -4px 8px rgba(21, 25, 30, .06); } .flowbar__info { flex: 1 0 100%; } .flowbar .btn { flex: 1; } .flowbar .btn--primary { flex: 2; }
+  .dlg .search { width: 100%; margin: 0; } .dlg__win { padding: 16px; } .plist { max-width: none; } .flowtable { margin: 0 -16px; border-left: 0; border-right: 0; border-radius: 0; }
+}
+/* ===== this page ===== */
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; font-weight: 600; }
+.copyrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.fileline { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); } .fileline .two { flex: 1; } .fileline > svg { fill: var(--icon-2); }
+#u-none, #u-file { scroll-margin-bottom: 120px; }
+@media (min-width: 1024px) { .flowtable td { padding-top: 8px; padding-bottom: 8px; } }
+@media (max-width: 1023px) { .flowtable td[data-label] code { font-size: 13px; } }
+@media (min-width: 560px) and (max-width: 1023px) { .flowtable td[data-label="Example"] { flex: 0 0 160px; } #cols .mcards td:first-child { flex: 1 0 calc(100% - 200px) !important; } }
+@media (max-width: 559px) { .flowtable td[data-label="What to put in it"] { justify-content: flex-start; text-align: left; } .flowtable td[data-label="What to put in it"]::before { display: none; } }
+
+@@body
+  <!-- ui-next: Text | as="p", secondary colour: what this flow does -->
+  <p class="lead">Assigns advisors to students from a spreadsheet. Each row is one student and one advisor.</p>
+
+  <!-- ui-next: Card | title Text as="h2" "Prepare the file", one line of help -->
+  <!-- phone: edge to edge -->
+  <section class="card flow" aria-labelledby="f-h">
+    <div class="flow__head"><h2 id="f-h">Prepare the file</h2><p class="t2">Put these column names in the first row, then one row for each student and advisor.</p></div>
+    <div class="copyrow">
+      <!-- ui-next: Button | variant="outline", size="base", copy icon, "Copy for spreadsheet" -->
+      <!-- action: copies all nine column names so that they paste into nine cells of a row (separated by tabs). Toast variant="success" "Column names copied". The browser refused: toast variant="destructive" "Couldn't copy. Select the names and copy them." -->
+      <button class="btn" type="button" data-toast="Column names copied"><i data-ic="copy"></i>Copy for spreadsheet</button>
+      <!-- ui-next: Button | variant="outline", size="base", copy icon, "Copy for CSV" -->
+      <!-- action: copies the same names separated by commas; the same toasts -->
+      <button class="btn" type="button" data-toast="Column names copied"><i data-ic="copy"></i>Copy for CSV</button>
+    </div>
+    <!-- ui-next: Table | columns Column, What to put in it, Example, Needed; fixed text, nine rows, no sorting -->
+    <!-- ui-next: Badge | in Needed: "Required" tone="primary", "Optional" tone="neutral", appearance="tint", size="sm" -->
+    <!-- rule: the column names are shown exactly as the file needs them -->
+    <!-- phone: below 1024px every column name is a card, its badge top right. Tablet: explanation and example side by side with the label above. Phone: explanation as a line under the name, then the example with its label -->
+    <div class="flowtable" id="cols"></div>
+  </section>
+
+  <!-- ui-next: Card | title Text as="h2" "Upload the file" -->
+  <section class="card flow" aria-labelledby="u-h">
+    <!-- ui-next: Alert | tone="danger", title "Couldn't upload the file", detail "Nothing was assigned. Your file is still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="alert alert--danger" id="u-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't upload the file.</b> Nothing was assigned. Your file is still here. Try again.</p></div></div>
+    <h2 id="u-h">Upload the file</h2>
+    <!-- state: no file chosen yet -->
+    <!-- ui-next: none | needs a new component: file drop area with a "Choose a file" button inside -->
+    <!-- action: dropping or choosing a file checks its type and size and shows it in place of this area (OPEN QUESTIONS 1) -->
+    <!-- rule: .csv or .xlsx, one file, up to 10 MB. Wrong type: "Choose a .csv or .xlsx file." Too large: "The file is larger than 10 MB." Can't be read: "The file could not be read. Try again." "Upload and assign" without a file: "Choose a file." -->
+    <!-- phone: the same area, full width -->
+    <div class="field" id="u-none"><span class="vh" id="u-l">File</span><div class="drop" id="u-drop" role="group" aria-labelledby="u-l"><p>Drop a file here or <button class="linkbtn" type="button" id="u-pick">choose a file</button></p><p class="t2">.csv or .xlsx, up to 10 MB</p></div><p class="err" id="u-err" role="alert" hidden></p></div>
+    <!-- state: a file is chosen -->
+    <!-- ui-next: Text | the file's name (cut with "…" when long) and its size under it -->
+    <div class="fileline" id="u-file" hidden><i data-ic="task"></i><span class="two"><span class="t1">spring-2027-advisors.xlsx</span><span class="t2">48 KB</span></span>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", trash icon, aria-label "Remove <file name>" -->
+      <!-- action: takes the file away and shows the drop area again. Disabled while submitting -->
+      <button class="iconbtn" type="button" id="u-rm" aria-label="Remove spring-2027-advisors.xlsx"><i data-ic="trash"></i></button></div>
+  </section>
+
+  <!-- ui-next: Toolbar | bar at the bottom of the screen: the file on the left, the button on the right -->
+  <!-- phone: edge to edge; the text on its own line, the button full width under it -->
+  <div class="flowbar" id="bar">
+    <div class="flowbar__info"><p id="b-info" aria-live="polite"></p></div>
+    <!-- ui-next: Button | variant="primary", size="base", "Upload and assign" -->
+    <!-- action: sends the file. While sending it is disabled and says "Submitting…". Worked: opens Manual Assignment, toast variant="success" "Assignment submitted"; the new process is first in the list. Failed: the "Error saving" Alert -->
+    <!-- rule: always active; without a file it shows "Choose a file." by the drop area -->
+    <button class="btn btn--primary" type="button" id="b-go">Upload and assign</button>
+  </div>
+
+@@script
+(function () {
+  var $ = SM.$, C = [["studentId", "The student's ID", "S204537", 1], ["institutionId", "Institution code", "PSUNV", 1], ["effective", "First day of the assignment, as yyyy-MM-dd", "2027-01-11", 1], ["advisorRoleId", "Code of the advisor's role", "ADVR", 1], ["careerId", "Career code", "UGRD", 1], ["programId", "Program code", "LAU", 1], ["advisorId", "The advisor's ID", "ADV1042", 1], ["planId", "Plan code", "HIST-BA", 0], ["subPlanId", "Subplan code", "HONORS", 0]], has;
+  $("#cols").innerHTML = '<div class="tablewrap mcards"><table><thead><tr><th style="width:24%">Column</th><th>What to put in it</th><th style="width:18%">Example</th><th style="width:128px">Needed</th></tr></thead><tbody>' + C.map(function (c) { return "<tr><td><code>" + c[0] + '</code></td><td data-label="What to put in it">' + c[1] + '</td><td data-label="Example">' + c[2] + '</td><td class="mc-top"><span class="badge ' + (c[3] ? '">Required' : 'b-neutral">Optional') + "</span></td></tr>"; }).join("") + "</tbody></table></div>";
+  function err(t) { var e = $("#u-err"); e.hidden = !t; e.innerHTML = t ? SM.icon("err") + "<span>" + t + "</span>" : ""; $("#u-drop").classList.toggle("is-invalid", !!t); }
+  function file(on) { has = on; $("#u-none").hidden = on; $("#u-file").hidden = !on; $("#b-info").innerHTML = on ? "<b>1 file</b> ready to upload" : "No file chosen"; err(""); }
+  function busy(on) { $("#b-go").disabled = on; $("#b-go").setAttribute("aria-disabled", String(on)); $("#b-go").textContent = on ? "Submitting…" : "Upload and assign"; $("#u-rm").disabled = on; }
+  $("#u-pick").addEventListener("click", function () { file(true); });
+  $("#u-rm").addEventListener("click", function () { file(false); $("#u-alert").hidden = true; });
+  $("#b-go").addEventListener("click", function () { if (!has) { err("Choose a file."); $("#u-pick").focus({ preventScroll: true }); $("#u-none").scrollIntoView({ block: "end" }); return; } if (SM.state === "error-saving") { $("#u-alert").hidden = false; return; } location.href = "ma-processes.html#state=submitted"; });
+  SM.onState(function (k) {
+    $("#u-alert").hidden = true; busy(false); file(/^(file|loading|error-saving)$/.test(k));
+    err({ "no-file": "Choose a file.", "wrong-type": "Choose a .csv or .xlsx file.", "too-large": "The file is larger than 10 MB.", unreadable: "The file could not be read. Try again." }[k] || "");
+    if (k === "loading") { busy(true); $("#b-info").innerHTML = "Submitting <b>1 file</b>"; } if (k === "error-saving") $("#u-alert").hidden = false;
+    if (k === "default") window.scrollTo(0, 0); else $(has ? "#u-file" : "#u-none").scrollIntoView({ block: "end" });
+  });
+})();

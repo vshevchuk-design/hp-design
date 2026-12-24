@@ -1,0 +1,350 @@
+@@meta
+{ "states": [["default","Default"],["unsaved","Unsaved edits"],["edit","Edit a factor"],["edit-careers","Edit, with careers"],["edit-errors","Edit, errors"],["cant-save","Can't save yet"],["template","Replace with template"],["draft","Draft saved"],["draft-edits","Draft and edits"],["discard","Discard draft"],["stale","Changed by someone else"],["none-on","No factor counts"],["saving","Saving"],["error-saving","Error saving"],["first","First setup"],["loading","Loading"],["error-loading","Error loading"],["no-access","No access"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Student Signals Model, Model tab
+FOR: administrators who own the institution's scoring rules
+PURPOSE: Sets which factors count toward a student's score, how much each weighs, how each turns into points, and what the tiers are called.
+LOOKS LIKE: the current live page (same factors, controls, order and three steps Edits, Draft, Live), drawn like the HighPoint design pages. Added from data the live page already has: the bar "What the score is made of", which stays in view while scrolling and is repeated in the factor's side panel. Operator IDs are invented.
+URL: /arm/ui/risk-scoring/admin/model. Nothing else is kept: the open factor and the unsaved edits are not in the address.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (paths seen on the live page while it loaded; which one fills which part was not checked, OPEN QUESTIONS 1):
+  - The factors that exist, with their names, descriptions, units and settings: /scoring/api/factor-catalog.
+  - The live version and the saved draft, with who and when: /scoring/api/models and /scoring/api/models/<id>.
+  - Careers for "Full load": /scoring/api/careers. When scores refresh next: /scoring/api/nightly-run. The user's rights: /scoring/api/me.
+ACTIONS: turn a factor on or off; choose its weight; edit its bands and settings; start from a template; rename tiers; change the minimum number of factors; save the draft; preview; discard edits; discard the draft; open History.
+SAVING: every change on this page and in the side panel stays in the browser as an unsaved edit. Nothing is sent until "Save draft". A draft changes no student's score until it is published on Preview & Publish. Edits survive moving between the tabs of this section; they are lost on reload or when leaving it. While there are edits, the Model tab shows a small amber dot with the screen-reader text "unsaved edits".
+ITEMS:
+  - Factor row, for any factor: Switch; name with an InfoButton (its description from the catalog); one line with its settings, if it has any; weight 1 to 5; share of the score; Edit. Groups come from the catalog, in its order: Academic, Administrative, Engagement here.
+  - Share = this factor's weight divided by the weights of all factors that count, one decimal. It is recalculated for every row, group and the bar on each change.
+  - Settings in the side panel, by kind: a number for each career ("Full load"), a list of grades separated by commas ("Withdrawal grades"), a number of days ("Look back"). A factor without settings goes straight to its bands.
+  - Edit texts under "Your changes": "<factor> weight 1 → 2", "<factor> removed", "<factor> added", "<factor> bands changed", "<factor> settings changed", "Tier <old> renamed <new>", "Minimum factors 2 → 3". The first four are listed, then "and N more".
+  - Tier: its range as a Badge and its name. Tones: lowest tone="success", middle amber, highest tone="danger".
+OPEN QUESTIONS:
+  1. Which call fills which part, and what "Save draft" sends.
+  2. The live page accepts bands in the wrong order (−1 up to −3) and an empty label without a word; the server has a message for gaps between bands. This mockup checks each field in the panel and stops the save. Is an empty label allowed?
+  3. Does "Preview" next to the edits start a preview at once, or only open the Preview & Publish tab? Drawn as opening the tab.
+  4. Is there a warning before unsaved edits are lost on reload or when leaving the section? The live page only says so in a sentence.
+  5. The tier ranges (0–39, 40–69, 70–100) can't be changed on the live page, only their names. Is that intended?
+  6. Is "Replace your model with this template?" also asked when there are no unsaved edits? It was only seen with edits.
+-->
+
+@@style
+#rows { --bar: 104px; }
+.mgrid { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 16px; align-items: start; }
+.mgrid > aside { display: flex; flex-direction: column; gap: 16px; position: sticky; top: calc(var(--mkh, 0px) + 80px); }
+.lead { color: var(--text-2); }
+.fhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 20px 24px 16px; } .fhead > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.fhead .field { width: 264px; flex: none; }
+.mk-wrap { position: sticky; top: calc(var(--mkh, 0px) + 64px); z-index: 15; padding: 12px 24px 16px; background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.mkt { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; } .mkt b { font-weight: 600; }
+.makeup { display: flex; gap: 8px; } .makeup__g { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.makeup__s { display: flex; gap: 2px; height: 16px; } .makeup__s i { position: relative; display: block; min-width: 3px; border-radius: 2px; background: var(--primary); } .makeup__s i:first-child { border-radius: 4px 2px 2px 4px; } .makeup__s i:last-child { border-radius: 2px 4px 4px 2px; } .makeup__s i:only-child { border-radius: 4px; }
+.makeup__s i:hover { background: var(--primary-hover); } .makeup__s i:hover::after { content: attr(data-tip); position: absolute; top: 24px; left: 0; z-index: 30; padding: 6px 8px; border-radius: 6px; background: #242c36; color: #fff; font-size: 12px; font-style: normal; line-height: 16px; white-space: nowrap; }
+.makeup__g:last-child i:hover::after { left: auto; right: 0; }
+.has-hl .makeup__s i { background: #b3d6fe; } .has-hl .makeup__s i.hl { background: var(--primary); }
+.makeup__l { font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; } .makeup__l b { color: var(--text); font-weight: 600; }
+.makeup--none { height: 16px; border-radius: 4px; background: var(--sunken); }
+.makeup__key { display: none; font-size: 12px; line-height: 16px; color: var(--text-2); margin-top: 8px; } .makeup__key b { color: var(--text); font-weight: 600; }
+.fgroup > h3 { display: flex; justify-content: space-between; gap: 12px; padding: 12px 24px; background: var(--surface-dim); font-size: 12px; line-height: 16px; font-weight: 700; color: var(--text-2); border-bottom: 1px solid var(--border); } .fgroup + .fgroup > h3 { border-top: 1px solid var(--border); }
+.fgroup ul { margin: 0; padding: 0; list-style: none; }
+.frow, .fcols { display: grid; grid-template-columns: 36px minmax(0, 1fr) 188px 168px 64px; gap: 4px 16px; align-items: center; padding: 12px 24px; }
+.frow { min-height: 64px; } .frow + .frow { border-top: 1px solid var(--border); }
+.fcols { padding-top: 8px; padding-bottom: 8px; font-size: 12px; color: var(--text-2); border-bottom: 1px solid var(--border); }
+.fname { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .fname > div { display: flex; align-items: center; gap: 4px; font-weight: 600; } .fname .err { margin-top: 2px; }
+.is-off .fname > div { color: var(--text-2); font-weight: 400; }
+.wt { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--sunken); } .wt button { width: 34px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-2); font-size: 14px; cursor: pointer; font-variant-numeric: tabular-nums; } .wt button:hover { color: var(--text); background: #cdd1d6; } .wt button[aria-checked="true"] { background: var(--surface); color: var(--text); font-weight: 700; }
+.share { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; font-weight: 600; } .share i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--primary); } .share--off { font-weight: 400; color: var(--text-2); }
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; } .step { position: relative; padding: 0 0 20px 24px; } .step:last-child { padding-bottom: 0; }
+.step::before { content: ""; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border-radius: 999px; border: 2px solid var(--border-strong); background: var(--surface); } .step:not(:last-child)::after { content: ""; position: absolute; left: 5px; top: 20px; bottom: 0; width: 2px; background: var(--border); }
+.step--on::before { border-color: var(--primary); background: var(--primary); } .step--live::before { border-color: var(--success-fill); background: var(--success-fill); }
+.step__h { display: flex; justify-content: space-between; gap: 12px; } .step__h b { font-weight: 600; } .step p { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--text-2); } .step ul { margin: 8px 0 0; padding: 0 0 0 16px; } .step li + li { margin-top: 4px; } .step__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .step .alert { margin-top: 12px; padding: 12px; } .step .alert p { margin: 0; color: var(--text); font-size: 14px; line-height: 20px; }
+.scale { display: flex; gap: 2px; } .scale i { height: 8px; border-radius: 2px; } .scale i:first-child { border-radius: 4px 2px 2px 4px; } .scale i:last-child { border-radius: 2px 4px 4px 2px; } .ticks { position: relative; height: 16px; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--text-2); } .ticks span { position: absolute; transform: translateX(-50%); } .ticks span:first-child { transform: none; } .ticks span:last-child { transform: translateX(-100%); }
+.tier { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px 12px; align-items: center; } .tier .badge { justify-content: center; } .tier .err { grid-column: 2; }
+.wide .sheet__panel { width: min(640px, 100%); } .wide .sheet__head > div { flex: 1; min-width: 0; } .wide .sheet__head p { margin-top: 4px; } .wide .sheet__body h3 { font-size: 14px; font-weight: 600; } .part { display: flex; flex-direction: column; gap: 12px; }
+.sum { padding: 16px; border-radius: var(--radius); background: var(--surface-dim); } .sum .makeup__l, .sum .makeup__key { display: none; }
+.bands { border: 1px solid var(--border); border-radius: var(--radius); } .band { display: grid; grid-template-columns: 196px 80px minmax(0, 1fr) 32px; gap: 4px 12px; align-items: center; padding: 12px; } .band + .band { border-top: 1px solid var(--border); } .band--h { padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.band .rng { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; } .band .rng .tf { width: 80px; flex: none; } .band .err { grid-column: 1 / -1; } .band .mlab { display: none; }
+.cars { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 24px; } .cars label { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .cars .tf { width: 80px; flex: none; }
+.dot { width: 8px; height: 8px; border-radius: 999px; background: var(--warn-icon); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.actionbar { display: none; margin: 0 -32px; }
+@media (max-width: 1199px) {
+  .mgrid { grid-template-columns: minmax(0, 1fr); } .mgrid > aside { display: contents; } .c-chg { order: -1; }
+  .actionbar.is-on { display: flex; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  #rows { --bar: 56px; } .frow, .fcols { grid-template-columns: 36px minmax(0, 1fr) 188px 120px 64px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .step { padding-bottom: 0; } .step:not(:last-child)::after { display: none; }
+  .c-tier .card__pad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 32px; } .c-tier .card__head { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .card__pad { padding: 16px; } .fhead { flex-direction: column; align-items: stretch; padding: 16px; } .fhead .field { width: 100%; }
+  .mk-wrap { padding: 12px 16px; } .makeup__l { display: none; } .makeup { gap: 6px; } .makeup__key { display: block; } .mkt { margin-bottom: 8px; }
+  .fgroup > h3 { padding: 12px 16px; } .fcols { display: none; }
+  .frow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; padding: 16px; } .frow .fname { grid-column: 1 / 3; } .frow > .sw { grid-column: 3; grid-row: 1; justify-self: end; } .share i { display: none; } .share--off { grid-column: 1 / 3; } .wt { justify-self: start; }
+  .actionbar { margin: 0 -16px; padding: 0 16px; } .actionbar .btn { padding: 0 12px; }
+  .wide .sheet__head, .wide .sheet__body, .wide .sheet__foot { padding: 16px; } .cars { grid-template-columns: 1fr; }
+  .band--h { display: none; } .band { grid-template-columns: 80px minmax(0, 1fr) 32px; align-items: end; } .band .rng { grid-column: 1 / -1; justify-content: flex-start; } .band .mlab { display: block; margin-bottom: 4px; font-size: 12px; color: var(--text-2); }
+}
+
+@@body
+  <!-- ui-next: Text | as="p", secondary colour: what this section is -->
+  <p class="lead" data-hide="no-access">Your institution's scoring rules: which factors count, how much each weighs, how each turns into points, and where the tiers fall.</p>
+
+  <!-- state: "Loading", while the model and the factor catalog are being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the factor rows; screen-reader text "Loading the Student Signals model" -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the Student Signals model"><div class="skel"><div class="skel__row"><span style="width:100%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:24%;margin-left:auto"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:34%"></span><span style="width:24%;margin-left:auto"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:24%;margin-left:auto"></span><span style="width:12%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the model", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the model again. When the server sends a request ID, show it small under the message: support asks for it -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the model</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "No access": the user has no right to the scoring rules -->
+  <!-- ui-next: Alert | tone="warning", title "You can't open the scoring rules", detail "Your account is missing a permission this page needs. An administrator can add it to your role." -->
+  <div class="alert alert--warn" data-show="no-access" role="alert"><i data-ic="warn"></i><div><p><b>You can't open the scoring rules.</b> Your account is missing a permission this page needs. An administrator can add it to your role.</p></div></div>
+
+  <div class="mgrid" data-hide="loading error-loading no-access">
+    <!-- ui-next: Card -->
+    <section class="card" aria-labelledby="f-h">
+      <div class="fhead"><div>
+        <!-- ui-next: Text | as="h2" "Factors" --><h2 id="f-h">Factors</h2>
+        <!-- data: how many factors are on, of all in the catalog -->
+        <p class="t2" id="f-n"></p></div>
+        <!-- ui-next: Field + SelectField | label "Template". Options: Balanced (recommended), Early-term engagement, Academic standing -->
+        <!-- data: the template the model matches. After any edit it reads "Custom (based on Balanced)", an option that can't be chosen -->
+        <!-- action: choosing one opens the ConfirmDialog "Replace your model with this template?"; until it is confirmed the field keeps its old value -->
+        <!-- phone: full width under the heading -->
+        <div class="field"><span class="lbl" id="tpl-l">Template</span><div class="pos"><button class="select" type="button" id="tpl-b" aria-labelledby="tpl-l tpl-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="tpl"><span></span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="tpl" hidden></div></div></div>
+      </div>
+      <!-- ui-next: none | needs a new component: one bar for the whole score, split into the factors that count. One blue; 2px gaps between factors, 8px between groups. Under each group: its name and share -->
+      <!-- data: the shares (ITEMS). Hovering or focusing a part names the factor and its share. Screen readers get one sentence with every group's share; the rows below hold the same numbers -->
+      <!-- rule: sticks under the TopBar while the factors scroll, so the total stays in view. No factor on: an empty grey bar and "Nothing counts yet" -->
+      <!-- phone: the group names move into one line under the bar, in the order of the bar -->
+      <div class="mk-wrap" id="mk1"></div>
+      <!-- ui-next: none | list of factors with column labels "Factor", "Weight, 1 to 5", "Share of the score"; a heading as="h3" per group with its share on the right -->
+      <!-- ui-next: Switch | aria-label "Count <factor>" -->
+      <!-- action: counts the factor or stops counting it; an unsaved edit. Off: the weight and the share give way to "Not counted", Edit is disabled; its weight and bands are kept for when it is turned on again -->
+      <!-- ui-next: InfoButton | aria-label "About <factor>", opens a Popover with its description and when it is skipped -->
+      <!-- ui-next: ChipSelect | one choice of 1 to 5 in a row, group label "Weight for <factor>"; the chosen one white with bold text -->
+      <!-- action: sets the weight; an unsaved edit; all shares change at once -->
+      <!-- data: the share as a number, with a thin blue bar before it; the longest bar is the largest share -->
+      <!-- ui-next: Button | variant="outline", size="sm", "Edit", accessible name "Edit <factor>" --><!-- action: opens the factor's side panel -->
+      <!-- ui-next: InlineAlert | tone="error", "Check the bands" under the name -->
+      <!-- state: after the panel was closed with an error in it -->
+      <!-- phone: name with the Switch on the right; its settings line; then weight, share and Edit on one line; the thin bar is hidden -->
+      <div class="fcols" aria-hidden="true"><span></span><span>Factor</span><span>Weight, 1 to 5</span><span>Share of the score</span><span></span></div>
+      <div id="rows"></div>
+    </section>
+
+    <aside>
+      <!-- ui-next: Card | sticks beside the factors from 1200px up -->
+      <!-- phone: below 1200px this card comes first, above the factors; on a tablet its three steps stand side by side, on a phone one under another -->
+      <section class="card c-chg" aria-labelledby="c-h"><div class="card__pad"><div class="card__head"><!-- ui-next: Text | as="h2" --><h2 id="c-h">Your changes</h2></div>
+        <!-- ui-next: Stepper | three steps, top to bottom, not clickable: Edits (blue dot when there are any), Draft (blue when one is saved), Live (green) -->
+        <!-- data: Edits: "None" or "N unsaved" and what changed (ITEMS). Draft: "None" or "Version N", when it was saved. Live: "Version N", a link to History, when it was published and by whom, and when scores follow it (from the nightly run setting) -->
+        <!-- ui-next: Button | variant="primary", size="sm", "Save draft"; while saving it is disabled and says "Saving…" -->
+        <!-- action: saves the edits as the draft. Worked: the edits become the draft, toast variant="success" "Draft saved". Failed: the Alert "Couldn't save the draft" and the edits stay -->
+        <!-- rule: shown only with edits. Always active: with an error in a factor or a tier name, or no factor on, it saves nothing and shows the danger Alert that names what to fix -->
+        <!-- ui-next: AnchorButton | variant="outline", size="sm", "Preview" --><!-- action: a link to Preview & Publish with the unsaved edits -->
+        <!-- ui-next: Button | variant="ghost", size="sm", "Discard" --><!-- action: drops the unsaved edits at once, back to the draft or, without one, the live version -->
+        <!-- ui-next: AnchorButton | variant="outline", size="sm", "Preview & publish" --><!-- state: a draft is saved and there are no edits -->
+        <!-- ui-next: Button | variant="ghost", size="sm", "Discard draft" --><!-- action: opens the ConfirmDialog "Discard your saved draft?" -->
+        <!-- ui-next: Alert | tone="danger" for a failed or stopped save; tone="warning", title "Someone else changed this draft", detail "Reload to see their version, then make your edits again. Your edits here will be lost.", with a "Reload" button. "Save draft" is hidden then: it would fail again -->
+        <!-- state: Alert only after "Save draft" could not finish -->
+        <div id="steps"></div>
+      </div></section>
+      <!-- ui-next: Card -->
+      <section class="card c-tier" aria-labelledby="t-h"><div class="card__pad"><div class="card__head"><h2 id="t-h">Tiers</h2><p class="t2">A higher score means more risk.</p></div>
+        <div class="part">
+          <!-- ui-next: none | needs a new component: a scale from 0 to 100 split at 40 and 70, green, amber and red, with the numbers under it; decoration for screen readers, the fields say the same -->
+          <div aria-hidden="true"><div class="scale"><i style="flex:40;background:var(--success-fill)"></i><i style="flex:30;background:var(--warn-icon)"></i><i style="flex:30;background:var(--danger-fill)"></i></div><div class="ticks"><span style="left:0">0</span><span style="left:40%">40</span><span style="left:70%">70</span><span style="left:100%">100</span></div></div>
+          <!-- ui-next: Field + TextInput | one per tier; the visible label is the Badge with the range, the accessible name "Name of the 0 to 39 tier" -->
+          <!-- rule: empty: "Enter a name." The ranges can't be changed (OPEN QUESTIONS 5) -->
+          <!-- action: an unsaved edit after leaving the field. After publishing, the name shows wherever the tier does -->
+          <div id="tiers" class="part"></div></div>
+        <!-- ui-next: Field + NumberField | label "Minimum factors", from 1 to the number of factors in the catalog -->
+        <!-- action: an unsaved edit on each change -->
+        <div class="field"><label for="minf">Minimum factors</label><div class="stepin" style="align-self:flex-start"><button type="button" data-min="-1" aria-label="Decrease">−</button><input id="minf" type="text" inputmode="numeric" aria-describedby="minf-h" /><button type="button" data-min="1" aria-label="Increase">+</button></div>
+          <p class="hint" id="minf-h">With fewer factors that apply, a student gets “Not enough data” instead of a score. Holds, no-shows, open action items and withdrawals don't count toward this number.</p></div>
+      </div></section>
+    </aside>
+  </div>
+
+  <!-- ui-next: Toolbar | "N unsaved edits" on the left, Discard and Save draft on the right -->
+  <!-- phone: only below 1200px and only with unsaved edits: sticks to the bottom of the screen, because "Your changes" has scrolled away. The same two actions as there -->
+  <div class="actionbar" id="abar"><span class="actionbar__info" id="ab-n"></span><button class="btn btn--ghost" type="button" data-act="discard">Discard</button><button class="btn btn--primary" type="button" data-act="save">Save draft</button></div>
+
+  <!-- ui-next: Sheet | from the right, 640px: title Text as="h2" the factor's name, its description under it, close button -->
+  <!-- state: after Edit on a factor -->
+  <!-- action: every field changes the page's unsaved edits when it loses focus. Done, X, Esc and a click outside all close the panel and keep the changes; nothing is saved until "Save draft" -->
+  <!-- phone: full width -->
+  <div class="sheet wide" id="ed" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="ed-t">
+    <div class="sheet__head"><div><h2 id="ed-t"></h2><p class="t2" id="ed-d"></p></div><!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" --><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body">
+      <!-- ui-next: none | the same bar as on the page, this factor's part in blue and the others light, with "Weight 4 · 13.8% of the score" above it -->
+      <div class="sum" id="ed-sum"></div>
+      <!-- data: the factor's settings (ITEMS); hidden for a factor without any -->
+      <!-- ui-next: Field + NumberField | one per career, label the career's name; hint under all of them "A full-time student below this many units is at level 4. Leave a career empty if it has no full load: every full-time student in it is then at level 5." -->
+      <!-- ui-next: Field + TextInput | "Withdrawal grades", hint "Official grades that mean a withdrawal, separated by commas." -->
+      <!-- ui-next: Field + NumberField | "Look back", unit "days", hint "Only appointments missed in this many days count." -->
+      <div class="part" id="ed-set"></div>
+      <div class="part"><div><h3>Bands</h3><p class="t2" id="ed-h"></p></div>
+        <!-- ui-next: none | needs a new component: rows with fields. Columns: range with its unit, Points, Label, and Remove -->
+        <!-- data: the factor's bands, lowest value first. Only the upper end of a range is a field; the lower end is text and follows the band before it, so there is never a gap. The first reads "Below", the last "<number> and above". Shares are stored from 0 to 1 and shown as percent -->
+        <!-- ui-next: NumberField | the upper end, accessible name "Upper end of band N"; and "Points for band N", 0 to 100 -->
+        <!-- ui-next: TextInput | "Label for band N": the words shown for this band when a student is looked up -->
+        <!-- rule: checked when a field loses focus. Upper end not above the one before: "Enter a number above <that number>." Points: "Enter points from 0 to 100." Label empty: "Enter a label." -->
+        <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Remove band N" --><!-- action: removes the band; the next one takes over its range --><!-- rule: disabled when only two bands are left, as on the live page -->
+        <!-- phone: each band is a block: range on the first line, then Points, Label (now with visible labels) and Remove -->
+        <div class="bands" id="ed-b"></div>
+        <!-- ui-next: Button | variant="outline", size="sm", plus icon, "Add band" --><!-- action: splits off a new last band with 0 points and the label "Highest band", and moves to its label -->
+        <div><button class="btn btn--sm" type="button" data-act="add"><i data-ic="plus"></i>Add band</button></div></div>
+    </div>
+    <div class="sheet__foot"><!-- ui-next: Button | variant="primary", "Done" --><button class="btn btn--primary" type="button" data-close>Done</button><p class="t2" style="align-self:center">Kept as an unsaved edit until you save the draft.</p></div>
+  </div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Replace your model with this template?", text "Factors, weights, bands and tiers are replaced with the <template> template. Unsaved edits are lost. A saved draft changes only when you save again.", buttons Cancel and Replace (primary) -->
+  <!-- action: Replace: the page shows the template as unsaved edits; nothing is saved -->
+  <div class="dlg" id="tpl-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="td-t"><h2 id="td-t">Replace your model with this template?</h2><p>Factors, weights, bands and tiers are replaced with the <b id="td-n">Early-term engagement</b> template. Unsaved edits are lost. A saved draft changes only when you save again.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" data-close data-act="tpl">Replace</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Discard your saved draft?", text "The saved draft is thrown away and the model goes back to live version 10. No student is affected.", buttons Cancel and "Discard draft" (danger). With unsaved edits: "The saved draft and your unsaved edits are thrown away…". Nothing published yet: "…goes back to the recommended starting point. Nothing has been published, so no student is affected." -->
+  <!-- action: deletes the draft. Worked: Draft shows "None", toast "Draft discarded". Failed: toast variant="destructive" "Couldn't discard the draft. Try again." -->
+  <!-- rule: when someone else saved the draft while this user was editing, it can't be discarded unseen: "Someone else saved this draft while you were editing. Discard your unsaved edits to see it first." -->
+  <div class="dlg" id="dis-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="dd-t"><h2 id="dd-t">Discard your saved draft?</h2><p id="dd-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-close data-act="drop">Discard draft</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ic = SM.icon, cp = function (x) { return JSON.parse(JSON.stringify(x)); };
+  var CAR = ["Graduate Business", "Continuing Education", "Graduate", "Law", "Medical School", "Technical", "Undergraduate Engineering", "Undergraduate"];
+  // id, group, name, description, skipped, unit, hint for bands
+  var CAT = [
+    ["gpa", "Academic", "Cumulative GPA", "The student's latest cumulative GPA. With more than one career that has a graded term, the lowest GPA is used.", "Skipped for a student with no graded term yet.", "GPA"],
+    ["chg", "Academic", "Term-over-term GPA change", "The newest term GPA minus the one before it. Catches a sharp drop that a fixed GPA threshold misses.", "Skipped with fewer than two graded terms on record.", "GPA"],
+    ["rat", "Academic", "Credit completion ratio", "Units passed divided by graded units attempted. 67% is the usual financial aid pace standard.", "Skipped when no units have been graded.", "%"],
+    ["crd", "Academic", "Credits this term", "The student's academic load this term. Levels: 1 less than half-time, 2 half-time or part-time, 3 three-quarter time, 4 full-time below a full load, 5 full load.", "Skipped between terms, in summer, for a student with no units this term, and for an approved part-time load.", "load level, 1 to 5"],
+    ["wdr", "Academic", "Withdrawals this term", "Classes the student has withdrawn from this term. Leaving the whole term counts as two or more and puts the student in the top tier. A plain drop does not count.", "Skipped between terms and in summer.", "count"],
+    ["hld", "Administrative", "Active negative service indicators", "How many active negative service indicators (holds) the student has.", "", "count"],
+    ["reg", "Administrative", "Registered for next term", "Whether the student is enrolled for the next fall or spring term. 0 is not registered; 1 is registered or waitlisted.", "Skipped until enrollment for the next term has opened.", "0 or 1"],
+    ["day", "Engagement", "Days since last advising contact", "Days since the most recent completed advising session. About one meeting per term is the national norm.", "With no contact on record a student scores in the highest band. A new student in their first term is skipped.", "days"],
+    ["nos", "Engagement", "Appointment no-shows", "Advising appointments the student missed within the days below.", "", "count"],
+    ["act", "Engagement", "Open action items", "How many action items are still open for the student. Partly reflects what staff already decided, so it weighs little by default.", "", "count"]];
+  var LIVE = { tpl: "Balanced (recommended)", min: 2, tiers: ["Low", "Medium", "High"], f: {
+    gpa: { on: 1, w: 4, b: [[2, 100, "Below 2.00"], [2.25, 85, "2.00–2.24"], [2.5, 65, "2.25–2.49"], [3, 40, "2.50–2.99"], [null, 0, "3.00 and above"]] },
+    chg: { on: 1, w: 4, b: [[-1, 100, "Dropped more than 1.00"], [-0.5, 70, "Dropped 0.50–1.00"], [0, 40, "Dropped less than 0.50"], [null, 0, "Flat or improving"]] },
+    rat: { on: 1, w: 4, b: [[50, 100, "Below 50%"], [67, 85, "50–66%"], [90, 40, "67–89%"], [null, 0, "90% and above"]] },
+    crd: { on: 1, w: 3, car: ["", "", "", "", "", "", "", "15"], b: [[2, 100, "Less than half-time"], [3, 60, "Half-time or part-time"], [4, 20, "Three-quarter time"], [5, 20, "Full-time, below a full load"], [null, 0, "Full load"]] },
+    wdr: { on: 1, w: 3, gr: "W, WF, WP", b: [[1, 0, "None"], [2, 60, "One"], [null, 100, "Two or more"]] },
+    hld: { on: 1, w: 2, b: [[1, 0, "No holds"], [2, 60, "One hold"], [null, 100, "Two or more holds"]] },
+    reg: { on: 1, w: 4, b: [[1, 100, "Not registered"], [null, 0, "Registered or waitlisted"]] },
+    day: { on: 1, w: 3, b: [[151, 0, "Within 150 days"], [301, 50, "151–300 days"], [null, 100, "More than 300 days"]] },
+    nos: { on: 1, w: 1, dy: "365", b: [[1, 0, "None"], [2, 50, "One"], [null, 100, "Two or more"]] },
+    act: { on: 1, w: 1, b: [[1, 0, "None"], [3, 40, "One or two"], [null, 80, "Three or more"]] } } };
+  var M, base, draft, first, msg, busy, cur, want, tc;
+  function cat(id) { return CAT.filter(function (c) { return c[0] === id; })[0]; }
+  function total() { return CAT.reduce(function (n, c) { return n + (M.f[c[0]].on ? M.f[c[0]].w : 0); }, 0); }
+  function share(id) { var t = total(), f = M.f[id]; return t && f.on ? f.w / t * 100 : 0; }
+  function pc(n) { return n.toFixed(1) + "%"; }
+  function errsOf(id) { var o = [], b = M.f[id].b; b.forEach(function (x, i) { var e = ""; if (x[0] !== null && (x[0] === "" || isNaN(x[0]) || (i && +x[0] <= +b[i - 1][0]))) e = i ? "Enter a number above " + (cat(id)[5] === "GPA" ? (+b[i - 1][0]).toFixed(2) : b[i - 1][0]) + (cat(id)[5] === "%" ? "%" : "") + "." : "Enter a number."; else if (x[1] === "" || isNaN(x[1]) || x[1] < 0 || x[1] > 100) e = "Enter points from 0 to 100."; else if (!String(x[2]).trim()) e = "Enter a label."; o.push(e); }); return o; }
+  function bad(id) { return M.f[id].on && errsOf(id).some(Boolean); }
+  function diff() {
+    var o = []; if (first) return o;
+    CAT.forEach(function (c) { var a = base.f[c[0]], b = M.f[c[0]]; if (a.on !== b.on) { o.push(c[2] + (b.on ? " added" : " removed")); return; } if (!b.on) return; if (a.w !== b.w) o.push(c[2] + " weight " + a.w + " → " + b.w); if (JSON.stringify(a.b) !== JSON.stringify(b.b)) o.push(c[2] + " bands changed"); if (JSON.stringify([a.car, a.gr, a.dy]) !== JSON.stringify([b.car, b.gr, b.dy])) o.push(c[2] + " settings changed"); });
+    M.tiers.forEach(function (t, i) { if (t !== base.tiers[i]) o.push(t.trim() ? "Tier " + base.tiers[i] + " renamed " + t : "Tier " + base.tiers[i] + " has no name"); });
+    if (M.min !== base.min) o.push("Minimum factors " + base.min + " → " + M.min); return o;
+  }
+  function groups() { var g = []; CAT.forEach(function (c) { if (g.indexOf(c[1]) < 0) g.push(c[1]); }); return g; }
+  function gShare(g) { return CAT.reduce(function (n, c) { return n + (c[1] === g ? share(c[0]) : 0); }, 0); }
+  function makeup(hl) {
+    if (!total()) return '<div class="makeup--none"></div>';
+    var gs = groups().filter(gShare);
+    return '<div class="makeup' + (hl ? " has-hl" : "") + '" role="img" aria-label="' + gs.map(function (g) { return g + " " + pc(gShare(g)); }).join(", ") + '">' + gs.map(function (g) { return '<div class="makeup__g" style="flex:' + gShare(g) + ' 1 0"><div class="makeup__s">' + CAT.filter(function (c) { return c[1] === g && share(c[0]); }).map(function (c) { return '<i style="flex:' + share(c[0]) + ' 1 0"' + (hl === c[0] ? ' class="hl"' : "") + ' data-tip="' + esc(c[2]) + " " + pc(share(c[0])) + '"></i>'; }).join("") + '</div><span class="makeup__l">' + g + " <b>" + pc(gShare(g)) + "</b></span></div>"; }).join("") + '</div><p class="makeup__key">' + gs.map(function (g) { return g + " <b>" + pc(gShare(g)) + "</b>"; }).join(" · ") + "</p>";
+  }
+  function setLine(id) { var f = M.f[id]; if (f.car) { var s = CAR.map(function (c, i) { return f.car[i] ? c + " " + f.car[i] + " units" : ""; }).filter(Boolean); return "Full load: " + (s.join(", ") || "not set"); } if (f.gr !== undefined) return "Withdrawal grades: " + (f.gr || "none"); if (f.dy !== undefined) return "Looks back " + f.dy + " days"; return ""; }
+  function rows() {
+    var max = Math.max.apply(null, CAT.map(function (c) { return share(c[0]); })) || 1;
+    $("#rows").innerHTML = groups().map(function (g) { return '<section class="fgroup"><h3><span>' + g + "</span><span>" + pc(gShare(g)) + " of the score</span></h3><ul>" + CAT.filter(function (c) { return c[1] === g; }).map(function (c) {
+      var id = c[0], f = M.f[id], n = esc(c[2]), l = setLine(id);
+      return '<li class="frow' + (f.on ? "" : " is-off") + '"><button class="sw" type="button" role="switch" aria-checked="' + !!f.on + '" aria-label="Count ' + n + '" data-f="' + id + '" id="sw-' + id + '"></button><div class="fname"><div>' + n + '<span class="pos"><button class="infobtn" type="button" aria-label="About ' + n + '" aria-expanded="false" aria-controls="i-' + id + '">' + ic("info") + '</button><span class="popover" id="i-' + id + '" style="top:calc(100% + 4px);left:0;font-weight:400" hidden><p>' + esc(c[3]) + (c[4] ? " " + esc(c[4]) : "") + "</p></span></span></div>" + (l ? '<span class="t2">' + esc(l) + "</span>" : "") + (bad(id) ? '<p class="err">' + ic("err") + "<span>Check the bands</span></p>" : "") + "</div>" +
+        (f.on ? '<div class="wt" role="radiogroup" aria-label="Weight for ' + n + '">' + [1, 2, 3, 4, 5].map(function (k) { return '<button type="button" role="radio" aria-checked="' + (f.w === k) + '" data-w="' + id + ":" + k + '" id="w-' + id + k + '">' + k + "</button>"; }).join("") + '</div><span class="share"><i style="width:calc(var(--bar) * ' + (share(id) / max).toFixed(3) + ')"></i>' + pc(share(id)) + "</span>" : '<span class="share share--off" style="grid-column-end:span 2">Not counted</span>') +
+        '<button class="btn btn--sm" type="button" data-edit-f="' + id + '" aria-label="Edit ' + n + '"' + (f.on ? "" : ' disabled aria-disabled="true"') + ">Edit</button></li>"; }).join("") + "</ul></section>"; }).join("");
+  }
+  function btn(cls, act, t, dis) { return '<button class="btn btn--sm ' + cls + '" type="button" data-act="' + act + '"' + (dis ? ' disabled aria-disabled="true"' : "") + ">" + t + "</button>"; }
+  function step(cls, h, v, body) { return '<li class="step ' + cls + '"><div class="step__h"><b>' + h + "</b><span>" + v + "</span></div>" + body + "</li>"; }
+  function steps() {
+    var d = diff(), dirty = first || d.length, al = "";
+    if (msg === "stale") al = '<div class="alert alert--warn" role="alert">' + ic("warn") + "<div><p><b>Someone else changed this draft.</b> Reload to see their version, then make your edits again. Your edits here will be lost.</p><div class=\"step__acts\">" + btn("", "reload", "Reload") + "</div></div></div>";
+    else if (msg) al = '<div class="alert alert--danger" role="alert">' + ic("err") + "<div><p>" + msg + "</p></div></div>";
+    var acts = '<div class="step__acts">' + (msg === "stale" ? "" : btn("btn--primary", "save", busy ? "Saving…" : "Save draft", busy)) + '<a class="btn btn--sm" href="ss-publish.html#state=unsaved">Preview</a>' + (first ? "" : btn("btn--ghost", "discard", "Discard")) + "</div>";
+    $("#steps").innerHTML = '<ol class="steps">' +
+      step(dirty ? "step--on" : "", "Edits", first ? "Not saved yet" : d.length ? d.length + " unsaved" : "None", (first ? "<p>A recommended starting point. Review the factors and tiers, then save it as your draft.</p>" : d.length ? "<ul>" + d.slice(0, 4).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + (d.length > 4 ? "<li>and " + (d.length - 4) + " more</li>" : "") + "</ul>" : "<p>Unsaved changes are lost if you reload or leave this section.</p>") + al + (dirty ? acts : "")) +
+      step(draft ? "step--on" : "", "Draft", draft ? "Version 11" : "None", draft ? "<p>Saved Dec 24, 2026. Not live: students are scored as before until you publish it.</p>" + '<div class="step__acts">' + (dirty ? "" : '<a class="btn btn--sm" href="ss-publish.html#state=draft">Preview &amp; publish</a>') + btn("btn--ghost", "ask-drop", "Discard draft") + "</div>" : "<p>Saving your edits creates the draft you preview and publish.</p>") +
+      (first ? step("", "Live", "Nothing published", "<p>No student has a score until you publish.</p>") : step("step--live", "Live", 'Version 10 · <a href="ss-history.html">History</a>', "<p>Published Nov 20, 2026 by MTORRES. Scores follow it from the next nightly run or recompute.</p>")) + "</ol>";
+    $("#abar").classList.toggle("is-on", !!dirty && !/^(loading|error-loading|no-access)$/.test(SM.state)); $("#ab-n").innerHTML = first ? "<b>Not saved yet</b>" : "<b>" + d.length + "</b> unsaved";
+    $("#abar [data-act=discard]").hidden = first; var sv = $("#abar [data-act=save]"); sv.hidden = msg === "stale"; sv.disabled = busy; sv.setAttribute("aria-disabled", String(!!busy)); sv.textContent = busy ? "Saving…" : "Save draft";
+    // mockup-only: the dot on the Model tab (the tabs come from the shared shell)
+    var t = $('.sectabs [aria-current]'); t.innerHTML = "Model" + (dirty ? '<span class="dot"></span><span class="vh">unsaved edits</span>' : "");
+  }
+  function tiers() { $("#tiers").innerHTML = ["0–39", "40–69", "70–100"].map(function (r, i) { var e = !M.tiers[i].trim(); return '<div class="tier"><span class="badge ' + ["b-success", "b-amber", "b-danger"][i] + '">' + r + '</span><div class="tf' + (e ? " is-invalid" : "") + '"><input type="text" id="tr-' + i + '" data-tier="' + i + '" value="' + esc(M.tiers[i]) + '" aria-label="Name of the ' + r.replace("–", " to ") + ' tier" /></div>' + (e ? '<p class="err">' + ic("err") + "<span>Enter a name.</span></p>" : "") + "</div>"; }).join(""); $("#minf").value = M.min; }
+  function tpls() { var d = first ? 0 : diff().length, nm = tc && JSON.stringify(M.f) === tc ? M.tpl : d || M.tpl === "c" ? "Custom (based on Balanced)" : M.tpl, o = ["Balanced (recommended)", "Early-term engagement", "Academic standing"]; $("#tpl-b > span").textContent = nm; $("#tpl").innerHTML = o.map(function (x) { return '<button class="opt" type="button" role="option" data-label="' + esc(nm) + '" data-t="' + x + '" aria-selected="' + (x === nm) + '">' + x + '<span class="tick">' + ic("check") + "</span></button>"; }).join(""); }
+  function draw() {
+    var fo = document.activeElement && document.activeElement.id, on = CAT.filter(function (c) { return M.f[c[0]].on; }).length;
+    $("#f-n").textContent = on + " of " + CAT.length + " factors count. A factor's share of the score follows its weight.";
+    $("#mk1").innerHTML = '<div class="mkt"><b>What the score is made of</b><span class="t2">' + (on ? on + (on === 1 ? " factor" : " factors") + ", 100%" : "Nothing counts yet") + "</span></div>" + makeup();
+    rows(); steps(); tiers(); tpls(); var x = fo && document.getElementById(fo); if (x && x !== document.activeElement) x.focus({ preventScroll: true });
+  }
+  function num(id, v, l, attr) { return '<div class="tf"><input type="text" inputmode="decimal" id="' + id + '" value="' + esc(v) + '" aria-label="' + esc(l) + '" ' + attr + " /></div>"; }
+  function fx(v) { return v !== "" && !isNaN(v) && cat(cur)[5] === "GPA" ? (+v).toFixed(2) : v; }
+  function show(v) { return String(fx(v)).replace("-", "−"); }
+  function bandErr() { errsOf(cur).forEach(function (e, i) { var r = SM.$$("#ed-b [data-band]")[i], p = $(".err", r), k = /label/.test(e) ? "l" : /points/.test(e) ? "p" : "u"; p.hidden = !e; p.innerHTML = e ? ic("err") + "<span>" + e.replace("-", "−") + "</span>" : ""; SM.$$(".tf", r).forEach(function (t) { t.classList.toggle("is-invalid", !!e && $("input", t).getAttribute("data-k") === k); }); var lo = $("[data-lo]", r); if (lo && i) lo.textContent = lowText(i); }); }
+  function lowText(i) { var b = M.f[cur].b, u = cat(cur)[5] === "%" ? "%" : "", lo = i ? show(b[i - 1][0]) + u : ""; return !i ? "Below" : b[i][0] === null ? lo + " and above" : lo + " up to"; }
+  function sheet() {
+    var c = cat(cur), f = M.f[cur];
+    $("#ed-t").textContent = c[2]; $("#ed-d").textContent = c[3] + (c[4] ? " " + c[4] : "");
+    $("#ed-sum").innerHTML = '<div class="mkt"><span>Weight <b>' + f.w + "</b></span><span><b>" + pc(share(cur)) + "</b> of the score</span></div>" + makeup(cur);
+    $("#ed-set").hidden = !(f.car || f.gr !== undefined || f.dy !== undefined);
+    $("#ed-set").innerHTML = f.car ? '<div><h3>Full load, units per career</h3></div><div class="cars">' + CAR.map(function (x, i) { return "<label>" + x + num("car" + i, f.car[i], x + ", full load in units", 'data-car="' + i + '"') + "</label>"; }).join("") + '</div><p class="hint">A full-time student below this many units is at level 4. Leave a career empty if it has no full load: every full-time student in it is then at level 5.</p>'
+      : f.gr !== undefined ? '<div class="field"><label for="s-gr">Withdrawal grades</label><div class="tf"><input id="s-gr" type="text" value="' + esc(f.gr) + '" data-s="gr" /></div><p class="hint">Official grades that mean a withdrawal, separated by commas.</p></div>'
+      : '<div class="field"><label for="s-dy">Look back</label><div class="tf tf--unit" style="width:140px"><input id="s-dy" type="text" inputmode="numeric" value="' + esc(f.dy || "") + '" data-s="dy" /><span>days</span></div><p class="hint">Only appointments missed in this many days count.</p></div>';
+    $("#ed-h").textContent = "How this factor turns into points: 0 is no risk, 100 is the highest risk. Moving the end of a band also moves the start of the next.";
+    $("#ed-b").innerHTML = '<div class="band band--h" aria-hidden="true"><span>Range (' + c[5] + ")</span><span>Points</span><span>Label</span><span></span></div>" + f.b.map(function (b, i) { return '<div class="band" data-band="' + i + '"><div class="rng"><span data-lo>' + lowText(i) + "</span>" + (b[0] === null ? "" : num("bu" + i, fx(b[0]), "Upper end of band " + (i + 1), 'data-k="u"')) + '</div><div><span class="mlab" aria-hidden="true">Points</span>' + num("bp" + i, b[1], "Points for band " + (i + 1), 'data-k="p"') + '</div><div><span class="mlab" aria-hidden="true">Label</span><div class="tf"><input type="text" id="bl' + i + '" data-k="l" value="' + esc(b[2]) + '" aria-label="Label for band ' + (i + 1) + '" /></div></div><button class="iconbtn" type="button" data-rm="' + i + '" aria-label="Remove band ' + (i + 1) + '"' + (f.b.length < 3 ? " disabled" : "") + ">" + ic("trash") + '</button><p class="err" hidden></p></div>'; }).join("");
+    bandErr();
+  }
+  function edit(id) { cur = id; sheet(); SM.open("ed"); }
+  function save() {
+    var b = CAT.filter(function (c) { return bad(c[0]); }), t = M.tiers.some(function (x) { return !x.trim(); }); msg = "";
+    if (!total()) msg = "<b>Turn on at least one factor</b> before you save."; else if (b.length) msg = "<b>Not saved.</b> Check the bands of " + b.map(function (c) { return esc(c[2]); }).join(", ") + "."; else if (t) msg = "<b>Not saved.</b> Give every tier a name.";
+    else if (SM.state === "stale") msg = "stale"; else if (SM.state === "error-saving") msg = "<b>Couldn't save the draft.</b> Your edits are still here. Try again.";
+    if (msg) { draw(); return; } if (diff().length) M.tpl = "c"; first = false; draft = cp(M); base = cp(M); draw(); SM.toast("Draft saved");
+  }
+  document.addEventListener("sw", function (e) { var id = e.target.getAttribute("data-f"); if (id) { M.f[id].on = M.f[id].on ? 0 : 1; msg = ""; draw(); } });
+  document.addEventListener("click", function (e) {
+    var b, a; if ((b = e.target.closest("[data-w]"))) { a = b.getAttribute("data-w").split(":"); M.f[a[0]].w = +a[1]; draw(); }
+    else if ((b = e.target.closest("[data-edit-f]"))) edit(b.getAttribute("data-edit-f"));
+    else if ((b = e.target.closest("[data-rm]"))) { a = +b.getAttribute("data-rm"); var L = M.f[cur].b; L.splice(a, 1); L[L.length - 1][0] = null; sheet(); draw(); }
+    else if ((b = e.target.closest("[data-min]"))) { M.min = Math.max(1, Math.min(CAT.length, M.min + +b.getAttribute("data-min"))); draw(); }
+    else if ((b = e.target.closest("[data-act]"))) { a = b.getAttribute("data-act");
+      if (a === "save") save(); if (a === "discard") { M = cp(base); msg = ""; draw(); } if (a === "reload") SM.set("draft");
+      if (a === "ask-drop") ask(); if (a === "drop") { draft = null; base = cp(LIVE); M = cp(LIVE); draw(); SM.toast("Draft discarded"); }
+      if (a === "tpl") { M = cp(LIVE); M.tpl = want; if (want[0] === "E") { M.f.gpa.w = 3; M.f.day.w = 5; M.f.nos.w = 4; M.f.act.w = 3; } if (want[1] === "c") { M.f.gpa.w = 5; M.f.rat.w = 5; M.f.day.w = 1; M.f.act.on = 0; } tc = JSON.stringify(M.f); msg = ""; draw(); }
+      if (a === "add") { var q = M.f[cur].b, z = q[q.length - 1]; z[0] = q.length > 1 ? +q[q.length - 2][0] + (cur === "gpa" || cur === "chg" ? 0.1 : 1) : 1; z[0] = +z[0].toFixed(2); q.push([null, 0, "Highest band"]); sheet(); draw(); $("#bl" + (q.length - 1)).focus(); } }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target, k = t.getAttribute("data-k"), v = t.value.trim().replace("−", "-");
+    if (k) { var i = +t.closest("[data-band]").getAttribute("data-band"); M.f[cur].b[i][{ u: 0, p: 1, l: 2 }[k]] = k === "l" ? t.value : v === "" || isNaN(v) ? "" : +v; bandErr(); }
+    else if (t.hasAttribute("data-car")) M.f[cur].car[+t.getAttribute("data-car")] = v; else if (t.hasAttribute("data-s")) M.f[cur][t.getAttribute("data-s")] = v;
+    else if (t.hasAttribute("data-tier")) M.tiers[+t.getAttribute("data-tier")] = t.value; else if (t.id === "minf") M.min = Math.max(1, Math.min(CAT.length, parseInt(v, 10) || base.min)); else return;
+    msg = ""; setTimeout(draw, 0);
+  });
+  document.addEventListener("pick", function (e) { if (e.target.id === "tpl") { want = e.detail.getAttribute("data-t"); $("#td-n").textContent = want.replace(" (recommended)", ""); SM.open("tpl-dlg"); tpls(); } });
+  function ask() { $("#dd-p").textContent = (diff().length ? "The saved draft and your unsaved edits are thrown away" : "The saved draft is thrown away") + " and the model goes back to live version 10. No student is affected."; SM.open("dis-dlg"); }
+  function twoEdits() { M.f.act.w = 2; M.f.gpa.on = 0; }
+  SM.onState(function (k) {
+    M = cp(LIVE); base = cp(LIVE); draft = null; first = k === "first"; msg = ""; busy = k === "saving"; cur = null; tc = null;
+    if (/^draft|discard|stale/.test(k)) { M.f.act.w = 2; M.f.day.w = 4; M.tpl = "c"; draft = cp(M); base = cp(M); }
+    if (/unsaved|template|saving/.test(k)) twoEdits(); if (/draft-edits|stale/.test(k)) M.f.hld.w = 3;
+    if (k === "unsaved") { M.tiers[1] = "Watch"; M.f.day.b[0][0] = 121; M.min = 3; } if (k === "none-on") CAT.forEach(function (c) { M.f[c[0]].on = 0; });
+    if (/edit-errors|cant-save/.test(k)) { M.f.chg.b[1][0] = -3; M.f.chg.b[3][2] = ""; }
+    draw(); if (/stale|error-saving|none-on|cant-save/.test(k)) save();
+    if (k === "edit") edit("gpa"); if (k === "edit-careers") edit("crd"); if (k === "edit-errors") edit("chg");
+    if (k === "template") { want = "Early-term engagement"; SM.open("tpl-dlg"); } if (k === "discard") ask();
+  });
+})();

@@ -1,0 +1,367 @@
+@@meta
+{ "back": ["aa-mappings", "Back to Mappings"], "states": [["default","Students"],["student-advisors","A student's advisors"],["advisors","Advisors"],["advisor-menu","Advisor menu"],["advisor-new","Add advisor"],["advisor-search","Add advisor, searching"],["advisor-first","Add the first advisor"],["advisor-errors","Add advisor, errors"],["advisor-edit","Edit advisor"],["advisees","Advisees"],["advisor-remove","Remove advisor"],["exclude","Exclude"],["exclude-add","Exclude, add student"],["exclude-none","Exclude, nobody found"],["many","Many rows"],["created","Just created"],["disabled","Disabled"],["edit","Edit mapping"],["edit-errors","Edit mapping, errors"],["remove","Remove mapping"],["loading","Loading"],["empty","No students"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Automated Assignment, one mapping
+FOR: administrators who decide which students get which advisors automatically
+PURPOSE: Shows who one mapping covers, which advisors share those students and how many each can take, and which students it skips.
+LOOKS LIKE: the current live page (same alert, header, three tabs, fields and actions), drawn like the HighPoint design pages. All people are invented.
+URL: /arm/ui/assignment/automated/mappings/<mapping id>/students, /advisors or /exclude, plus the page and rows per page (?page={"size":100,"number":1}). Students and Advisors also keep the sorted column and direction (?field=STUDENT_ID&order=Ascending). Open windows are not kept.
+KNOWN BEFORE LOAD: the mapping id from the address, the signed-in user and the institution.
+DATA (all POST /assignment/api/graphql, query names seen on the live page):
+  - Header, and the choices of the Edit window: MappingShow.
+  - Students tab: MappingStudents. One student's advisors: StudentInformation, fetched when the window opens.
+  - Advisors tab and the list of roles: MappingAdvisors. Advisees window: its own query, fetched when it opens, one page at a time.
+  - Exclude tab: ExcludedStudents. Search in Add student: AssignmentStudentSearch.
+ACTIONS: go back to Mappings; edit, enable, disable or remove the mapping; change tab; sort; change page and rows per page; see a student's advisors; add, edit or remove an advisor; see an advisor's advisees; exclude a student; stop excluding a student.
+ITEMS:
+  - Header fact: LabelValue. Type first, in words ("Career, program or plan", "Academic level", "Student group", "Query"; the live page prints the raw code), then only the facts this mapping has: Career, Program, Plan / Level type, Level / Student group / Query. Mapping ID last.
+  - Student row: ID, first name, last name, button "Advisors".
+  - Advisor row: ID, first name, last name, role, assigned students (number), capacity (number, or "Unlimited" when none is set), menu.
+  - Excluded student row: ID, first name, last name, button "Remove".
+  - Tab with nothing in it: Students "No students match this mapping"; Advisors "No advisors yet"; Exclude "No excluded students".
+OPEN QUESTIONS:
+  1. On the live page Enable, Disable, both Remove actions and adding a student take effect at once, without asking. This mockup asks before the two that delete something (the mapping, an advisor). Should Enable also ask, and name how many students it covers?
+  2. "Assigned students" appears to count all students of that advisor, not only the ones from this mapping (live: 217 assigned with a capacity of 3). Which number does the capacity limit, and should the column say so?
+  3. What happens to students already assigned when a mapping or an advisor is removed? The two confirmations make no promise about it.
+  4. Plan is marked required in the live form, but a mapping with only a program exists. Can Plan stay empty? (Same question on the Mappings page.)
+  5. What happens when the chosen student is already excluded, or the chosen advisor is already in the mapping?
+-->
+
+@@body
+  <!-- ui-next: Alert | tone="info", title "To make sure every student gets an advisor, at least one advisor in this mapping must have unlimited capacity." -->
+  <!-- state: always shown, on every tab -->
+  <div class="alert" data-hide="loading error-loading"><i data-ic="info"></i><div><p>To make sure every student gets an advisor, at least one advisor in this mapping must have unlimited capacity.</p></div></div>
+
+  <!-- state: "Loading", first load of the page. When only the tab changes, the header stays and just the table is replaced by these lines -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the header and the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading mapping"><div class="skel"><div class="skel__row"><span style="width:32%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:24%"></span><span style="width:28%"></span></div></div></section>
+  <section class="card" data-show="loading" aria-hidden="true"><div class="skel"><div class="skel__row"><span style="width:16%"></span><span style="width:20%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:14%"></span><span style="width:24%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:16%"></span><span style="width:18%"></span><span style="width:24%"></span></div></div></section>
+
+  <!-- state: "Error loading". If only a tab fails, the same box replaces that tab's table and the header stays -->
+  <!-- ui-next: ErrorState | title "Couldn't load this mapping", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this mapping</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: DetailHeader | in a Card: the mapping's description Text as="h2", status Badge, menu on the right, facts below a line -->
+  <!-- phone: name and status wrap, the menu stays top right; every fact is a row, label on the left, value on the right -->
+  <section class="card" data-hide="loading error-loading" aria-labelledby="m-name">
+    <div class="mhead"><div class="mhead__t"><h2 id="m-name">BA Liberal Arts</h2>
+      <!-- ui-next: Badge | "Enabled" tone="success", "Disabled" tone="neutral"; appearance="tint", size="sm" -->
+      <span class="badge" id="m-status"></span></div>
+      <!-- ui-next: DropdownMenu | opened by IconButton variant="outline", size="base", three dots, aria-label "Mapping actions" -->
+      <!-- rule: while an action is being saved the button shows a spinner and can't be pressed -->
+      <span class="pos"><button class="iconbtn iconbtn--outline" type="button" id="m-more" aria-label="Mapping actions" aria-haspopup="menu" aria-expanded="false" aria-controls="m-menu"><i data-ic="more"></i></button>
+      <div class="menu" id="m-menu" role="menu" aria-label="Mapping actions" hidden>
+        <!-- action: opens "Edit mapping", filled in -->
+        <button class="mi" role="menuitem" type="button" data-open="map-dlg" data-mapedit>Edit</button>
+        <!-- action: turns the mapping on or off at once. The Badge changes, toast variant="success" "Mapping enabled" / "Mapping disabled". Failed: toast variant="destructive" "Couldn't enable the mapping. Try again." / "Couldn't disable the mapping. Try again." (OPEN QUESTIONS 1) -->
+        <!-- rule: "Enable" when disabled, "Disable" when enabled. Enable is disabled while the mapping has no advisors, with "Add an advisor first" under it -->
+        <button class="mi" role="menuitem" type="button" id="m-toggle"></button>
+        <div class="mi-sep"></div>
+        <!-- action: opens the confirmation "Remove this mapping?" -->
+        <button class="mi mi--danger" role="menuitem" type="button" data-open="rm-dlg">Remove</button>
+      </div></span></div>
+    <!-- ui-next: DefinitionList | the facts in ITEMS, label above value, in columns; Mapping ID in small text -->
+    <!-- data: MappingShow -->
+    <dl class="facts" id="m-facts"></dl>
+  </section>
+
+  <!-- ui-next: Tabs | Students, Advisors, Exclude; underlined -->
+  <!-- action: every tab has its own address, so it can be shared and Back returns to the previous tab. Sorting starts over on a new tab -->
+  <!-- phone: all three fit in one row -->
+  <div class="utabs" role="tablist" aria-label="Mapping" data-hide="loading error-loading"><button class="utab" type="button" role="tab" id="t-students" aria-controls="p-students" data-tab="students">Students</button><button class="utab" type="button" role="tab" id="t-advisors" aria-controls="p-advisors" data-tab="advisors">Advisors</button><button class="utab" type="button" role="tab" id="t-exclude" aria-controls="p-exclude" data-tab="exclude">Exclude</button></div>
+
+  <!-- ===== STUDENTS ===== -->
+  <div class="tabp" role="tabpanel" id="p-students" aria-labelledby="t-students" hidden>
+    <!-- ui-next: Text | as="h3" "Students", for screen readers only: the tab already names it -->
+    <h3 class="vh">Students</h3>
+    <!-- ui-next: Card with Table | columns Student ID, First name, Last name, and a last column with only a screen-reader heading "Actions" -->
+    <!-- data: MappingStudents: the students the criteria find -->
+    <!-- ui-next: SortHeader | all three; Student ID A to Z at the start. The header text stays grey, only the arrow of the sorted column is darker -->
+    <!-- action: first click sorts A to Z, second Z to A; kept in the address -->
+    <!-- ui-next: Button | variant="tint", size="sm", "Advisors", accessible name "Advisors of <name>" -->
+    <!-- action: opens the window "Advisors" for this student. The live page has an (i) icon here -->
+    <!-- ui-next: EmptyState | "No students match this mapping" -->
+    <!-- phone: below 1024px (tablet and phone) every row is a card: full name, ID under it, "Advisors" on the right. No sort headers -->
+    <section class="card panel acts-top" aria-label="Students"><div id="s-rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 10, 25, 50 or 100 on the left (100 at the start), "1–8 of 8" and page buttons on the right; kept in the address. The same on all three tabs -->
+    <!-- rule: hidden while the list is empty -->
+    <!-- phone: centred, the two parts wrap onto two lines -->
+    <div id="s-pager"></div>
+  </div>
+
+  <!-- ===== ADVISORS ===== -->
+  <div class="tabp" role="tabpanel" id="p-advisors" aria-labelledby="t-advisors" hidden>
+    <h3 class="vh">Advisors</h3>
+    <!-- ui-next: Toolbar | one Button on the right -->
+    <!-- phone: the button takes the full width -->
+    <div class="toolbar toolbar--end">
+      <!-- ui-next: Button | variant="primary", size="base", plus icon, "Add advisor" -->
+      <!-- action: opens "Add advisor", empty -->
+      <button class="btn btn--primary" type="button" data-advnew><i data-ic="plus"></i>Add advisor</button></div>
+    <!-- ui-next: Card with Table | columns Advisor ID, First name, Last name, Role, Assigned students, Capacity, and a last column with only a screen-reader heading "Actions" -->
+    <!-- data: MappingAdvisors. Assigned students and Capacity: numbers aligned right; no capacity set = "Unlimited" -->
+    <!-- ui-next: SortHeader | all but Assigned students; Advisor ID A to Z at the start -->
+    <!-- ui-next: DropdownMenu | opened by IconButton variant="ghost", three dots, aria-label "Actions for <name>": Advisees, Edit, Remove -->
+    <!-- action: Advisees opens the window with this advisor's students; Edit opens "Edit advisor", filled in; Remove opens the confirmation "Remove <name>?" -->
+    <!-- rule: Remove is disabled for the only advisor with unlimited capacity, with "The only one with unlimited capacity" under it. Check all advisors of the mapping, not only the ones on this page -->
+    <!-- ui-next: EmptyState | "No advisors yet" -->
+    <!-- phone: below 1024px every row is a card: full name with the ID under it, menu top right. Tablet: Role, Assigned students and Capacity side by side, label above value. Phone: each on its own line, label and value -->
+    <section class="card panel acts-top" aria-label="Advisors"><div id="a-rows"></div></section>
+    <div id="a-pager"></div>
+  </div>
+
+  <!-- ===== EXCLUDE ===== -->
+  <div class="tabp" role="tabpanel" id="p-exclude" aria-labelledby="t-exclude" hidden>
+    <h3 class="vh">Excluded students</h3>
+    <!-- ui-next: Toolbar | help Text on the left, Add student on the right -->
+    <!-- phone: the text first, the button under it at full width -->
+    <div class="toolbar"><p class="t2 tbtext">This mapping skips these students. To skip a student in every mapping, use <a href="aa-exclude.html">Exclude for all mappings</a>.</p>
+      <!-- ui-next: Button | variant="primary", size="base", plus icon, "Add student"; opens a Popover under it -->
+      <span class="pos"><button class="btn btn--primary" type="button" id="x-add" aria-haspopup="dialog" aria-expanded="false" aria-controls="x-pop"><i data-ic="plus"></i>Add student</button>
+      <!-- ui-next: Popover | a SearchField and the results under it. Closes with Esc, a click outside, or after a student is chosen; what was typed is dropped -->
+      <div class="popover stufind" id="x-pop" role="dialog" aria-label="Add student" hidden>
+        <!-- ui-next: SearchField | placeholder "Search by ID or name" -->
+        <!-- rule: no visible label on purpose, only the icon and the placeholder; keep a label for screen readers -->
+        <!-- action: searches half a second after typing stops, from 3 characters: AssignmentStudentSearch -->
+        <label class="search"><i data-ic="search"></i><span class="vh">Search by ID or name</span><input type="search" id="x-q" placeholder="Search by ID or name" autocomplete="off" /></label>
+        <!-- rule: fewer than 3 characters: "Type at least 3 characters." Searching: LoadingState, label "Searching". Nothing found: "No students match your search." Failed: InlineAlert tone="error" "Couldn't search. Try again." -->
+        <!-- ui-next: none | needs a new component: a list of results to choose from, each with a name and an ID under it; arrow keys move, Enter chooses -->
+        <!-- action: choosing a student excludes them at once and closes the Popover. The row appears in the table, toast variant="success" "<name> is excluded from this mapping". Failed: toast variant="destructive" "Couldn't exclude <name>. Try again." -->
+        <div class="finds" id="x-res" aria-live="polite"></div>
+      </div></span></div>
+    <!-- ui-next: Card with Table | columns Student ID, First name, Last name, and a last column with only a screen-reader heading "Actions"; no sorting -->
+    <!-- data: ExcludedStudents -->
+    <!-- ui-next: Button | variant="outline", size="sm", "Remove", accessible name "Stop excluding <name>" -->
+    <!-- action: takes the student off the list at once. Toast variant="success" "<name> is no longer excluded from this mapping". Failed: the row stays, toast variant="destructive" "Couldn't remove <name>. Try again." -->
+    <!-- ui-next: EmptyState | "No excluded students" -->
+    <!-- phone: below 1024px cards: full name, ID under it, "Remove" on the right -->
+    <section class="card panel acts-top" aria-label="Excluded students"><div id="x-rows"></div></section>
+    <div id="x-pager"></div>
+  </div>
+
+  <!-- ===== WINDOWS ===== -->
+  <!-- Every window: X, Cancel, Esc or a click outside closes it and drops what was typed -->
+  <!-- phone: every window sits 16px from the screen edges and scrolls inside when taller than the screen -->
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Advisors", under it the student's name and ID -->
+  <!-- state: after "Advisors" in a student row -->
+  <!-- data: StudentInformation: every advisor the student has now, with the role. Loading: LoadingState, label "Loading advisors". None: EmptyState "No advisors". Failed: ErrorState "Couldn't load the advisors", message "Try again.", onRetry -->
+  <div class="dlg" id="sa-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="sa-t">
+    <div class="dhead"><div><h2 id="sa-t">Advisors</h2><p class="t2" id="sa-s"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: none | needs a new component: a person row: initials in a circle, name, ID under it, role on the right -->
+    <div class="plist" id="sa-list"></div></div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Advisees", under it "All students assigned to <advisor>" -->
+  <!-- state: after Advisees in an advisor's menu -->
+  <!-- ui-next: Table | columns Student ID, Name; no sorting. None: EmptyState "No advisees" -->
+  <!-- ui-next: TablePaginationControl | 10 rows at the start; 10, 25, 50 or 100 -->
+  <div class="dlg" id="ad-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="ad-t">
+    <div class="dhead"><div><h2 id="ad-t">Advisees</h2><p class="t2" id="ad-s"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="boxed" id="ad-rows"></div><div id="ad-pager"></div></div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2": "Add advisor", or "Edit advisor" with the advisor's name under it -->
+  <!-- state: after "Add advisor", or Edit in an advisor's menu -->
+  <div class="dlg" id="af-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--md" role="dialog" aria-modal="true" aria-labelledby="af-t">
+    <div class="dhead"><div><h2 id="af-t"></h2><p class="t2" id="af-s"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't save the advisor", detail "Your entries are still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="alert alert--danger" id="af-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't save the advisor.</b> Your entries are still here. Try again.</p></div></div>
+    <!-- ui-next: Field + SelectField | label "Advisor", required, placeholder "Choose an advisor", with a search inside the list ("Search by ID or name") -->
+    <!-- action: searches half a second after typing stops. Each result: name, ID under it -->
+    <!-- rule: only when adding; the advisor can't be changed later. Nothing chosen: "Choose an advisor." Before typing, and when nothing is found, the list explains: "An ID must match exactly. In a name you can use * for any letters, for example Rob*." with "No advisors match your search." above it when nothing is found -->
+    <div class="field" data-f="a"><span class="lbl" id="af-al">Advisor<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="af-ab" aria-labelledby="af-al af-ab" aria-haspopup="listbox" aria-expanded="false" aria-controls="af-a"><span class="ph">Choose an advisor</span><i data-ic="chevD"></i></button><div class="listbox lbsearch" id="af-a" hidden><label class="search"><i data-ic="search"></i><span class="vh">Search by ID or name</span><input type="search" id="af-q" placeholder="Search by ID or name" autocomplete="off" /></label><div id="af-opts" role="listbox" aria-label="Advisors"></div></div></div><p class="err" hidden></p></div>
+    <!-- ui-next: Field + SelectField | label "Advisor role", required, placeholder "Choose a role"; the institution's roles, with a search inside the list on the live page -->
+    <!-- rule: nothing chosen: "Choose a role." -->
+    <div class="field" data-f="r"><span class="lbl" id="af-rl">Advisor role<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="af-rb" aria-labelledby="af-rl af-rb" aria-haspopup="listbox" aria-expanded="false" aria-controls="af-r"><span></span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="af-r" hidden></div></div><p class="err" hidden></p></div>
+    <!-- ui-next: Field + TextInput | label "Capacity", optional, placeholder "Unlimited", numbers only keyboard; hint "The most students this advisor can have. Leave empty for unlimited." -->
+    <!-- rule: disabled and empty while no other advisor in the mapping has unlimited capacity; the hint then says "Stays unlimited until another advisor in this mapping has unlimited capacity." -->
+    <!-- rule: anything but a whole number of 1 or more: "Enter a whole number of 1 or more, or leave it empty for unlimited." Over 2,147,483,647: "Enter a smaller number." -->
+    <div class="field" data-f="c"><label for="af-c">Capacity</label><div class="tf"><input id="af-c" type="text" inputmode="numeric" placeholder="Unlimited" aria-describedby="af-ch" /></div><p class="hint" id="af-ch"></p><p class="err" hidden></p></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; "Add advisor", or "Save changes" when editing. While saving it is disabled and says "Adding…" / "Saving…" -->
+      <!-- action: checks the fields, shows the errors and moves to the first one. Worked: closes, the table shows the change, toast variant="success" "Advisor added" / "Advisor updated". Failed: stays open with the Alert -->
+      <!-- rule: always active -->
+      <button class="btn btn--primary" type="button" id="af-save"></button></div></div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Edit mapping" -->
+  <!-- state: after Edit in the mapping's menu -->
+  <!-- rule: the same form as "New mapping" on the Mappings page (see its notes for every field), filled in with what is saved. The Career of a mapping must be filled in too: the live form leaves it empty when only a program is saved -->
+  <div class="dlg" id="map-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="n-t">
+    <div class="dhead"><h2 id="n-t">Edit mapping</h2><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't save the mapping", detail "Your changes are still here. Try again." -->
+    <!-- state: when saving failed -->
+    <div class="alert alert--danger" id="n-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't save the mapping.</b> Your changes are still here. Try again.</p></div></div>
+    <!-- ui-next: Field + TextInput | label "Description", required, hint "Shown in the list of mappings." -->
+    <!-- rule: empty: "Enter a description." -->
+    <div class="field" data-f="d"><label for="n-d">Description<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="n-d" type="text" aria-required="true" /></div><p class="hint">Shown in the list of mappings.</p><p class="err" hidden></p></div>
+    <!-- ui-next: RadioGroupField | label "Find students by", required, four choices -->
+    <!-- action: another choice shows its own fields and empties the ones before -->
+    <div class="field" role="radiogroup" aria-labelledby="n-tl"><span class="lbl" id="n-tl">Find students by<span class="req" aria-hidden="true">*</span></span><div class="rgroup" id="n-types"></div></div>
+    <!-- ui-next: Field + SelectField | the fields of the chosen type, each waits for the one before it; empty: "Choose a <field>." -->
+    <div class="fsel" id="n-more"></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary", "Save changes"; while saving disabled, "Saving…" -->
+      <!-- action: checks the fields. Worked: closes, header and students are fetched again, toast variant="success" "Mapping updated". Failed: stays open with the Alert -->
+      <!-- rule: always active; the live page keeps Save disabled without saying what is missing -->
+      <button class="btn btn--primary" type="button" id="n-save">Save changes</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Remove this mapping?", text "<description> stops assigning students, and its advisors and excluded students are removed with it. You can't undo this.", buttons Cancel and "Remove mapping" (variant="danger") -->
+  <!-- state: after Remove in the mapping's menu -->
+  <!-- action: removes the mapping. Worked: goes to Mappings, toast variant="success" "Mapping removed". Failed: closes, toast variant="destructive" "Couldn't remove the mapping. Try again." -->
+  <div class="dlg" id="rm-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="rm-t" aria-describedby="rm-p"><h2 id="rm-t">Remove this mapping?</h2><p id="rm-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="rm-go">Remove mapping</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Remove <advisor>?", text "This mapping no longer gives them new students.", buttons Cancel and "Remove advisor" (variant="danger") -->
+  <!-- state: after Remove in an advisor's menu -->
+  <!-- action: removes the advisor from this mapping. Worked: the row goes, toast variant="success" "<advisor> removed". Failed: closes, toast variant="destructive" "Couldn't remove <advisor>. Try again." -->
+  <div class="dlg" id="ra-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="ra-t" aria-describedby="ra-p"><h2 id="ra-t"></h2><p id="ra-p">This mapping no longer gives them new students.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="ra-go">Remove advisor</button></div></div></div>
+
+@@style
+.mhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 24px; } .mhead__t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; min-height: 40px; } .mhead h2 { font-size: 18px; line-height: 24px; overflow-wrap: anywhere; }
+.facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 32px; margin: 0; padding: 16px 24px; border-top: 1px solid var(--border); } .facts dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .facts dd { margin: 4px 0 0; line-height: 20px; } .facts .mid { font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
+.tabp { display: flex; flex-direction: column; gap: 16px; } .tabp .foot { padding: 0; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fsel { display: flex; flex-direction: column; gap: 16px; } .fsel:empty { display: none; }
+.dlg__win--md { width: min(520px, 100%); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.panel, .panel .tablewrap { overflow: visible; }
+.mi:disabled { color: var(--text-disabled); cursor: default; background: none; } .mi > span { display: flex; flex-direction: column; gap: 4px; } .mi small { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.tbtext { flex: 1 1 320px; max-width: 640px; line-height: 16px; }
+.stufind { top: calc(100% + 4px); right: 0; width: 360px; padding: 8px; } .stufind .search, .lbsearch .search { width: 100%; } .lbsearch { max-height: none; padding: 8px; }
+.finds, #af-opts { max-height: 260px; overflow-y: auto; margin-top: 4px; } .finds p, #af-opts p { padding: 8px; color: var(--text-2); font-size: 12px; line-height: 16px; } #af-opts p b { display: block; margin-bottom: 4px; color: var(--text); font-size: 14px; }
+.opt .two { align-items: flex-start; }
+.plist { display: flex; flex-direction: column; } .plist .person { padding: 12px 0; border-top: 1px solid var(--border); } .plist .person:first-child { border-top: 0; } .plist .person > .t2 { margin-left: auto; text-align: right; }
+.boxed { border: 1px solid var(--border); border-radius: var(--radius); }
+.oncard { display: none; }
+@media (max-width: 1023px) {
+  .ontable { display: none; } .oncard { display: flex; } .mcards td.mc-hide { display: none !important; } .oncard .t1, .oncard .t2 { white-space: normal; }
+  .acts-top .mcards td.act { grid-column: 2; grid-row: 1; align-self: center; margin: 0; } .acts-top .mcards td.act .btn { width: auto; }
+}
+@media (min-width: 560px) and (max-width: 1023px) { .acts-top .mcards td.act { order: -1; flex: none; margin: 0 0 0 auto; } }
+@media (max-width: 767px) {
+  .mhead { padding: 16px; } .facts { flex-direction: column; padding: 16px; gap: 8px; } .facts > div { display: flex; justify-content: space-between; gap: 16px; } .facts dt { flex: none; line-height: 20px; } .facts dd { margin: 0; text-align: right; }
+  .utabs .utab { flex: 1; justify-content: center; } .tabp .toolbar .btn { width: 100%; } .tbtext { flex-basis: 100%; }
+  .stufind { left: 0; right: 0; width: auto; }
+}
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, tab = "students", M, cur, mode, sel;
+  var ROLES = ["Advisor", "College Advisor", "Department Advisor", "Faculty Advisor", "Financial Aid Counselor", "Thesis Committee"];
+  var STU = [["10024418", "Priya", "Raman"], ["10024533", "Marcus", "Bell"], ["10025107", "Elena", "Kovacs"], ["10025310", "Jonah", "Whitlock"], ["10026094", "Amara", "Osei"], ["10026671", "Lucas", "Ferreira Montenegro"], ["10027125", "Hana", "Sato"], ["10027748", "Theo", "Lindqvist"]];
+  var ADV = [["A20114", "Dana", "Whitfield", "Advisor", 151, null], ["A20267", "Samir", "Haddad", "College Advisor", 48, 60], ["A20391", "Ruth", "Okafor", "Department Advisor", 32, 40]];
+  var POOL = [["A20455", "Robert", "Lang"], ["A20478", "Roberta", "Quinn"], ["A20502", "Robin", "Achterberg"]];
+  var EXC = [["10028802", "Nina", "Petrov"], ["10029316", "Caleb", "Marsh"]];
+  var FIND = [["10031140", "Martha", "Eklund"], ["10031562", "Martin", "Oyelaran"], ["10032077", "Marta", "Dvorak"], ["10032918", "Samuel", "Martinez"]];
+  var F1 = ["Priya", "Marcus", "Elena", "Jonah", "Amara", "Bartholomew-James", "Hana", "Theo", "Ines"], L1 = ["Raman", "Bell", "Kovacs", "Whitlock", "Osei", "Featherstonehaugh-Montenegro", "Sato"], MANY = [];
+  for (var i = 0; i < 131; i++) MANY.push([String(10024000 + i * 37), F1[i % 9], L1[i % 7]]);
+  var nm = function (r) { return r[1] + " " + r[2]; }, fail = function () { return SM.state === "error-saving"; };
+  function idCell(r) { return '<span class="ontable num">' + esc(r[0]) + '</span><span class="two oncard"><span class="t1">' + esc(nm(r)) + '</span><span class="t2">' + esc(r[0]) + "</span></span>"; }
+  function people(h, sorted) { return [h + " ID", "First name", "Last name"].map(function (t, k) { var c = { h: t, cell: k ? function (r) { return esc(r[k]); } : idCell, cls: k ? "mc-hide" : "" }; if (sorted) c.sort = function (r) { return r[k]; }; return c; }); }
+  var btn = function (cls, a, r, l, label) { return '<button class="btn ' + cls + '" type="button" ' + a + '="' + esc(r[0]) + '" aria-label="' + esc(label) + '">' + l + "</button>"; };
+  var by = function (a, id) { return a.filter(function (r) { return r[0] === id; })[0]; };
+
+  var LS = SM.list({ el: "#s-rows", foot: "#s-pager", size: 100, sort: ["Student ID", 1], empty: "No students match this mapping", none: "", rows: function () { return M.stu; }, cols: people("Student", true), actsW: "128px", acts: function (r) { return btn("btn--tint", "data-stu", r, "Advisors", "Advisors of " + nm(r)); } });
+  var LA = SM.list({ el: "#a-rows", foot: "#a-pager", size: 100, sort: ["Advisor ID", 1], empty: "No advisors yet", none: "", rows: function () { return M.adv; }, actsW: "72px",
+    cols: people("Advisor", true).concat([{ h: "Role", w: "20%", sort: function (r) { return r[3]; }, cell: function (r) { return esc(r[3]); } }, { h: "Assigned students", w: "176px", right: true, cell: function (r) { return r[4].toLocaleString("en-US"); } }, { h: "Capacity", w: "136px", right: true, sort: function (r) { return r[5] || 1e12; }, cell: function (r) { return r[5] ? r[5].toLocaleString("en-US") : "Unlimited"; } }]),
+    acts: function (r) { var id = "am" + r[0], only = !r[5] && !unlimited(r[0]); return '<span class="pos"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(nm(r)) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + SM.icon("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden><button class="mi" role="menuitem" type="button" data-advisees="' + r[0] + '">Advisees</button><button class="mi" role="menuitem" type="button" data-advedit="' + r[0] + '">Edit</button><span class="mi-sep" style="display:block"></span><button class="mi mi--danger" role="menuitem" type="button" data-advrm="' + r[0] + '"' + (only ? " disabled" : "") + "><span>Remove" + (only ? "<small>The only one with unlimited capacity</small>" : "") + "</span></button></span></span>"; } });
+  var LX = SM.list({ el: "#x-rows", foot: "#x-pager", size: 100, empty: "No excluded students", none: "", rows: function () { return M.exc; }, cols: people("Student"), actsW: "128px", acts: function (r) { return btn("btn--sm", "data-unex", r, "Remove", "Stop excluding " + nm(r)); } });
+  var LD = SM.list({ el: "#ad-rows", foot: "#ad-pager", size: 10, empty: "No advisees", none: "", rows: function () { return MANY.slice(0, 48); }, cols: [{ h: "Student ID", w: "40%", cell: idCell }, { h: "Name", cls: "mc-hide", cell: function (r) { return esc(nm(r)); } }] });
+  var d0 = LD.draw; LD.draw = function () { d0(); var b = $("#ad-pager .listbox"); if (b) b.insertAdjacentHTML("afterbegin", '<button class="opt" type="button" role="option" aria-selected="' + (LD.size === 10) + '">10</button>'); };
+  function unlimited(not) { return M.adv.some(function (a) { return a[0] !== not && !a[5]; }); }
+
+  function head() {
+    $("#m-name").textContent = M.name; $("#m-status").className = "badge " + (M.on ? "b-success" : "b-neutral"); $("#m-status").textContent = M.on ? "Enabled" : "Disabled";
+    var t = $("#m-toggle"), no = !M.on && !M.adv.length; t.disabled = no; t.innerHTML = "<span>" + (M.on ? "Disable" : "Enable") + (no ? "<small>Add an advisor first</small>" : "") + "</span>";
+    $("#m-facts").innerHTML = M.facts.map(function (f) { return "<div><dt>" + f[0] + "</dt><dd>" + esc(f[1]) + "</dd></div>"; }).join("") + '<div><dt>Mapping ID</dt><dd class="mid">7c1e94b2-5a08-4d3f-9e61-20b8f4a7d915</dd></div>';
+    $("#rm-p").textContent = M.name + " stops assigning students, and its advisors and excluded students are removed with it. You can't undo this.";
+  }
+  function show(t) { tab = t; ["students", "advisors", "exclude"].forEach(function (x) { $("#t-" + x).setAttribute("aria-selected", String(x === t)); $("#p-" + x).hidden = x !== t || /^(loading|error-loading)$/.test(SM.state); }); }
+  document.addEventListener("tab", function (e) { SM.closeFloat(); show(e.detail); });
+
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(".err", w), b = $(".tf, .select", w); b.classList.toggle("is-invalid", !!m); p.hidden = !m; p.innerHTML = m ? SM.icon("err") + "<span>" + m + "</span>" : ""; }
+  function pick(id, v, ph) { var s = $("#" + id + " > span"); s.textContent = v || ph; s.classList.toggle("ph", !v); }
+  /* add / edit advisor */
+  function opts(q) {
+    var s = q.trim().toLowerCase().replace(/\*/g, ""), hit = s ? POOL.filter(function (r) { return r[0].toLowerCase() === s || nm(r).toLowerCase().indexOf(s) >= 0; }) : [];
+    $("#af-opts").innerHTML = hit.length ? hit.map(function (r) { return '<button class="opt" type="button" role="option" aria-selected="false" data-adv="' + r[0] + '" data-label="' + esc(nm(r)) + '"><span class="two"><span>' + esc(nm(r)) + '</span><span class="t2">' + r[0] + "</span></span></button>"; }).join("") : "<p>" + (s ? "<b>No advisors match your search.</b>" : "") + "An ID must match exactly. In a name you can use * for any letters, for example Rob*.</p>";
+  }
+  function form(r) {
+    cur = r; sel = null; mode = r ? "edit" : "new"; var can = unlimited(r && r[0]);
+    $("#af-t").textContent = r ? "Edit advisor" : "Add advisor"; $("#af-s").textContent = r ? nm(r) + " · " + r[0] : "They share this mapping's students with its other advisors."; $("#af-save").textContent = r ? "Save changes" : "Add advisor";
+    $('[data-f="a"]').hidden = !!r; pick("af-ab", "", "Choose an advisor"); pick("af-rb", r && r[3], "Choose a role"); $("#af-q").value = ""; opts("");
+    $("#af-r").innerHTML = ROLES.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + !!(r && r[3] === o) + '">' + o + "</button>"; }).join("");
+    $("#af-c").value = r && r[5] ? r[5] : ""; $("#af-c").disabled = !can; $("#af-ch").textContent = can ? "The most students this advisor can have. Leave empty for unlimited." : "Stays unlimited until another advisor in this mapping has unlimited capacity.";
+    ["a", "r", "c"].forEach(function (f) { err(f, ""); }); $("#af-alert").hidden = true; SM.open("af-dlg");
+  }
+  $("#af-q").addEventListener("input", function () { opts(this.value); });
+  document.addEventListener("pick", function (e) { if (e.detail.hasAttribute("data-adv")) { sel = by(POOL, e.detail.getAttribute("data-adv")); err("a", ""); } if (e.target.id === "af-r") err("r", ""); });
+  $("#af-a").addEventListener("click", function (e) { var o = e.target.closest("[data-adv]"); if (o) { sel = by(POOL, o.getAttribute("data-adv")); pick("af-ab", nm(sel)); err("a", ""); SM.closeFloat(); } });
+  $("#af-save").addEventListener("click", function () {
+    var role = $("#af-rb > span"), r = role.classList.contains("ph") ? "" : role.textContent, c = $("#af-c").value.trim();
+    var ea = mode === "new" && !sel, er = !r, ec = c && !/^[1-9]\d*$/.test(c) ? "Enter a whole number of 1 or more, or leave it empty for unlimited." : +c > 2147483647 ? "Enter a smaller number." : "";
+    err("a", ea ? "Choose an advisor." : ""); err("r", er ? "Choose a role." : ""); err("c", ec);
+    if (ea || er || ec) { var x = $("#af-dlg .is-invalid"); (x.querySelector("input") || x).focus(); return; }
+    if (fail()) { $("#af-alert").hidden = false; return; }
+    if (cur) { cur[3] = r; cur[5] = c ? +c : null; } else M.adv.push([sel[0], sel[1], sel[2], r, 0, c ? +c : null]);
+    SM.close("af-dlg"); LA.draw(); head(); SM.toast(cur ? "Advisor updated" : "Advisor added");
+  });
+  /* add an excluded student */
+  function finds(q) {
+    var s = q.trim().toLowerCase(), hit = FIND.filter(function (r) { return (r[0] + " " + nm(r)).toLowerCase().indexOf(s) >= 0 && !by(M.exc, r[0]); });
+    $("#x-res").innerHTML = s.length < 3 ? "<p>Type at least 3 characters.</p>" : !hit.length ? "<p>No students match your search.</p>" : hit.map(function (r) { return '<button class="opt" type="button" data-ex="' + r[0] + '"><span class="two"><span>' + esc(nm(r)) + '</span><span class="t2">' + r[0] + "</span></span></button>"; }).join("");
+  }
+  $("#x-q").addEventListener("input", function () { finds(this.value); });
+  $("#x-add").addEventListener("click", function () { $("#x-q").value = ""; finds(""); setTimeout(function () { $("#x-q").focus(); }, 0); });
+  /* edit mapping: the New mapping form of the Mappings page */
+  var T = { cpp: "Career, program or plan", lvl: "Academic level", grp: "Student group", qry: "Query" };
+  var F = { cpp: [["career", ["Undergraduate", "Graduate", "Extended Education"]], ["program", ["BA Liberal Arts Programs", "Science Undergraduate"]], ["plan", ["History BA", "English BA"]]], lvl: [["level type", ["Academic level, start of term", "Projected level"]], ["level", ["Freshman", "Sophomore", "Junior", "Senior"]]], grp: [["student group", ["Athlete", "Honors Student", "Veteran"]]], qry: [["query", ["HP_FY_BIOLOGY", "HP_ACTIVE_NO_ADVISOR"]]] };
+  var type, val, bad, cap = function (s) { return s[0].toUpperCase() + s.slice(1); };
+  function more() {
+    $("#n-more").innerHTML = F[type].map(function (f, i) { var off = i && !val[i - 1], miss = bad && !val[i] && !off, id = "n-s" + i;
+      return '<div class="field"><span class="lbl" id="' + id + 'l">' + cap(f[0]) + '<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select' + (miss ? " is-invalid" : "") + '" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"' + (off ? " disabled" : "") + '><span class="' + (val[i] ? "" : "ph") + '">' + (val[i] || (off ? "Choose a " + F[type][i - 1][0] + " first" : "Choose a " + f[0])) + "</span>" + SM.icon("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" data-i="' + i + '" hidden>' + f[1].map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (val[i] === o) + '">' + o + "</button>"; }).join("") + "</div></div>" + (miss ? '<p class="err">' + SM.icon("err") + "<span>Choose a " + f[0] + ".</span></p>" : "") + "</div>"; }).join("");
+  }
+  function mapForm() { type = M.type; val = M.val.slice(); bad = false; $("#n-d").value = M.name; err("d", ""); $("#n-alert").hidden = true; $("#n-types").innerHTML = Object.keys(T).map(function (k) { return '<label class="crow"><input type="radio" name="n-t" value="' + k + '"' + (k === type ? " checked" : "") + " /><span>" + T[k] + "</span></label>"; }).join(""); more(); }
+  $("#n-types").addEventListener("change", function (e) { type = e.target.value; val = []; bad = false; more(); });
+  $("#n-more").addEventListener("pick", function (e) { var i = +e.target.getAttribute("data-i"); val = val.slice(0, i); val[i] = e.detail.textContent; more(); });
+  $("#n-save").addEventListener("click", function () {
+    var d = $("#n-d").value.trim(); bad = true; err("d", d ? "" : "Enter a description."); more();
+    if (!d || F[type].some(function (_, i) { return !val[i]; })) { var x = $("#map-dlg .is-invalid"); if (x) (x.querySelector("input") || x).focus(); return; }
+    if (fail()) { $("#n-alert").hidden = false; return; }
+    M.name = d; M.type = type; M.val = val.slice(); M.facts = [["Type", T[type]]].concat(F[type].map(function (f, i) { return [cap(f[0]), val[i]]; })); head(); SM.close("map-dlg"); SM.toast("Mapping updated");
+  });
+  function advisorsOf(r) { $("#sa-s").textContent = nm(r) + " · " + r[0]; $("#sa-list").innerHTML = [["DW", "blue", "Dana Whitfield", "A20114", "Advisor"], ["RO", "teal", "Ruth Okafor", "A20391", "Department Advisor"]].map(function (a) { return '<div class="person"><span class="avatar av-' + a[1] + '" aria-hidden="true">' + a[0] + '</span><span class="two"><span class="t1">' + a[2] + '</span><span class="t2">' + a[3] + '</span></span><span class="t2">' + a[4] + "</span></div>"; }).join(""); SM.open("sa-dlg"); }
+  function advisees(r) { $("#ad-s").textContent = "All students assigned to " + nm(r); LD.reset(); SM.open("ad-dlg"); }
+  function askAdv(r) { cur = r; $("#ra-t").textContent = "Remove " + nm(r) + "?"; SM.open("ra-dlg"); }
+  document.addEventListener("click", function (e) {
+    var b, r, at = function (n) { b = e.target.closest("[" + n + "]"); return b && !b.disabled ? b.getAttribute(n) : null; }, v;
+    if ((v = at("data-stu"))) advisorsOf(by(M.stu, v)); else if ((v = at("data-advisees"))) advisees(by(M.adv, v)); else if ((v = at("data-advedit"))) form(by(M.adv, v)); else if ((v = at("data-advrm"))) askAdv(by(M.adv, v));
+    else if (at("data-advnew") !== null) form(null); else if (at("data-mapedit") !== null) mapForm();
+    else if ((v = at("data-ex"))) { r = by(FIND, v); SM.closeFloat(); if (fail()) return SM.toast("Couldn't exclude " + nm(r) + ". Try again.", true); M.exc.push(r); LX.draw(); SM.toast(nm(r) + " is excluded from this mapping"); }
+    else if ((v = at("data-unex"))) { r = by(M.exc, v); if (fail()) return SM.toast("Couldn't remove " + nm(r) + ". Try again.", true); M.exc.splice(M.exc.indexOf(r), 1); LX.draw(); SM.toast(nm(r) + " is no longer excluded from this mapping"); }
+  });
+  $("#m-toggle").addEventListener("click", function () { if (fail()) return SM.toast("Couldn't " + (M.on ? "disable" : "enable") + " the mapping. Try again.", true); M.on = !M.on; head(); SM.toast(M.on ? "Mapping enabled" : "Mapping disabled"); });
+  $("#rm-go").addEventListener("click", function () { SM.close("rm-dlg"); if (fail()) return SM.toast("Couldn't remove the mapping. Try again.", true); location.href = "aa-mappings.html"; });
+  $("#ra-go").addEventListener("click", function () { SM.close("ra-dlg"); if (fail()) return SM.toast("Couldn't remove " + nm(cur) + ". Try again.", true); M.adv.splice(M.adv.indexOf(cur), 1); LA.draw(); head(); SM.toast(nm(cur) + " removed"); });
+
+  SM.onState(function (k) {
+    var copy = function (a) { return a.map(function (r) { return r.slice(); }); }, fresh = k === "created" || k === "advisor-first";
+    M = { name: "BA Liberal Arts", type: "cpp", val: ["Undergraduate", "BA Liberal Arts Programs"], facts: [["Type", T.cpp], ["Program", "BA Liberal Arts Programs"]], on: !/created|disabled|advisor-first/.test(k), stu: k === "empty" ? [] : k === "many" ? MANY : STU, adv: fresh ? [] : copy(ADV), exc: fresh || k === "empty" ? [] : copy(EXC) };
+    head(); [LS, LA, LX].forEach(function (l) { l.reset(); });
+    show(/^advis|error-saving|created/.test(k) ? "advisors" : /^exclude/.test(k) ? "exclude" : "students");
+    if (k === "student-advisors") advisorsOf(STU[0]);
+    if (k === "advisor-menu") $("#am" + ADV[0][0]).hidden = false;
+    if (/^advisor-(new|first|search)$/.test(k)) form(null);
+    if (k === "advisor-search") { $("#af-q").value = "rob"; opts("rob"); $("#af-a").hidden = false; $("#af-ab").setAttribute("aria-expanded", "true"); }
+    if (k === "advisor-errors") { form(null); $("#af-c").value = "0"; $("#af-save").click(); }
+    if (k === "advisor-edit") form(M.adv[1]);
+    if (k === "advisees") advisees(M.adv[1]);
+    if (k === "advisor-remove") askAdv(M.adv[1]);
+    if (/^exclude-/.test(k)) { $("#x-pop").hidden = false; $("#x-add").setAttribute("aria-expanded", "true"); $("#x-q").value = k === "exclude-add" ? "mart" : "zoltan"; finds($("#x-q").value); }
+    if (/^(created|disabled)$/.test(k)) { $("#m-menu").hidden = false; $("#m-more").setAttribute("aria-expanded", "true"); }
+    if (/^edit/.test(k)) { mapForm(); SM.open("map-dlg"); if (k === "edit-errors") { $("#n-d").value = ""; $("#n-save").click(); } }
+    if (k === "remove") SM.open("rm-dlg");
+    if (k === "error-saving") { form(M.adv[1]); $("#af-save").click(); }
+  });
+})();

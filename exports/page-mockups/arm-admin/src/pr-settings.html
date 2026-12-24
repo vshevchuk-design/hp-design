@@ -1,0 +1,295 @@
+@@meta
+{ "title": "Progress report settings", "back": ["../advisor-progress-reports", "Back to Progress Reports"], "narrow": true,
+  "states": [["default","Default"],["unsaved","Unsaved"],["reminder-error","Reminder error"],["question-errors","Question errors"],["turning-off","Turning off"],["confirm-off","Turn off, confirm"],["off","Turned off"],["bounced","Bounced addresses"],["many","Many bounced"],["email","Email preview"],["leaving","Leaving unsaved"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Progress report settings
+FOR: Progress Reports administrators
+PURPOSE: Sets what every progress report campaign starts with, for the whole institution, and lists instructor addresses that bounced.
+LOOKS LIKE: the Settings view the team already agreed in advisor-progress-reports.html (same cards, wording and reminder strip), with what the live page has on top of it. Each card saves by itself, as on the live page.
+URL: /arm/ui/progress-reports/admin/settings; nothing else is kept in the address.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences, never from the address.
+DATA (paths seen on the live page; matched to the cards by their names, not by reading the answers, OPEN QUESTIONS 1):
+  - On or off, response window, reminders, replies: /progress-reports/api/admin/config
+  - Question and concerns: /progress-reports/api/admin/template
+  - Address type and where it is set: /progress-reports/api/admin/email-type
+  - How many instructors have no address of that type: /progress-reports/api/admin/preflight
+  - Bounced addresses: /progress-reports/api/admin/suppression
+ACTIONS: turn progress reports on or off for advisors; set the response window and reminders; edit the question and concerns; open the instructor's form; preview the request email; choose where replies go; go to the setting that decides the address type; let a bounced address be tried again; go back to Progress Reports. Every card with fields has its own Cancel and Save.
+ITEMS:
+  - Reminder strip: "Day 0 Request email", one step per reminder ("Day <n x days apart> Reminder <n>"), "Day <response window> Responses close". More than 6 reminders: the first 6, then "… <N> more". A reminder on or after the closing day is red.
+  - Concern: TextInput with a screen-reader label "Concern <n>"; the text is used word for word on the instructor's form and in the advisors' filter. Its error is in the note on the part.
+  - Bounced address row: address, instructor, date it bounced ("Mon D", with the year when it isn't this one), the reason in words, Try again.
+OPEN QUESTIONS:
+  1. Data source: which call fills which part, and whether one slow or failed call should hold back the whole page or only its card. The mockup treats the page as one.
+  2. Concerns: the live page only shows them, it has no way to change their wording. The agreed design lets an admin edit the wording. Can they be edited?
+  3. Turning off: the live page says it stops new campaigns, sends and reminders for the whole institution. The team decided (Dec 16, 2026) that it stops only new campaigns by advisors; admins can still start them and sent campaigns carry on. The page says what the team decided, so the system has to change to match.
+  4. "Progress reports at your institution", "Deadline and reminders" and "Replies go to the advisor" are one form with one Save on the live page. Can each be saved without sending the other two?
+  5. The bounced list was empty on the live page. Which facts are stored about a bounce (instructor, date, reason)?
+  6. When few instructors have no address, should the box be amber, or not shown? The live page always shows the number and says "if that number is large".
+  7. Request email: the live preview has the subject "Progress report request: <campaign name>" and no deadline line. The agreed design puts the deadline in both. Which one is sent?
+-->
+
+@@body
+  <!-- ui-next: Text as="p", then Badge | appearance="tint": "On" tone="success", "Off" tone="neutral" -->
+  <!-- data: whether progress reports are on, as last saved; it does not follow the switch until the card is saved -->
+  <!-- rule: hidden while loading and when loading failed. Screen readers hear "Progress reports: On" -->
+  <!-- phone: the badge wraps under the text -->
+  <div class="lead"><p>Set what every progress report campaign starts with. Only administrators see this page.</p><span class="badge" id="onbadge" data-hide="loading error-loading"></span></div>
+
+  <!-- state: "Loading", while the settings are being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+  <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:35%"></span><span class="sk" style="width:60%"></span></section><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:70%"></span></section><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:45%"></span></section></div>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load progress report settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the settings again -->
+  <section class="card" data-show="error-loading"><div class="errst"><h2 class="errst__t">Couldn't load progress report settings</h2><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div class="stack" data-hide="loading error-loading">
+    <!-- ui-next: Card -->
+    <section class="card" id="c-on" data-save aria-labelledby="sv-g">
+      <div class="scard__head"><div><h2 id="sv-g">Progress reports at your institution</h2><p class="t2">These defaults apply to every advisor's campaign.</p></div></div>
+      <!-- ui-next: SwitchRow | label, one line of help, "On" / "Off" in words before the switch -->
+      <!-- action: marks the card as changed; nothing happens until "Save setting" -->
+      <div class="srow"><div class="srow__text"><b id="l-on">Let advisors run progress reports</b><span>When this is off, advisors can't start new campaigns. Admins still can, and campaigns already sent carry on as usual.</span></div><span class="swset"><span data-swt="on" aria-hidden="true">On</span><button class="sw" type="button" role="switch" aria-checked="true" aria-labelledby="l-on" id="sw-on"></button></span></div>
+      <!-- ui-next: Alert | tone="warning", title "Advisors can't start campaigns." -->
+      <!-- data: how many campaigns are open now -->
+      <!-- state: while the switch is off. Not saved yet (State "Turning off"): "Once you save, only admins can create new ones. The 2 open campaigns carry on as usual." Saved (State "Turned off"): "Only admins can create new ones. The 2 open campaigns carry on as usual." One: "The 1 open campaign carries on as usual." None: leave the sentence out -->
+      <div class="srow srow--stack" id="offbox" hidden><div class="alert alert--warn"><i data-ic="warn"></i><div><p><b>Advisors can't start campaigns.</b> <span id="offtxt"></span></p></div></div></div>
+      <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save; the same row the Settings pages use -->
+      <!-- state: only once something in this card has changed. The same in every card below -->
+      <!-- rule: leaving the page with unsaved changes asks first, see the "Leave without saving?" note -->
+      <!-- phone: the badge on its own line, the two buttons share the width under it -->
+      <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: puts this card back as last saved -->
+        <button class="btn" type="button" data-cancel>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Saving…". The same in every card -->
+        <!-- action: turning off asks first (the "Turn off progress reports?" note); turning on saves at once. Saves only this card. Worked: the row closes, the Badge at the top changes, toast variant="success" "Setting saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving"; the same failure message in every card) -->
+        <button class="btn btn--primary" type="button" data-dosave="Setting saved">Save setting</button></div>
+    </section>
+
+    <!-- ui-next: Card -->
+    <!-- rule: while progress reports are off for advisors this card and the next two are drawn paler; they still work, because admins can still run campaigns -->
+    <section class="card dimmable" id="c-time" data-save aria-labelledby="sv-t">
+      <div class="scard__head"><div><h2 id="sv-t">Deadline and reminders</h2><p class="t2">What a new campaign starts with. Advisors can change the deadline on each campaign.</p></div></div>
+      <!-- ui-next: NumberField | label "Response window", minus and plus buttons, the unit "days" after it -->
+      <!-- rule: a whole number from 1 to 365. Otherwise, under the strip: "The response window needs at least 1 day." or "The response window can be 365 days at most." -->
+      <!-- phone: the field goes under its text -->
+      <div class="srow srow--num"><div class="srow__text"><b id="l-win">Response window</b><span>How long instructors have to respond after the email goes out.</span></div><span class="inline-set"><span class="stepin"><button type="button" data-step="-1" aria-label="Fewer days">−</button><input id="win" type="number" inputmode="numeric" min="1" max="365" value="14" aria-label="Response window in days" /><button type="button" data-step="1" aria-label="More days">+</button></span><span>days</span></span></div>
+      <!-- ui-next: two NumberFields in one sentence: "Send [2] reminders, [1] days apart" | labels for screen readers "Number of reminders" and "Days between reminders" -->
+      <!-- rule: reminders 0 to 20, days apart 1 to 365. With 0 reminders "days apart" is hidden and the sentence is "Send [0] reminders". "reminder" and "day" when the number is 1; with 1 reminder the sentence ends "<n> days after the request" -->
+      <!-- phone: the sentence wraps; a field is never split from its word -->
+      <div class="srow srow--stack"><div class="srow__text"><b>Automatic reminders</b><span>Go only to instructors who haven't submitted yet. They stop as soon as an instructor submits, and never go out after responses close.</span></div>
+        <div class="inline-set"><span class="nb"><span>Send</span><span class="stepin"><button type="button" data-step="-1" aria-label="Fewer reminders">−</button><input id="rem" type="number" inputmode="numeric" min="0" max="20" value="2" aria-label="Number of reminders" /><button type="button" data-step="1" aria-label="More reminders">+</button></span><span id="rem-w">reminders,</span></span><span class="nb" id="gapset"><span class="stepin"><button type="button" data-step="-1" aria-label="Fewer days apart">−</button><input id="gap" type="number" inputmode="numeric" min="1" max="365" value="1" aria-label="Days between reminders" /><button type="button" data-step="1" aria-label="More days apart">+</button></span><span id="gap-w">days apart</span></span></div>
+        <!-- ui-next: none | needs a new component: reminder strip — an ordered list of small boxes with arrows between them; request blue, reminders amber, close grey, a reminder that is too late red -->
+        <!-- data: worked out from the three numbers above, on every change (ITEMS) -->
+        <!-- ui-next: InlineAlert | tone="error", under the strip -->
+        <!-- rule: a reminder on or after the closing day: "Reminder <n> would go out on day <d>, when responses have already closed (day <window>). Send fewer reminders, space them closer, or make the window longer." The fields turn red too, and Save doesn't save until it is fixed (State "Reminder error"). A number out of range: "Send 20 reminders at most." / "Leave 1 to 365 days between reminders." -->
+        <!-- phone: the strip wraps onto more lines -->
+        <div class="field"><span class="t2" id="tl-l">What an instructor who doesn't respond gets</span><ol class="tl" id="tl" aria-labelledby="tl-l"></ol><p class="err" id="t-err" role="alert" hidden></p></div></div>
+      <!-- card save row, as in the first card -->
+      <!-- action: checks the numbers; a problem moves to the field and nothing is saved. Success toast "Deadline and reminders saved". Campaigns already sent keep their own dates -->
+      <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Deadline and reminders saved">Save deadline and reminders</button></div>
+    </section>
+
+    <!-- ui-next: Card -->
+    <section class="card dimmable" id="c-ask" data-save aria-labelledby="sv-a">
+      <!-- ui-next: AnchorButton | variant="link", "Preview the form": a link to the instructor's form with this question and these concerns, as last saved -->
+      <div class="scard__head"><div><h2 id="sv-a">What instructors are asked</h2><p class="t2">The same question and concerns appear on every instructor's form. <a class="lk" href="../progress-report-instructor-form.html">Preview the form</a></p></div></div>
+      <!-- ui-next: Field + TextArea | label "Question", required, hint "Shown above the student list on the form." -->
+      <!-- rule: empty: "Enter a question." -->
+      <div class="srow srow--stack"><div class="field"><label for="prompt">Question<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="prompt" aria-required="true" aria-describedby="prompt-h">How is this student doing in your course so far? Flag anyone you are concerned about.</textarea></div><span class="hint" id="prompt-h">Shown above the student list on the form.</span><p class="err" hidden></p></div></div>
+      <!-- ui-next: Field + TextInput | one per concern (ITEMS), under the group label "Concerns an instructor can flag" and its hint -->
+      <!-- rule: concerns can be reworded, not added or removed. Whether they can be edited at all is OPEN QUESTIONS 2. Empty: "Enter a name for this concern." -->
+      <div class="srow srow--stack"><div class="field" role="group" aria-labelledby="cat-l" aria-describedby="cat-h"><span class="lbl" id="cat-l">Concerns an instructor can flag</span><span class="hint" id="cat-h">Each one becomes a checkbox next to every student, worded exactly as here. Advisors filter results by them.</span><div class="cats">
+        <div class="field"><label class="vh" for="cat0">Concern 1</label><div class="tf"><input id="cat0" type="text" value="Attendance &amp; Participation" /></div><p class="err" hidden></p></div>
+        <div class="field"><label class="vh" for="cat1">Concern 2</label><div class="tf"><input id="cat1" type="text" value="Course Performance" /></div><p class="err" hidden></p></div>
+        <div class="field"><label class="vh" for="cat2">Concern 3</label><div class="tf"><input id="cat2" type="text" value="Other Concern" /></div><p class="err" hidden></p></div>
+      </div></div></div>
+      <!-- card save row, as in the first card -->
+      <!-- action: checks the fields; an empty one shows its error and gets the focus, nothing is saved. Success toast "Question and concerns saved" -->
+      <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Question and concerns saved">Save question and concerns</button></div>
+    </section>
+
+    <!-- ui-next: Card -->
+    <section class="card dimmable" id="c-mail" data-save aria-labelledby="sv-e">
+      <div class="scard__head"><div><h2 id="sv-e">Instructor email</h2><p class="t2">The request goes out from the advisor who started the campaign.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", mail icon, "Preview email" -->
+      <!-- action: opens the "Instructor email" DialogWindow. Nothing is sent -->
+      <!-- phone: the button goes under the text -->
+      <div class="srow srow--ph"><div class="srow__text"><b>Request email</b><span>The starting text advisors see in step 3 of a new campaign. It carries the question above; advisors can rewrite it before sending.</span></div><button class="btn btn--sm" type="button" data-open="mail-dlg"><i data-ic="mail"></i>Preview email</button></div>
+      <!-- ui-next: SwitchRow | label, help, "On" / "Off" in words before the switch -->
+      <!-- action: marks the card as changed; saved with "Save replies" -->
+      <div class="srow"><div class="srow__text"><b id="l-rep">Replies go to the advisor</b><span>When an instructor replies, it reaches the advisor who started the campaign. When this is off, or the advisor has no staff address, replies go to your institution's address.</span></div><span class="swset"><span data-swt="reply" aria-hidden="true">On</span><button class="sw" type="button" role="switch" aria-checked="true" aria-labelledby="l-rep" id="sw-reply"></button></span></div>
+      <!-- ui-next: LabelValue | two read-only rows: "Instructor address used" and "Where it comes from", each with one line of help -->
+      <!-- data: the address type's code and name; where it is set -->
+      <!-- phone: the value goes under its text -->
+      <div class="srow srow--ph"><div class="srow__text"><b>Instructor address used</b><span>Which of an instructor's email addresses the request goes to.</span></div><span class="valuebox">MSFT (Microsoft)</span></div>
+      <div class="srow srow--ph"><div class="srow__text"><b>Where it comes from</b><span>It's the Staff Email Type from ARM Global Settings, shared with the rest of ARM, so it's changed there.</span></div><span class="valuebox">Set globally for staff email</span></div>
+      <!-- ui-next: Alert | tone="danger", title "<N> of <all> instructors have no <address type> address — they won't get progress report emails.", detail as shown -->
+      <!-- ui-next: AnchorButton | variant="link", "Change it in ARM Global Settings": a link to the staff email type setting -->
+      <!-- data: instructors teaching this term or next, and how many of them have no address of this type -->
+      <!-- rule: hidden when every instructor has one. The detail sentence is for a large share only (OPEN QUESTIONS 6) -->
+      <div class="srow srow--stack"><div class="alert alert--danger"><i data-ic="err"></i><div><p><b>87 of 89 instructors have no MSFT (Microsoft) address</b> — they won't get progress report emails.</p><p>Instructors teaching this term or next almost never have this type, so it's probably not the one they use. <a class="lk" href="../settings/email-and-texting.html">Change it in ARM Global Settings</a></p></div></div></div>
+      <!-- card save row, as in the first card; only the reply switch can change here. Success toast "Reply setting saved" -->
+      <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Reply setting saved">Save replies</button></div>
+    </section>
+
+    <!-- ui-next: Card -->
+    <!-- ui-next: Table | columns Address, Instructor, Bounced, Reason, and a last column with only a screen-reader heading "Actions"; newest first -->
+    <!-- ui-next: EmptyState | "No addresses have bounced" -->
+    <!-- ui-next: Button | variant="outline", size="sm", "Try again", accessible name "Try <address> again" -->
+    <!-- action: takes the address off the list at once, no Save needed. Nothing is emailed now. Worked: toast variant="success" "<Instructor>'s address will be tried again on the next campaign". Failed: the row stays, toast variant="destructive" "Couldn't remove the address. Try again." -->
+    <!-- phone: below 1024px every row is a card. Tablet: the address on top, Instructor, Bounced and Reason side by side, label above value. Phone: one line each, label and value; Try again full width at the bottom -->
+    <section class="card panel" aria-labelledby="sv-b">
+      <div class="scard__head"><div><h2 id="sv-b">Addresses that bounced</h2><p class="t2">When an email provider rejects an address, it lands here and progress reports skip it. You can't add addresses by hand. Remove one to try it again on the next campaign.</p></div></div>
+      <div id="rows" class="blist"></div>
+    </section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–25 of 58" and page buttons on the right -->
+    <!-- rule: only when there are more than 25 addresses (State "Many bounced") -->
+    <!-- phone: centred, the two parts wrap onto two lines -->
+    <div id="pager"></div>
+  </div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Instructor email", one line under it, Close at the bottom -->
+  <!-- state: "Email preview", after "Preview email" -->
+  <!-- data: the saved question and response window; the rest is sample text. The sender, the deadline and the subject are filled in from the campaign when it is sent -->
+  <!-- ui-next: DefinitionList | From, Reply to, Subject. "Reply to" follows the saved reply switch: on "The advisor, or your institution's address if they have none"; off "Your institution's address" -->
+  <!-- rule: "Open the progress report" is a picture of the button in the email, not a control -->
+  <!-- phone: 16px from the screen edges; it scrolls inside when taller than the screen -->
+  <div class="dlg" id="mail-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="md-t">
+    <div class="dhead"><div><h2 id="md-t">Instructor email</h2><p class="t2">The starting email advisors see in step 3 of a new campaign. They can rewrite it before sending; the deadline and the sign-in button are added for them.</p></div>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="mail"><dl class="mail__meta"><dt>From</dt><dd>Ava Robinson via HighPoint</dd><dt>Reply to</dt><dd id="m-rep"></dd><dt>Subject</dt><dd><b>Progress report for your students — due <span data-due></span></b></dd></dl>
+      <div class="mail__body"><p>Hello,</p><p>You have been asked to submit a brief progress report for your course.</p><p id="m-q"></p><div class="mail__auto">Please respond by <b data-duel></b>.<small>Added automatically</small></div><span class="fakebtn">Open the progress report</span><span class="t2">It takes about two minutes.</span></div></div>
+    <p class="t2">No student names are filled in automatically; instructors see their students only after they sign in.</p>
+    <div class="dlg__foot"><!-- ui-next: Button | variant="outline" --><button class="btn" type="button" data-close>Close</button></div>
+  </div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Turn off progress reports?", buttons "Keep them on" and "Turn off" (variant="danger") -->
+  <!-- state: "Turn off, confirm": Save setting pressed with the switch off while it is saved as on -->
+  <!-- action: "Turn off" saves the card, then the toast and failure of its note. "Keep them on", Esc or a click outside closes this and leaves the change unsaved -->
+  <div class="dlg" id="off-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="od-t" aria-describedby="od-d"><h2 id="od-t">Turn off progress reports?</h2><p id="od-d">Advisors won't be able to start new campaigns. Admins still can, and campaigns already sent carry on as usual.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep them on</button><button class="btn btn--primary btn--red" type="button" id="off-yes">Turn off</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Leave without saving?", buttons "Keep editing" and "Discard changes" (variant="danger") -->
+  <!-- state: "Leaving unsaved": Back or any link on this page while a card has unsaved changes. Closing the browser tab shows the browser's own question -->
+  <!-- action: "Discard changes" goes to where the link leads; nothing is saved -->
+  <div class="dlg" id="leave-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="ld-t" aria-describedby="ld-d"><h2 id="ld-t">Leave without saving?</h2><p id="ld-d">Your changes to the settings will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><a class="btn btn--primary btn--red" id="leave-yes" href="../advisor-progress-reports.html">Discard changes</a></div></div></div>
+
+@@style
+/* from the agreed Settings view in advisor-progress-reports.html */
+.lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--text-2); }
+.swset { display: inline-flex; align-items: center; gap: 12px; color: var(--text-2); white-space: nowrap; }
+.tl { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tl li { display: inline-flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: var(--radius); background: var(--surface-dim); font-size: 12px; }
+.tl li b { color: var(--text-2); font-weight: 600; }
+.tl li.is-send { background: var(--primary-tint); } .tl li.is-send b { color: var(--primary-text); }
+.tl li.is-rem { background: var(--amber-bg); } .tl li.is-rem b { color: var(--amber-text); }
+.tl li.is-close { background: var(--sunken); }
+.tl li.is-bad, .tl li.is-bad b { color: var(--danger-text); } .tl li.is-bad { background: var(--danger-bg); }
+.tl .arr { color: var(--icon-2); padding: 0; background: none; } .tl .arr svg { width: 16px; height: 16px; }
+.cats { display: flex; flex-direction: column; gap: 8px; } .cats .tf { max-width: 420px; }
+.is-off .dimmable { opacity: .55; }
+.nb { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
+.stepin:focus-within { border-color: var(--focus); }
+.srow--stack { gap: 16px; } .lk { font-weight: 600; }
+.btn--red, .btn--red:hover { background: var(--danger-fill); border-color: var(--danger-fill); color: #fff; } a.btn--red:hover { text-decoration: none; }
+.blist .empty, .blist .tablewrap { border-top: 1px solid var(--border); }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .dhead > div { display: flex; flex-direction: column; gap: 4px; } .dhead .iconbtn { flex: none; }
+.mail { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.mail__meta { margin: 0; padding: 12px 16px; background: var(--surface-dim); border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 8px; align-items: baseline; } .mail__meta dt { font-size: 12px; color: var(--text-2); } .mail__meta dd { margin: 0; } .mail__meta b { font-weight: 600; }
+.mail__body { padding: 16px; display: flex; flex-direction: column; gap: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.mail__auto { padding: 8px 12px; border-left: 3px solid var(--primary); background: var(--row-selected); border-radius: 0 6px 6px 0; } .mail__auto small { display: block; color: var(--text-2); font-size: 12px; }
+.fakebtn { display: inline-flex; align-self: flex-start; align-items: center; height: 36px; padding: 0 16px; border-radius: var(--radius); background: var(--primary); color: #fff; font-weight: 600; }
+@media (min-width: 560px) and (max-width: 1023px) { .blist .mcards td:first-child:not([data-label]):not(.mc-hide) { flex: 0 0 100%; } }
+@media (max-width: 767px) { .srow--ph, .srow--num { grid-template-columns: minmax(0, 1fr); } .srow--ph > .btn, .srow--ph > .valuebox { justify-self: start; } }
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, IDS = ["c-on", "c-time", "c-ask", "c-mail"], ORIG = null, saved, bounced = [], goOff = false;
+  var BASE = [["c.jones@mail.college.example", "Cooper Jones", "Dec 2", "Mailbox doesn't exist"], ["hmoss@college.example", "Helen Moss", "Nov 30", "Mailbox full"], ["rmehta@old.college.example", "Raj Mehta", "Sep 15", "Domain not found"]];
+  var FN = ["Dana", "Marcus", "Priya", "Lena", "Victor", "Maximiliana", "Owen"], LN = ["Whitfield", "Bell", "Raman", "Ortiz", "Hale", "Featherstonehaugh-Montgomery", "Price", "Lindqvist"], MANY = [];
+  for (var i = 0; i < 58; i++) { var f = FN[i % 7], l = LN[i % 8]; MANY.push([(f + "." + l + (i > 7 ? i : "") + "@college.example").toLowerCase(), f + " " + l, i < 20 ? "Nov " + (28 - i) : i < 45 ? "Oct " + (50 - i) : "Sep " + (70 - i), BASE[i % 3][3]]); }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "No addresses have bounced", none: "", rows: function () { return bounced; }, actsW: "124px",
+    cols: [{ h: "Address", cell: function (r) { return '<span style="overflow-wrap:anywhere">' + SM.esc(r[0]) + "</span>"; } }, { h: "Instructor", w: "22%", cell: function (r) { return SM.esc(r[1]); } }, { h: "Bounced", w: "104px", cell: function (r) { return r[2]; } }, { h: "Reason", w: "22%", cell: function (r) { return SM.esc(r[3]); } }],
+    acts: function (r) { return '<button class="btn btn--sm" type="button" data-again="' + SM.esc(r[0]) + '" aria-label="Try ' + SM.esc(r[0]) + ' again">Try again</button>'; } });
+  function draw() { list.draw(); if (bounced.length <= 25) $("#pager").innerHTML = ""; }
+  function n(id) { var v = $("#" + id).value; return v === "" ? NaN : Number(v); }
+  function on(id) { return $("#" + id).getAttribute("aria-checked") === "true"; }
+  function err(p, m) { p.hidden = !m; p.innerHTML = m ? SM.icon("err") + "<span>" + SM.esc(m) + "</span>" : ""; }
+  // problem with the three numbers: [text, fields to mark]
+  function problem() {
+    var w = n("win"), r = n("rem"), g = n("gap"), int = Number.isInteger;
+    if (!int(w) || w < 1) return ["The response window needs at least 1 day.", ["win"]];
+    if (w > 365) return ["The response window can be 365 days at most.", ["win"]];
+    if (!int(r) || r < 0 || r > 20) return ["Send 20 reminders at most.", ["rem"]];
+    if (r && (!int(g) || g < 1 || g > 365)) return ["Leave 1 to 365 days between reminders.", ["gap"]];
+    if (r && r * g >= w) { var k = Math.ceil(w / g); return ["Reminder " + k + " would go out on day " + k * g + ", when responses have already closed (day " + w + "). Send fewer reminders, space them closer, or make the window longer.", ["rem", "gap", "win"]]; }
+    return null;
+  }
+  function refresh() {
+    var w = n("win") || 0, r = Math.max(0, n("rem") || 0), g = n("gap") || 0, p = problem(), it = ['<li class="is-send"><b>Day 0</b>Request email</li>'];
+    for (var i = 1; i <= r && i <= 6; i++) it.push('<li class="' + (i * g >= w ? "is-bad" : "is-rem") + '"><b>Day ' + i * g + "</b>Reminder " + i + "</li>");
+    if (r > 6) it.push('<li class="' + (r * g >= w ? "is-bad" : "is-rem") + '"><b>…</b>' + (r - 6) + " more</li>");
+    it.push('<li class="is-close"><b>Day ' + w + "</b>Responses close</li>");
+    $("#tl").innerHTML = it.join('<li class="arr" aria-hidden="true">' + SM.icon("arrow") + "</li>");
+    $("#gapset").hidden = r === 0; $("#rem-w").textContent = (r === 1 ? "reminder" : "reminders") + (r ? "," : ""); $("#gap-w").textContent = (g === 1 ? "day" : "days") + " apart";
+    if (r === 1) { $("#rem-w").textContent = "reminder,"; $("#gap-w").textContent = (g === 1 ? "day" : "days") + " after the request"; }
+    err($("#t-err"), p && p[0]);
+    ["win", "rem", "gap"].forEach(function (k) { $("#" + k).parentNode.classList.toggle("is-invalid", !!p && p[1].indexOf(k) >= 0); });
+    var o = on("sw-on"); $("#offbox").hidden = o; $("#offtxt").textContent = (saved.on ? "Once you save, only admins can create new ones." : "Only admins can create new ones.") + " The 2 open campaigns carry on as usual.";
+    $('[data-swt="on"]').textContent = o ? "On" : "Off"; $('[data-swt="reply"]').textContent = on("sw-reply") ? "On" : "Off";
+    document.body.classList.toggle("is-off", !o);
+    var b = $("#onbadge"); b.className = "badge " + (saved.on ? "b-success" : "b-neutral"); b.innerHTML = '<span class="vh">Progress reports: </span>' + (saved.on ? "On" : "Off");
+    var d = new Date(2026, 11, 9 + saved.win), s = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    $("[data-due]").textContent = s; $("[data-duel]").textContent = d.toLocaleDateString("en-US", { weekday: "long" }) + ", " + s;
+    $("#m-q").textContent = saved.q; $("#m-rep").textContent = saved.reply ? "The advisor, or your institution's address if they have none" : "Your institution's address";
+  }
+  function checkAsk() {
+    var first = null; [["prompt", "Enter a question."], ["cat0"], ["cat1"], ["cat2"]].forEach(function (x) { var e = $("#" + x[0]), bad = !e.value.trim(); e.parentNode.classList.toggle("is-invalid", bad); e.setAttribute("aria-invalid", String(bad)); err($(".err", e.closest(".field")), bad ? x[1] || "Enter a name for this concern." : ""); if (bad && !first) first = e; });
+    if (first) first.focus(); return !first;
+  }
+  function click(card) { $("#" + card + " [data-dosave]").click(); }
+  function type(id, v) { $("#" + id).value = v; $("#" + id).dispatchEvent(new Event("input", { bubbles: true })); }
+  // runs before the shared save: stops it when a value is wrong or a question comes first
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-dosave]"), a;
+    if (b) { var c = b.closest(".card").id, stop = false;
+      if (c === "c-time" && problem()) { stop = true; $("#" + problem()[1][0]).focus(); }
+      if (c === "c-ask" && !checkAsk()) stop = true;
+      if (c === "c-on" && !on("sw-on") && saved.on && !goOff) { stop = true; SM.open("off-dlg"); }
+      if (stop) { e.stopPropagation(); e.preventDefault(); } return; }
+    a = e.target.closest("a[href]"); if (a && a.id !== "leave-yes" && !a.closest(".mk") && $(".card.is-dirty")) { e.preventDefault(); $("#leave-yes").setAttribute("href", a.getAttribute("href")); SM.open("leave-dlg"); }
+  }, true);
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-step]"))) { var i = $("input", b.parentNode), v = (Number(i.value) || 0) + Number(b.getAttribute("data-step")); type(i.id, Math.min(+i.max, Math.max(+i.min, v))); }
+    if (e.target.closest("#off-yes")) { SM.close("off-dlg"); goOff = true; click("c-on"); goOff = false; }
+    if ((b = e.target.closest("[data-again]"))) {
+      if (SM.state === "error-saving") { SM.toast("Couldn't remove the address. Try again.", true); return; }
+      var k = b.getAttribute("data-again"), r = bounced.filter(function (x) { return x[0] === k; })[0]; bounced = bounced.filter(function (x) { return x !== r; }); draw(); SM.toast(r[1] + "'s address will be tried again on the next campaign"); }
+  });
+  document.addEventListener("input", function (e) { if (e.target.closest("#c-time")) refresh(); var t = e.target; if (t.closest("#c-ask") && t.value.trim()) { t.parentNode.classList.remove("is-invalid"); t.removeAttribute("aria-invalid"); err($(".err", t.closest(".field")), ""); } });
+  document.addEventListener("sw", refresh);
+  document.addEventListener("cancelled", refresh);
+  document.addEventListener("saved", function () { saved = { on: on("sw-on"), reply: on("sw-reply"), win: n("win"), q: $("#prompt").value }; refresh(); });
+  SM.onState(function (k) {
+    if (!ORIG) { ORIG = {}; IDS.forEach(function (c) { ORIG[c] = $("#" + c).innerHTML; }); }
+    IDS.forEach(function (c) { var e = $("#" + c); e.innerHTML = ORIG[c]; e._snap = ORIG[c]; SM.dirty(e, false); });
+    saved = { on: true, reply: true, win: 14, q: $("#prompt").value };
+    bounced = k === "many" ? MANY.slice() : /^(bounced|error-saving)$/.test(k) ? BASE.slice() : []; list.reset(); draw();
+    if (k === "off") { saved.on = false; $("#sw-on").setAttribute("aria-checked", "false"); SM.snap($("#c-on")); }
+    refresh();
+    if (/^(unsaved|error-saving|leaving)$/.test(k)) { type("win", 21); type("rem", 3); type("gap", 4); }
+    if (k === "error-saving") click("c-time");
+    if (k === "reminder-error") { type("rem", 4); type("gap", 4); }
+    if (k === "question-errors") { type("prompt", ""); type("cat2", ""); click("c-ask"); }
+    if (/^(turning-off|confirm-off)$/.test(k)) $("#sw-on").click();
+    if (k === "confirm-off") click("c-on");
+    if (k === "email") SM.open("mail-dlg");
+    if (k === "leaving") $(".topbar a[href]").click();
+  });
+})();

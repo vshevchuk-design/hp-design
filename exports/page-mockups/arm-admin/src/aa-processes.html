@@ -1,0 +1,233 @@
+@@meta
+{ "states": [["default","Default"],["menu","Batch menu"],["delete","Delete batch"],["staging","Staging"],["loading-batch","Loading assignments"],["no-results","No search results"],["many","Many rows"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"],["details","Batch details"],["details-message","Batch details, error message"],["details-errors","Batch details, only errors"],["details-none","Batch details, no results"],["details-many","Batch details, many rows"],["details-loading","Batch details, loading"],["details-error","Batch details, error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Automated Assignment, Processes (the list of batches, and the details of one batch)
+FOR: administrators who run automated assignment and check what it did
+PURPOSE: Lists every run of automated assignment, stages a new one, loads or deletes a staged one, and shows student by student what a run decided.
+LOOKS LIKE: the two current live pages (same columns, filters and actions), drawn like the HighPoint design pages. All people, IDs and batches are invented.
+URL: list: /arm/ui/assignment/automated/processes?page={"size":100,"number":1}&search=… — page, rows per page, search.
+  Details: /arm/ui/assignment/automated/processes/<batch id>?search=…&includeErrors=true|false&notInMapping=ACTION_REQUIRED|SYSTEM_RESOLVED&page=…&sorting={"field":"SEQUENCE","order":"Ascending"} — search, both filters, page, rows per page, sorting. In this mockup both pages are in one file; build two pages.
+KNOWN BEFORE LOAD: the signed-in user, the institution and, for details, the batch id from the address.
+DATA (all POST /assignment/api/graphql, names from the live page):
+  - Batches, one page at a time, and the address of Process Monitor: Processes.
+  - The lines of one batch, already filtered and sorted: ProcessDetails.
+ACTIONS: list: stage assignments; load the staged assignments of a batch; delete a batch; open a batch; search; open Process Monitor; change page and rows per page. Details: go back; search; filter by assignment and by error; sort; open a student in PeopleSoft; open a mapping; read and copy an error; change page and rows per page.
+ITEMS:
+  - Batch row: batch ID (small), user (name with the ID under it; the live page shows the name only on hover), process instance (number, or "–" when it was not run by Process Scheduler), started, ended ("–" while it has not ended), menu, View.
+  - Batch line: sequence number, student, career code, program code, advisor number, advisor, role, mapping, completed, information, error. Anything missing is "–".
+    Student and advisor: name with the ID under it. Role: the name of the role, not its code (the live page shows IDs and codes, names only on hover).
+    Information is text from the server, shown as it comes. Seen: "New assignment", "Reassign: Current advisor over capacity", "Not in mapping", "Excluded from mapping", "Excluded from assignment".
+    Mapping: a link when there is one. Error: a button only when there is a message.
+OPEN QUESTIONS:
+  1. On the live page "Stage Assignments" and "Load Staged Assignments" start at once, without asking, for the whole institution and for every line of the batch. Should they ask first and name how many students are affected? This mockup starts them at once, as live.
+  2. Staging appears to only prepare assignments and loading to apply them (an unloaded batch has nothing under Completed). Please confirm, so the help text can say it.
+  3. The live list doesn't show whether a batch is loaded. Should it have a status, and should Load be hidden for a loaded batch or while another is running? Does "Ended" change when a batch is loaded?
+  4. What does deleting a batch remove: only this record, or can it be deleted while staged and never loaded? Assignments already made are not mentioned until this is known.
+  5. What does each search look through (batch ID, user, student, advisor)?
+  6. "Action required" returns the students who are not in any mapping. What is the administrator expected to do with them?
+  7. Two older batches fail to open on the live page ("Batch details, error loading"). Are details deleted after some time? If so, the page should say that instead of an error.
+-->
+
+@@body
+  <!-- ==================== LIST OF BATCHES ==================== -->
+  <div class="view" data-hide="details details-message details-errors details-none details-many details-loading details-error">
+  <h2 class="vh">Processes</h2>
+  <!-- ui-next: Toolbar | help Text on the left; Process Monitor, search and Stage assignments on the right -->
+  <!-- phone: stacked: text, search at full width, Stage assignments at full width, then the link -->
+  <div class="toolbar" data-hide="error-loading"><p class="t2 tbtext">A log of all assignments run by PeopleSoft's Process Scheduler.</p>
+    <div class="toolbar__end">
+      <!-- ui-next: AnchorButton | variant="link", "Process Monitor", icon "opens another page" after the text -->
+      <!-- action: a link to PeopleSoft's Process Monitor; replaces this page -->
+      <!-- rule: hidden when the server sends no address for it -->
+      <a class="plink" href="#process-monitor">Process Monitor<i data-ic="open"></i></a>
+      <!-- ui-next: SearchField | placeholder "Search batches" -->
+      <!-- rule: no visible label on purpose, only the icon and the placeholder; keep a label for screen readers. Stays visible when nothing is found -->
+      <!-- action: searches half a second after typing stops, goes back to page 1; kept in the address -->
+      <label class="search"><i data-ic="search"></i><span class="vh">Search batches</span><input type="search" id="q" placeholder="Search batches" /></label>
+      <!-- ui-next: Button | variant="primary", size="base", "Stage assignments" -->
+      <!-- action: stages a new batch for the institution at once (OPEN QUESTIONS 1). While it runs the button is disabled and says "Staging…". Worked: the list is fetched again with the new batch first, toast variant="success" "Assignments staged". Failed: toast variant="destructive" "Couldn't stage assignments. Try again." -->
+      <button class="btn btn--primary" type="button" id="stage">Stage assignments</button>
+    </div></div>
+
+  <!-- state: "Loading", while the list is being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading processes"><div class="skel"><div class="skel__row"><span style="width:28%"></span><span style="width:12%"></span><span style="width:16%"></span><span style="width:16%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:14%"></span><span style="width:16%"></span><span style="width:16%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:10%"></span><span style="width:16%"></span><span style="width:16%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load processes", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load processes</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Alert | tone="info", title "Loading staged assignments…", detail "Batch <batch id>" -->
+  <!-- state: from "Load staged assignments" until the server answers; the live page shows a spinner over the list -->
+  <!-- rule: meanwhile the menus of all batches and Stage assignments are disabled -->
+  <div class="alert" id="busy" role="status" hidden><i data-ic="clock"></i><div><p><b>Loading staged assignments…</b></p><p class="t2" id="busy-id"></p></div></div>
+
+  <!-- ui-next: Card with Table | columns Batch ID, User, Process instance, Started, Ended, and a last column with only a screen-reader heading "Actions"; no sorting, newest first -->
+  <!-- ui-next: DropdownMenu | opened by IconButton variant="ghost", size="sm", three dots, aria-label "Actions for batch <batch id>": Load staged assignments, Delete -->
+  <!-- action: Load staged assignments runs at once for every line of the batch (OPEN QUESTIONS 1). Worked: the list is fetched again, toast variant="success" "Staged assignments loaded". Failed: toast variant="destructive" "Couldn't load the staged assignments. Try again." -->
+  <!-- action: Delete opens the confirmation "Delete this batch?" -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View batch <batch id>": a link to the batch's details -->
+  <!-- ui-next: EmptyState | "No processes yet"; with a search "No processes match your search" -->
+  <!-- phone: below 1024px every row is a card. Tablet: batch ID on top, then User, Process instance, Started and Ended side by side, label above value. Phone: each on its own line, label and value. View and the menu at the bottom; on a phone View comes first and takes the rest of the width -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Processes"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 10, 25, 50 or 100 on the left (100 at the start), "1–5 of 5" and page buttons on the right; both kept in the address. The same on the details page -->
+  <!-- rule: hidden while the list is empty, loading or failed -->
+  <!-- phone: centred, the two parts wrap onto two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+  </div>
+
+  <!-- ==================== DETAILS OF ONE BATCH ==================== -->
+  <!-- ui-next: AnchorButton | variant="outline", size="base", back arrow only, aria-label "Back to Processes"; it sits in the TopBar before the title. The tabs under the TopBar are not on this page -->
+  <!-- action: a link to the list of processes -->
+  <a class="iconbtn iconbtn--outline" id="d-back" href="#state=default" aria-label="Back to Processes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></a>
+  <div class="view" id="details" data-show="details details-message details-errors details-none details-many details-loading details-error">
+  <!-- ui-next: Toolbar | title with the batch ID on the left; search and two filters on the right -->
+  <!-- phone: title first, then search and both filters under each other at full width -->
+  <div class="toolbar">
+    <!-- ui-next: Text | as="h2" "Process details"; under it LabelValue "Batch ID" in small text -->
+    <div class="dtitle"><h2>Process details</h2><p class="t2">Batch ID <span class="bid">3f82a6d1-7c40-4b95-a1e8-6d02c9f51b74</span></p></div>
+    <div class="toolbar__end">
+      <!-- ui-next: SearchField | placeholder "Search this batch" -->
+      <!-- rule: no visible label on purpose; keep a label for screen readers -->
+      <!-- action: searches half a second after typing stops, goes back to page 1; kept in the address -->
+      <label class="search"><i data-ic="search"></i><span class="vh">Search this batch</span><input type="search" id="dq" placeholder="Search this batch" /></label>
+      <!-- ui-next: SelectField | accessible label "Assignments": "All assignments" (at the start), "Action required", "System resolved" -->
+      <!-- rule: no visible label on purpose, the chosen value says what it filters; the same for the next filter -->
+      <!-- action: filters at once, goes back to page 1; kept in the address. Action required = students in no mapping -->
+      <span class="pos"><button class="select" type="button" id="fa-b" aria-label="Assignments" aria-haspopup="listbox" aria-expanded="false" aria-controls="fa"><span>All assignments</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" id="fa" hidden></span></span>
+      <!-- ui-next: SelectField | accessible label "Errors": "With and without errors" (at the start), "Only errors", "No errors" -->
+      <!-- action: filters at once, goes back to page 1; kept in the address -->
+      <span class="pos"><button class="select fe" type="button" id="fe-b" aria-label="Errors" aria-haspopup="listbox" aria-expanded="false" aria-controls="fe"><span>With and without errors</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" id="fe" hidden></span></span>
+    </div></div>
+
+  <!-- state: "Batch details, loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows; the title, search and filters stay -->
+  <section class="card" data-show="details-loading" aria-busy="true" aria-label="Loading batch"><div class="skel"><div class="skel__row"><span style="width:4%"></span><span style="width:16%"></span><span style="width:10%"></span><span style="width:16%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:4%"></span><span style="width:14%"></span><span style="width:10%"></span><span style="width:18%"></span><span style="width:16%"></span></div><div class="skel__row"><span style="width:4%"></span><span style="width:18%"></span><span style="width:10%"></span><span style="width:14%"></span><span style="width:22%"></span></div></div></section>
+  <!-- state: "Batch details, error loading"; the title, search and filters stay -->
+  <!-- ui-next: ErrorState | title "Couldn't load this batch", message "Check your connection and try again.", onRetry: fetches the lines again. The live page also has "Copy details" and "View technical details" with a reference number: keep them if they are part of the app's shared error box -->
+  <section class="card" data-show="details-error"><div class="errst"><p class="errst__t">Couldn't load this batch</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="details">Try again</button></div></section>
+
+  <!-- ui-next: Card with Table | columns Sequence, Student, Career, Program, Advisor number, Advisor, Role, Mapping, Completed, Information, Error. Between 1024px and about 1400px it scrolls sideways; the Error column stays in place on the right -->
+  <!-- ui-next: SortHeader | all but Advisor number; Sequence, lowest first, at the start -->
+  <!-- action: first click sorts up, second down; kept in the address -->
+  <!-- ui-next: AnchorButton | variant="link", the student's name: a link to the student's advisors in PeopleSoft (Student Advisor); replaces this page. Plain text when the server sends no address -->
+  <!-- ui-next: AnchorButton | variant="link", the mapping's description: a link to that mapping's Advisors tab -->
+  <!-- ui-next: Button | variant="link", red text, "Error", accessible name "Error for <student>" -->
+  <!-- action: opens a Popover with the full message -->
+  <!-- ui-next: EmptyState | "No results match your search and filters"; a batch without lines and without a filter: "This batch has no assignments" -->
+  <!-- phone: below 1024px every row is a card: student name and ID, with "#<sequence>", Error top right. Tablet: the other facts side by side in columns, label above value. Phone: each on its own line. Facts without a value are left out. No sort headers -->
+  <section class="card panel" id="dcard" data-hide="details-loading details-error" aria-label="Assignments in this batch"><div id="d-rows"></div></section>
+  <div id="d-pager" data-hide="details-loading details-error"></div>
+  </div>
+
+  <!-- ui-next: Popover | title "Error", the message as the server sent it with its line breaks, and IconButton variant="ghost", size="sm", copy icon, aria-label "Copy the error message" -->
+  <!-- state: after "Error" in a row -->
+  <!-- action: copy puts the message on the clipboard, toast variant="default" "Error message copied". Closes with Esc or a click outside -->
+  <!-- rule: at most 384px high, then it scrolls inside -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="popover" id="err-pop" role="dialog" aria-label="Error message" hidden><div class="errh"><b>Error</b><button class="iconbtn" type="button" id="err-copy" aria-label="Copy the error message"><i data-ic="copy"></i></button></div><p id="err-txt"></p></div>
+
+  <!-- ui-next: ConfirmDialog | title "Delete this batch?", text "The batch started <date and time> by <user> is deleted. You can't undo this.", buttons Cancel and "Delete batch" (variant="danger") -->
+  <!-- state: after Delete in a batch's menu. The live page asks too -->
+  <!-- action: deletes the batch. Worked: the row goes, toast variant="success" "Batch deleted". Failed: closes, toast variant="destructive" "Couldn't delete the batch. Try again." -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="del-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="del-t" aria-describedby="del-p"><h2 id="del-t">Delete this batch?</h2><p id="del-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="del-go">Delete batch</button></div></div></div>
+
+@@style
+.view { display: flex; flex-direction: column; gap: 16px; }
+.tbtext { flex: 1 1 200px; max-width: 480px; line-height: 16px; }
+.plink { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; font-weight: 600; } .plink svg { width: 16px; height: 16px; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.btn:disabled { background: var(--sunken); color: var(--text-disabled); cursor: default; }
+.bid { font-size: 12px; line-height: 16px; overflow-wrap: anywhere; } .dtitle .bid { color: var(--text); }
+.dtitle { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .dtitle h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+.panel:not(#dcard), .panel:not(#dcard) .tablewrap { overflow: visible; }
+.toolbar__end .select { width: 180px; } .toolbar__end .select.fe { width: 220px; }
+.elink { padding: 0; border: 0; background: none; color: var(--danger-text); font-weight: 600; cursor: pointer; text-decoration: underline; }
+#err-pop { position: fixed; z-index: 60; max-height: 384px; overflow-y: auto; } #err-txt { color: var(--text); white-space: pre-line; overflow-wrap: anywhere; } .errh { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 4px 0; } .errh b { margin: 0; color: var(--danger-text); }
+.oncard { display: none; }
+@media (min-width: 1024px) {
+  #dcard .tablewrap { overflow-x: auto; } #dcard table { min-width: 1376px; } #dcard th, #dcard td { padding-left: 12px; padding-right: 12px; }
+  #dcard th:first-child, #dcard td:first-child { padding-left: 16px; } #dcard .two > * { white-space: normal; overflow-wrap: anywhere; }
+  #dcard th:last-child, #dcard td:last-child { position: sticky; right: 0; background: var(--surface); box-shadow: inset 1px 0 0 var(--border), inset 0 -1px 0 var(--border); }
+}
+@media (max-width: 1023px) {
+  .ontable { display: none; } .oncard { display: flex; } .mcards td.mc-hide { display: none !important; } .oncard .t1, .oncard .t2 { white-space: normal; }
+}
+@media (min-width: 560px) and (max-width: 1023px) { #rows td.act { justify-content: flex-end; } #rows td:first-child { flex: 0 0 100% !important; } #dcard td.mc-top { min-width: 176px; } #dcard td[data-label] { flex-basis: 20%; }
+  .view .mcards td[data-label] .two { flex-direction: column; } .view .mcards td[data-label] .two .t2::before { content: ""; } }
+@media (max-width: 767px) {
+  .tbtext { flex-basis: 100%; } .view .toolbar__end { flex-direction: column; align-items: stretch; } .view .toolbar__end .btn, .toolbar__end .select, .toolbar__end .select.fe { width: 100%; } .plink { order: 1; min-height: 24px; }
+}
+@media (max-width: 559px) { #rows .rowacts { display: flex; } #rows .rowacts > a.btn { flex: 1; } #rows .rowacts > .pos { order: 1; } #rows td.act { margin-top: 12px; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, B = [], cur, D = [], fA, fE;
+  var U = { dw: ["Dana Whitfield", "A20114"], ts: ["Tomasz Sikora", "tsikora"] };
+  var BASE = [["3f82a6d1-7c40-4b95-a1e8-6d02c9f51b74", "dw", "", "Dec 18, 2026, 9:12 AM PST", "Dec 18, 2026, 9:14 AM PST"], ["b94c07e2-18fa-4d63-8b7a-51e3d8a2960f", "dw", "", "Dec 11, 2026, 4:40 PM PST", "Dec 11, 2026, 4:41 PM PST"], ["06d5f3b8-e29c-47a1-93c4-f8b17e6a2d50", "ts", "84127", "Dec 4, 2026, 2:00 AM PST", "Dec 4, 2026, 2:06 AM PST"], ["e17a9c44-5b0d-4f28-ae96-0c73b2d41f89", "ts", "83902", "Nov 27, 2026, 2:00 AM PST", "Nov 27, 2026, 2:05 AM PST"], ["52c8e0f7-a364-4e19-b5d2-9af6107c3be8", "dw", "", "Nov 20, 2026, 11:25 AM PST", "Nov 20, 2026, 11:26 AM PST"]], MANY = [];
+  for (var i = 0; i < 118; i++) { var s = ("0000000" + ((i + 3) * 7919317 % 4294967295).toString(16)).slice(-8); MANY.push([s + BASE[i % 5][0].slice(8), i % 3 ? "ts" : "dw", i % 3 ? String(84127 - i * 31) : "", ["Nov", "Oct", "Sep", "Aug"][Math.floor(i / 30)] + " " + (28 - i % 28) + ", 2026, 2:00 AM PST", ["Nov", "Oct", "Sep", "Aug"][Math.floor(i / 30)] + " " + (28 - i % 28) + ", 2026, 2:05 AM PST"]); }
+  var two = function (a, b) { return '<span class="two"><span>' + esc(a) + '</span><span class="t2">' + esc(b) + "</span></span>"; }, dash = "–", busy = false, fail = function () { return SM.state === "error-saving"; };
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 100, search: "#q", empty: "No processes yet", none: "No processes match your search", rows: function () { return B; }, match: function (r, q) { return (r[0] + " " + U[r[1]].join(" ") + " " + r[2]).toLowerCase().indexOf(q) >= 0; },
+    cols: [{ h: "Batch ID", w: "26%", cell: function (r) { return '<span class="bid">' + r[0] + "</span>"; } }, { h: "User", cell: function (r) { return two(U[r[1]][0], U[r[1]][1]); } }, { h: "Process instance", w: "160px", cell: function (r) { return '<span class="num">' + (r[2] || dash) + "</span>"; } }, { h: "Started", cell: function (r) { return r[3]; } }, { h: "Ended", cell: function (r) { return r[4] || dash; } }],
+    actsW: "144px", acts: function (r) { var id = "b" + r[0]; return '<span class="rowacts"><span class="pos"><button class="iconbtn" type="button" aria-label="Actions for batch ' + r[0] + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '"' + (busy ? " disabled" : "") + ">" + SM.icon("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden><button class="mi" role="menuitem" type="button" data-load="' + r[0] + '">Load staged assignments</button><span class="mi-sep" style="display:block"></span><button class="mi mi--danger" role="menuitem" type="button" data-del="' + r[0] + '">Delete</button></span></span><a class="btn btn--tint" href="#state=details" data-batch aria-label="View batch ' + r[0] + '">View</a></span>'; } });
+  function setBusy(id) { busy = !!id; $("#busy").hidden = !id; $("#busy-id").textContent = id ? "Batch " + id : ""; $("#stage").disabled = busy; list.draw(); }
+  function staging(on) { $("#stage").disabled = on; $("#stage").textContent = on ? "Staging…" : "Stage assignments"; }
+  function askDel(r) { cur = r; $("#del-p").textContent = "The batch started " + r[3] + " by " + U[r[1]][0] + " is deleted. You can't undo this."; SM.open("del-dlg"); }
+
+  /* details */
+  var MSG = "Unable to save: Error changing value. {H_STDNT_ADVISOR.STDNT_ADVISOR(1).STDNT_ADVR_HIST(1).ADVISOR_ID} (91,34)\nAn Academic Advisor or an Advising Committee must be specified. (14600,194)\nError saving Component Interface. {H_STDNT_ADVISOR} (91,37)";
+  var P = [["Colin Ashworth", "10021186"], ["Mei Tanaka", "10022940"], ["Nina Petrov", "10028802"], ["Priya Raman", "10024418"], ["Marcus Bell", "10024533"], ["Elena Kovacs", "10025107"], ["Jonah Whitlock", "10025310"], ["Amara Osei", "10026094"], ["Lucas Ferreira Montenegro", "10026671"], ["Hana Sato", "10027125"], ["Theo Lindqvist", "10027748"]];
+  var A = [["Dana Whitfield", "A20114", "Advisor"], ["Samir Haddad", "A20267", "College Advisor"], ["Ruth Okafor", "A20391", "Department Advisor"]], C = "Dec 18, 2026, 9:14 AM PST";
+  function line(n, p, kind, a, e) { var on = kind === "New assignment" || /^Reassign/.test(kind), no = kind === "Not in mapping", ad = on || no ? A[a] : null; return { n: n, p: p, car: ad ? "UGRD" : "", prog: ad ? ["LAU", "BALAU", "FAU"][n % 3] : "", num: no ? "1" : on ? (kind[0] === "R" ? "1" : "0") : "", a: ad, map: on || kind === "Excluded from mapping" ? "BA Liberal Arts" : "", done: on ? C : "", info: kind, err: e ? MSG : "" }; }
+  var KIND = ["Excluded from assignment", "Excluded from assignment", "Excluded from mapping", "New assignment", "New assignment", "New assignment", "Reassign: Current advisor over capacity", "New assignment", "Not in mapping", "Not in mapping", "Not in mapping"];
+  var LINES = KIND.map(function (k, i) { return line(i + 1, P[i], k, i % 3, i === 4 || i === 7); }), LONG = [];
+  for (i = 0; i < 1311; i++) LONG.push(line(i + 1, [["Bartholomew-James Featherstonehaugh-Montenegro", "Ines Bell", "Greta Lindholm", "Oscar Delgado"][i % 4], String(10021000 + i * 7)], i < 7 ? KIND[0] : i < 11 ? KIND[2] : i < 212 ? (i % 40 === 0 ? KIND[6] : KIND[3]) : "Not in mapping", i % 3, i > 11 && i < 212 && i % 23 === 0));
+  var v = function (x) { return x ? esc(x) : dash; };
+  var dl = SM.list({ el: "#d-rows", foot: "#d-pager", size: 100, search: "#dq", sort: ["Sequence", 1], empty: "No results match your search and filters", none: "No results match your search and filters",
+    rows: function () { return D.filter(function (r) { return (!fA || (fA === "a") === (r.info === "Not in mapping")) && (!fE || (fE === "y") === !!r.err); }); },
+    match: function (r, q) { return (r.p.join(" ") + " " + (r.a ? r.a.join(" ") : "") + " " + r.map).toLowerCase().indexOf(q) >= 0; },
+    cols: [{ h: "Sequence", w: "108px", sort: function (r) { return r.n; }, cell: function (r) { return '<span class="ontable num">' + r.n + '</span><span class="two oncard"><a class="t1" href="#student-advisor">' + esc(r.p[0]) + '</a><span class="t2">' + r.p[1] + " · #" + r.n + "</span></span>"; } },
+      { h: "Student", w: "164px", cls: "mc-hide", sort: function (r) { return r.p[1]; }, cell: function (r) { return '<span class="two"><a href="#student-advisor">' + esc(r.p[0]) + '</a><span class="t2">' + r.p[1] + "</span></span>"; } },
+      { h: "Career", w: "92px", sort: function (r) { return r.car; }, cell: function (r) { return v(r.car); } }, { h: "Program", w: "104px", sort: function (r) { return r.prog; }, cell: function (r) { return v(r.prog); } }, { h: "Advisor number", w: "136px", cell: function (r) { return '<span class="num">' + v(r.num) + "</span>"; } },
+      { h: "Advisor", w: "136px", sort: function (r) { return r.a ? r.a[1] : ""; }, cell: function (r) { return r.a ? two(r.a[0], r.a[1]) : dash; } }, { h: "Role", w: "124px", sort: function (r) { return r.a ? r.a[2] : ""; }, cell: function (r) { return v(r.a && r.a[2]); } },
+      { h: "Mapping", w: "132px", sort: function (r) { return r.map; }, cell: function (r) { return r.map ? '<a href="aa-mapping.html#state=advisors">' + r.map + "</a>" : dash; } }, { h: "Completed", w: "136px", sort: function (r) { return r.done; }, cell: function (r) { return v(r.done); } },
+      { h: "Information", sort: function (r) { return r.info; }, cell: function (r) { return esc(r.info); } },
+      { h: "Error", w: "88px", top: true, sort: function (r) { return r.err; }, cell: function (r) { return r.err ? '<button class="elink" type="button" data-err aria-haspopup="dialog" aria-label="Error for ' + esc(r.p[0]) + '">Error</button>' : '<span class="ontable">' + dash + "</span>"; } }] });
+  // a card leaves out the facts that have no value
+  var d1 = dl.draw; dl.draw = function () { d1(); SM.$$("#d-rows td[data-label]").forEach(function (t) { if (t.textContent === dash) t.classList.add("mc-hide"); }); };
+  var OA = [["", "All assignments"], ["a", "Action required"], ["s", "System resolved"]], OE = [["", "With and without errors"], ["y", "Only errors"], ["n", "No errors"]];
+  function filt(id, o, k) { $("#" + id).innerHTML = o.map(function (x) { return '<button class="opt" type="button" role="option" data-v="' + x[0] + '" aria-selected="' + (x[0] === k) + '">' + x[1] + "</button>"; }).join(""); $("#" + id + "-b > span").textContent = o.filter(function (x) { return x[0] === k; })[0][1]; }
+  document.addEventListener("pick", function (e) { var x = e.detail.getAttribute("data-v"); if (e.target.id === "fa") fA = x; else if (e.target.id === "fe") fE = x; else return; dl.page = 1; dl.draw(); });
+  function showErr(b) { var p = $("#err-pop"), r = b.getBoundingClientRect(), w; $("#err-txt").textContent = MSG; p.hidden = false; w = p.offsetWidth; p.style.left = Math.max(16, Math.min(r.right - w, document.documentElement.clientWidth - w - 16)) + "px"; p.style.top = Math.max(16, Math.min(r.bottom + 4, innerHeight - p.offsetHeight - 16)) + "px"; }
+  window.addEventListener("scroll", function () { if (SM.state !== "details-message") $("#err-pop").hidden = true; }, true);
+
+  $(".topbar").insertBefore($("#d-back"), $(".topbar h1"));
+  document.addEventListener("click", function (e) {
+    var b, id, row = function (n) { b = e.target.closest("[" + n + "]"); id = b && b.getAttribute(n); return b && (cur = B.filter(function (r) { return r[0] === id; })[0]); };
+    if (e.target.closest("[data-batch]")) { e.preventDefault(); SM.set("details"); scrollTo(0, 0); }
+    else if (e.target.closest("#d-back")) { e.preventDefault(); SM.set("default"); }
+    else if (e.target.closest('a[href="#process-monitor"], a[href="#student-advisor"]')) e.preventDefault();
+    else if ((b = e.target.closest("[data-err]"))) showErr(b);
+    else if (row("data-del")) askDel(cur);
+    else if (row("data-load")) { setBusy(id); setTimeout(function () { if (!busy) return; setBusy(""); SM.toast(fail() ? "Couldn't load the staged assignments. Try again." : "Staged assignments loaded", fail()); }, 1500); }
+  });
+  $("#err-copy").addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText(MSG).catch(function () {}); SM.toast("Error message copied"); });
+  $("#stage").addEventListener("click", function () { staging(true); setTimeout(function () { if (!$("#stage").disabled || busy) return; staging(false); if (fail()) return SM.toast("Couldn't stage assignments. Try again.", true); B.unshift(["a60b2d97-4e1f-4c85-9d38-72f5c0e8b316", "dw", "", "Dec 24, 2026, 10:05 AM PST", "Dec 24, 2026, 10:05 AM PST"]); list.draw(); SM.toast("Assignments staged"); }, 1500); });
+  $("#del-go").addEventListener("click", function () { SM.close("del-dlg"); if (fail()) return SM.toast("Couldn't delete the batch. Try again.", true); B.splice(B.indexOf(cur), 1); list.draw(); SM.toast("Batch deleted"); });
+
+  SM.onState(function (k) {
+    var det = /^details/.test(k); $(".sectabs").hidden = det; $("#d-back").hidden = !det; $("#err-pop").hidden = true;
+    B = k === "empty" ? [] : (k === "many" ? MANY : BASE).slice(); busy = false; staging(false); $("#busy").hidden = true; list.reset();
+    if (k === "no-results") { $("#q").value = "zoltan"; list.q = "zoltan"; list.draw(); }
+    if (k === "menu") { $("#b" + BASE[0][0]).hidden = false; }
+    if (k === "delete") askDel(BASE[0]);
+    if (k === "staging") staging(true);
+    if (k === "loading-batch") setBusy(BASE[0][0]);
+    if (k === "error-saving") SM.toast("Couldn't stage assignments. Try again.", true);
+    fA = ""; fE = /^details-(errors|message)$/.test(k) ? "y" : ""; filt("fa", OA, fA); filt("fe", OE, fE); D = k === "details-many" ? LONG : LINES; dl.reset();
+    if (k === "details-none") { $("#dq").value = "zoltan"; dl.q = "zoltan"; dl.draw(); }
+    if (k === "details-message") setTimeout(function () { var eb = $("[data-err]"); if (SM.state !== k || !eb) return; showErr(eb); }, 50);
+  });
+})();

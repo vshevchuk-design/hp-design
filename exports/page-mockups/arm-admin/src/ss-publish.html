@@ -1,0 +1,182 @@
+@@meta
+{ "states": [["default","No draft"],["unsaved","Unsaved edits"],["draft","Draft with changes"],["running","Preview running"],["ready","Preview ready"],["ready-live","Preview, no draft"],["preview-failed","Preview failed"],["confirm","Confirm publish"],["confirm-blind","Confirm, no preview"],["confirm-same","Confirm, no scoring changes"],["first","First publish"],["publishing","Publishing"],["published","Published, rescoring"],["rescored","Published, rescored"],["later","Published, scores later"],["publish-failed","Publish failed"],["none-scored","No one scored yet"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Student Signals Model, Preview & Publish tab
+FOR: administrators who own the institution's scoring rules
+PURPOSE: Shows how the changed scoring rules would spread the students across the tiers, and makes the saved draft live.
+LOOKS LIKE: the current live page (same texts, buttons and two distributions), drawn like the HighPoint design pages. Two things are arranged differently: the two distributions share one card, so they can be compared line by line; and the list of changes from the live version, which the live page shows only in the publish window, is also on the page. Sample students, IDs and preview numbers are invented.
+URL: /arm/ui/risk-scoring/admin/preview. Nothing else is kept: a preview is gone after a reload.
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, and any unsaved edits made on the Model tab.
+DATA (paths seen on the live page while it loaded; which one fills which part was not checked, OPEN QUESTIONS 1):
+  - The live version and the saved draft: /scoring/api/models, /scoring/api/models/<id>. The factor names in the list of changes: /scoring/api/factor-catalog.
+  - "Live today": students per tier with a stored score: /scoring/api/tier-distribution. When scores refresh next: /scoring/api/nightly-run.
+  - The preview's result: from "Run preview"; the call was not seen, because no preview was run.
+ACTIONS: run a preview; publish the draft; go back to the model.
+WHAT IS PREVIEWED: unsaved edits if there are any, otherwise the saved draft, otherwise the live version. With unsaved edits the Model tab shows a small amber dot (screen-reader text "unsaved edits"). Only a saved draft can be published. A preview scores students without saving anything.
+ITEMS:
+  - Change: one line in the words of the Model tab ("Open action items weight 1 → 2", "Cumulative GPA removed", "Tier Medium renamed Watch").
+  - Tier row, for any tier and for "Not enough data": a coloured square and the tier's own name; live today and with this model, each as a number and a share; the difference between the two shares, in percentage points, with a sign, "No change" at zero. Colours: lowest tier green, middle amber, highest red, not enough data grey; the name always stands next to the colour.
+  - Sample student: ID; score 0 to 100, or "–"; tier as a Badge (tone="success", amber, tone="danger", or tone="neutral" for "Not enough data"); how many factors applied, "N of M"; the largest factor with the student's own value in brackets.
+OPEN QUESTIONS:
+  1. Which call fills which part, and what running a preview and publishing send.
+  2. How many students would MOVE to another tier: the live page does not say it before publishing, neither in the preview nor in the publish window; only a finished run shows "Moved tier". The two distributions can look alike while many students swap places. Can the preview return that number? If yes, it belongs in the card's first line and in the publish window.
+  3. The preview may use a random part of the students ("Scored on N of M active students, chosen at random"). When does that happen, and how large is the part? The difference is therefore shown between the shares, not in students.
+  4. Not seen on the live page: the running, ready, failed, publishing and published states. Their texts come from the page's own code; the layout is a proposal. What a failed preview or publish leaves behind was not checked.
+  5. Can a preview be cancelled, and does it stop when the user leaves the tab? No Cancel button was found, so none is drawn.
+  6. Is the box "Recompute every student now" ticked at first? Drawn unticked.
+  7. Does publishing ask for a note about the change? The live version can carry one, but no field for it was found in the publish window.
+-->
+
+@@style
+.dot { width: 8px; height: 8px; border-radius: 999px; background: var(--warn-icon); }
+.pub { display: flex; justify-content: space-between; gap: 16px 32px; padding: 20px 24px; } .pub__t { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .pub__t p { color: var(--text-2); } .pub__a { display: flex; gap: 8px; flex: none; align-items: flex-start; }
+.pubmsg { padding: 0 24px 20px; } .pubmsg:empty { display: none; } .pubmsg .alert .btn { margin-top: 12px; }
+.chg { padding: 16px 24px 20px; border-top: 1px solid var(--border); } .chg h3 { font-size: 14px; font-weight: 600; } .chg ul, .dlg__win ul { margin: 8px 0 0; padding-left: 20px; } .chg li + li, .dlg__win li + li { margin-top: 4px; }
+.dist { padding: 0 24px 20px; display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px 16px; align-items: center; } .dist b { font-weight: 600; } .dist span { font-size: 12px; color: var(--text-2); display: block; }
+.dbar { display: flex; gap: 2px; height: 16px; } .dbar i { position: relative; display: block; min-width: 4px; border-radius: 2px; } .dbar i:first-child { border-radius: 4px 2px 2px 4px; } .dbar i:last-child { border-radius: 2px 4px 4px 2px; }
+.dbar i:hover::after { content: attr(data-tip); position: absolute; top: 24px; left: 0; z-index: 5; padding: 6px 8px; border-radius: 6px; background: #242c36; color: #fff; font-size: 12px; font-style: normal; line-height: 16px; white-space: nowrap; } .dbar i:last-child:hover::after { left: auto; right: 0; }
+.dbar--none { display: flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 4px; background: var(--surface-dim); color: var(--text-2); font-size: 12px; } .dbar--run { background: linear-gradient(90deg, #e6e8eb 25%, #f4f5f7 50%, #e6e8eb 75%); background-size: 200% 100%; animation: sh 1.4s linear infinite; } @keyframes sh { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .dbar--run { animation: none; } }
+.t0 { background: var(--success-fill); } .t1c { background: var(--warn-icon); } .t2c { background: var(--danger-fill); } .t3 { background: var(--border-strong); }
+.key { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; } .key i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.cmp, .smp { border-top: 1px solid var(--border); } .cmp:empty { display: none; } .cmp .pct { color: var(--text-2); } .card .scard__head p { color: var(--text-2); }
+@media (min-width: 1024px) { .cmp td, .cmp th { padding-left: 24px; padding-right: 24px; } .smp td:first-child, .smp th:first-child { padding-left: 24px; } }
+@media (min-width: 560px) and (max-width: 1023px) { .cmp td:first-child:not([data-label]) { flex: 0 0 100% !important; } }
+.dlg__win .crow { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+@media (max-width: 767px) { .pub { flex-direction: column; padding: 16px; } .pub__a .btn { flex: 1; } .pubmsg { padding: 0 16px 16px; } .chg { padding: 16px; } .dist { grid-template-columns: 1fr; gap: 8px; padding: 0 16px 16px; } .dist > div:nth-child(3) { margin-top: 8px; } .dist > div:nth-child(odd) { display: flex; justify-content: space-between; gap: 12px; } }
+
+@@body
+  <!-- state: "Loading", while the versions and today's scores are being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; screen-reader text "Loading the Student Signals model" -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the Student Signals model"><div class="skel"><div class="skel__row"><span style="width:26%"></span><span style="width:16%;margin-left:auto"></span></div><div class="skel__row"><span style="width:100%"></span></div><div class="skel__row"><span style="width:100%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the model", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the versions and today's scores again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the model</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <section class="card" data-hide="loading error-loading" aria-labelledby="p-h">
+    <div class="pub"><div class="pub__t">
+      <!-- ui-next: Text | as="h2" --><!-- data: the draft that can be published: "Draft version 11"; with unsaved edits "Unsaved changes"; without either "Nothing to publish", and right after publishing "Version N is live" -->
+      <h2 id="p-h"></h2>
+      <!-- data: what stands in the way or what publishing does. No draft: "There are no saved changes to publish. Version 10 is live." Unsaved edits: "Save the draft before publishing: publishing puts the saved draft live." Draft: "Saved Dec 24, 2026. Not live: students are scored by version 10 until you publish." First draft: "Nothing is published yet. No student has a score until you publish." -->
+      <p id="p-p"></p></div>
+      <!-- phone: the buttons go under the text and share the width -->
+      <div class="pub__a">
+        <!-- ui-next: AnchorButton | variant="outline", "Back to the model" --><!-- state: unsaved edits or no draft --><!-- action: a link to the Model tab; unsaved edits are kept -->
+        <a class="btn" id="p-back" href="ss-model.html">Back to the model</a>
+        <!-- ui-next: Button | variant="primary", "Publish version N"; while publishing disabled, "Publishing…" -->
+        <!-- action: opens the publish window; nothing is published yet -->
+        <!-- rule: hidden while there is nothing that can be published; the text beside says why. Disabled while a preview runs -->
+        <button class="btn btn--primary" type="button" id="p-pub"></button></div></div>
+    <!-- ui-next: Alert | after publishing. tone="success", title "Published version N". Detail with the box ticked: "Every student is being rescored in the background. Live today updates when it finishes.", then "Every student has been rescored."; without it "Scores update from the next nightly run or recompute." (from the nightly run setting) -->
+    <!-- ui-next: Alert | tone="danger", title "Couldn't publish", detail what the server says in words, or "Version 10 is still live and your draft is still saved. Try again." Known reasons: "Someone else changed this draft. Reload to see it before you publish." and "Another recompute is still running. Wait for it to finish and try again." -->
+    <!-- state: after publishing worked or failed -->
+    <div class="pubmsg" id="p-msg" aria-live="polite"></div>
+    <!-- data: what is different from the live version, in ITEMS' words; only with a saved draft -->
+    <!-- rule: no difference in scoring: "There are no scoring changes from live version 10." First version: hidden -->
+    <div class="chg" id="p-chg"></div>
+  </section>
+
+  <!-- ui-next: Card -->
+  <section class="card" data-hide="loading error-loading" aria-labelledby="d-h">
+    <div class="scard__head"><div>
+      <!-- ui-next: Text | as="h2" --><h2 id="d-h">Students by tier</h2>
+      <!-- data: what is or was previewed. Before: "Preview the live version 10 / the saved draft, version 11 / your unsaved changes to see how your students would spread across the tiers. Nothing is saved." After: "Scored on 2,000 of 7,040 active students, chosen at random. Nothing is saved."; "chosen at random" only when not all were scored -->
+      <p id="d-p"></p></div>
+      <!-- ui-next: Button | variant="primary" for a draft without a preview, otherwise "outline"; "Run preview", afterwards "Run preview again"; while running disabled, "Scoring students…" -->
+      <!-- action: scores students by the previewed rules without saving. Worked: the second bar, the table's columns and the sample students fill in. Failed: the Alert below; an earlier preview is not shown any more -->
+      <!-- rule: always available, also without a draft, as on the live page -->
+      <button class="btn" type="button" id="d-run"></button></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't finish the preview", detail "No student's score has changed. Try again." -->
+    <!-- state: "Preview failed" -->
+    <div class="pubmsg" id="d-msg" aria-live="polite"></div>
+    <!-- ui-next: none | needs a new component: two bars of the same length, one above the other, each split into the tiers by share; 2px gaps. The label on the left names the bar and how many students it stands for -->
+    <!-- data: "Live today": stored scores as advisors see them now. "With this model": the preview; before it "No preview yet", while running a grey moving bar -->
+    <!-- rule: a tier with students is never thinner than 4px. Nobody scored: "No one is scored yet" in place of the bar -->
+    <!-- phone: the labels go above their bars -->
+    <div class="dist" id="d-bars"></div>
+    <!-- ui-next: Table | columns Tier, Live today, With this model, Difference in share; it is also the legend of the bars -->
+    <!-- rule: before a preview the last two columns are left out -->
+    <!-- phone: below 1024px each tier is a card: its name, then label and value; on a tablet the values side by side -->
+    <div class="cmp" id="d-tab"></div>
+  </section>
+
+  <!-- ui-next: Card | "Sample students" -->
+  <!-- state: after a preview -->
+  <!-- ui-next: Table | columns Student ID, Score, Tier, Factors applied, Largest factor; not sortable, no pagination: a handful of rows -->
+  <!-- data: a few students from the preview, picked by the server, to check single scores by eye -->
+  <!-- phone: below 1024px each student is a card with the tier top right -->
+  <section class="card" id="smp" aria-labelledby="s-h"><div class="scard__head"><div><h2 id="s-h">Sample students</h2><p>A few students from the preview, to check single scores.</p></div></div><div class="smp" id="s-tab"></div></section>
+
+  <!-- ui-next: DialogWindow | title "Publish version N?", Cancel and Publish at the bottom -->
+  <!-- state: after "Publish version N" -->
+  <!-- action: Cancel, Esc or a click outside closes it; nothing is published -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="pub-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" style="width:min(520px,100%)" role="dialog" aria-modal="true" aria-labelledby="pd-t"><h2 id="pd-t"></h2>
+    <!-- data: what publishing does: "It replaces version 10 for every student." First version: "Students are scored for the first time from this version." -->
+    <p id="pd-p"></p>
+    <!-- ui-next: Alert | tone="warning", title "You haven't previewed this draft", detail "Run a preview first to see how it spreads your students." -->
+    <!-- ui-next: InlineAlert | tone="status", "This is the draft you last previewed." -->
+    <!-- rule: one of the two, by whether this saved draft was previewed since it was last changed. The warning does not block publishing -->
+    <div id="pd-s"></div>
+    <!-- data: the same list as on the page, titled "Changes from live version 10"; or "There are no scoring changes from live version 10." -->
+    <div id="pd-c"></div>
+    <!-- ui-next: CheckboxRow | "Recompute every student now", description "Otherwise scores change with the next nightly run." -->
+    <!-- action: read when Publish is pressed: also starts a run that rescores every student -->
+    <label class="crow"><input type="checkbox" id="pd-r" /><span><b style="font-weight:600">Recompute every student now</b><span class="t2">Otherwise scores change with the next nightly run.</span></span></label>
+    <!-- ui-next: Button | variant="outline", "Cancel" -->
+    <!-- ui-next: Button | variant="primary", "Publish" -->
+    <!-- action: closes the window and publishes the saved draft. Worked: it becomes the live version, the draft is gone, the success Alert shows. Failed: the danger Alert shows; the live version and the draft stay as they were -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" data-close id="pd-go">Publish</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, ic = SM.icon, T = ["Low", "Medium", "High", "Not enough data"], C = ["t0", "t1c", "t2c", "t3"], B = ["b-success", "b-amber", "b-danger", "b-neutral"];
+  var LIVE = [503, 280, 54, 6203], PRE = [128, 88, 23, 1761], CH = ["Active negative service indicators weight 2 → 3", "Days since last advising contact bands changed", "Open action items weight 1 → 2"];
+  var S = [["10482213", 18, 0, "9 of 10", "Days since last advising contact (164)"], ["10476091", 34, 0, "10 of 10", "Credit completion ratio (82%)"], ["10511837", 57, 1, "8 of 10", "Term-over-term GPA change (−0.62)"], ["10398842", 76, 2, "10 of 10", "Cumulative GPA (1.87)"], ["10520066", null, 3, "1 of 10", "Registered for next term (Not registered)"]];
+  var PV = PRE, SAME = [143, 80, 15, 1762], d, pv, run, failed, pub, tm;
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function n(x) { return x.toLocaleString("en-US"); }
+  function p(a, i) { return +(a[i] / sum(a) * 100).toFixed(1); }
+  function bar(a) { return '<div class="dbar" role="img" aria-label="' + T.map(function (t, i) { return t + " " + p(a, i) + "%"; }).join(", ") + '">' + a.map(function (x, i) { return x ? '<i class="' + C[i] + '" style="flex:' + x + ' 1 0" data-tip="' + T[i] + ": " + n(x) + " (" + p(a, i).toFixed(1) + '%)"></i>' : ""; }).join("") + "</div>"; }
+  function alert(k, t, m, x) { return '<div class="alert alert--' + k + '" role="' + (k === "danger" ? "alert" : "status") + '">' + ic({ danger: "err", success: "ok", warn: "warn" }[k]) + "<div><p><b>" + t + "</b> " + m + "</p>" + (x || "") + "</div></div>"; }
+  function list(h) { return d.same ? "<p>There are no scoring changes from live version 10.</p>" : "<" + h + (h === "p" ? ' style="font-weight:600"' : "") + ">Changes from live version 10</" + h + "><ul>" + CH.map(function (c) { return "<li>" + c + "</li>"; }).join("") + "</ul>"; }
+  function draw() {
+    var can = d.draft && !d.edits, live = pub ? 11 : 10; PV = d.same || (!can && !d.edits) ? SAME : PRE;
+    // mockup-only: the dot on the Model tab (the tabs come from the shared shell)
+    var mt = $('.sectabs [href="ss-model.html"]'); mt.innerHTML = "Model" + (d.edits ? '<span class="dot"></span><span class="vh">unsaved edits</span>' : "");
+    $("#p-h").textContent = can ? "Draft version " + d.ver : d.edits ? "Unsaved changes" : pub ? "Version 11 is live" : "Nothing to publish";
+    $("#p-p").textContent = d.edits ? "Save the draft before publishing: publishing puts the saved draft live." : can ? (d.first ? "Nothing is published yet. No student has a score until you publish." : "Saved Dec 24, 2026. Not live: students are scored by version 10 until you publish.") : "There are no saved changes to publish." + (pub ? "" : " Version " + live + " is live.");
+    $("#p-back").hidden = can; var b = $("#p-pub"); b.hidden = !can; b.textContent = d.busy ? "Publishing…" : "Publish version " + d.ver; b.disabled = !!(d.busy || run); b.setAttribute("aria-disabled", String(b.disabled));
+    $("#p-msg").innerHTML = pub ? alert("success", "Published version 11.", { run: "Every student is being rescored in the background. Live today updates when it finishes.", done: "Every student has been rescored.", later: "Scores update from the next nightly run or recompute." }[pub]) : d.fail ? alert("danger", "Couldn't publish.", "Version 10 is still live and your draft is still saved. Try again.") : "";
+    $("#p-chg").hidden = !can || d.first; $("#p-chg").innerHTML = can && !d.first ? list("h3") : "";
+    var L = d.none ? null : d.after || LIVE, what = d.edits ? "your unsaved changes" : can ? "the saved draft, version " + d.ver + "," : "the live version " + live;
+    $("#d-p").textContent = pv ? "Scored on " + n(sum(PV)) + " of 7,040 active students, chosen at random. Nothing is saved." : run ? "Scoring students with " + what.replace(/,$/, "") + ". Nothing is saved." : "Preview " + what + " to see how your students would spread across the tiers. Nothing is saved.";
+    var r = $("#d-run"); r.className = "btn" + (can && !pv ? " btn--primary" : ""); if (can && !pv) b.className = "btn"; else b.className = "btn btn--primary"; r.textContent = run ? "Scoring students…" : pv ? "Run preview again" : "Run preview"; r.disabled = !!(run || d.busy); r.setAttribute("aria-disabled", String(r.disabled));
+    $("#d-msg").innerHTML = failed ? alert("danger", "Couldn't finish the preview.", "No student's score has changed. Try again.") : "";
+    $("#d-bars").innerHTML = "<div><b>Live today</b><span>" + (L ? n(sum(L)) + " students" : "") + "</span></div>" + (L ? bar(L) : '<div class="dbar--none">No one is scored yet</div>') + "<div><b>With this model</b><span>" + (pv ? n(sum(PV)) + " students" : "") + "</span></div>" + (pv ? bar(PV) : run ? '<div class="dbar--none dbar--run" role="status"><span class="vh">Running the preview</span></div>' : '<div class="dbar--none">No preview yet</div>');
+    function cell(a, i) { return a ? n(a[i]) + ' <span class="pct">(' + p(a, i).toFixed(1) + "%)</span>" : "–"; }
+    $("#d-tab").innerHTML = !L && !pv ? "" : '<div class="tablewrap mcards"><table><colgroup><col style="width:28%"></colgroup><thead><tr><th>Tier</th><th' + (pv ? ' class="right"' : "") + '>Live today</th>' + (pv ? '<th class="right">With this model</th><th class="right">Difference in share</th>' : "") + "</tr></thead><tbody>" + T.map(function (t, i) { var df = pv && L ? +(p(PV, i) - p(L, i)).toFixed(1) : 0; return '<tr><td><span class="key"><i class="' + C[i] + '"></i>' + t + '</span></td><td class="num' + (pv ? " right" : "") + '" data-label="Live today"><span>' + cell(L, i) + "</span></td>" + (pv ? '<td class="right num" data-label="With this model"><span>' + cell(PV, i) + '</span></td><td class="right num" data-label="Difference in share"><span>' + (!L ? "–" : df ? (df > 0 ? "+" : "−") + Math.abs(df).toFixed(1) + "%" : "No change") + "</span></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>";
+    $("#smp").hidden = !pv || /loading/.test(SM.state);
+    $("#s-tab").innerHTML = '<div class="tablewrap mcards"><table><colgroup><col style="width:16%"><col style="width:12%"><col style="width:20%"><col style="width:18%"><col></colgroup><thead><tr><th>Student ID</th><th class="right">Score</th><th>Tier</th><th>Factors applied</th><th>Largest factor</th></tr></thead><tbody>' + S.map(function (s) { return '<tr><td class="t1 num">' + s[0] + '</td><td class="right num" data-label="Score"><span>' + (s[1] === null ? "–" : s[1]) + '</span></td><td class="mc-top"><span class="badge ' + B[s[2]] + '">' + T[s[2]] + '</span></td><td class="num" data-label="Factors applied"><span>' + s[3] + '</span></td><td data-label="Largest factor"><span>' + s[4] + "</span></td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+  function ask() {
+    $("#pd-t").textContent = "Publish version " + d.ver + "?"; $("#pd-p").textContent = d.first ? "Students are scored for the first time from this version." : "It replaces version 10 for every student.";
+    $("#pd-s").innerHTML = pv ? '<p class="t2" style="display:flex;gap:4px;align-items:center"><span style="display:inline-flex;color:var(--success-text)">' + ic("ok") + "</span>This is the draft you last previewed.</p>" : alert("warn", "You haven't previewed this draft.", "Run a preview first to see how it spreads your students.");
+    $("#pd-c").hidden = !!d.first; $("#pd-c").innerHTML = d.first ? "" : list("p"); $("#pd-r").checked = false; SM.open("pub-dlg");
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("#p-pub")) ask();
+    if (e.target.closest("#d-run")) { run = true; pv = failed = false; draw(); tm = setTimeout(function () { run = false; pv = true; draw(); }, 1500); }
+    if (e.target.closest("#pd-go")) { if (SM.state === "publish-failed") { d.fail = true; draw(); return; } pub = $("#pd-r").checked ? "run" : "later"; d = {}; pv = false; draw(); }
+  });
+  SM.onState(function (k) {
+    clearTimeout(tm); run = k === "running"; failed = k === "preview-failed"; pv = /^(ready|confirm|confirm-same|ready-live|publish-failed|publishing)$/.test(k); pub = { published: "run", rescored: "done", later: "later" }[k] || "";
+    d = /^(draft|running|ready|preview-failed|confirm.*|publishing|publish-failed)$/.test(k) ? { draft: 1, ver: 11 } : {};
+    if (k === "unsaved") d = { edits: 1 }; if (k === "first") d = { draft: 1, ver: 1, first: 1, none: 1 }; if (k === "none-scored") d = { none: 1 };
+    if (k === "confirm-same") d.same = 1; if (k === "publishing") d.busy = 1; if (k === "publish-failed") d.fail = 1; if (k === "rescored") d.after = [452, 309, 82, 6197];
+    draw(); if (/^confirm/.test(k)) { ask(); }
+  });
+})();

@@ -1,0 +1,201 @@
+@@meta
+{ "title": "Scheduling Migration", "narrow": true, "back": ["sched-appointments", "Back to Scheduling Admin"], "states": [["default","Side by side"],["not-started","Old scheduling only"],["nothing","No old data"],["first","Nothing imported yet"],["importing","Importing"],["error-import","Import failed"],["rep-setup","Replace setup"],["rep-sched","Replace schedules"],["rep-refused","Replace refused"],["switch","Switch over"],["switch-noimp","Switch, no import"],["switched","Switched over"],["hide","Hide old screens"],["hidden","Old screens hidden"],["notes","Notes open"],["no-notes","No notes"],["unbookable","Unbookable availability"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling Migration — move the institution from the old scheduling system to the new one
+FOR: the ARM administrator, or a HighPoint consultant, who leads the move; used a few times, then never again
+PURPOSE: Shows where the move is, imports setup and history from the old system, and switches the institution over to new scheduling.
+LOOKS LIKE: the current live page, drawn like the HighPoint design pages: the status, four numbered steps in order, then what the imports left to check. Texts are the live ones, shortened. Sample data is invented.
+URL: /arm/ui/scheduling/migration. Nothing is kept in the address. Opened from the "Migration" link on Scheduling Admin.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (seen on the live page):
+  - Status, last imports and their results: /scheduling/admin/migration/state.
+  - Import notes: /scheduling/admin/migration/log. Unbookable availability: /scheduling/admin/migration/stranded-windows.
+  - Estimate for the chosen amount of history: /scheduling/admin/migration/stage/data/estimate, asked again when the choice changes.
+ACTIONS: import the setup, with or without advisor schedules; replace the imported setup or schedules; import history; switch over, with or without a last import; hide the old screens or show them again; read and download the import notes.
+ITEMS:
+  - Import row: what it covers, result (Not imported, Imported, Imported with warnings, Failed), when it last ran, how many items to review.
+  - Note: what happened, how many records, what to do, the records it touched.
+OPEN QUESTIONS:
+  1. No button here was pressed on the live page: it is shared and most actions can't be taken back. Never seen, drawn from the page's and the guide's texts: every confirmation, a running import, a failed one, "Old scheduling only", "Switched over", step 4 when it is available, and an institution without old data. Check each against the real behaviour.
+  2. Do "Import setup" and "Import data" start at once, or ask first? The mockup starts at once, because the live page calls the import "safe to run more than once" and only the Replace buttons end with "…".
+  3. While an import runs: can it be stopped, does it go on when the page is closed, and is there a percentage? The mockup shows only that it runs.
+  4. The live notes show only the latest import (history). The setup and schedule rows say "45 items to review" and "15 items to review", but those notes aren't on the page. Can the notes be shown per import? The mockup adds a choice of import for this.
+  5. The affected records are raw on the live page (record numbers, user IDs, UTC times). Can they come with names and local times, as in the mockup?
+  6. Unbookable availability was empty on the live page. What does a row hold, and is it fixed here or in Availability? The mockup shows the advisor and times with a link to Availability.
+  7. Who may switch over? Should one person be enough for a step that can't be undone here?
+  8. After the switch, do steps 1 to 3 stay on the page? The mockup replaces them with one line, since imports stop.
+  9. The guide "How new scheduling works" (/arm/ui/scheduling/migration/guide) is a separate page and isn't in this set. Should it be mocked too?
+-->
+
+@@style
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.linkbtn { font-size: 14px; line-height: 20px; text-align: left; } .fmax { max-width: 320px; }
+.stages { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .stages li { position: relative; display: flex; flex-direction: column; gap: 4px; padding-top: 36px; }
+.stages li::after { content: ""; position: absolute; top: 11px; left: 32px; right: -16px; height: 2px; background: var(--border); } .stages li:last-child::after { display: none; } .stages li.done::after { background: var(--primary); }
+.dot { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: #fff; font-size: 12px; font-weight: 600; } .dot svg { width: 16px; height: 16px; } .dot b { color: var(--text-2); } .done .dot, .now .dot { border-color: var(--primary); background: var(--primary); } .now .dot b { color: #fff; }
+.stages .badge { align-self: flex-start; margin-top: 4px; } .badge--n { background: var(--sunken); color: var(--text-2); } .badge--w { background: var(--amber-bg); color: var(--amber-text); } .badge--ok { background: var(--success-bg); color: var(--success-text); } .badge--d { background: var(--danger-bg); color: var(--danger-text); }
+.imps { border: 1px solid var(--border); border-radius: var(--radius); } .imp { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; } .imp + .imp { border-top: 1px solid var(--border); } .imp p + p { margin-top: 4px; } .imp .badge { flex: none; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .card__head p { max-width: 720px; color: var(--text-2); }
+.est { padding: 16px; border-radius: var(--radius); background: var(--surface-dim); } .est ul { margin: 8px 0 0; padding-left: 20px; color: var(--text-2); }
+.nhead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; } .nhead .field { width: 280px; } .grouph { font-size: 14px; font-weight: 600; }
+.notes { border: 1px solid var(--border); border-radius: var(--radius); } .note { padding: 16px; display: flex; flex-direction: column; gap: 4px; } .note + .note { border-top: 1px solid var(--border); } .note h4 { margin: 0; font-size: 14px; font-weight: 600; } .note p { color: var(--text-2); max-width: 760px; } .note ul { margin: 4px 0 0; padding-left: 20px; } .note li { padding: 2px 0; }
+.fold { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 4px 0; border: 0; background: none; color: var(--primary-text); font-weight: 600; text-align: left; cursor: pointer; } .fold svg { width: 20px; height: 20px; flex: none; transition: transform .12s; } .fold[aria-expanded="true"] svg { transform: rotate(90deg); } .fold--b { color: var(--text); }
+.dlg ul { margin: 0; padding-left: 20px; } .dlg li { padding: 2px 0; } .running { display: flex; align-items: center; } .running .loading { padding: 0; }
+@media (max-width: 767px) {
+  .card__pad { padding: 16px; } .stages { grid-template-columns: minmax(0, 1fr); gap: 20px; } .stages li { padding: 0 0 0 36px; } .stages li::after { top: 28px; bottom: -16px; left: 11px; right: auto; width: 2px; height: auto; }
+  .imp { flex-direction: column; } .btns .btn { flex: 1 1 100%; white-space: normal; } .fmax, .nhead .field, .nhead .btn { max-width: none; width: 100%; } .dlg__foot { flex-wrap: wrap; } .dlg__foot .btn { flex: 1 1 auto; }
+}
+
+@@body
+  <!-- ui-next: Text + AnchorButton | variant="link", "How new scheduling works" --><!-- action: opens the guide (/arm/ui/scheduling/migration/guide), OPEN QUESTIONS 9 -->
+  <p>Move your institution from the old scheduling system to the new one. New to it? Read <a href="#">how new scheduling works</a>.</p>
+  <!-- ui-next: none | plain links that scroll to the cards; only the cards on the page are listed --><!-- phone: hidden; wraps to a second line on a tablet -->
+  <nav class="jump" aria-label="On this page" data-hide="loading error-loading"><span>On this page</span><span id="jl" style="display:contents"></span></nav>
+
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the cards --><!-- state: "Loading" -->
+  <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading the migration"><section class="card card__pad"><span class="sk" style="width:22%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:60%"></span></section><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:85%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:24%"></span></section></div>
+  <!-- ui-next: ErrorState | title "Couldn't load the migration", message "Check your connection and try again.", onRetry: loads the page again. No step is shown, so nothing can be started without knowing the status --><!-- state: "Error loading" -->
+  <section class="card errst" data-show="error-loading"><p class="errst__t">Couldn't load the migration</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></section>
+
+  <div class="stack" data-hide="loading error-loading">
+  <!-- ===== STATUS ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Migration status" -->
+  <!-- ui-next: Stepper | three stages: "Old scheduling only", "Running side by side", "Switched over", each with one line; the current one has Badge "You are here", the ones before a check --><!-- rule: shows the status only, a stage can't be clicked -->
+  <!-- ui-next: Button | variant="primary", "Start running side by side" --><!-- state: "Old scheduling only" (not seen, OPEN QUESTIONS 1) --><!-- action: makes new scheduling available next to the old one; toast variant="success" "Both systems are now available" -->
+  <!-- ui-next: Button | variant="primary", "Start with new scheduling" --><!-- state: "No old data" (known from the guide only) --><!-- action: goes straight to "Switched over"; whether it asks first or offers to hide the old screens at the same time: OPEN QUESTIONS 1 -->
+  <!-- phone: the stages stand under each other -->
+  <section class="card card__pad" id="status" aria-labelledby="st-t"><div class="card__head"><h2 id="st-t">Migration status</h2></div><ol class="stages" id="stages"></ol><p id="st-p"></p><div class="btns" id="st-b" hidden><button class="btn btn--primary" type="button" id="start"></button></div></section>
+
+  <!-- ===== STEP 1 ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Step 1: Import setup" --><!-- state: steps 1 to 3 are on the page only while both systems run (assumed, the other stages were not seen) -->
+  <section class="card card__pad" id="step-1" data-step aria-labelledby="s1-t"><div class="card__head"><h2 id="s1-t">Step 1: Import setup</h2><p>Brings over services, offerings, locations, topics, cancellation reasons and each department's appointment settings. What has no equivalent in the new system is listed in <a href="#notes">Import notes</a>.</p></div>
+    <!-- ui-next: DefinitionList + StatusBadge | one row per import: name, "Last imported Oct 6, 2026, 10:01 AM · 45 items to review", and Badge: "Not imported" tone="neutral", "Imported" tone="success", "Imported with warnings" tone="warning", "Failed" tone="danger" --><!-- action: "45 items to review" goes to Import notes with this import chosen -->
+    <div class="imps" id="imp1"></div>
+    <!-- ui-next: CheckboxRow | "Also import advisor schedules" --><!-- rule: only while the schedules were never imported. After that the live page keeps it disabled with a hint to use "Replace imported schedules…"; here it goes away and that button takes its place -->
+    <label class="crow" id="also"><input type="checkbox" /><span>Also import advisor schedules<span class="hint">Advisors' weekly availability.</span></span></label>
+    <!-- ui-next: Button | variant="primary", "Import setup" --><!-- action: starts the import (OPEN QUESTIONS 2); run again, it adds what is new and leaves existing values alone. The row shows it runs; when done toast variant="success" "Setup imported" -->
+    <!-- ui-next: Button | variant="outline", "Replace imported setup…" and "Replace imported schedules…" --><!-- action: each opens its ConfirmDialog --><!-- state: only after that part was imported -->
+    <!-- rule: while any import runs, all buttons that start something are disabled and the running line says why -->
+    <div class="btns"><button class="btn btn--primary" type="button" data-run="setup">Import setup</button><button class="btn" type="button" data-imp data-open="rs-dlg">Replace imported setup…</button><button class="btn" type="button" data-imp data-open="rc-dlg">Replace imported schedules…</button></div></section>
+
+  <!-- ===== STEP 2 ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Step 2: Import appointments and campaigns" -->
+  <section class="card card__pad" id="step-2" data-step aria-labelledby="s2-t"><div class="card__head"><h2 id="s2-t">Step 2: Import appointments and campaigns</h2><p>Copies past and upcoming appointments, their attachments, and the outreach campaigns that went with them. Safe to run more than once.</p></div>
+    <div class="imps" id="imp2"></div>
+    <!-- ui-next: LoadingState | label "Importing appointments and campaigns" --><!-- state: "Importing" (not seen, OPEN QUESTIONS 3) -->
+    <div class="running" data-show="importing"><div class="loading" role="status">Importing. The other steps are available when it's done.</div></div>
+    <!-- ui-next: Alert | tone="danger", title "The import didn't finish", detail "Run it again: what was already imported is refreshed, not doubled." --><!-- state: "Import failed" (not seen) -->
+    <div class="alert alert--danger" role="alert" data-show="error-import"><i data-ic="err"></i><div><p><b>The import didn't finish.</b> Run it again: what was already imported is refreshed, not doubled.</p></div></div>
+    <!-- ui-next: Field + SelectField | "How much history", options: Future appointments only, Last 1 month, Last 3 months (recommended), Last 6 months, Last 1 year, Last 3 years, All history --><!-- action: asks for a new estimate --><!-- rule: the last import of step 3 uses the same choice -->
+    <div class="field fmax"><span class="lbl" id="hl">How much history</span><div class="pos"><button class="select" type="button" id="hb" aria-labelledby="hl hb" aria-haspopup="listbox" aria-expanded="false" aria-controls="hm"><span id="hv"></span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="hm" aria-labelledby="hl" hidden></div></div></div>
+    <!-- ui-next: CheckboxRow | "Import only what changed since the last import" --><!-- state: only after a first import -->
+    <label class="crow" data-imp><input type="checkbox" /><span>Import only what changed since the last import</span></label>
+    <!-- ui-next: Card | grey box "About 614 appointments, 20 attachments (21 MB) and 52 campaigns", then what is already imported, what can't be imported, and the time it takes --><!-- data: the estimate; while it loads a SkeletonLine, if it fails "Couldn't estimate the import." and the import still works -->
+    <div class="est" aria-live="polite" id="est"></div>
+    <!-- ui-next: Button | variant="primary", "Import data" --><!-- action: starts the import (OPEN QUESTIONS 2); when done toast variant="success" "Appointments and campaigns imported" and the notes are loaded again -->
+    <div class="btns"><button class="btn btn--primary" type="button" data-run="data">Import data</button></div></section>
+
+  <!-- ===== STEP 3 ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Step 3: Switch over" -->
+  <section class="card card__pad" id="step-3" data-step aria-labelledby="s3-t"><div class="card__head"><h2 id="s3-t">Step 3: Switch over</h2><p>Makes new scheduling your system of record and retires the old one.</p></div>
+    <!-- ui-next: Alert | tone="warning", title "This can't be undone from this page." -->
+    <div class="alert alert--warn"><i data-ic="warn"></i><div><p><b>This can't be undone from this page.</b></p></div></div>
+    <!-- ui-next: Button | variant="danger", "Switch over…" --><!-- action: opens the ConfirmDialog -->
+    <!-- ui-next: Button | variant="link", "Switch over without importing again…" --><!-- action: opens its own ConfirmDialog --><!-- state: the second one only after a history import -->
+    <div class="btns"><button class="btn btn--danger" type="button" data-start data-open="sw-dlg">Switch over…</button><button class="btn btn--ghost" type="button" data-imp data-start data-open="sn-dlg">Switch over without importing again…</button></div>
+    <p class="hint">Switching over runs one last import of the history chosen in step 2.</p></section>
+
+  <!-- ===== STEP 4 ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Step 4: Hide the old screens" --><!-- state: not on the page before both systems run (whether it is there live wasn't seen); before the switch only the text and "Available after you switch over." -->
+  <!-- ui-next: Button | variant="primary", "Hide old screens…"; when hidden variant="outline", "Show old screens again" --><!-- action: Hide opens the ConfirmDialog; Show brings them back at once; toast variant="success" "Old screens are shown again" --><!-- state: "Switched over" and "Old screens hidden" (not seen, OPEN QUESTIONS 1) -->
+  <section class="card card__pad" id="step-4" aria-labelledby="s4-t"><div class="card__head"><h2 id="s4-t">Step 4: Hide the old screens</h2><p>Takes the old system's screens, menus and settings out of ARM. Nothing is deleted, old links lead to a page that points to the new system, and you can show the screens again at any time.</p></div>
+    <p class="t2" id="s4-w">Available after you switch over.</p><div class="alert alert--success" data-show="hidden"><i data-ic="ok"></i><div><p><b>The old screens are hidden.</b></p></div></div>
+    <div class="btns" id="s4-b"><button class="btn btn--primary" type="button" data-hide="hidden" data-open="hd-dlg">Hide old screens…</button><button class="btn" type="button" data-show="hidden" id="unhide">Show old screens again</button></div></section>
+
+  <!-- ===== NOTES ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Import notes" --><!-- data: /scheduling/admin/migration/log -->
+  <section class="card card__pad" id="notes" aria-labelledby="n-t"><div class="card__head"><h2 id="n-t">Import notes</h2><p>What the imports changed or left out.</p></div>
+    <!-- ui-next: EmptyState | "No import notes" --><!-- state: nothing imported yet, or nothing to report -->
+    <div class="empty" id="n-none"><span>No import notes</span></div>
+    <div class="stack" id="n-all">
+      <!-- ui-next: Field + SelectField | "Import": "Appointments and campaigns", "Setup", "Advisor schedules" --><!-- rule: the live page has only the latest import, OPEN QUESTIONS 4 -->
+      <!-- ui-next: Button | variant="outline", "Download full list (78)" --><!-- action: downloads the whole list; the file type wasn't seen -->
+      <div class="nhead"><div class="field"><span class="lbl" id="nl">Import</span><div class="pos"><button class="select" type="button" id="nb" aria-labelledby="nl nb" aria-haspopup="listbox" aria-expanded="false" aria-controls="nm"><span id="nv"></span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="nm" aria-labelledby="nl" hidden></div></div></div><button class="btn" type="button" id="ndl" data-toast="List downloaded"><i data-ic="dl"></i><span>Download full list (78)</span></button></div>
+      <!-- ui-next: Accordion | "To review (22)", open: one note per problem with the number of records, what happened and what to do -->
+      <!-- ui-next: CollapsiblePanel | "Affected records (13)" inside each note, closed at first --><!-- action: opens the list of records in words; long lists show the first 20 and "Show all" -->
+      <!-- ui-next: CollapsiblePanel | "Handled automatically (56), nothing to do", closed at first -->
+      <div class="stack" id="n-body"></div></div></section>
+
+  <!-- ===== UNBOOKABLE ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Unbookable availability" --><!-- data: /scheduling/admin/migration/stranded-windows -->
+  <!-- ui-next: Table | Advisor, Day and time, Location --><!-- ui-next: EmptyState | "All availability can be booked" --><!-- state: rows weren't seen, OPEN QUESTIONS 6 --><!-- phone: cards below 1024px -->
+  <section class="card" id="unbookable" aria-labelledby="u-t"><div class="scard__head"><div><h2 id="u-t">Unbookable availability</h2><p class="t2">Imported availability without an appointment type. Students can't book it until it has one.</p></div><a class="btn" href="../settings/advisor-availability.html" data-show="unbookable">Open Availability</a></div>
+    <div class="empty" data-hide="unbookable"><span>All availability can be booked</span></div>
+    <div class="tablewrap mcards" data-show="unbookable"><table><thead><tr><th>Advisor</th><th>Day and time</th><th>Location</th></tr></thead><tbody><tr><td><span class="t1">Dana Whitfield</span></td><td data-label="Day and time">Mondays, 9:00 AM–12:00 PM</td><td data-label="Location">Advising Center</td></tr><tr><td><span class="t1">Marcus Oyelaran</span></td><td data-label="Day and time">Thursdays, 1:00 PM–4:00 PM</td><td data-label="Location">Online</td></tr></tbody></table></div></section>
+  </div>
+
+  <!-- ===== CONFIRMATIONS: none was opened on the live page; the texts come from the page and its guide ===== -->
+  <!-- ui-next: ConfirmDialog | title "Replace the imported setup?", the list of what is lost, buttons "Keep it" and "Replace setup" (variant="danger"); when refused only "Close" --><!-- action: removes the imported setup and imports it again -->
+  <!-- ui-next: InlineAlert | tone="error", "Can't replace the setup: imported appointments still use it. Nothing was changed." --><!-- state: "Replace refused", in the same window --><!-- rule: the guide says it is refused while imported appointments or other records use the setup -->
+  <div class="dlg" id="rs-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="rs-t"><h2 id="rs-t">Replace the imported setup?</h2><p>The setup is imported again from the old system. You will lose:</p><ul><li>changes made to the imported services and offerings</li><li>topics added in new scheduling</li><li>availability that used them</li></ul><p>Imported appointments aren't changed.</p><div class="alert alert--danger" role="alert" data-show="rep-refused"><i data-ic="err"></i><div><p><b>Can't replace the setup: imported appointments still use it.</b> Nothing was changed.</p></div></div><div class="dlg__foot"><button class="btn" type="button" data-close>Keep it</button><button class="btn btn--danger" type="button" data-hide="rep-refused" data-done="Setup replaced">Replace setup</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Replace all advisor schedules?", buttons "Keep them" and "Replace schedules" (variant="danger") --><!-- action: clears all availability and imports the schedules again -->
+  <div class="dlg" id="rc-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="rc-t"><h2 id="rc-t">Replace all advisor schedules?</h2><p>All availability in new scheduling is cleared for every advisor, including blocked and out-of-office time. Then the schedules are imported again from the old system.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep them</button><button class="btn btn--danger" type="button" data-done="Schedules replaced">Replace schedules</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Switch over to new scheduling?", what happens, buttons "Not yet" and "Import and switch over" (variant="danger") --><!-- action: runs the last import, then changes the status to "Switched over". If the import fails, whether the switch still happens: OPEN QUESTIONS 1 -->
+  <div class="dlg" id="sw-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="sw-t"><h2 id="sw-t">Switch over to new scheduling?</h2><p id="sw-p"></p><ul><li>Appointments are booked and shown only in new scheduling</li><li>Imports from the old system stop</li><li>The old screens can still be opened until you hide them</li></ul><p><b>This can't be undone from this page.</b></p><div class="dlg__foot"><button class="btn" type="button" data-close>Not yet</button><button class="btn btn--danger" type="button" data-sw>Import and switch over</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Switch over without importing again?", buttons "Not yet" and "Switch over" (variant="danger") --><!-- action: changes the status at once, without an import -->
+  <div class="dlg" id="sn-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="sn-t"><h2 id="sn-t">Switch over without importing again?</h2><p>Anything booked or changed in the old system since the last import on Oct 22, 2026, 9:02 AM stays there and won't be in new scheduling. Imports stop after the switch.</p><p><b>This can't be undone from this page.</b></p><div class="dlg__foot"><button class="btn" type="button" data-close>Not yet</button><button class="btn btn--danger" type="button" data-sw>Switch over</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Hide the old scheduling screens?", buttons "Keep them" and "Hide old screens" (variant="primary", it can be taken back) --><!-- action: hides the screens; toast variant="success" "Old screens are hidden" -->
+  <div class="dlg" id="hd-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="hd-t"><h2 id="hd-t">Hide the old scheduling screens?</h2><p>Staff and students no longer see the old pages, menus and settings. Old records are kept, and you can show the screens again.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep them</button><button class="btn btn--primary" type="button" id="hd-go">Hide old screens</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, ic = SM.icon, hist, src;
+  var ST = [["Old scheduling only", "Staff and students use the old system."], ["Running side by side", "Both systems are available while you migrate."], ["Switched over", "New scheduling is the system of record."]];
+  var HIST = [["Future appointments only", 41, 2, 3], ["Last 1 month", 78, 4, 6], ["Last 3 months (recommended)", 164, 7, 13], ["Last 6 months", 291, 11, 24], ["Last 1 year", 402, 15, 33], ["Last 3 years", 588, 19, 50], ["All history", 614, 20, 52]];
+  var DATA = "Appointments and campaigns", SETUP = "Services, offerings, locations, topics, cancellation reasons", SCH = "Advisor schedules";
+  // notes: title, records, text, affected records
+  var N = {};
+  N[DATA] = { auto: 56, todo: [["Overlapping appointments", 13, "An advisor had more than one appointment at the same start time. The first one was kept and the rest were left out. If you need them, look them up in the old system.", ["Dana Whitfield, Feb 12, 2026, 3:15 PM, with Ana Beltran", "Dana Whitfield, Feb 12, 2026, 3:15 PM, with Owen Bright", "Marcus Oyelaran, Mar 4, 2026, 10:00 AM, with Hana Novak"]], ["Location replaced with the department's default", 9, "The old location isn't in the new list, often a personal meeting link or a one-off room. Add it in Locations, then correct the availability in the advisor's schedule, or import the appointments again.", ["Dana Whitfield, availability on Mondays: \"Annex 12\" is now \"Advising Center\"", "Marcus Oyelaran, Apr 9, 2026, 1:00 PM: \"My meeting room\" is now \"Online\""]]],
+    done: [["Campaign replies show only as sent", 35, "The new system doesn't track who opened a message. The campaigns and everyone they reached were imported."], ["Kept the main topic", 8, "An appointment had several topics. The new system keeps one, so the first was kept."], ["Kept the original location text", 6, "A one-off address or phone number was kept as written."], ["Some reasons stay in the old system", 4, "Typed cancellation reasons, an appointment's own reason and the end of very long no-show reasons have no place in the new system. You can read them in the old one."], ["Matched a location written differently", 2, "For example, \"SC 114\" and \"SC-114\"."], ["Skipped an attachment without an appointment", 1, "Its appointment wasn't imported."]] };
+  N["Setup"] = { n: 45 }; N[SCH] = { n: 15 };
+  function badge(t) { return '<span class="badge ' + { "Not imported": "badge--n", "Imported with warnings": "badge--w", "Imported": "badge--ok", "Failed": "badge--d", "Importing": "" }[t] + '">' + t + "</span>"; }
+  function row(name, when, n, b, key) { return '<div class="imp"><div><p class="t1">' + name + '</p><p class="t2">' + (when ? "Last imported " + when + (n ? ' · <a href="#notes" data-src="' + key + '">' + n + " items to review</a>" : "") : "Never imported") + "</p></div>" + badge(b) + "</div>"; }
+  function drop(id, list, val) { $("#" + id).innerHTML = list.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '">' + x + "</button>"; }).join(""); }
+  function drawHist() { var h = HIST.filter(function (x) { return x[0] === hist; })[0], first = SM.state === "first", left = Math.round(h[1] * .04); $("#hv").textContent = hist; drop("hm", HIST.map(function (x) { return x[0]; }), hist);
+    $("#est").innerHTML = "<p><b>About " + h[1] + " appointments, " + h[2] + " attachments (" + (h[2] + 1) + " MB) and " + h[3] + " campaigns</b></p><ul>" + (first ? "" : "<li>" + (h[1] - left) + " are already imported and will be refreshed</li>" + (SM.state === "no-notes" ? "" : "<li>" + left + ' can\'t be imported, see <a href="#notes" data-src="' + DATA + '">Import notes</a></li>')) + "<li>Takes about a minute</li></ul>";
+    $("#sw-p").textContent = "One last import runs first (" + hist.replace(" (recommended)", "").toLowerCase() + "). Then new scheduling becomes the system of record for staff and students:"; }
+  function noteHtml(x, i, open) { var id = "af" + i; return '<div class="note"><h4>' + x[0] + ' <span class="t2">' + x[1] + (x[1] === 1 ? " record" : " records") + "</span></h4><p>" + x[2] + "</p>" + (x[3] ? '<button class="fold" type="button" aria-expanded="' + open + '" aria-controls="' + id + '">' + ic("chev") + "Affected records (" + x[1] + ')</button><div id="' + id + '"' + (open ? "" : " hidden") + "><ul>" + x[3].map(function (r) { return "<li>" + r + "</li>"; }).join("") + '</ul><p class="t2">and ' + (x[1] - x[3].length) + " more</p></div>" : "") + "</div>"; }
+  function drawNotes() { var d = N[src], o = SM.state === "notes"; $("#nv").textContent = src; drop("nm", [DATA, "Setup", SCH], src); $("#ndl span").textContent = "Download full list (" + (d.n || 78) + ")";
+    $("#n-body").innerHTML = d.n ? '<h3 class="grouph">To review (' + d.n + ')</h3><p class="t2">These notes aren\'t on the live page, so there is no sample here. They look the same as the notes for appointments and campaigns.</p>' : '<h3 class="grouph">To review (22)</h3><div class="notes">' + d.todo.map(function (x, i) { return noteHtml(x, i, o); }).join("") + '</div><h3 class="grouph"><button class="fold fold--b" type="button" aria-expanded="' + o + '" aria-controls="n-auto">' + ic("chev") + 'Handled automatically (56), nothing to do</button></h3><div class="notes" id="n-auto"' + (o ? "" : " hidden") + ">" + d.done.map(function (x, i) { return noteHtml(x, 9 + i, false); }).join("") + "</div>"; }
+  document.addEventListener("pick", function (e) { var t = e.detail.textContent; if (e.target.id === "hm") { hist = t; drawHist(); } if (e.target.id === "nm") { src = t; drawNotes(); } });
+  document.addEventListener("click", function (e) { var t = e.target, b;
+    if (t.closest('a[href="#"]')) e.preventDefault();
+    if ((b = t.closest("[data-src]"))) { src = b.getAttribute("data-src"); drawNotes(); }
+    if ((b = t.closest(".fold"))) { var o = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(o)); $("#" + b.getAttribute("aria-controls")).hidden = !o; }
+    if ((b = t.closest("[data-run]")) && b.getAttribute("aria-disabled") !== "true") { if (b.getAttribute("data-run") === "data") SM.set("importing"); else SM.toast("Setup imported"); }
+    if ((b = t.closest("[data-done]"))) { SM.close(b.closest(".dlg").id); SM.toast(b.getAttribute("data-done")); }
+    if ((b = t.closest("[data-sw]"))) { SM.close(b.closest(".dlg").id); SM.set("switched"); SM.toast("Switched over to new scheduling"); } });
+  $("#start").addEventListener("click", function () { var n = SM.state === "nothing"; SM.set(n ? "switched" : "first"); SM.toast(n ? "New scheduling is on" : "Both systems are now available"); });
+  $("#hd-go").addEventListener("click", function () { SM.close("hd-dlg"); SM.set("hidden"); SM.toast("Old screens are hidden"); });
+  $("#unhide").addEventListener("click", function () { SM.set("switched"); SM.toast("Old screens are shown again"); });
+  var DLG = { "rep-setup": "rs-dlg", "rep-sched": "rc-dlg", "rep-refused": "rs-dlg", "switch": "sw-dlg", "switch-noimp": "sn-dlg", hide: "hd-dlg" };
+  SM.onState(function (k) {
+    window.scrollTo(0, 0); hist = k === "first" ? HIST[2][0] : HIST[6][0]; src = DATA;
+    var s = /^(not-started|nothing)$/.test(k) ? 0 : /^(switched|hide|hidden)$/.test(k) ? 2 : 1, first = k === "first", run = k === "importing", none = s === 0 || first || k === "no-notes";
+    $("#stages").innerHTML = ST.map(function (x, i) { var d = i < s; return '<li class="' + (d ? "done" : i === s ? "now" : "") + '"' + (i === s ? ' aria-current="step"' : "") + '><span class="dot" aria-hidden="true">' + (d ? ic("check") : "<b>" + (i + 1) + "</b>") + '</span><p class="t1">' + x[0] + (d ? '<span class="vh"> (done)</span>' : "") + '</p><p class="t2">' + x[1] + "</p>" + (i === s ? '<span class="badge">You are here</span>' : "") + "</li>"; }).join("");
+    $("#st-p").innerHTML = k === "nothing" ? "There is nothing to import from the old system, so you can start with new scheduling right away." : s === 0 ? "Start by running both systems side by side. The old one keeps working while you import and try the new one." : s === 1 ? 'When you\'re ready to retire the old system, go to <a href="#step-3">Step 3: Switch over</a>.' : "Imports from the old system have stopped.";
+    $("#st-b").hidden = s !== 0; $("#start").textContent = k === "nothing" ? "Start with new scheduling" : "Start running side by side";
+    $$("[data-step]").forEach(function (e) { e.hidden = s !== 1; }); $$("[data-imp]").forEach(function (e) { e.hidden = first; }); $("#also").hidden = !first;
+    $$("[data-run], [data-start], .btns [data-imp]").forEach(function (e) { if (run) e.setAttribute("aria-disabled", "true"); else e.removeAttribute("aria-disabled"); e.disabled = run; });
+    var ok = k === "no-notes";
+    $("#imp1").innerHTML = first ? row(SETUP, "", 0, "Not imported") + row(SCH, "", 0, "Not imported") : row(SETUP, "Oct 6, 2026, 10:01 AM", ok ? 0 : 45, ok ? "Imported" : "Imported with warnings", "Setup") + row(SCH, "Oct 22, 2026, 8:40 AM", ok ? 0 : 15, ok ? "Imported" : "Imported with warnings", SCH);
+    $("#imp2").innerHTML = first ? row(DATA, "", 0, "Not imported") : row(DATA, "Oct 22, 2026, 9:02 AM", ok ? 0 : 22, run ? "Importing" : k === "error-import" ? "Failed" : ok ? "Imported" : "Imported with warnings", DATA);
+    $("#s4-w").hidden = s === 2; $("#s4-b").hidden = s !== 2; $("#n-none").hidden = !none; $("#n-all").hidden = none; $("#unbookable").hidden = s === 0;  $("#notes").hidden = s === 0; $("#step-4").hidden = s === 0;
+    drawHist(); drawNotes();
+    $("#jl").innerHTML = [["status", "Status"], ["step-1", "Step 1: Setup"], ["step-2", "Step 2: Appointments"], ["step-3", "Step 3: Switch over"], ["step-4", "Step 4: Old screens"], ["notes", "Import notes"], ["unbookable", "Unbookable availability"]].filter(function (x) { return !$("#" + x[0]).hidden; }).map(function (x) { return '<a href="#' + x[0] + '">' + x[1] + "</a>"; }).join("");
+    $(".jump").style.display = s === 0 ? "none" : ""; $("#rs-dlg [data-close].btn").textContent = k === "rep-refused" ? "Close" : "Keep it";
+    if (DLG[k]) SM.open(DLG[k]); if (k === "notes") $("#notes").scrollIntoView(); if (k === "unbookable") $("#unbookable").scrollIntoView();
+  });
+})();

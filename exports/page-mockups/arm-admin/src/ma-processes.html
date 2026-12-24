@@ -1,0 +1,171 @@
+@@meta
+{ "states": [["default","Default"],["menu","New assignment menu"],["submitted","Just submitted"],["many","Many rows"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["results","Results"],["results-failed","Results, hide successful"],["results-none","Results, nothing left"],["results-loading","Results, loading"],["results-error","Results, error"],["rename","Rename"],["rename-error","Rename, too long"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Manual Assignment, Assignment processes
+FOR: administrators who assign advisors to many students at once
+PURPOSE: Shows what became of the assignments that were submitted, and starts a new one.
+LOOKS LIKE: the current live page (Refresh, New Assign and its seven choices, the same list columns), drawn like the HighPoint design pages. The live list was empty when this was made; its columns, the results window and the rename window come from the labels in the live app, not from seeing them. All people and processes are invented.
+URL: /arm/ui/assignment/manual/prev-assignment — the address keeps nothing; the open windows have no address of their own.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (all through /manual-assignment/api/graphql, seen on the live page; the names in brackets are operation names in the live app, which one fills which part was not checked):
+  - Processes: label, number, requested, started, ended, status (ArmAssignmentProcesses).
+  - Results of one process (AssignmentResults), loaded when View results is pressed.
+ACTIONS: refresh the list; start one of seven kinds of assignment; view the results of a process; hide the successful rows; run the failed ones again; rename a process.
+ITEMS:
+  - Process row: label ("–" if none was given), number, requested, started, ended, status Badge, View results, Rename.
+    Started and Ended are "–" until they happen.
+    Status: Queued = tone="neutral"; Processing = tone="primary"; Success = tone="success"; Error and No success = tone="danger".
+  - Result row: student, advisor, role, career, program, plan, subplan, reassigned from ("–" where empty), status Badge with the same words and tones.
+OPEN QUESTIONS:
+  1. Check the columns, the results window and the rename window against the live app with real processes in it.
+  2. What "No success" means next to "Error": nobody was assigned, or only some failed?
+  3. The reason a row failed: the live labels show no column for it, only general guidance that also names a place in PeopleSoft to look (its text could not be read). Can the reason be shown on the row, and which place is it?
+  4. Rerun failed assignments: does it start a new process or continue this one, and should it ask first? Here it runs at once and the button names the number.
+  5. Whose processes are listed (only the user's own or everyone's), how long they are kept, and whether the server gives them in pages. The kind of assignment (Alpha, Balanced…) and who asked for it are not in the live list; should they be?
+  6. Does the list update by itself while a process runs? Here only Refresh does it.
+  7. Where the data comes from (see DATA).
+-->
+
+@@style
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .dhead > div:first-child { flex: 1; min-width: 0; } .dhead__acts { display: flex; gap: 4px; }
+.dlg__win--res { width: min(1280px, 100%); max-height: 100%; overflow: auto; } .dlg__win--res.is-full { width: 100%; height: 100%; }
+.restools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; } .restools .btn { margin-left: auto; } .restools .crow { align-items: center; } .restools .crow input { margin: 0; }
+#res-rows { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } #res-rows td { overflow-wrap: anywhere; } @media (min-width: 1024px) { #res-rows th, #res-rows td { padding-left: 12px; padding-right: 12px; } }
+.toast { top: calc(var(--mkh, 0px) + 12px); } /* mockup-only: below the state bar */
+.menu a.mi { color: var(--text); } .menu a.mi:hover { text-decoration: none; }
+.rowacts .iconbtn { flex: none; }
+@media (max-width: 1023px) { .mcards td.mc-full .rowacts { display: flex; width: 100%; } }
+@media (max-width: 767px) { .dlg__win { padding: 16px; } .restools .btn { margin: 0; width: 100%; } .dhead .full { display: none; } .toolbar .btn { flex: 1; } .toolbar .pos { width: auto; flex: 1; } .toolbar .pos .btn { flex: none; } }
+
+@@body
+  <h2 class="vh">Assignment processes</h2>
+  <!-- ui-next: Toolbar | Refresh on the left, New assignment on the right -->
+  <!-- phone: one row, the two buttons share it -->
+  <div class="toolbar">
+    <!-- ui-next: Button | variant="outline", size="base", "Refresh" -->
+    <!-- action: fetches the list again; the rows stay while it loads, the button is disabled and says "Refreshing…" -->
+    <button class="btn" type="button" id="refresh">Refresh</button>
+    <!-- ui-next: DropdownMenu | trigger Button variant="primary", "New assignment" with a down arrow; items: Alpha Assign, Balanced Assign, Direct Assign, Committee Assign, Batch Assign, Reassign, Unassign -->
+    <!-- action: every item is a link to its own page. Nothing is assigned here -->
+    <!-- phone: the menu is as wide as it needs and stays inside the screen -->
+    <span class="pos"><button class="btn btn--primary" type="button" id="new-b" aria-haspopup="menu" aria-expanded="false" aria-controls="new-menu">New assignment<i data-ic="chevD"></i></button><div class="menu" id="new-menu" role="menu" aria-label="New assignment" style="min-width:200px" hidden><a class="mi" role="menuitem" href="ma-alpha.html">Alpha Assign</a><a class="mi" role="menuitem" href="ma-balanced.html">Balanced Assign</a><a class="mi" role="menuitem" href="ma-direct.html">Direct Assign</a><a class="mi" role="menuitem" href="ma-committee.html">Committee Assign</a><a class="mi" role="menuitem" href="ma-batch.html">Batch Assign</a><a class="mi" role="menuitem" href="ma-reassign.html">Reassign</a><a class="mi" role="menuitem" href="ma-unassign.html">Unassign</a></div></span>
+  </div>
+
+  <!-- state: "Loading", while the list is being fetched the first time -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading processes"><div class="skel"><div class="skel__row"><span style="width:28%"></span><span style="width:10%"></span><span style="width:34%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:10%"></span><span style="width:36%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:10%"></span><span style="width:30%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load processes", message "Submitted assignments keep running. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load processes</p><p class="errst__m">Submitted assignments keep running. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card + Table | columns Label, Process number, Requested, Started, Ended, Status, and a last column with only a screen-reader heading "Actions"; newest first -->
+  <!-- ui-next: Badge | the status, appearance="tint", size="sm"; words and tones in ITEMS -->
+  <!-- ui-next: Button | variant="tint", size="sm", "View results", accessible name "View results of process <number>" --><!-- action: opens the results window -->
+  <!-- ui-next: IconButton | variant="ghost", size="sm", icon edit, aria-label "Rename process <number>" --><!-- action: opens the rename window -->
+  <!-- ui-next: EmptyState | "No assignment processes yet" -->
+  <!-- phone: below 1024px every row is a card. Tablet: label with the status top right, the other values side by side with the label above. Phone: label and value on one line each; the buttons at the bottom -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Processes"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–5 of 5" and page buttons on the right -->
+  <!-- rule: hidden while the list is empty, loading or failed -->
+  <!-- phone: centred, the two parts wrap onto two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: DialogWindow | wide, title Text as="h2" "Assignment results", under it the label and the process number -->
+  <!-- state: after View results -->
+  <!-- phone: 16px from the screen edges, scrolls inside; the full screen button is hidden -->
+  <div class="dlg" id="res-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--res" id="res-win" role="dialog" aria-modal="true" aria-labelledby="res-t">
+    <div class="dhead"><div><h2 id="res-t">Assignment results</h2><p class="t2" id="res-sub"></p></div><div class="dhead__acts">
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Full screen" / "Exit full screen" --><!-- action: makes the window as large as the screen, and back -->
+      <button class="iconbtn full" type="button" id="res-full" aria-label="Full screen" aria-pressed="false"><i data-ic="open"></i></button>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div></div>
+    <!-- state: while the results load --><!-- ui-next: LoadingState | label "Loading results" -->
+    <div class="loading" data-show="results-loading" role="status">Loading results</div>
+    <!-- state: the results could not be loaded --><!-- ui-next: ErrorState | title "Couldn't load the results", message "The process itself is not affected. Try again.", onRetry: loads them again -->
+    <div class="errst" data-show="results-error"><p class="errst__t">Couldn't load the results</p><p class="errst__m">The process itself is not affected. Try again.</p><button class="btn" type="button" data-go="results">Try again</button></div>
+    <div id="res-body" class="stack" style="gap:16px" data-hide="results-loading results-error">
+      <!-- ui-next: Alert | tone="info", title "Why assignments fail", detail "Most errors come from data or settings that PeopleSoft does not accept. ARM can only do what you could also do there by hand." -->
+      <!-- state: when at least one row failed -->
+      <div class="alert" id="res-help"><i data-ic="info"></i><div><p><b>Why assignments fail</b></p><p class="t2">Most errors come from data or settings that PeopleSoft does not accept. ARM can only do what you could also do there by hand.</p></div></div>
+      <div class="restools">
+        <!-- ui-next: LabelValue | label "Students", the number in this process -->
+        <span class="stat">Students <b id="res-n"></b></span>
+        <!-- ui-next: CheckboxRow | "Hide successful" --><!-- action: leaves only the rows that are not Success; not kept after closing -->
+        <label class="crow"><input type="checkbox" id="res-hide" /><span>Hide successful</span></label>
+        <!-- ui-next: Button | variant="outline", size="base", "Rerun <n> failed assignments" -->
+        <!-- action: sends the failed ones again. While sending it is disabled and says "Submitting…". Worked: the window closes, toast variant="success" "Failed assignments submitted again", the list is fetched again. Failed: toast variant="destructive" "Couldn't rerun the assignments. Try again." -->
+        <!-- rule: hidden when nothing failed -->
+        <button class="btn" type="button" id="res-rerun"></button>
+      </div>
+      <!-- ui-next: Table | columns Student, Advisor, Role, Career, Program, Plan, Subplan, Reassigned from, Status -->
+      <!-- ui-next: EmptyState | "No failed assignments", when Hide successful leaves nothing -->
+      <!-- phone: below 1024px every student is a card, the status top right -->
+      <div id="res-rows"></div>
+      <!-- ui-next: TablePaginationControl | as under the list of processes -->
+      <div id="res-pager"></div>
+    </div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Rename process", under it "Process <number>" -->
+  <!-- state: after Rename -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="ren-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="ren-t">
+    <div><h2 id="ren-t">Rename process</h2><p class="t2" id="ren-sub"></p></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't rename the process", detail "Try again." --><!-- state: "Error saving" -->
+    <div class="alert alert--danger" id="ren-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't rename the process.</b> Try again.</p></div></div>
+    <!-- ui-next: Field + TextInput | label "Process label", the current label filled in --><!-- rule: longer than 50 characters: "Use 50 characters or fewer." -->
+    <div class="field"><label for="ren-i">Process label</label><div class="tf"><input id="ren-i" type="text" /></div><p class="err" id="ren-err" hidden></p></div>
+    <div class="dlg__foot">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the window without saving -->
+      <button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Saving…" --><!-- action: saves the label (RenameProcess). Worked: the window closes, the row shows the new label, toast variant="success" "Process renamed". Failed: the window stays open and shows the Alert -->
+      <button class="btn btn--primary" type="button" id="ren-save">Save</button></div>
+  </div></div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ic = SM.icon, B = { Queued: "b-neutral", Processing: "", Success: "b-success", Error: "b-danger", "No success": "b-danger" };
+  var badge = function (s) { return '<span class="badge ' + B[s] + '">' + s + "</span>"; }, dash = function (v) { return v ? esc(v) : "–"; };
+  var BASE, MANY = [], cur;
+  function fresh() { BASE = [["Transfer students, spring 2027", 1284, "Dec 24, 2026, 9:14 AM", "Dec 24, 2026, 9:15 AM", "", "Processing"], ["First-year liberal arts, fall 2026", 1279, "Dec 21, 2026, 3:02 PM", "Dec 21, 2026, 3:02 PM", "Dec 21, 2026, 3:09 PM", "Success"], ["", 1266, "Dec 18, 2026, 11:47 AM", "Dec 18, 2026, 11:48 AM", "Dec 18, 2026, 11:52 AM", "Error"], ["Honors thesis advising", 1251, "Dec 15, 2026, 10:20 AM", "Dec 15, 2026, 10:20 AM", "Dec 15, 2026, 10:21 AM", "Success"], ["Nursing pre-licensure, evening group", 1238, "Dec 11, 2026, 4:36 PM", "Dec 11, 2026, 4:36 PM", "Dec 11, 2026, 4:37 PM", "No success"]]; }
+  for (var i = 0; i < 64; i++) { var d = "Nov " + (28 - (i % 28)) + ", 2026, "; MANY.push([["Undeclared sophomores returning after a leave of absence", "Veterans", "Biology seniors", ""][i % 4], 1230 - i * 3, d + "9:05 AM", d + "9:05 AM", d + "9:11 AM", ["Success", "Success", "Error", "Success", "No success"][i % 5]]); }
+  function all() { return SM.state === "empty" ? [] : SM.state === "many" ? BASE.concat(MANY) : BASE; }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "No assignment processes yet", none: "", rows: all, actsW: "176px",
+    cols: [{ h: "Label", w: "24%", cell: function (r) { return '<span class="t1">' + dash(r[0]) + "</span>"; } }, { h: "Process number", w: "136px", cell: function (r) { return '<span class="num">' + r[1] + "</span>"; } }].concat([["Requested", 2], ["Started", 3], ["Ended", 4]].map(function (c) { return { h: c[0], cell: function (r) { return dash(r[c[1]]); } }; }), [{ h: "Status", w: "120px", top: true, cell: function (r) { return badge(r[5]); } }]),
+    acts: function (r) { return '<span class="rowacts"><button class="btn btn--tint" type="button" data-res="' + r[1] + '" aria-label="View results of process ' + r[1] + '">View results</button><button class="iconbtn" type="button" data-ren="' + r[1] + '" aria-label="Rename process ' + r[1] + '">' + ic("edit") + "</button></span>"; } });
+  var LN = "Abernathy Brandt Calloway Delacroix Eastman Farrow Galindo Hadley Ibarra Jansen Kessler Lowry Mabry Novak Okafor Prescott Radford Sinclair Tamura Vance Wexler Yates Zamora".split(" "), FN = "Amara Blake Camille Devon Elena Felix Grace Hassan Imani Jonah Keiko".split(" "), AD = ["Bennett, Laura", "Castillo, Marco", "Deng, Wei", "Foster, Keisha"], RES = [];
+  for (i = 0; i < 46; i++) RES.push({ n: LN[i % 23] + ", " + FN[(i * 3) % 11], id: "S" + (204500 + i * 37), a: AD[i % 4], c: "Undergraduate", g: "Liberal Arts", p: ["Biology BS", "History BA", "Undeclared"][i % 3], sp: i % 6 === 1 ? "Public History" : "", f: i % 9 === 2 ? "Hughes, Daniel" : "", bad: i % 8 === 3 });
+  function row(n) { return BASE.concat(MANY).filter(function (r) { return r[1] === +n; })[0]; }
+  function st(r) { return !cur ? "" : cur[5] === "Processing" ? "Processing" : cur[5] === "Queued" ? "Queued" : cur[5] === "Success" ? "Success" : cur[5] === "No success" || r.bad ? "Error" : "Success"; }
+  var F = function (h, k, w) { return { h: h, w: w, cell: function (r) { return dash(r[k]); } }; };
+  var res = SM.list({ el: "#res-rows", foot: "#res-pager", size: 25, empty: "No results yet", none: "No failed assignments", match: function (r) { return st(r) !== "Success"; }, rows: function () { return RES; },
+    cols: [{ h: "Student", w: "14%", cell: function (r) { return '<span class="two"><span class="t1">' + esc(r.n) + '</span><span class="t2">' + r.id + "</span></span>"; } }, F("Advisor", "a"), { h: "Role", cell: function () { return "Academic advisor"; } }, F("Career", "c", "136px"), F("Program", "g"), F("Plan", "p"), F("Subplan", "sp"), F("Reassigned from", "f", "136px"), { h: "Status", w: "112px", top: true, cell: function (r) { return badge(st(r)); } }] });
+  function results(n) { cur = row(n); $("#res-sub").textContent = (cur[0] ? cur[0] + ", process " : "Process ") + n; $("#res-n").textContent = RES.length; var f = RES.filter(function (r) { return st(r) === "Error"; }).length; $("#res-rerun").hidden = $("#res-help").hidden = !f; $("#res-rerun").textContent = f === 1 ? "Rerun 1 failed assignment" : "Rerun " + f + " failed assignments"; $("#res-hide").checked = false; full(false); res.reset(); SM.open("res-dlg"); }
+  function hide(on) { $("#res-hide").checked = on; res.q = on ? "x" : ""; res.page = 1; res.draw(); }
+  function full(on) { $("#res-win").classList.toggle("is-full", on); var b = $("#res-full"); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Exit full screen" : "Full screen"); }
+  function err(t) { $("#ren-i").parentNode.classList.toggle("is-invalid", !!t); $("#ren-err").hidden = !t; $("#ren-err").innerHTML = t ? ic("err") + "<span>" + t + "</span>" : ""; }
+  function rename(n) { cur = row(n); $("#ren-sub").textContent = "Process " + n; $("#ren-i").value = cur[0]; $("#ren-alert").hidden = true; err(""); SM.open("ren-dlg"); }
+  document.addEventListener("click", function (e) {
+    var b, t = e.target;
+    if ((b = t.closest("[data-res]"))) results(b.getAttribute("data-res"));
+    else if ((b = t.closest("[data-ren]"))) rename(b.getAttribute("data-ren"));
+    else if (t.closest("#res-full")) full(!$("#res-win").classList.contains("is-full"));
+    else if (t.closest("#res-rerun")) { SM.close("res-dlg"); SM.toast("Failed assignments submitted again"); }
+    else if (t.closest("#ren-save")) { var v = $("#ren-i").value.trim(); err(v.length > 50 ? "Use 50 characters or fewer." : ""); if (v.length > 50) { $("#ren-i").focus(); return; } if (SM.state === "error-saving") { $("#ren-alert").hidden = false; return; } cur[0] = v; list.draw(); SM.close("ren-dlg"); SM.toast("Process renamed"); }
+    else if ((b = t.closest("#refresh"))) { b.disabled = true; b.textContent = "Refreshing…"; setTimeout(function () { b.disabled = false; b.textContent = "Refresh"; }, 900); }
+  });
+  $("#res-hide").addEventListener("change", function () { hide(this.checked); });
+  SM.onState(function (k) {
+    fresh(); if (k === "submitted") BASE.unshift(["First-year liberal arts, spring 2027", 1285, "Dec 24, 2026, 10:31 AM", "", "", "Queued"]);
+    list.reset();
+    if (k === "menu") { $("#new-menu").hidden = false; $("#new-b").setAttribute("aria-expanded", "true"); SM.fit($("#new-menu")); }
+    if (k === "submitted") SM.toast("Assignment submitted");
+    if (/^results/.test(k)) results(k === "results-none" ? 1279 : 1266);
+    if (k === "results-failed" || k === "results-none") hide(true);
+    if (k === "rename" || k === "error-saving") rename(1279); if (k === "error-saving") $("#ren-save").click();
+    if (k === "rename-error") { rename(1279); $("#ren-i").value = "First-year liberal arts students, fall 2026 main intake"; $("#ren-save").click(); }
+  });
+})();

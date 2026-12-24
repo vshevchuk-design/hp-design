@@ -1,0 +1,105 @@
+@@meta
+{ "states": [["default","Default"],["add","Add student"],["add-short","Add student, before typing"],["add-none","Add student, nobody found"],["many","Many rows"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Automated Assignment, Exclude
+FOR: administrators who decide which students get which advisors automatically
+PURPOSE: Lists the students that automated assignment always skips, in every mapping, and adds or removes one.
+LOOKS LIKE: the current live page (same columns and actions), drawn like the HighPoint design pages. All people are invented.
+URL: /arm/ui/assignment/automated/exclude?page={"size":100,"number":1} — page and rows per page. The open search is not kept.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (all POST /assignment/api/graphql, names taken from the live page's code):
+  - Excluded students (ID, first name, last name), one page at a time: GlobalExcludedStudents.
+  - Search in Add student: AssignmentStudentSearch.
+ACTIONS: exclude a student; stop excluding a student; change page and rows per page.
+ITEMS:
+  - Excluded student row: ID, first name, last name, button "Remove".
+  - Search result: full name with the ID under it.
+OPEN QUESTIONS:
+  1. What happens when the chosen student is already on the list: hide them in the results, or show them as "Already excluded"?
+  2. Adding and removing take effect at once on the live page, without asking; kept that way because one step undoes the other. Is that right?
+  3. Does excluding a student change an advisor they already have, or only stop new assignments? The help text promises only the second.
+  4. The live list can't be searched or sorted, and its order is not explained. Is that enough for long lists ("Many rows")?
+-->
+
+@@body
+  <h2 class="vh">Excluded students</h2>
+  <!-- ui-next: Toolbar | help Text on the left, Add student on the right -->
+  <!-- phone: the text first, the button under it at full width -->
+  <div class="toolbar" data-hide="error-loading"><p class="t2 tbtext">Automated assignment skips these students in every mapping. To skip a student in one mapping only, open it from <a href="aa-mappings.html">Mappings</a> and use its Exclude tab.</p>
+    <!-- ui-next: Button | variant="primary", size="base", plus icon, "Add student"; opens a Popover under it -->
+    <span class="pos"><button class="btn btn--primary" type="button" id="x-add" aria-haspopup="dialog" aria-expanded="false" aria-controls="x-pop"><i data-ic="plus"></i>Add student</button>
+    <!-- ui-next: Popover | a SearchField and the results under it. Closes with Esc, a click outside, or after a student is chosen; what was typed is dropped -->
+    <!-- phone: as wide as the button -->
+    <div class="popover stufind" id="x-pop" role="dialog" aria-label="Add student" hidden>
+      <!-- ui-next: SearchField | placeholder "Search by ID or name" -->
+      <!-- rule: no visible label on purpose, only the icon and the placeholder; keep a label for screen readers -->
+      <!-- action: searches half a second after typing stops, from 3 characters -->
+      <label class="search"><i data-ic="search"></i><span class="vh">Search by ID or name</span><input type="search" id="x-q" placeholder="Search by ID or name" autocomplete="off" /></label>
+      <!-- rule: fewer than 3 characters: "Type at least 3 characters." (the live page says nothing was found before anything is typed). Searching: LoadingState, label "Searching". Nothing found: "No students match your search." Failed: InlineAlert tone="error" "Couldn't search. Try again." -->
+      <!-- ui-next: none | needs a new component: a list of results to choose from, each with a name and an ID under it; arrow keys move, Enter chooses -->
+      <!-- action: choosing a student excludes them at once and closes the Popover. The row appears in the table, toast variant="success" "<name> is excluded from every mapping". Failed: toast variant="destructive" "Couldn't exclude <name>. Try again." -->
+      <div class="finds" id="x-res" aria-live="polite"></div>
+    </div></span></div>
+
+  <!-- state: "Loading", while the list is being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading excluded students"><div class="skel"><div class="skel__row"><span style="width:16%"></span><span style="width:20%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:14%"></span><span style="width:24%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:16%"></span><span style="width:18%"></span><span style="width:24%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load excluded students", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load excluded students</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card with Table | columns Student ID, First name, Last name, and a last column with only a screen-reader heading "Actions"; no sorting -->
+  <!-- ui-next: Button | variant="outline", size="sm", "Remove", accessible name "Stop excluding <name>" -->
+  <!-- action: takes the student off the list at once. Toast variant="success" "<name> is no longer excluded". Failed: the row stays, toast variant="destructive" "Couldn't remove <name>. Try again." -->
+  <!-- ui-next: EmptyState | "No excluded students" -->
+  <!-- phone: below 1024px (tablet and phone) every row is a card: full name, ID under it, "Remove" on the right -->
+  <section class="card panel acts-top" data-hide="loading error-loading" aria-label="Excluded students"><div id="x-rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 10, 25, 50 or 100 on the left (100 at the start), "1–6 of 6" and page buttons on the right; both kept in the address -->
+  <!-- rule: hidden while the list is empty, loading or failed -->
+  <!-- phone: centred, the two parts wrap onto two lines -->
+  <div id="x-pager" data-hide="loading error-loading"></div>
+
+@@style
+.panel, .panel .tablewrap { overflow: visible; }
+.tbtext { flex: 1 1 320px; max-width: 640px; line-height: 16px; }
+.stufind { top: calc(100% + 4px); right: 0; width: 360px; padding: 8px; } .stufind .search { width: 100%; }
+.finds { max-height: 260px; overflow-y: auto; margin-top: 4px; } .finds p { padding: 8px; font-size: 12px; line-height: 16px; }
+.oncard { display: none; }
+@media (max-width: 1023px) {
+  .ontable { display: none; } .oncard { display: flex; } .mcards td.mc-hide { display: none !important; } .oncard .t1, .oncard .t2 { white-space: normal; }
+  .acts-top .mcards td.act { grid-column: 2; grid-row: 1; align-self: center; margin: 0; } .acts-top .mcards td.act .btn { width: auto; }
+}
+@media (min-width: 560px) and (max-width: 1023px) { .acts-top .mcards td.act { order: -1; flex: none; margin: 0 0 0 auto; } }
+@media (max-width: 767px) { .tbtext { flex-basis: 100%; } .toolbar .btn { width: 100%; } .stufind { left: 0; right: 0; width: auto; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, X = [], nm = function (r) { return r[1] + " " + r[2]; };
+  var BASE = [["10021186", "Colin", "Ashworth"], ["10022940", "Mei", "Tanaka"], ["10023305", "Oscar", "Delgado"], ["10023871", "Fatima", "Zahra"], ["10024012", "Greta", "Lindholm"], ["10024266", "Isaac", "Boateng"]];
+  var FIND = [["10031140", "Martha", "Eklund"], ["10031562", "Martin", "Oyelaran"], ["10032077", "Marta", "Dvorak"], ["10032918", "Samuel", "Martinez"]];
+  var F1 = ["Colin", "Mei", "Oscar", "Bartholomew-James", "Fatima", "Greta", "Isaac", "Lena"], L1 = ["Ashworth", "Tanaka", "Featherstonehaugh-Montenegro", "Delgado", "Lindholm"], MANY = [];
+  for (var i = 0; i < 124; i++) MANY.push([String(10021000 + i * 41), F1[i % 8], L1[i % 5]]);
+  var by = function (a, id) { return a.filter(function (r) { return r[0] === id; })[0]; }, fail = function () { return SM.state === "error-saving"; };
+  var list = SM.list({ el: "#x-rows", foot: "#x-pager", size: 100, empty: "No excluded students", none: "", rows: function () { return X; }, actsW: "128px",
+    cols: ["Student ID", "First name", "Last name"].map(function (h, k) { return { h: h, cls: k ? "mc-hide" : "", cell: function (r) { return k ? esc(r[k]) : '<span class="ontable num">' + r[0] + '</span><span class="two oncard"><span class="t1">' + esc(nm(r)) + '</span><span class="t2">' + r[0] + "</span></span>"; } }; }),
+    acts: function (r) { return '<button class="btn btn--sm" type="button" data-unex="' + r[0] + '" aria-label="Stop excluding ' + esc(nm(r)) + '">Remove</button>'; } });
+  function finds(q) {
+    var s = q.trim().toLowerCase(), hit = FIND.filter(function (r) { return (r[0] + " " + nm(r)).toLowerCase().indexOf(s) >= 0 && !by(X, r[0]); });
+    $("#x-res").innerHTML = s.length < 3 ? "<p>Type at least 3 characters.</p>" : !hit.length ? "<p>No students match your search.</p>" : hit.map(function (r) { return '<button class="opt" type="button" data-ex="' + r[0] + '"><span class="two"><span>' + esc(nm(r)) + '</span><span class="t2">' + r[0] + "</span></span></button>"; }).join("");
+  }
+  $("#x-q").addEventListener("input", function () { finds(this.value); });
+  $("#x-add").addEventListener("click", function () { $("#x-q").value = ""; finds(""); setTimeout(function () { $("#x-q").focus(); }, 0); });
+  document.addEventListener("click", function (e) {
+    var b, r;
+    if ((b = e.target.closest("[data-ex]"))) { r = by(FIND, b.getAttribute("data-ex")); SM.closeFloat(); if (fail()) return SM.toast("Couldn't exclude " + nm(r) + ". Try again.", true); X.push(r); list.draw(); SM.toast(nm(r) + " is excluded from every mapping"); }
+    else if ((b = e.target.closest("[data-unex]"))) { r = by(X, b.getAttribute("data-unex")); if (fail()) return SM.toast("Couldn't remove " + nm(r) + ". Try again.", true); X.splice(X.indexOf(r), 1); list.draw(); SM.toast(nm(r) + " is no longer excluded"); }
+  });
+  SM.onState(function (k) {
+    X = k === "empty" ? [] : (k === "many" ? MANY : BASE).slice(); list.reset(); $("#x-add").disabled = false;
+    if (/^add/.test(k)) { $("#x-pop").hidden = false; $("#x-add").setAttribute("aria-expanded", "true"); $("#x-q").value = k === "add" ? "mart" : k === "add-none" ? "zoltan" : ""; finds($("#x-q").value); }
+    if (k === "error-saving") SM.toast("Couldn't remove Mei Tanaka. Try again.", true);
+  });
+})();

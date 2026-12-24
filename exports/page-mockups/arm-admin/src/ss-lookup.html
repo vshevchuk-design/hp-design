@@ -1,0 +1,192 @@
+@@meta
+{ "narrow": true, "states": [["default","Default"],["searching","Searching"],["no-results","No student found"],["high","Found, High"],["factor","Found, factors open"],["low","Found, Low"],["not-enough","Not enough data"],["not-scored","Not scored yet"],["no-score","Not covered"],["recalculating","Recalculating"],["loading","Loading"],["error-loading","Error loading"],["error-search","Error searching"],["error-saving","Error recalculating"]] }
+
+@@note
+<!--
+PAGE: ARM Admin, Student Signals Model, Look Up a Student
+FOR: administrators who look after the student risk score, usually checking one student an advisor asked about
+PURPOSE: Finds one student and explains their risk score factor by factor, as an advisor sees it.
+LOOKS LIKE: the current live page (same search, numbers, factors and trend), drawn like the HighPoint design pages. Every student here is invented.
+URL: /arm/ui/risk-scoring/admin/lookup?student=<student ID>. The chosen student is kept in the address, so the link can be shared and reloading shows the same student. The search text and open factors are not kept.
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences and, from the address, the student ID.
+DATA (addresses seen on the live page; what each one fills is judged from its name, OPEN QUESTIONS 1):
+  - Search results (name, ID): /scoring/api/students
+  - The student's score, tier, factors, what could not be measured and past scores: /scoring/api/students/<student ID>/risk-score
+ACTIONS: search and choose a student; read how the score works; open and close a factor; recalculate this student.
+ITEMS:
+  - Search result: name, student ID under it.
+  - Tier: Badge with the tier's name: Low tone="success", Medium amber, High tone="danger", Not enough data tone="neutral".
+  - Factor: name; its part of the score as a bar and a percent; its points with one decimal. Open: one sentence from the server, then Value, Band, Points "<n> of 100" and Weight.
+    Weight has two forms. Base factors: "<weight> (<share>% of measured weight)". Holds, no-shows, open action items and withdrawals: "<weight> (adds <n> points)".
+    With not enough data: name only; open it shows the sentence, Value, Band and Weight, no points.
+  - Factor that could not be measured: name and the reason from the server, such as "No data on record for this student" or "Registration for next term has not opened yet".
+SEEN / NOT SEEN: a Low student and one with not enough data were seen live. Recalculate was never pressed. The texts for "not scored yet" and "not covered" come from the live app's own texts.
+OPEN QUESTIONS:
+  1. Confirm which address fills which part.
+  2. Does Recalculate change the score advisors see at once? If so, should it ask first?
+  3. Trend: the live page shows scores without dates, so a drop can't be tied to anything. Dates are drawn here; does the data have them, and how many past scores are sent?
+  4. Wording when the score went up or down since the last run; only "No change" was seen. "Up 6 points" and "Down 6 points" are used here.
+  5. How many letters start the search, and how many students it returns at most.
+-->
+
+@@body
+  <!-- ui-next: Text | as="p", secondary colour. The same sentence opens every Student Signals Model tab -->
+  <p class="lead">Your institution's scoring rules: which factors count, how much each weighs, how each turns into points, and where the tiers fall.</p>
+
+  <!-- ui-next: Card -->
+  <section class="card spad" aria-label="Find a student">
+    <!-- ui-next: Field + SelectField | label "Student", placeholder "Search by name or ID", with a search box inside the list -->
+    <!-- data: students matching the text, fetched after typing stops -->
+    <!-- action: choosing a student closes the list, puts the ID in the address and loads their score -->
+    <!-- rule: nothing typed: "Type a name or student ID." Nothing found: "No students match "<text>"". The live page says "No matching students" even before anything is typed -->
+    <!-- state: while searching, the list shows LoadingState with the label "Searching". Search failed: InlineAlert tone="error" "Couldn't search. Try again." -->
+    <!-- phone: full width -->
+    <div class="field sfield"><span class="lbl" id="s-l">Student</span><div class="pos"><button class="select" type="button" id="s-b" aria-labelledby="s-l s-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="s-list"><span class="ph">Search by name or ID</span><i data-ic="chevD"></i></button>
+      <div class="listbox slist" id="s-list" hidden><div class="search"><i data-ic="search"></i><label class="vh" for="s-q">Name or student ID</label><input id="s-q" type="text" placeholder="Name or ID" autocomplete="off" /></div><div id="s-res" role="listbox" aria-label="Students"></div></div></div></div>
+  </section>
+
+  <!-- state: no student chosen -->
+  <!-- ui-next: EmptyState | "No student selected" -->
+  <!-- ui-next: Text | as="p", small, secondary, under the field: "See a student's risk score and the signals behind it, exactly as an advisor sees it." -->
+  <section class="card" data-show="default searching no-results error-search"><div class="empty"><span>No student selected</span></div><p class="t2 ehelp">See a student's risk score and the signals behind it, exactly as an advisor sees it.</p></section>
+
+  <!-- state: "Loading", after a student is chosen --><!-- ui-next: SkeletonLine | grey lines in the shape of the cards -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the risk score"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:30%"></span></div></div></section>
+  <!-- state: "Error loading"; the chosen student stays in the field -->
+  <!-- ui-next: ErrorState | title "Couldn't load this student's score", message "Check your connection and try again.", onRetry: fetches the score again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this student's score</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="high">Try again</button></div></section>
+
+  <!-- ui-next: Alert | tone="danger", title "Couldn't recalculate", detail "The score below has not changed. Try again." -->
+  <!-- state: "Error recalculating". When another run is going: detail "Another run is still going. Wait for it to finish, then try again." -->
+  <div class="alert alert--danger" role="alert" id="rc-err" hidden><i data-ic="err"></i><div><p><b>Couldn't recalculate</b></p><p>The score below has not changed. Try again.</p></div></div>
+
+  <div class="stu" id="stu" data-hide="default searching no-results error-search loading error-loading">
+  <!-- ui-next: Card | Text as="h2" with the student's name, the ID under it, Recalculate on the right -->
+  <section class="card" aria-labelledby="p-n"><div class="scard__head phd"><div><h2 id="p-n"></h2><p class="t2" id="p-id"></p></div>
+      <!-- ui-next: Button | variant="outline", size="sm", "Recalculate"; while it works it is disabled and says "Recalculating…" -->
+      <!-- action: scores this one student again from their current record. Worked: the cards show the new result and today's date, toast variant="success" "Score recalculated". Failed: the old result stays and the Alert above shows -->
+      <!-- rule: not shown for a student the score does not cover -->
+      <button class="btn btn--sm" type="button" id="rc">Recalculate</button></div>
+    <!-- state: "Not scored yet": the student is covered but no run has reached them -->
+    <p class="msg" id="msg"></p>
+    <!-- ui-next: Stat | five: Risk score "<n> / 100", Tier (a Badge), Change since last run, Base factors that apply "<n> of <n>", Scored on -->
+    <!-- rule: not enough data: Risk score and Change are "–" and the tier is "Not enough data" -->
+    <!-- phone: the score and tier side by side, the other three as label and value on one line each -->
+    <div class="facts" id="facts"></div>
+  </section>
+  <div class="stu" id="more">
+  <!-- ui-next: Alert | tone="info", title "Not enough data for a score", detail with the two numbers and the institution's minimum -->
+  <!-- state: "Not enough data" -->
+  <div class="alert" id="ne"><i data-ic="info"></i><div><p><b>Not enough data for a score</b></p><p>1 of the model's 6 base factors applies to this student, and your institution's minimum is 2. A score built on that little would look precise without meaning much.</p></div></div>
+
+  <!-- ui-next: Card | Text as="h2" "What's driving this score" and one line under it; with not enough data "Measured factors" -->
+  <section class="card panel" aria-labelledby="f-h"><div class="scard__head"><div><h2 id="f-h"></h2><p class="t2" id="f-s"></p></div>
+      <!-- ui-next: InfoButton + Popover | "How this score works": when it was scored and with which version, what counts as a base factor, the minimum. The version, dates and minimum come from the server -->
+      <span class="pos"><button class="iconbtn" type="button" aria-label="How this score works" aria-haspopup="dialog" aria-expanded="false" aria-controls="how"><i data-ic="info"></i></button><div class="popover howp" id="how" role="dialog" aria-label="How this score works" hidden><p><b>How this score works</b></p><p>Scored Dec 24, 2026 12:30 AM with model version 10. Your institution chose the factors, the thresholds and the weights. Demographic and financial details are never used.</p><p>Base factors are the ones a student needs for a score. Holds, no-shows, open action items and withdrawals are not base factors. A base factor that does not apply yet is left out, not counted as zero. At least 2 must apply.</p></div></span></div>
+    <!-- ui-next: Accordion | one item per factor, all closed at first, several can be open; the largest contribution first. The open part is a sentence and a DefinitionList (ITEMS) -->
+    <!-- ui-next: Progress | the factor's part of the whole score, thin, one blue for every factor; the percent and points stand next to it. The bars start at the same place in every row -->
+    <!-- action: opens or closes the factor; nothing is saved -->
+    <!-- phone: percent and points stay on the first line, the bar goes under the name; the open part is label and value on one line each -->
+    <div id="facs"></div>
+  </section>
+
+  <!-- ui-next: Card | Text as="h2" "Not scored on", one line under it, then a DefinitionList: factor, reason -->
+  <!-- rule: hidden when every factor could be measured -->
+  <!-- phone: the reason goes under the factor -->
+  <section class="card" aria-labelledby="n-h"><div class="scard__head"><div><h2 id="n-h">Not scored on</h2><p class="t2">Factors that could not be measured for this student, and why.</p></div></div><dl class="dl ndl" id="nos"></dl></section>
+
+  <!-- ui-next: Card | Text as="h2" "Trend", one line under it -->
+  <!-- ui-next: none | needs a new component: one column per past score, oldest on the left, height from 0 to 100, the score written above it, coloured by the tier it was in, first and last date under the row -->
+  <!-- ui-next: DefinitionList | under the columns, the tiers with their colour and range, from the live model -->
+  <!-- action: pointing at a column, or moving to it with the keyboard, shows a Tooltip "<date>: <score>, <tier>" -->
+  <!-- rule: hidden with not enough data -->
+  <!-- phone: the columns get narrower so all fit -->
+  <section class="card" id="trend" aria-labelledby="t-h"><div class="scard__head"><div><h2 id="t-h">Trend</h2><p class="t2">This student's score each time it was calculated.</p></div></div><div class="tr"><div class="tr__c" id="tcols"></div><div class="tr__x t2"><span>Dec 9, 2026</span><span>Dec 24, 2026</span></div><ul class="tr__l"><li style="--c:var(--success-fill)">Low, 0–39</li><li style="--c:var(--warn-icon)">Medium, 40–69</li><li style="--c:var(--danger-fill)">High, 70–100</li></ul></div></section>
+  </div></div>
+
+@@style
+.lead { color: var(--text-2); }
+.acc { border-top: 1px solid var(--border); } .acc h3 { font-size: inherit; font-weight: inherit; }
+.acc__h { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 24px; border: 0; background: none; text-align: left; cursor: pointer; } .acc__h:hover { background: var(--surface-dim); } .acc__h:focus-visible { outline-offset: -2px; }
+.acc__h > svg { color: var(--icon); transition: transform .12s; } .acc__h[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.acc__b { padding: 0 24px 20px; }
+@media (max-width: 767px) { .acc__h { padding: 12px 16px; } .acc__b { padding: 0 16px 16px; } }
+.spad { padding: 24px; } .sfield { max-width: 440px; } .slist { max-height: 360px; } .slist .search { width: 100%; margin-bottom: 4px; background: var(--surface); } .slist .opt { flex-direction: column; align-items: flex-start; gap: 0; } .slist .opt .t2 { line-height: 16px; } .slist .err, .slist .smsg { padding: 12px 8px; } .smsg { color: var(--text-2); }
+.ehelp { padding: 0 16px 24px; text-align: center; }
+.stu { display: flex; flex-direction: column; gap: 16px; } .phd { align-items: center; } .phd h2 { font-size: 18px; line-height: 24px; } .msg { padding: 0 24px 24px; }
+.facts { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 16px 24px; padding: 20px 24px; border-top: 1px solid var(--border); } .facts div { display: flex; flex-direction: column; gap: 4px; } .facts span:first-child { font-size: 12px; line-height: 16px; color: var(--text-2); } .facts b { font-size: 16px; line-height: 32px; font-weight: 600; } .facts .big { font-size: 24px; } .facts small { font-size: 14px; font-weight: 400; color: var(--text-2); } .facts .badge { margin: 6px 0; align-self: flex-start; }
+.howp { right: 0; } .howp p + p { margin-top: 8px; }
+.fac { flex: 1; min-width: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr) 48px 72px; align-items: center; gap: 16px; } .fac > b { font-weight: 500; } .fac .num { text-align: right; } .fac .pts { font-weight: 600; }
+.fbar { height: 8px; border-radius: 4px; background: var(--surface-dim-hover); } .fbar i { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+.fdet { margin: 12px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } .fdet dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .fdet dd { margin: 4px 0 0; font-weight: 500; }
+.ndl dd { font-weight: 400; } .ndl dt { color: var(--text); font-weight: 500; }
+.tr { padding: 0 24px 24px; } .tr__c { display: flex; align-items: flex-end; gap: 8px; max-width: 480px; height: 112px; border-bottom: 1px solid var(--border); } .tcol { position: relative; flex: 1; max-width: 32px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 12px; line-height: 16px; } .tcol i { width: 100%; max-width: 24px; margin-top: 4px; border-radius: 4px 4px 0 0; background: var(--c); }
+.ttip { position: absolute; top: -24px; left: 50%; translate: -50% 0; z-index: 5; display: none; padding: 4px 8px; border-radius: 6px; background: #242c36; color: #fff; white-space: nowrap; } .tcol:hover .ttip, .tcol:focus .ttip { display: block; } .tcol:nth-child(-n+3) .ttip { left: 0; translate: 0 0; }
+.tr__x { display: flex; justify-content: space-between; max-width: 480px; margin-top: 8px; } .tr__l { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 12px; } .tr__l li { display: flex; align-items: center; gap: 8px; } .tr__l li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+@media (max-width: 767px) {
+  .spad { padding: 16px; } .msg { padding: 0 16px 16px; } .scard__head.phd, .panel .scard__head { flex-wrap: nowrap; } .tr { padding: 0 16px 16px; } .tr__c { gap: 4px; }
+  .facts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 16px; gap: 8px; } .facts div:nth-child(n+3) { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; } .facts div:nth-child(n+3) b { font-size: 14px; line-height: 20px; }
+  .fac { grid-template-columns: minmax(0, 1fr) auto 56px; gap: 8px; } .fac .fbar { grid-row: 2; grid-column: 1 / -1; } .fdet { grid-template-columns: minmax(0, 1fr); gap: 8px; } .fdet div { display: flex; justify-content: space-between; gap: 16px; } .fdet dd { margin: 0; text-align: right; }
+  .ndl.dl { grid-template-columns: minmax(0, 1fr); gap: 4px; } .ndl.dl dd { text-align: left; color: var(--text-2); } .ndl.dl dd + dt { margin-top: 8px; }
+}
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc;
+  // mockup-only: on a phone the current tab is scrolled into view
+  document.addEventListener("DOMContentLoaded", function () { var t = $(".sectabs [aria-current]"); if (t) t.parentNode.scrollLeft = t.offsetLeft - 16; });
+  document.addEventListener("click", function (e) { var b = e.target.closest(".acc__h"); if (!b) return; var on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(on)); document.getElementById(b.getAttribute("aria-controls")).hidden = !on; });
+  var P = [["Priya Raman", "20418837", "high"], ["Marcus Ramirez", "20391156", "low"], ["Elena Ramsey", "20455210", "not-enough"], ["Tobias Ramos", "20460092", "not-scored"], ["Jolene Ramage", "20377564", "no-score"], ["Alexandria Montgomery-Ramaswamy", "20433018", "high"]];
+  var D = ["Dec 9", "Dec 10", "Dec 11", "Dec 12", "Dec 13", "Dec 14", "Dec 18", "Dec 19", "Dec 20", "Dec 21", "Dec 23", "Dec 24"];
+  // a factor: [name, share, points, sentence, value, band, points of 100, weight]
+  var S = {
+    high: { score: 83, tier: "High", b: "b-danger", ch: "Up 6 points", base: "5 of 6", trend: [48, 48, 52, 55, 55, 66, 68, 68, 71, 71, 77, 83], no: [["Registered for next term", "Registration for next term has not opened yet"]], f: [
+      ["Term-over-term GPA change", 27, "22.2", "Term GPA changed by −0.62 from the prior graded term, in the drop of 0.50 or more range.", "−0.62", "Drop of 0.50 or more", 100, "4 (22.2% of measured weight)"],
+      ["Cumulative GPA", 20, "16.7", "Cumulative GPA of 1.85 is in the 1.75 to 1.99 range.", "1.85", "1.75 to 1.99", 75, "4 (22.2% of measured weight)"],
+      ["Credit completion ratio", 20, "16.7", "Passed 61% of graded units attempted, in the 60% to 74% range.", "61%", "60% to 74%", 75, "4 (22.2% of measured weight)"],
+      ["Days since last advising contact", 12, "10.0", "Last advising contact was 214 days ago (181 to 300 days).", "214 days", "181 to 300 days", 60, "3 (16.7% of measured weight)"],
+      ["Credits this term", 10, "8.3", "Taking 9 units of a 15-unit full load, in the 50% to 74% range.", "9 units", "50% to 74% of full load", 50, "3 (16.7% of measured weight)"],
+      ["Active negative service indicators", 5, "4.0", "1 active hold (1 hold).", "1 hold", "1 hold", 50, "2 (adds 4.0 points)"],
+      ["Withdrawals this term", 4, "3.0", "Withdrew from 1 class this term (1 class).", "1 class", "1 class", 50, "3 (adds 3.0 points)"],
+      ["Appointment no-shows", 2, "2.0", "Missed 2 advising appointments (2 or more).", "2 no-shows", "2 or more", 100, "1 (adds 2.0 points)"],
+      ["Open action items", 0, "0.0", "No open action items (None).", "0 open items", "None", 0, "1 (adds 0.0 points)"]] },
+    low: { score: 20, tier: "Low", b: "b-success", ch: "No change", base: "4 of 6", trend: [46, 48, 48, 21, 20, 20, 20, 20, 20, 20, 20, 20], no: [["Registered for next term", "Registration for next term has not opened yet"], ["Credits this term", "No unit load recorded for this term"]], f: [
+      ["Days since last advising contact", 100, "20.0", "No advising contact on record (More than 300 days).", "No advising contact on record", "More than 300 days", 100, "3 (20.0% of measured weight)"],
+      ["Cumulative GPA", 0, "0.0", "Cumulative GPA of 3.42 is in the 3.00 and above range.", "3.42", "3.00 and above", 0, "4 (26.7% of measured weight)"],
+      ["Term-over-term GPA change", 0, "0.0", "Term GPA changed by +0.15 from the prior graded term, in the flat or improving range.", "+0.15", "Flat or improving", 0, "4 (26.7% of measured weight)"],
+      ["Credit completion ratio", 0, "0.0", "Passed 100% of graded units attempted, in the 90% and above range.", "100%", "90% and above", 0, "4 (26.7% of measured weight)"],
+      ["Active negative service indicators", 0, "0.0", "No active holds (No holds).", "0 holds", "No holds", 0, "2 (adds 0.0 points)"],
+      ["Appointment no-shows", 0, "0.0", "No missed advising appointments (None).", "0 no-shows", "None", 0, "1 (adds 0.0 points)"],
+      ["Open action items", 0, "0.0", "No open action items (None).", "0 open items", "None", 0, "1 (adds 0.0 points)"],
+      ["Withdrawals this term", 0, "0.0", "Withdrew from no classes this term (None).", "0 classes", "None", 0, "3 (adds 0.0 points)"]] }
+  };
+  var q = "", who = null, open = false;
+  S["not-enough"] = { score: 0, tier: "Not enough data", b: "b-neutral", ch: "–", base: "1 of 6", no: [["Cumulative GPA", "No data on record for this student"], ["Term-over-term GPA change", "No data on record for this student"], ["Credit completion ratio", "No data on record for this student"], ["Registered for next term", "Registration for next term has not opened yet"], ["Credits this term", "No unit load recorded for this term"]], f: S.low.f.filter(function (f) { return /contact|service|no-shows|items|Withdrawals/.test(f[0]); }) };
+  function res() {
+    var t = q.trim().toLowerCase(), hit = P.filter(function (p) { return t && (p[0] + " " + p[1]).toLowerCase().indexOf(t) >= 0; });
+    $("#s-res").innerHTML = SM.state === "error-search" ? '<p class="err" role="alert">' + SM.icon("err") + "<span>Couldn't search. Try again.</span></p>" : !t ? '<p class="smsg">Type a name or student ID.</p>' : hit.length ? hit.map(function (p) { return '<button class="opt" type="button" role="option" aria-selected="' + (who === p) + '" data-label="' + esc(p[0]) + '" data-id="' + p[1] + '"><span>' + esc(p[0]) + '</span><span class="t2">' + p[1] + "</span></button>"; }).join("") : '<p class="smsg">No students match "' + esc(q.trim()) + '"</p>';
+  }
+  function show(kind) {
+    var s = S[kind], b = $("#s-b > span"); b.textContent = who ? who[0] : "Search by name or ID"; b.classList.toggle("ph", !who); if (!who) return;
+    $("#p-n").textContent = who[0]; $("#p-id").textContent = "Student ID " + who[1]; $("#rc").hidden = kind === "no-score"; $("#more").hidden = $("#facts").hidden = !s;
+    $("#msg").hidden = !!s; $("#msg").textContent = kind === "no-score" ? "This student has no risk score. It covers students whose program status is active or on leave at this institution." : "This student has not been scored yet. Use Recalculate to score them from their current record.";
+    if (!s) return; var ne = kind === "not-enough";
+    $("#facts").innerHTML = '<div><span>Risk score</span><b class="big">' + (ne ? "–" : s.score) + " <small>/ 100</small></b></div><div><span>Tier</span><span class=\"badge " + s.b + '">' + s.tier + "</span></div><div><span>Change since last run</span><b>" + s.ch + "</b></div><div><span>Base factors that apply</span><b>" + s.base + "</b></div><div><span>Scored on</span><b>Dec 24, 2026</b></div>";
+    $("#ne").hidden = !ne; $("#trend").hidden = ne; $("#f-h").textContent = ne ? "Measured factors" : "What's driving this score"; $("#f-s").textContent = ne ? "What the model could measure for this student. It adds up to a score only when enough base factors apply." : "Each factor's part of the score, largest first. The points add up to the score.";
+    $("#facs").innerHTML = s.f.map(function (f, i) { var on = open && i < 2;
+      return '<div class="acc"><h3><button class="acc__h" type="button" aria-expanded="' + on + '" aria-controls="f' + i + '">' + (ne ? '<span style="flex:1">' + f[0] + "</span>" : '<span class="fac"><b>' + f[0] + '</b><span class="fbar"><i style="width:' + f[1] + '%"></i></span><span class="num t2">' + f[1] + '%</span><span class="num pts">' + f[2] + " pts</span></span>") + SM.icon("chevD") + '</button></h3><div class="acc__b" id="f' + i + '"' + (on ? "" : " hidden") + "><p>" + f[3] + '</p><dl class="fdet"><div><dt>Value</dt><dd>' + f[4] + "</dd></div><div><dt>Band</dt><dd>" + f[5] + "</dd></div>" + (ne ? "" : "<div><dt>Points</dt><dd>" + f[6] + " of 100</dd></div>") + "<div><dt>Weight</dt><dd>" + (ne ? f[7].split(" ")[0] : f[7]) + "</dd></div></dl></div></div>"; }).join("");
+    $("#nos").innerHTML = s.no.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join("");
+    if (s.trend) $("#tcols").innerHTML = s.trend.map(function (v, i) { var t = v < 40 ? ["Low", "success-fill"] : v < 70 ? ["Medium", "warn-icon"] : ["High", "danger-fill"], l = D[i] + ", 2026: " + v + ", " + t[0]; return '<span class="tcol" role="img" tabindex="0" aria-label="' + l + '" style="--c:var(--' + t[1] + ')"><span>' + v + '</span><i style="height:' + Math.round(v * 0.88) + 'px"></i><span class="ttip">' + l + "</span></span>"; }).join("");
+  }
+  $("#s-q").addEventListener("input", function () { q = this.value; res(); });
+  $("#s-b").addEventListener("click", function () { setTimeout(function () { if (!$("#s-list").hidden) $("#s-q").focus(); }); });
+  $("#s-list").addEventListener("pick", function (e) { var id = e.detail.getAttribute("data-id"), p = P.filter(function (x) { return x[1] === id; })[0]; SM.set(p[2]); who = p; show(p[2]); });
+  $("#rc").addEventListener("click", function () { if (SM.state === "error-saving") { $("#rc-err").hidden = false; return; } if (SM.state === "not-scored") { var p = who; SM.set("low"); who = p; show("low"); } SM.toast("Score recalculated"); });
+  SM.onState(function (k) {
+    var kind = { factor: "high", recalculating: "high", loading: "high", "error-loading": "high", "error-saving": "high" }[k] || k, busy = k === "recalculating";
+    who = P.filter(function (p) { return p[2] === kind; })[0] || null; open = k === "factor"; q = k === "searching" || k === "error-search" ? "ram" : k === "no-results" ? "ramirezz" : ""; $("#s-q").value = q;
+    $("#rc-err").hidden = k !== "error-saving"; $("#rc").disabled = busy; $("#rc").setAttribute("aria-disabled", String(busy)); $("#rc").textContent = busy ? "Recalculating…" : "Recalculate";
+    res(); show(kind);
+    if (/searching|no-results|error-search/.test(k)) { $("#s-list").hidden = false; $("#s-b").setAttribute("aria-expanded", "true"); }
+  });
+})();

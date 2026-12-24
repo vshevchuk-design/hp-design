@@ -1,0 +1,211 @@
+@@meta
+{ "states": [["default","Default"],["confirm","Recompute, confirm"],["running","Run in progress"],["busy","Another run is going"],["failed","Last nightly run failed"],["overdue","Nightly run stopped"],["no-schedule","No nightly schedule"],["not-installed","Nightly run not installed"],["never-scored","Never scored"],["draft","Never published, draft"],["setup","Not set up"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error starting"],["no-access","No access"]] }
+
+@@note
+<!--
+PAGE: ARM Admin, Student Signals Model, Overview
+FOR: administrators who look after the student risk score
+PURPOSE: Shows which version of the scoring model is live, how students are spread over its tiers, and whether the scoring runs work.
+LOOKS LIKE: the current live page (same numbers, bar, table and button), drawn like the HighPoint design pages. All figures are invented.
+URL: /arm/ui/risk-scoring/admin. Nothing on this page is kept in the address.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (addresses seen on the live page; what each one fills is judged from its name, OPEN QUESTIONS 1):
+  - Live version, who published it and when: /scoring/api/models
+  - Number of students per tier: /scoring/api/tier-distribution
+  - Runs: /scoring/api/runs
+  - Nightly schedule and its health: /scoring/api/nightly-run
+  - What the user may do: /scoring/api/me
+ACTIONS: recompute every student (after a confirmation); go to Model when nothing is published yet.
+ITEMS:
+  - Tier: a colour, its name, the number of students and their share. Low green, Medium amber, High red, Not enough data grey. Names and number of tiers come from the published model; the name is always written next to the colour.
+  - Run: see the note on the Recent runs table. The page shows the six newest; the full list is on History.
+  - Nightly run problem: one warning at a time, see the notes on the Alerts.
+SEEN / NOT SEEN: the normal page and a failed run were seen live. Recompute Now was never pressed: the wording of the confirmation, running, not set up, never scored and nightly-problem states comes from the live app's own texts, shortened; how they look is new.
+OPEN QUESTIONS:
+  1. Confirm which address fills which part.
+  2. Does the page refresh itself while a run is going, and is there any progress (students done so far) to show? Here it only says it is running.
+  3. The live page shows the publisher's user ID. Can it be the person's name?
+  4. Colours if an institution sets up more or fewer than three tiers.
+-->
+
+@@body
+  <!-- ui-next: Text | as="p", secondary colour. The same sentence opens every Student Signals Model tab -->
+  <p class="lead">Your institution's scoring rules: which factors count, how much each weighs, how each turns into points, and where the tiers fall.</p>
+
+  <!-- state: "Loading", while the page's data is fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the Student Signals model"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:30%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the Student Signals model", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the data again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the Student Signals model</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- state: "No access", the user has no permission for risk scoring -->
+  <!-- ui-next: Alert | tone="warning", title "You don't have access to this page", detail "Ask an administrator to add the risk scoring permission to your role." -->
+  <div class="alert alert--warn" role="alert" data-show="no-access"><i data-ic="warn"></i><div><p><b>You don't have access to this page</b></p><p>Ask an administrator to add the risk scoring permission to your role.</p></div></div>
+
+  <!-- state: "Not set up", the institution has no model at all; nothing else is on the page -->
+  <!-- ui-next: Card | Text as="h2", Text as="p", AnchorButton -->
+  <section class="card setup" data-show="setup"><h2>Set up your Student Signals model</h2><p>Start from recommended scoring rules and adjust them. Nothing is scored until you publish.</p>
+    <!-- ui-next: AnchorButton | variant="primary", size="base", "Set up the model" --><!-- action: a link to the Model tab -->
+    <a class="btn btn--primary" href="ss-model.html">Set up the model</a></section>
+  <!-- state: "Never published", rules were saved as a draft but never published -->
+  <section class="card setup" data-show="draft"><h2>The model is not published yet</h2><p>Nothing is scored until you publish.</p>
+    <!-- ui-next: AnchorButton | variant="primary", size="base", "Continue setting up" --><!-- action: a link to the Model tab, where the draft is -->
+    <a class="btn btn--primary" href="ss-model.html">Continue setting up</a></section>
+
+  <!-- ui-next: Alert | tone="danger", one title and one detail -->
+  <!-- state: "Last nightly run failed", until a later run works -->
+  <div class="alert alert--danger" data-show="failed"><i data-ic="err"></i><div><p><b>The last nightly run failed</b></p><p>Students not yet rescored keep their score from the run before. Your PeopleSoft administrator can find the details in Process Monitor.</p></div></div>
+  <!-- ui-next: Alert | tone="warning", one title and one detail; only one of these three can show -->
+  <!-- state: "Nightly run stopped", the time of the next run has passed and it did not start. The date is that missed time -->
+  <div class="alert alert--warn" data-show="overdue"><i data-ic="warn"></i><div><p><b>The nightly run has stopped</b></p><p>The next run was due Dec 22, 2026 12:30 AM. Ask your PeopleSoft administrator to check its schedule in Process Scheduler.</p></div></div>
+  <!-- state: "No nightly schedule", the process is there but is not scheduled -->
+  <div class="alert alert--warn" data-show="no-schedule"><i data-ic="warn"></i><div><p><b>No nightly schedule is set</b></p><p>Scores change only when someone uses Recompute now, or Recalculate on a student. Ask your PeopleSoft administrator to schedule the nightly run.</p></div></div>
+  <!-- state: "Nightly run not installed". The live text also names the PeopleSoft process; the server sends that name -->
+  <div class="alert alert--warn" data-show="not-installed"><i data-ic="warn"></i><div><p><b>Scores don't refresh on their own</b></p><p>The nightly run is not installed, so scores change only when someone uses Recompute now, or Recalculate on a student. Ask your PeopleSoft administrator to install and schedule it.</p></div></div>
+
+  <div class="ov" data-hide="loading error-loading no-access setup draft">
+  <!-- ui-next: Card | one row: the version Badge, then the facts -->
+  <!-- ui-next: Badge | tone="success", size="base", "Published version <number>" -->
+  <!-- ui-next: DefinitionList | Published "<date> by <user>"; Last scored "<date and time>", or "Not scored yet"; Nightly run "<how often>, next <date and time>", or "Not scheduled" -->
+  <!-- state: while a run is going, Last scored says "Scoring every student now…" -->
+  <!-- phone: the badge on its own line, then one fact per line, label left and value right -->
+  <section class="card verline" aria-labelledby="v-h"><h2 class="vh" id="v-h">Live version</h2><span class="badge b-success">Published version 10</span>
+    <dl><div><dt>Published</dt><dd>Nov 20, 2026 by MTORRES</dd></div><div><dt>Last scored</dt><dd id="v-last"></dd></div><div><dt>Nightly run</dt><dd id="v-night"></dd></div></dl></section>
+
+  <!-- ui-next: Card with four Stat | the number, its label under it -->
+  <!-- data: students with a score; students without enough data; students in the highest tier ("In " and that tier's name); students whose tier changed in the last finished run -->
+  <!-- state: "Never scored": every number is "–". While a run is going, the numbers are from the run before -->
+  <!-- phone: two by two -->
+  <section class="card stats" aria-label="Students by the numbers"><div><b data-n="837"></b><span>Students scored</span></div><div><b data-n="6,203"></b><span>Not enough data</span></div><div><b data-n="54"></b><span>In High</span></div><div><b data-n="17"></b><span>Moved tier, last run</span></div></section>
+
+  <!-- phone: below 1200px the two cards are one under the other, Tier distribution first -->
+  <div class="cols">
+  <!-- ui-next: Card | Text as="h2" "Tier distribution", one line under it with the total -->
+  <section class="card" aria-labelledby="d-h"><div class="scard__head"><div><h2 id="d-h">Tier distribution</h2><p class="t2" id="d-sub">Current tiers of the 7,040 students with a stored result.</p></div></div>
+    <div class="dist" data-hide="never-scored">
+      <!-- ui-next: none | needs a new component: one horizontal bar, 16px high, split into one part per tier, 2px gaps, rounded ends, in the order Low, Medium, High, Not enough data -->
+      <!-- data: the part's width is the tier's share of all students; a tier with students is never thinner than 4px; a tier with none is not drawn -->
+      <!-- action: pointing at a part, or moving to it with the keyboard, shows a Tooltip "<tier>: <n> students (<share>)" -->
+      <div class="dbar" role="group" aria-label="Students by tier" id="dbar"></div>
+      <!-- ui-next: DefinitionList | the legend and the numbers in one: colour square, tier, students, share with one decimal -->
+      <ul class="dleg" id="dleg"></ul>
+    </div>
+    <!-- ui-next: EmptyState | "No one is scored yet" -->
+    <div class="empty" data-show="never-scored"><span>No one is scored yet</span></div>
+  </section>
+
+  <!-- ui-next: Card | Text as="h2" "Recent runs", the button on the right; the table below, edge to edge -->
+  <section class="card panel" aria-labelledby="r-h"><div class="scard__head rhead"><div><h2 id="r-h">Recent runs</h2></div>
+      <!-- ui-next: Button | variant="outline", size="sm", "Recompute now" -->
+      <!-- action: opens the confirmation; nothing starts yet -->
+      <!-- rule: disabled and says "Recomputing…" while a run is going, whoever started it -->
+      <button class="btn btn--sm" type="button" id="rc" data-open="rc-dlg">Recompute now</button></div>
+  <!-- ui-next: Table | columns Started, Run, Status, Scored (right), Moved tier (right). Newest first, no sorting -->
+  <!-- ui-next: Badge | the status, size="sm": "Done" tone="success", "Failed" tone="danger", "Running" tone="primary" -->
+  <!-- rule: a failed run has a second line across the whole row: "Stopped after scoring <n> students. Everyone else keeps their previous score.", then "Error for your PeopleSoft administrator: <error text>". No error text: "No reason was recorded." -->
+  <!-- rule: while a run is "Running", Scored and Moved tier show "–" -->
+  <!-- ui-next: EmptyState | "No runs yet" -->
+  <!-- phone: below 1024px every run is a card: Started with the status top right; Run, Scored and Moved tier side by side with the label above (tablet) or label and value on one line each (phone); the failure text is at the bottom of the card -->
+    <div class="runs" id="runs"></div>
+  </section></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Recompute every student now?" -->
+  <!-- state: after "Recompute now". The live page asks too; it was not opened there -->
+  <!-- data: the number of active students and the live version -->
+  <!-- action: Cancel, Esc or a click outside closes it, nothing starts -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="rc-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="rc-t" aria-describedby="rc-d">
+    <h2 id="rc-t">Recompute every student now?</h2>
+    <p id="rc-d">All 7,040 active students are scored with published version 10. It runs in the background and can take a few minutes.</p>
+    <!-- ui-next: Alert | tone="danger" -->
+    <!-- state: another run is already going: title "Another run is still going", detail "Wait for it to finish, then try again." -->
+    <!-- state: "Error starting", anything else: title "Couldn't start the run", detail "Nothing has changed. Try again." -->
+    <div class="alert alert--danger" id="rc-err" role="alert" hidden><i data-ic="err"></i><div><p><b></b></p><p></p></div></div>
+    <div class="dlg__foot">
+      <!-- ui-next: Button | variant="outline" --><button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; while it is being started it is disabled and says "Starting…" -->
+      <!-- action: starts a run for every active student. Worked: the window closes, a "Running" row appears on top of Recent runs, toast variant="success" "Recompute started". Failed: the window stays open and shows the Alert -->
+      <button class="btn btn--primary" type="button" id="rc-go">Recompute every student</button></div>
+  </div></div>
+
+@@style
+.lead { color: var(--text-2); }
+.b-run { background: var(--primary-tint); color: var(--primary-text); }
+@media (min-width: 1024px) { .runs tr.hasw td { border-bottom: 0; padding-bottom: 4px; } .runs th:first-child, .runs td:first-child { padding-left: 24px; } .runs th:last-child, .runs td:last-child { padding-right: 24px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .runs .mcards tr { padding-left: 24px; padding-right: 24px; } }
+.runs tr.why td { padding-top: 0; font-size: 12px; line-height: 16px; color: var(--text-2); } .why p + p { margin-top: 4px; } .why code { font: inherit; color: var(--text); overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .runs.mcards tr.why, .runs .mcards tr.why { display: block; border-top: 0; padding-top: 0; } .runs .mcards tr.why td { padding: 0; } .runs .mcards tr.hasw { padding-bottom: 8px; } }
+.ov { display: flex; flex-direction: column; gap: 16px; }
+.setup { padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; } .setup p { color: var(--text-2); max-width: 480px; } .setup .btn { margin-top: 12px; }
+.verline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding: 16px 24px; }
+.verline dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; } .verline dl div { display: flex; gap: 8px; } .verline dt { color: var(--text-2); } .verline dd { margin: 0; font-weight: 500; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .stats div { display: flex; flex-direction: column; gap: 4px; padding: 20px 24px; } .stats div + div { border-left: 1px solid var(--border); }
+.stats b { font-size: 24px; line-height: 32px; font-weight: 600; } .stats span { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 16px; align-items: start; }
+.rhead { align-items: center; border-bottom: 1px solid var(--border); }
+.dist { padding: 0 24px 16px; } .dbar { display: flex; gap: 2px; }
+.dseg { position: relative; min-width: 4px; height: 24px; display: flex; align-items: center; cursor: default; } .dseg::before { content: ""; width: 100%; height: 16px; border-radius: 2px; background: var(--c); } .dseg:first-child::before { border-radius: 4px 2px 2px 4px; } .dseg:last-child::before { border-radius: 2px 4px 4px 2px; }
+.dtip { position: absolute; bottom: 24px; left: 50%; translate: -50% 0; z-index: 5; display: none; padding: 4px 8px; border-radius: 6px; background: #242c36; color: #fff; font-size: 12px; line-height: 16px; white-space: nowrap; } .dseg:hover .dtip, .dseg:focus .dtip { display: block; } .dseg:nth-child(-n+3) .dtip { left: 0; translate: 0 0; }
+.dleg { list-style: none; margin: 8px 0 0; padding: 0; } .dleg li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 56px; gap: 12px; align-items: center; min-height: 40px; border-top: 1px solid var(--border); } .dleg li:first-child { border-top: 0; } .dleg i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); } .dleg b { font-weight: 600; } .dleg .t2 { text-align: right; }
+@media (max-width: 1199px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) {
+  .verline { padding: 16px; } .verline dl { width: 100%; flex-direction: column; } .verline dl div { justify-content: space-between; } .verline dd { text-align: right; }
+  .stats { grid-template-columns: 1fr 1fr; } .stats div { padding: 16px; } .stats div:nth-child(3) { border-left: 0; } .stats div:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .dist { padding: 0 16px 8px; } .scard__head.rhead { flex-wrap: nowrap; }
+}
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc;
+  // mockup-only: on a phone the current tab is scrolled into view
+  document.addEventListener("DOMContentLoaded", function () { var t = $(".sectabs [aria-current]"); if (t) t.parentNode.scrollLeft = t.offsetLeft - 16; });
+  var B = { done: '<span class="badge b-success">Done</span>', fail: '<span class="badge b-danger">Failed</span>', run: '<span class="badge b-run">Running</span>' };
+  function n(x) { return x === null ? "–" : x.toLocaleString("en-US"); }
+  // a run: [started, 1 = nightly, status, scored, moved, error]
+  function runsList(o) {
+    var L = SM.list({ el: "#runs", foot: o.foot, size: 25, empty: "No runs yet", none: "No runs yet", rows: o.rows, cols: [
+      { h: "Started", w: o.w, cell: function (r) { return '<span class="num">' + r[0] + "</span>"; } },
+      { h: "Run", cell: function (r) { return r[1] ? "Nightly run" : "Recompute now"; } },
+      { h: "Status", w: "112px", top: true, cell: function (r) { return B[r[2]]; } },
+      { h: "Scored", w: "104px", right: true, cell: function (r) { return n(r[3]); } },
+      { h: "Moved tier", w: "128px", right: true, cell: function (r) { return n(r[4]); } }] });
+    var draw = L.draw;
+    L.draw = function () {
+      draw(); var all = o.rows(), at = (L.page - 1) * L.size;
+      SM.$$("#runs tbody tr").forEach(function (tr, i) { var r = all[at + i]; if (r[2] !== "fail") return; tr.classList.add("hasw");
+        tr.insertAdjacentHTML("afterend", '<tr class="why"><td colspan="5"><p>Stopped after scoring ' + n(r[3]) + (r[3] === 1 ? " student" : " students") + ". Everyone else keeps their previous score.</p><p>" + (r[5] ? "Error for your PeopleSoft administrator: <code>" + esc(r[5]) + "</code>" : "No reason was recorded.") + "</p></td></tr>"); });
+      if (o.foot && all.length <= 25) $(o.foot).innerHTML = "";
+    };
+    return L;
+  }
+  var RUNS = [["Dec 24, 2026 12:30 AM", 1, "done", 837, 17], ["Dec 23, 2026 12:30 AM", 1, "done", 837, 9], ["Dec 22, 2026 9:12 AM", 0, "done", 836, 4], ["Dec 22, 2026 12:30 AM", 1, "fail", 0, 0, 'ORA-00904: "TIER_ID": invalid identifier'], ["Dec 21, 2026 12:30 AM", 1, "done", 836, 12], ["Dec 20, 2026 12:30 AM", 1, "done", 836, 6]];
+  var TIERS = [["Low", 503, "var(--success-fill)"], ["Medium", 280, "var(--warn-icon)"], ["High", 54, "var(--danger-fill)"], ["Not enough data", 6203, "var(--border-strong)"]], ALL = 7040;
+  function share(t) { return (t[1] / ALL * 100).toFixed(1) + "%"; }
+  $("#dbar").innerHTML = TIERS.map(function (t) { var s = t[0] + ": " + n(t[1]) + " students (" + share(t) + ")"; return '<span class="dseg" role="img" tabindex="0" aria-label="' + s + '" style="--c:' + t[2] + ";flex:" + t[1] + ' 1 0"><span class="dtip">' + s + "</span></span>"; }).join("");
+  $("#dleg").innerHTML = TIERS.map(function (t) { return '<li style="--c:' + t[2] + '"><i></i><span>' + t[0] + '</span><b class="num">' + n(t[1]) + '</b><span class="t2 num">' + share(t) + "</span></li>"; }).join("");
+  var list = runsList({ w: "34%", rows: function () { var k = SM.state;
+    if (k === "never-scored") return [];
+    if (k === "running") return [["Dec 24, 2026 10:05 AM", 0, "run", null, null]].concat(RUNS.slice(0, 5));
+    if (k === "failed") return [["Dec 24, 2026 12:30 AM", 1, "fail", 412, 3, "ORA-01555: snapshot too old"]].concat(RUNS.slice(1), [["Dec 19, 2026 12:30 AM", 1, "done", 835, 8]]);
+    if (k === "overdue") return RUNS.slice(4).concat([["Dec 19, 2026 12:30 AM", 1, "done", 835, 8], ["Dec 18, 2026 12:30 AM", 1, "done", 835, 11]]);
+    if (k === "no-schedule" || k === "not-installed") return [["Dec 22, 2026 9:12 AM", 0, "done", 836, 4], ["Dec 14, 2026 2:36 PM", 0, "done", 833, 9]];
+    return RUNS; } });
+  function fail(t, d) { var e = $("#rc-err"); e.hidden = !t; if (t) { $("b", e).textContent = t; e.querySelectorAll("p")[1].textContent = d; } }
+  $("#rc-go").addEventListener("click", function () {
+    if (SM.state === "busy") return fail("Another run is still going", "Wait for it to finish, then try again.");
+    if (SM.state === "error-saving") return fail("Couldn't start the run", "Nothing has changed. Try again.");
+    SM.set("running"); SM.toast("Recompute started");
+  });
+  SM.onState(function (k) {
+    var run = k === "running", rc = $("#rc"), none = k === "no-schedule" || k === "not-installed"; fail(); list.reset();
+    rc.disabled = run; rc.textContent = run ? "Recomputing…" : "Recompute now"; rc.setAttribute("aria-disabled", String(run));
+    $("#v-last").textContent = run ? "Scoring every student now…" : k === "never-scored" ? "Not scored yet" : none ? "Dec 22, 2026 9:12 AM" : k === "failed" ? "Dec 23, 2026 12:30 AM" : k === "overdue" ? "Dec 21, 2026 12:30 AM" : "Dec 24, 2026 12:30 AM";
+    $("#v-night").textContent = none ? "Not scheduled" : k === "overdue" ? "Daily, was due Dec 22, 2026 12:30 AM" : "Daily, next Dec 25, 2026 12:30 AM";
+    $("#d-sub").hidden = k === "never-scored";
+    var mv = { failed: "3", overdue: "12", "no-schedule": "4", "not-installed": "4" };
+    SM.$$(".stats b").forEach(function (b, i) { b.textContent = k === "never-scored" ? "–" : i === 3 && mv[k] || b.getAttribute("data-n"); });
+    if (/confirm|busy|error-saving/.test(k)) { SM.open("rc-dlg"); if (k !== "confirm") $("#rc-go").click(); }
+  });
+})();

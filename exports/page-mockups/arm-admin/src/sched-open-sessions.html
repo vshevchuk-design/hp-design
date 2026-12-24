@@ -1,0 +1,345 @@
+@@meta
+{ "narrow": true, "states": [["default","Default"],["inactive","Inactive shown"],["many","Many rows"],["deactivate","Deactivate"],["new","New, one time"],["new-repeat","New, repeating"],["new-errors","New, errors"],["error-saving","Error saving"],["discard","Discard changes"],["detail","Session"],["calendar","Dates on a calendar"],["date","A date"],["cancel-date","Cancel a date"],["edit","Edit"],["roster","Upload roster"],["roster-review","Roster changes"],["detail-empty","New session, no roster"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling Admin — Open Sessions
+FOR: scheduling administrators who set up study halls, tutoring hours and other sessions students can walk into
+PURPOSE: Lists open sessions, creates and edits them, and shows the dates and the roster of each one.
+LOOKS LIKE: the current live page (same columns, fields, order and actions), drawn like the HighPoint design pages. Three addresses in one mockup: the list, the New open session form and one session. Sample data is invented.
+URL: /arm/ui/scheduling/admin/open-sessions (list), /open-sessions/new (form), /open-sessions/<id> (one session). "Show inactive" and an open date are not kept.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (seen on the live page):
+  - List: /scheduling/open-sessions. One session: /scheduling/open-sessions/<id>, its dates /scheduling/series/api/<id>/sessions, its roster /scheduling/series/api/<id>/roster.
+  - Choices in the form (services, departments, organizers, locations) and the conflicts in the calendar: OPEN QUESTIONS 1.
+ACTIONS: show or hide inactive; add, open, edit, deactivate and reactivate a session; copy its display link; open it in the staff Scheduling page; look at a date, cancel a date; see the dates on a calendar; show the roster and replace it.
+ITEMS:
+  - Session row: name (a link) with its description under it, service, QR rotation in seconds, status Badge, actions. Status: Active = tone="success"; Inactive = tone="neutral", with Reactivate instead of Deactivate.
+  - Date row: day and time (opens the date), location or "No location", status Badge. Past and Cancelled = tone="neutral", Upcoming = tone="primary".
+  - Day in the preview calendar: a session date (blue), a date with a conflict (coloured by its first reason, the reasons in words in the list under the calendar), or a skipped date (grey, struck through). Reasons on the live page: "Busy on calendar", "Overlaps: <name of the hours>", and a holiday's own name.
+  - Roster row: student ID, name, day registered.
+OPEN QUESTIONS:
+  1. Which calls fill the form's choices and the calendar's conflicts, and whether locations depend on the department.
+  2. Active sessions couldn't be seen (every live session is inactive). To confirm: the Deactivate button and its confirmation, the "Upcoming" dates, and what an organizer sees on the day.
+  3. What deactivating does to upcoming dates and to students who reserved a seat. Both live inactive sessions have cancelled dates, so it may cancel them. Are students and the organizer told? The same for cancelling one date. The confirmations must say it.
+  4. Attendance and the summary of a date. For past dates the live panel is empty, so they couldn't be seen.
+  5. Can a session be created on dates with conflicts? The live page only counts them. The mockup allows it.
+  6. What "Review changes" shows and which IDs it refuses. The mockup shows who is added and removed. Must it be used before saving, and does saving an empty list clear the roster?
+  7. Can a past date still be cancelled? The live page offers it.
+  8. "Term" on a session is always empty and the form has no such field. Keep it?
+  9. The live table shows five past dates; older ones are only on the calendar. Is that intended, and how many upcoming dates are listed?
+  10. The live list has no search, sorting or pages. Is that enough for 50 and more sessions?
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", two links: "Migration" and "My schedule" -->
+  <!-- action: Migration opens Scheduling Migration; My schedule opens the advisor's own Scheduling page (/arm/ui/scheduling/staff) -->
+  <!-- phone: both move into a DropdownMenu behind an IconButton "More" -->
+  <a class="tlink" href="sched-migration.html">Migration</a><a class="tlink" href="#">My schedule</a>
+  <span class="pos tmore"><button class="iconbtn iconbtn--outline" type="button" aria-label="More" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><i data-ic="more"></i></button><div class="menu" id="more-menu" role="menu" hidden><a class="mi" role="menuitem" href="sched-migration.html">Migration</a><a class="mi" role="menuitem" href="#">My schedule</a></div></span>
+
+@@style
+.tlink { padding: 8px; border-radius: var(--radius); color: var(--text-2); font-weight: 600; white-space: nowrap; } .tlink:hover { background: var(--neutral-hover); color: var(--text); text-decoration: none; } .tmore { display: none; } .tmore a.mi { color: var(--text); text-decoration: none; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.vstack { display: flex; flex-direction: column; gap: 16px; } .vh2 { font-size: 20px; line-height: 28px; font-weight: 600; }
+.backl { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; } .backl svg { width: 16px; height: 16px; }
+.nm { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .nm a { font-weight: 600; } .nm .t2 { white-space: normal; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 24px; } .formfoot { display: flex; justify-content: flex-end; gap: 8px; }
+.opt-t { font-weight: 400; color: var(--text-2); }
+.sched { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px 32px; } .sched > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.short { width: 80px; } .inl { display: flex; align-items: center; gap: 8px; } .inl .tf { flex: none; }
+.days { display: flex; gap: 4px; } .day { width: 36px; height: 36px; padding: 0; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); font-size: 14px; cursor: pointer; } .day:hover { background: var(--neutral-hover); } .day[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; font-weight: 600; } .days.is-invalid .day { border-color: var(--danger-text); }
+.months { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; } .mon h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; text-align: center; }
+.mon__g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; text-align: center; font-size: 12px; } .mon__g > * { height: 32px; line-height: 32px; } .mon__g > b { height: 20px; line-height: 20px; color: var(--text-muted); font-weight: 600; } .mon__g > span { color: var(--text-2); }
+.mon__g button { margin: 0 2px; padding: 0; border: 0; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; } .k-date { background: var(--primary); color: #fff; } .k-busy { background: var(--amber-bg); color: var(--amber-text); } .k-hol { background: var(--danger-bg); color: var(--danger-text); } .k-own { background: #e8e4ff; color: #743ed8; } .k-skip { background: var(--sunken); color: var(--text-2); text-decoration: line-through; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--text-2); } .legend span { display: inline-flex; align-items: center; gap: 8px; } .legend i { width: 12px; height: 12px; border-radius: 4px; }
+.cfl { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); } .cfl li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; } .cfl li + li { border-top: 1px solid var(--border); } .cfl li > span { flex: 1; min-width: 0; }
+.facts { margin: 0; padding: 20px 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; } .facts dt { font-size: 12px; color: var(--text-2); } .facts dd { margin: 4px 0 0; font-weight: 600; }
+.dtl { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; } .dtl__t { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .dtl__a { display: flex; flex-wrap: wrap; gap: 8px; }
+.grp td { padding: 8px 16px; background: var(--surface-dim); font-size: 12px; font-weight: 600; color: var(--text-2); }
+.fold { display: flex; align-items: center; gap: 8px; width: 100%; padding: 14px 24px; border: 0; border-top: 1px solid var(--border); background: none; font-weight: 600; text-align: left; cursor: pointer; } .fold:hover { background: var(--surface-dim); } .fold svg { transition: transform .12s; color: var(--icon); } .fold[aria-expanded="true"] svg { transform: rotate(90deg); } .fold .t2 { font-weight: 400; }
+.mcal { padding: 0 24px 24px; } .mcal__h { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; } .mcal__g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .mcal__g > * { min-width: 0; border-left: 1px solid var(--border); border-top: 1px solid var(--border); margin: -1px 0 0 -1px; } .mcal__g > b { padding: 8px 4px; text-align: center; font-size: 12px; color: var(--text-muted); } .mcal__g > div { min-height: 72px; padding: 4px; font-size: 12px; } .mcal__g > div > span { display: block; text-align: right; color: var(--text-2); } .mcal__g .out { background: var(--surface-dim); }
+.evt { display: block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; background: var(--primary-tint); color: var(--primary-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .evt.off { background: var(--sunken); color: var(--text-2); text-decoration: line-through; } .evt.past { background: var(--sunken); color: var(--text-2); }
+.unseen { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-2); }
+.chg { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); } .chg p b { font-weight: 600; } .dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet__foot { justify-content: flex-end; } .sheet__head > div { flex: 1; min-width: 0; } #dates .tablewrap, #ros .tablewrap { border-top: 1px solid var(--border); } @media (min-width: 1024px) { #dates td:first-child, #dates th:first-child, #ros td:first-child, #ros th:first-child { padding-left: 24px; } }
+@media (min-width: 768px) and (max-width: 1023px) { #dates .mcards tr, #ros .mcards tr { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 1023px) { .sched { grid-template-columns: minmax(0, 1fr); } #dates tr.grp { display: block; padding: 8px 16px; background: var(--surface-dim); } #dates tr.grp td { padding: 0; } .mcards td.act { text-align: left; } }
+@media (max-width: 767px) {
+  .tlink { display: none; } .tmore { display: flex; } .topbar__end { width: auto; }
+  .card__pad { padding: 16px; } .facts { padding: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); } .months { grid-template-columns: minmax(0, 1fr); } .dtl__a { width: 100%; } .dtl__a .btn { flex: 1 1 auto; } .formfoot .btn { flex: 1; } .fold { padding: 14px 16px; } .mcal { padding: 0 16px 16px; } .evt { padding: 2px; font-size: 10px; text-overflow: clip; } .evt span { display: none; } .rowacts { display: flex; } .mcards td.mc-full .rowacts .btn { flex: 1; width: auto; } .sheet__foot .btn { flex: 1; }
+}
+
+@@body
+  <!-- ===== LIST (/open-sessions) ===== -->
+  <div class="vstack" data-show="default inactive many deactivate loading empty error-loading">
+    <h2 class="vh">Open Sessions</h2>
+    <!-- ui-next: Toolbar | two buttons on the right -->
+    <!-- phone: both buttons share the row -->
+    <div class="toolbar toolbar--end" data-hide="error-loading"><div class="row" style="gap:8px">
+      <!-- ui-next: Button | variant="outline", "Show inactive" or "Hide inactive" -->
+      <!-- action: adds the inactive sessions to the list, or takes them out; nothing is saved -->
+      <button class="btn" type="button" id="inact">Show inactive</button>
+      <!-- ui-next: AnchorButton | variant="primary", plus icon, "Add open session" --><!-- action: a link to the New open session form (/open-sessions/new) -->
+      <button class="btn btn--primary" type="button" data-go="new"><i data-ic="plus"></i>Add open session</button></div></div>
+
+    <!-- state: "Loading", while the list is being fetched --><!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+    <section class="card" data-show="loading" aria-busy="true" aria-label="Loading open sessions"><div class="skel"><div class="skel__row"><span style="width:34%"></span><span style="width:18%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:20%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:38%"></span><span style="width:16%"></span><span style="width:12%"></span></div></div></section>
+    <!-- state: "Error loading" -->
+    <!-- ui-next: ErrorState | title "Couldn't load open sessions", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again. The same for one session, with title "Couldn't load this session" -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load open sessions</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <!-- ui-next: Card --><!-- ui-next: Table | columns Name, Service, QR rotation, Status and a last column with only a screen-reader heading "Actions"; no sorting -->
+    <!-- ui-next: Badge | the status, appearance="tint", size="sm"; tones in ITEMS -->
+    <!-- ui-next: Button | variant="outline", size="sm", "Deactivate" (active rows) or "Reactivate" (inactive rows), accessible name with the session's name -->
+    <!-- action: Deactivate asks first (ConfirmDialog below). Reactivate makes the session active at once, toast variant="success" "<name> is active again"; failed: toast variant="destructive" "Couldn't reactivate <name>. Try again." -->
+    <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View <name>": a link to the session, like its name -->
+    <!-- ui-next: EmptyState | "No open sessions yet"; when there are only inactive ones: "No active open sessions" -->
+    <!-- phone: below 1024px every row is a card: name and description with the status top right, Service and QR rotation (side by side on a tablet, label and value lines on a phone), the buttons at the bottom -->
+    <section class="card panel" data-hide="loading error-loading" aria-label="Open sessions"><div id="rows"></div></section>
+  </div>
+
+  <!-- ===== NEW OPEN SESSION (/open-sessions/new) ===== -->
+  <div class="vstack" data-show="new new-repeat new-errors error-saving discard">
+    <!-- ui-next: AnchorButton | variant="link", back arrow, "All open sessions" --><!-- action: a link to the list; with changes in the form it asks first, like Cancel -->
+    <div><a class="backl" href="#" data-leave><i data-ic="back"></i>All open sessions</a></div>
+    <h2 class="vh2">New open session</h2>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't create the open session", detail "Your entries are still here. Try again." --><!-- state: "Error saving", at the top of the form, focused -->
+    <div class="alert alert--danger" role="alert" data-show="error-saving"><i data-ic="err"></i><div><p><b>Couldn't create the open session.</b> Your entries are still here. Try again.</p></div></div>
+
+    <!-- ui-next: Card | title Text as="h3" "Details" -->
+    <section class="card"><div class="card__pad"><h3 class="ct">Details</h3>
+      <!-- ui-next: Field + TextInput | "Name", required, placeholder "Math 101 open session" --><!-- rule: empty: "Enter a name." -->
+      <div class="field" data-f="name"><label for="f-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="f-name" type="text" placeholder="Math 101 open session" aria-required="true" /></div><p class="err" hidden></p></div>
+      <div class="fgrid">
+        <!-- ui-next: Field + SelectField | "Service", required, search inside the list --><!-- data: the institution's services --><!-- rule: empty: "Choose a service." -->
+        <div class="field" data-f="svc"></div>
+        <!-- ui-next: Field + SelectField | "Department", required --><!-- data: departments the user can schedule for --><!-- action: loads the organizers of that department and empties the organizer chosen before --><!-- rule: empty: "Choose a department." -->
+        <div class="field" data-f="dep"></div>
+      </div>
+      <!-- ui-next: Field + TextArea | "Description", optional, placeholder "Tue and Thu 6–8 PM, Room 234, tutor Jane" -->
+      <div class="field"><label for="f-desc">Description <span class="opt-t">(optional)</span></label><div class="tf"><textarea id="f-desc" placeholder="Tue and Thu 6–8 PM, Room 234, tutor Jane"></textarea></div></div>
+      <div class="fgrid">
+        <!-- ui-next: Field + NumberField | "Seats per date", optional, hint "Leave empty for no limit." -->
+        <!-- rule: a whole number from 1: "Enter 1 or more, or leave it empty." The live form calls it Capacity and the session page Seats per date: one name now -->
+        <div class="field" data-f="cap"><label for="f-cap">Seats per date <span class="opt-t">(optional)</span></label><div class="tf"><input id="f-cap" inputmode="numeric" type="text" /></div><p class="hint">Leave empty for no limit.</p><p class="err" hidden></p></div>
+        <!-- ui-next: Field + NumberField | "QR code changes every", unit "seconds", required, starts at 60 -->
+        <!-- rule: from 15 to 600: "Enter 15 to 600 seconds." -->
+        <div class="field" data-f="rot"><label for="f-rot">QR code changes every<span class="req" aria-hidden="true">*</span></label><div class="tf tf--unit"><input id="f-rot" inputmode="numeric" type="text" value="60" aria-required="true" /><span>seconds</span></div><p class="hint">15 to 600. A changing code stops students from sharing it.</p><p class="err" hidden></p></div>
+      </div>
+      <!-- ui-next: CheckboxRow | "Let students reserve a seat in upcoming sessions", hint "Reserved seats count toward the same limit as walk-ins."; off at first -->
+      <label class="crow"><input type="checkbox" id="f-res" /><span>Let students reserve a seat in upcoming sessions<span class="hint">Reserved seats count toward the same limit as walk-ins.</span></span></label>
+    </div></section>
+
+    <!-- ui-next: Card | title Text as="h3" "Schedule" -->
+    <section class="card"><div class="card__pad"><h3 class="ct">Schedule</h3>
+      <!-- ui-next: RadioGroupField | label "How often", choices "One time" (chosen at first) and "Repeats", in one row --><!-- action: Repeats adds the fields for the pattern; the calendar follows at once -->
+      <div class="field" role="radiogroup" aria-labelledby="f-hl"><span class="lbl" id="f-hl">How often</span><div class="row"><label class="crow"><input type="radio" name="how" value="once" /><span>One time</span></label><label class="crow"><input type="radio" name="how" value="rep" /><span>Repeats</span></label></div></div>
+      <div class="fgrid">
+        <!-- ui-next: Field + SelectField | "Organizer", required, search inside the list --><!-- data: people in the chosen department --><!-- rule: disabled with "Choose a department first" until there is one. Empty: "Choose an organizer." --><!-- action: loads the organizer's busy times into the calendar -->
+        <div class="field" data-f="org"></div>
+        <!-- ui-next: Field + SelectField | "Location", optional, first choice "No location"; each location shows its kind (in person, phone, virtual) -->
+        <div class="field" data-f="loc"></div>
+      </div>
+      <div class="sched"><div>
+        <!-- ui-next: Field + DateTimeField | "Date and start time" (One time) or "First date and start time" (Repeats), required; starts at tomorrow 9:00 AM --><!-- rule: empty or not a date: "Enter a date and time." -->
+        <div class="field" data-f="at"><label for="f-at"><span id="f-atl"></span><span class="req" aria-hidden="true">*</span></label><div class="tf tf--icon"><i data-ic="cal"></i><input id="f-at" type="text" aria-required="true" /></div><p class="err" hidden></p></div>
+        <!-- ui-next: Field + NumberField | "Length", unit "minutes", required, starts at 60 --><!-- rule: from 1: "Enter how many minutes it lasts." -->
+        <div class="field" data-f="len"><label for="f-len">Length<span class="req" aria-hidden="true">*</span></label><div class="tf tf--unit" style="width:160px"><input id="f-len" inputmode="numeric" type="text" value="60" aria-required="true" /><span>minutes</span></div><p class="err" hidden></p></div>
+        <!-- state: these four only when Repeats is chosen -->
+        <div id="rep" style="display:contents">
+          <!-- ui-next: RadioGroupField | "Repeat", choices "Weekly" (chosen at first) and "Daily" -->
+          <div class="field" role="radiogroup" aria-labelledby="f-rl"><span class="lbl" id="f-rl">Repeat</span><div class="row"><label class="crow"><input type="radio" name="frq" value="w" checked /><span>Weekly</span></label><label class="crow"><input type="radio" name="frq" value="d" /><span>Daily</span></label></div></div>
+          <!-- ui-next: Field + NumberField | "Every", unit "week" / "weeks" or "day" / "days", starts at 1 --><!-- rule: from 1: "Enter 1 or more." -->
+          <div class="field" data-f="ev"><label for="f-ev">Every</label><div class="inl"><div class="tf short"><input id="f-ev" inputmode="numeric" type="text" value="1" /></div><span id="f-evu">week</span></div><p class="err" hidden></p></div>
+          <!-- ui-next: ChipSelect | label "On", seven round day chips, several can be chosen; accessible names are the full day names --><!-- state: Weekly only --><!-- rule: none chosen: "Choose at least one day." The live form starts with Monday and Wednesday chosen -->
+          <div class="field" data-f="days"><span class="lbl" id="f-dl">On</span><div class="days" id="f-days" role="group" aria-labelledby="f-dl"></div><p class="err" hidden></p></div>
+          <!-- ui-next: RadioGroupField | "Ends": "After" with a NumberField "sessions" (12 at first), or "On date" with a DateField --><!-- rule: the field of the choice that isn't chosen is disabled. Wrong: "Enter how many sessions." or "Enter an end date after the first date." -->
+          <div class="field" data-f="end" role="radiogroup" aria-labelledby="f-el"><span class="lbl" id="f-el">Ends</span>
+            <div class="inl"><label class="crow"><input type="radio" name="end" value="n" checked /><span>After</span></label><div class="tf short"><input id="f-n" aria-label="Number of sessions" inputmode="numeric" type="text" value="12" /></div><span>sessions</span></div>
+            <div class="inl"><label class="crow"><input type="radio" name="end" value="d" /><span>On date</span></label><div class="tf tf--icon" style="width:180px"><i data-ic="cal"></i><input id="f-until" aria-label="End date" type="text" value="Apr 30, 2027" /></div></div><p class="err" hidden></p></div>
+          <!-- ui-next: Text | the pattern in one sentence, such as "Every Monday and Wednesday for 12 sessions" -->
+          <p class="t2" id="f-sum" aria-live="polite"></p>
+        </div>
+      </div>
+      <!-- ui-next: Calendar | the month of the first date and the next one, side by side; not a date picker but a preview -->
+      <!-- data: dates worked out from the pattern; conflicts from the organizer's calendar, hours, sessions and the institution's holidays. Without an organizer the dates aren't shown, as on the live page -->
+      <!-- action: pressing a session date skips it, pressing it again puts it back. A holiday starts as skipped -->
+      <!-- phone: the two months stack -->
+      <div><div class="months" id="months"></div>
+        <!-- ui-next: Text | "10 dates · 6 with conflicts · 2 skipped"; without an organizer "Choose an organizer to see the dates" -->
+        <p id="f-cnt" aria-live="polite" style="font-weight:600"></p>
+        <!-- ui-next: none | needs a new component: a colour legend for the calendar --><!-- rule: only the kinds that are in the calendar now -->
+        <div class="legend" id="f-leg"></div>
+        <!-- ui-next: none | needs a new component: a short list of dates with conflicts --><!-- data: every date with a conflict and its reasons, also beyond the two months; the live page shows the reason only on hover -->
+        <!-- ui-next: Button | variant="link", "Skip", accessible name "Skip <date>": the same as pressing the day --><!-- ui-next: Button | variant="link", "Show all 6" / "Show fewer", when there are more than three -->
+        <div id="f-cfl"></div></div></div>
+    </div></section>
+    <div class="formfoot">
+      <!-- ui-next: Button | variant="outline", "Cancel" --><!-- action: back to the list; if anything was changed, first the ConfirmDialog "Discard this open session?" -->
+      <button class="btn" type="button" data-leave>Cancel</button>
+      <!-- ui-next: Button | variant="primary", "Create open session"; while saving disabled, "Creating…" -->
+      <!-- action: checks the fields; if one is wrong shows the errors and moves to the first. Worked: opens the new session, toast variant="success" "Open session created". Failed: the Alert above -->
+      <!-- rule: always active; the live page keeps it disabled without saying what is missing. Every date skipped: "Keep at least one date." under the calendar -->
+      <button class="btn btn--primary" type="button" id="f-save">Create open session</button></div>
+  </div>
+
+  <!-- ===== ONE SESSION (/open-sessions/<id>) ===== -->
+  <div class="vstack" data-show="detail calendar date cancel-date edit roster roster-review detail-empty">
+    <!-- ui-next: AnchorButton | variant="link", back arrow, "All open sessions" -->
+    <div><a class="backl" href="#" data-go="default"><i data-ic="back"></i>All open sessions</a></div>
+    <!-- ui-next: DetailHeader | the session's name as="h2" with its status Badge, the buttons on the right --><!-- phone: the buttons go under the name -->
+    <div class="dtl"><div class="nm"><div class="dtl__t"><h2 class="vh2" id="d-name">Calculus study hall</h2><span class="badge b-success">Active</span></div><p class="t2" id="d-desc" style="max-width:560px"></p></div>
+      <div class="dtl__a">
+        <!-- ui-next: AnchorButton | variant="outline", "Open in Scheduling" --><!-- action: a link to this session on the staff Scheduling page (/arm/ui/scheduling/staff/open-sessions/<id>) -->
+        <a class="btn" href="#"><i data-ic="open"></i><span>Open in Scheduling</span></a>
+        <!-- ui-next: Button | variant="outline", "Copy display link" --><!-- action: copies the link of the screen that shows the QR code (not opened on the live page); toast variant="success" "Display link copied" -->
+        <button class="btn" type="button" data-toast="Display link copied"><i data-ic="copy"></i><span>Copy display link</span></button>
+        <!-- ui-next: Button | variant="outline", "Edit" --><!-- action: opens the Edit open session window -->
+        <button class="btn" type="button" id="d-edit"><i data-ic="edit"></i><span>Edit</span></button></div></div>
+    <!-- ui-next: Card --><!-- ui-next: DefinitionList | seven facts, label above value, four in a row --><!-- rule: no seat limit: "No limit"; no term: "None"; reservations "Allowed" or "Not allowed" (the live page says Pre-booking: Enabled) --><!-- phone: two in a row -->
+    <section class="card" aria-label="Session details"><dl class="facts"><div><dt>Department</dt><dd>Math Center</dd></div><div><dt>Service</dt><dd>Drop-in tutoring</dd></div><div><dt>Term</dt><dd>None</dd></div><div><dt>Seats per date</dt><dd id="d-cap">24</dd></div><div><dt>QR code changes every</dt><dd id="d-rot">60 seconds</dd></div><div><dt>Reservations</dt><dd id="d-res">Allowed</dd></div><div><dt>On the roster</dt><dd id="d-ros"></dd></div></dl></section>
+
+    <!-- ui-next: Card | title Text as="h3" "Dates" -->
+    <!-- ui-next: Table | columns Date, Location, Status; two groups with a grey heading row, "Upcoming" (soonest first) and "Past" (latest first); a group without dates isn't shown -->
+    <!-- ui-next: Button | variant="link", the day and time --><!-- action: opens the Sheet of that date -->
+    <!-- ui-next: EmptyState | "No dates yet" -->
+    <!-- phone: below 1024px the rows are cards under the group headings: date with the status on the right, location below -->
+    <section class="card panel" id="dates"><div class="scard__head"><h3 class="ct">Dates</h3></div><div id="drows"></div>
+      <!-- ui-next: CollapsiblePanel | "See all dates on a calendar", next to it "6 past · 8 upcoming"; closed at first -->
+      <button class="fold" type="button" id="d-fold" aria-expanded="false" aria-controls="d-cal"><i data-ic="chev"></i><span>See all dates on a calendar</span><span class="t2" id="d-sum"></span></button>
+      <!-- ui-next: Calendar | one month, Monday first, previous and next month buttons; every date with its start time; cancelled ones struck through, past ones grey --><!-- rule: times as in the table (3:00 PM); the live calendar uses 15:00 --><!-- phone: only the times in the days -->
+      <div class="mcal" id="d-cal" hidden></div></section>
+
+    <!-- ui-next: Card | title Text as="h3" "Roster" with the number of students, buttons on the right -->
+    <section class="card panel" id="ros"><div class="scard__head"><div><h3 class="ct">Roster <span class="muted" id="r-n"></span></h3></div><div class="scard__acts">
+        <!-- ui-next: Button | variant="outline", size="sm", "Upload roster" --><!-- action: opens the Upload roster window -->
+        <button class="btn btn--sm rk" type="button" id="r-up">Upload roster</button>
+        <!-- ui-next: Button | variant="ghost", size="sm", "Show" / "Hide" --><!-- rule: not shown while the roster is empty -->
+        <button class="btn btn--sm btn--ghost rk" type="button" id="r-show" aria-expanded="false" aria-controls="r-rows">Show</button></div></div>
+      <!-- ui-next: Table | columns Student ID, Name, Registered --><!-- state: after Show --><!-- ui-next: EmptyState | "No students on the roster" --><!-- phone: cards below 1024px -->
+      <div id="r-rows" hidden></div></section>
+  </div>
+
+  <!-- ===== WINDOWS ===== -->
+  <!-- ui-next: ConfirmDialog | title "Deactivate <name>?", text below, buttons "Keep active" (variant="outline") and "Deactivate" (variant="danger") -->
+  <!-- action: Deactivate makes the session inactive: it leaves the list unless inactive ones are shown; toast variant="success" "<name> is inactive". Failed: the window stays open with InlineAlert tone="error" "Couldn't deactivate it. Try again." -->
+  <div class="dlg" id="off-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="o-t"><h2 id="o-t"></h2><p>It moves to the inactive sessions. You can reactivate it later.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep active</button><button class="btn btn--danger" type="button" id="o-go">Deactivate</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Discard this open session?", text "What you entered will be lost.", buttons "Keep editing" and "Discard" (variant="danger") --><!-- rule: asked once, for Cancel, the back link and any other way off the page (the live page asks twice in a row) -->
+  <div class="dlg" id="disc-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="x-t"><h2 id="x-t">Discard this open session?</h2><p>What you entered will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" data-go="default">Discard</button></div></div></div>
+  <!-- ui-next: Sheet | one date: day and time as="h2", location and "Run by <name>" under it, status Badge --><!-- state: after pressing a date --><!-- phone: full width -->
+  <div class="sheet" id="date-sheet" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="s-t"><div class="sheet__head"><div class="nm"><h2 id="s-t"></h2><p class="t2" id="s-m"></p></div><span id="s-b"></span><!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" --><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body"><!-- rule: a cancelled date says "This session is cancelled. Attendance and summary are closed." and has no Cancel session button --><p id="s-off">This session is cancelled. Attendance and summary are closed.</p><div class="unseen" id="s-un"><b>Attendance and summary: not designed yet</b><span>For past dates the live panel is empty, and there was no upcoming date to open, so they couldn't be seen.</span></div></div>
+    <!-- ui-next: Button | variant="outline", "Cancel session" --><!-- action: asks first (ConfirmDialog below) -->
+    <div class="sheet__foot" id="s-foot"><button class="btn" type="button" id="s-cancel">Cancel session</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Cancel <day>, <time>?", text "Attendance and summary close for this date. The other dates stay.", buttons "Keep it" and "Cancel session" (variant="danger") -->
+  <!-- action: the date becomes Cancelled; toast variant="success" "Session cancelled". Failed: InlineAlert tone="error" "Couldn't cancel the session. Try again." --><!-- rule: the live window wasn't opened (OPEN QUESTIONS 3) -->
+  <div class="dlg" id="cd-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="c-t"><h2 id="c-t"></h2><p>Attendance and summary close for this date. The other dates stay.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep it</button><button class="btn btn--danger" type="button" id="c-go">Cancel session</button></div></div></div>
+  <!-- ui-next: DialogWindow | title as="h2" "Edit open session", under it "Changes apply to every date that hasn't started." --><!-- rule: service, department and schedule can't be changed here, as on the live page --><!-- phone: 16px from the screen edges, scrolls inside -->
+  <div class="dlg" id="ed-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="e-t"><div class="dhead"><div><h2 id="e-t">Edit open session</h2><p class="t2">Changes apply to every date that hasn't started.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Field + TextInput, TextArea, NumberField ×2, CheckboxRow | the same fields, rules and messages as in the form -->
+    <div class="field" data-f="e-name"><label for="e-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="e-name" type="text" /></div><p class="err" hidden></p></div>
+    <div class="field"><label for="e-desc">Description <span class="opt-t">(optional)</span></label><div class="tf"><textarea id="e-desc"></textarea></div></div>
+    <div class="fgrid"><!-- rule: hint "Leave empty for no limit. If you lower it, a full date takes no more check-ins or reservations." --><div class="field" data-f="e-cap"><label for="e-cap">Seats per date <span class="opt-t">(optional)</span></label><div class="tf"><input id="e-cap" inputmode="numeric" type="text" /></div><p class="hint">Leave empty for no limit. If you lower it, a full date takes no more check-ins or reservations.</p><p class="err" hidden></p></div>
+      <div class="field" data-f="e-rot"><label for="e-rot">QR code changes every<span class="req" aria-hidden="true">*</span></label><div class="tf tf--unit"><input id="e-rot" inputmode="numeric" type="text" /><span>seconds</span></div><p class="hint">15 to 600.</p><p class="err" hidden></p></div></div>
+    <label class="crow"><input type="checkbox" id="e-res" /><span>Let students reserve a seat in upcoming sessions</span></label>
+    <!-- ui-next: Button | "Cancel" variant="outline" and "Save" variant="primary" --><!-- action: Save checks the fields, saves and closes; toast variant="success" "Open session saved". Failed: Alert tone="danger" "Couldn't save the open session" at the top, entries kept -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="e-save">Save</button></div></div></div>
+  <!-- ui-next: DialogWindow | title as="h2" "Upload roster" and the session's name under it --><!-- state: after "Upload roster" -->
+  <div class="dlg" id="up-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="u-t"><div class="dhead"><div><h2 id="u-t">Upload roster</h2><p class="t2" id="u-n"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Alert | tone="warning", title "This list replaces the roster", detail "Anyone you leave out is removed." -->
+    <div class="alert alert--warn"><i data-ic="warn"></i><div><p><b>This list replaces the roster.</b> Anyone you leave out is removed.</p></div></div>
+    <!-- ui-next: Field + TextArea | "Student IDs", required, hint "One ID per line." --><!-- rule: starts empty, as on the live page. Empty: "Enter at least one student ID." -->
+    <div class="field" data-f="ids"><label for="u-ids">Student IDs<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="u-ids" style="min-height:140px" placeholder="SM10001&#10;SM10002"></textarea></div><p class="hint">One ID per line.</p><p class="err" hidden></p></div>
+    <!-- state: after "Review changes"; goes away when the list is edited --><!-- data: the list compared with the roster now; OPEN QUESTIONS 6 -->
+    <!-- ui-next: DefinitionList | "Added", "Removed", "Stay on the roster": the number, and the names for the first two -->
+    <div class="chg" id="u-chg" role="status" hidden></div>
+    <div class="dlg__foot"><!-- ui-next: Button | variant="outline", "Review changes" --><!-- action: shows who would be added and removed; saves nothing --><button class="btn" type="button" id="u-rev">Review changes</button><!-- ui-next: Button | variant="primary", "Save roster" --><!-- action: replaces the roster and closes; toast variant="success" "Roster saved". Failed: Alert tone="danger" "Couldn't save the roster", the IDs stay --><button class="btn btn--primary" type="button" id="u-save">Save roster</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, MO = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), MF = "January February March April May June July August September October November December".split(" "), DF = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday".split(" ");
+  var P = function (n) { return n < 10 ? "0" + n : "" + n; }, key = function (d) { return d.getFullYear() + "-" + P(d.getMonth() + 1) + "-" + P(d.getDate()); }, dn = function (d) { return DF[d.getDay()].slice(0, 3) + ", " + MO[d.getMonth()] + " " + d.getDate(); }, hm = function (d) { var h = d.getHours(); return (h % 12 || 12) + ":" + P(d.getMinutes()) + (h < 12 ? " AM" : " PM"); };
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(".err", w), b = $(".tf, .select, .days", w); if (b) b.classList.toggle("is-invalid", !!m); if (!p) return; p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + m + "</span>" : ""; }
+  var num = function (id, lo, hi) { var v = $(id).value.trim(); return /^\d+$/.test(v) && +v >= lo && +v <= (hi || 1e9); };
+  // ---- list
+  var A = [["Calculus study hall", "Work through problem sets with peer tutors. Bring your own questions.", "Drop-in tutoring", 60, 1], ["Writing center open hours", "Drafts, citations and thesis statements, any course.", "Writing support", 60, 1], ["Transfer application lab", "", "Transfer counseling", 120, 1]], I = [["Chemistry exam review", "Review ahead of the General Chemistry I final.", "Drop-in tutoring", 60, 0], ["Summer bridge check-in", "", "Orientation", 90, 0]], M = [], shown = false, cur;
+  for (var i = 0; i < 56; i++) M.push([["Statistics help desk", "Nursing skills practice and simulation lab, evening and weekend cohort", "Physics study hall", "Resume drop-in"][i % 4] + " " + (i + 1), i % 3 ? "" : "Open to every student in the program. No sign-up needed; bring your student ID.", ["Drop-in tutoring", "Career counseling"][i % 2], [60, 90, 30][i % 3], 1]);
+  var list = SM.list({ el: "#rows", size: 1000, none: "No active open sessions", empty: "No open sessions yet", match: function (r) { return shown || r[4]; }, rows: function () { return SM.state === "empty" ? [] : SM.state === "many" ? M : A.concat(shown ? I : []); },
+    cols: [{ h: "Name", w: "40%", cell: function (r) { return '<span class="nm"><a href="#" data-go="detail">' + esc(r[0]) + "</a>" + (r[1] ? '<span class="t2">' + esc(r[1]) + "</span>" : "") + "</span>"; } }, { h: "Service", cell: function (r) { return r[2]; } }, { h: "QR rotation", w: "124px", cell: function (r) { return r[3] + " sec"; } }, { h: "Status", w: "104px", top: true, cell: function (r) { return '<span class="badge ' + (r[4] ? 'b-success">Active' : 'b-neutral">Inactive') + "</span>"; } }],
+    actsW: "204px", acts: function (r) { return '<span class="rowacts"><button class="btn btn--sm" type="button" data-sw="' + esc(r[0]) + '" aria-label="' + (r[4] ? "Deactivate " : "Reactivate ") + esc(r[0]) + '">' + (r[4] ? "Deactivate" : "Reactivate") + '</button><a class="btn btn--tint" href="#" data-go="detail" aria-label="View ' + esc(r[0]) + '">View</a></span>'; } });
+  function inact(v) { shown = v; $("#inact").textContent = v ? "Hide inactive" : "Show inactive"; list.draw(); }
+  function find(n) { return A.concat(I, M).filter(function (r) { return r[0] === n; })[0]; }
+  function askOff(r) { cur = r; $("#o-t").textContent = "Deactivate " + r[0] + "?"; SM.open("off-dlg"); }
+  $("#inact").addEventListener("click", function () { inact(!shown); });
+  $("#o-go").addEventListener("click", function () { SM.close("off-dlg"); SM.toast(cur[0] + " is inactive"); });
+  // ---- form
+  var OPT = { svc: ["Service", "a service", ["Career counseling", "Drop-in tutoring", "Orientation", "Transfer counseling", "Writing support"]], dep: ["Department", "a department", ["Academic Advising", "Math Center", "Writing Center"]], org: ["Organizer", "an organizer", ["Dana Whitfield", "Marcus Oyelaran", "Priya Raman"]], loc: ["Location", "", ["No location", "Library, Room 214 (in person)", "(555) 010-0142 (phone)", "Math Center video room (virtual)"]] }, V = {}, skip = {}, all = false, dirty = false;
+  function sel(k) { var o = OPT[k], off = k === "org" && !V.dep, v = V[k] || (k === "loc" ? "No location" : ""), id = "l-" + k;
+    $('[data-f="' + k + '"]').innerHTML = '<span class="lbl" id="' + id + 'l">' + o[0] + (k === "loc" ? ' <span class="opt-t">(optional)</span>' : '<span class="req" aria-hidden="true">*</span>') + '</span><div class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"' + (off ? " disabled" : "") + '><span class="' + (v ? "" : "ph") + '">' + (v || (off ? "Choose a department first" : "Choose " + o[1])) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" data-k="' + k + '" hidden>' + o[2].map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === v) + '">' + x + "</button>"; }).join("") + '</div></div><p class="err" hidden></p>'; }
+  var rad = function (n) { return $('input[name="' + n + '"]:checked').value; }, setr = function (n, v) { $('input[name="' + n + '"][value="' + v + '"]').checked = true; };
+  var DAYS = [1, 3], HOL = { "2027-01-18": "Martin Luther King Jr. Day", "2027-02-15": "Presidents' Day", "2026-12-25": "Christmas" };
+  function why(d) { var k = key(d), r = []; if (HOL[k]) return [["hol", HOL[k]]]; if (d.getDate() % 7 === 6 || d.getDate() === 25) r.push(["busy", "Busy on calendar"]); if (d.getDate() === 10 || d.getDate() === 27) r.push(["own", "Overlaps: Advising hours"]); return r; }
+  function dates() { var s = new Date($("#f-at").value), out = [], d, n, u, ev, w0; if (isNaN(s)) return []; if (rad("how") === "once") return [s]; ev = Math.max(1, +$("#f-ev").value || 1); n = rad("end") === "n" ? +$("#f-n").value || 0 : 400; u = rad("end") === "d" ? new Date($("#f-until").value) : null; d = new Date(s); w0 = new Date(s); w0.setDate(w0.getDate() - w0.getDay());
+    for (var i = 0; i < 1500 && out.length < n; i++) { if (u && key(d) > key(u)) break; if (rad("frq") === "d" ? i % ev === 0 : DAYS.indexOf(d.getDay()) >= 0 && Math.floor(Math.round((d - w0) / 864e5) / 7) % ev === 0) out.push(new Date(d)); d.setDate(d.getDate() + 1); } return out; }
+  var isSkip = function (d) { var k = key(d); return k in skip ? skip[k] : !!HOL[k]; }, and = function (a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; };
+  function draw() {
+    var rep = rad("how") === "rep", wk = rad("frq") === "w", ev = +$("#f-ev").value || 1, on = !!V.org, ds = on ? dates() : [], map = {}, kinds = {}, s = new Date($("#f-at").value); if (isNaN(s)) s = new Date(2027, 0, 11);
+    $("#rep").style.display = rep ? "contents" : "none"; $("#f-atl").textContent = rep ? "First date and start time" : "Date and start time"; $('[data-f="days"]').hidden = !wk; $("#f-evu").textContent = (wk ? "week" : "day") + (ev > 1 ? "s" : ""); $("#f-n").disabled = rad("end") !== "n"; $("#f-until").disabled = rad("end") !== "d";
+    $("#f-days").innerHTML = DF.map(function (d, i) { return '<button class="day" type="button" data-d="' + i + '" aria-label="' + d + '" aria-pressed="' + (DAYS.indexOf(i) >= 0) + '">' + d[0] + "</button>"; }).join("");
+    $("#f-sum").textContent = wk && !DAYS.length ? "" : (wk ? "Every " + (ev > 1 ? ev + " weeks on " : "") + and(DAYS.slice().sort().map(function (d) { return DF[d]; })) : ev > 1 ? "Every " + ev + " days" : "Every day") + (rad("end") === "n" ? " for " + $("#f-n").value + " sessions" : " until " + $("#f-until").value);
+    ds.forEach(function (d) { var k = isSkip(d) ? "skip" : (why(d)[0] || ["date"])[0]; map[key(d)] = k; kinds[k] = 1; });
+    $("#months").innerHTML = [0, 1].map(function (o) { var m = new Date(s.getFullYear(), s.getMonth() + o, 1), h = "", n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); for (var i = 0; i < m.getDay(); i++) h += "<span></span>"; for (i = 1; i <= n; i++) { var d = new Date(m.getFullYear(), m.getMonth(), i), k = map[key(d)]; h += k ? '<button type="button" class="k-' + k + '" data-day="' + key(d) + '" aria-pressed="' + (k !== "skip") + '" aria-label="' + dn(d) + ": " + (k === "skip" ? "skipped" : k === "date" ? "session" : why(d).map(function (x) { return x[1]; }).join("; ")) + '">' + i + "</button>" : "<span>" + i + "</span>"; } return '<div class="mon"><h4>' + MF[m.getMonth()] + " " + m.getFullYear() + '</h4><div class="mon__g">' + "SMTWTFS".split("").map(function (x) { return '<b aria-hidden="true">' + x + "</b>"; }).join("") + h + "</div></div>"; }).join("");
+    var keep = ds.filter(function (d) { return !isSkip(d); }), cf = keep.filter(function (d) { return why(d).length; }), sk = ds.length - keep.length;
+    $("#f-cnt").textContent = !on ? "Choose an organizer to see the dates" : keep.length + (keep.length === 1 ? " date" : " dates") + (cf.length ? " · " + cf.length + " with conflicts" : "") + (sk ? " · " + sk + " skipped" : ""); $("#f-cnt").style.color = "";
+    $("#f-leg").innerHTML = [["date", "Session"], ["busy", "Busy: calendar, teaching or class"], ["hol", "Holiday or exam"], ["own", "Overlaps other hours or a session"], ["skip", "Skipped"]].filter(function (x) { return kinds[x[0]]; }).map(function (x) { return '<span><i class="k-' + x[0] + '"></i>' + x[1] + "</span>"; }).join("");
+    $("#f-cfl").innerHTML = !cf.length ? "" : '<ul class="cfl" aria-label="Dates with conflicts">' + (all ? cf : cf.slice(0, 3)).map(function (d) { return "<li><span><b>" + dn(d) + '</b><br><span class="t2">' + why(d).map(function (x) { return x[1]; }).join("; ") + '</span></span><button class="linkbtn" type="button" data-day="' + key(d) + '" aria-label="Skip ' + dn(d) + '">Skip</button></li>'; }).join("") + (cf.length > 3 ? '<li><button class="linkbtn" type="button" id="f-all">' + (all ? "Show fewer" : "Show all " + cf.length) + "</button></li>" : "") + "</ul>";
+  }
+  function formReset() { V = {}; skip = {}; all = false; dirty = false; DAYS = [1, 3]; $("#f-name").value = $("#f-desc").value = $("#f-cap").value = ""; $("#f-rot").value = $("#f-len").value = "60"; $("#f-res").checked = false; $("#f-at").value = "Dec 28, 2026, 9:00 AM"; $("#f-ev").value = "1"; $("#f-n").value = "12"; setr("how", "once"); setr("frq", "w"); setr("end", "n"); Object.keys(OPT).forEach(sel); ["name", "cap", "rot", "at", "len", "ev", "days", "end"].forEach(function (f) { err(f, ""); }); draw(); }
+  function fill() { $("#f-name").value = "Calculus study hall"; $("#f-desc").value = "Work through problem sets with peer tutors. Bring your own questions."; $("#f-cap").value = "24"; $("#f-res").checked = true; V = { svc: "Drop-in tutoring", dep: "Math Center", org: "Marcus Oyelaran", loc: "Library, Room 214 (in person)" }; Object.keys(OPT).forEach(sel); setr("how", "rep"); $("#f-at").value = "Jan 4, 2027, 3:00 PM"; dirty = true; draw(); }
+  function check() { var rep = rad("how") === "rep", s = new Date($("#f-at").value); err("name", $("#f-name").value.trim() ? "" : "Enter a name."); ["svc", "dep", "org"].forEach(function (k) { err(k, V[k] ? "" : "Choose " + OPT[k][1] + "."); }); err("cap", !$("#f-cap").value.trim() || num("#f-cap", 1) ? "" : "Enter 1 or more, or leave it empty."); err("rot", num("#f-rot", 15, 600) ? "" : "Enter 15 to 600 seconds."); err("at", isNaN(s) ? "Enter a date and time." : ""); err("len", num("#f-len", 1) ? "" : "Enter how many minutes it lasts."); err("ev", !rep || num("#f-ev", 1) ? "" : "Enter 1 or more."); err("days", !rep || rad("frq") !== "w" || DAYS.length ? "" : "Choose at least one day."); err("end", !rep ? "" : rad("end") === "n" ? (num("#f-n", 1) ? "" : "Enter how many sessions.") : new Date($("#f-until").value) > s ? "" : "Enter an end date after the first date.");
+    var x = $$(".vstack .is-invalid").filter(function (e) { return e.offsetParent; })[0]; if (x) { (x.querySelector("input, button") || x).focus(); return false; } if (!dates().some(function (d) { return !isSkip(d); })) { $("#f-cnt").textContent = "Keep at least one date."; $("#f-cnt").style.color = "var(--danger-text)"; return false; } return true; }
+  $("#f-save").addEventListener("click", function () { if (!check()) return; if (SM.state === "error-saving") { window.scrollTo(0, 0); return; } SM.set("detail"); SM.toast("Open session created"); });
+  document.addEventListener("pick", function (e) { var k = e.target.getAttribute("data-k"); if (!k) return; V[k] = e.detail.textContent; dirty = true; if (k === "dep") { V.org = ""; sel("org"); } err(k, ""); draw(); });
+  document.addEventListener("input", function (e) { if (/^f-/.test(e.target.id) || /^(how|frq|end)$/.test(e.target.name)) { dirty = true; if (!/desc|name/.test(e.target.id)) draw(); } });
+  // ---- one session
+  var D, R, NAMES = ["Ana Beltran", "Theo Lindqvist", "Grace Okafor", "Jamal Whitaker", "Mei Tanaka", "Lucas Ferreira", "Hana Novak", "Owen Bright"], S, mon, NOW = new Date(2026, 11, 24, 10);
+  function dReset(bare) { S = { n: "Calculus study hall", d: "Work through problem sets with peer tutors. Bring your own questions.", cap: "24", rot: "60", res: true }; D = [[2026, 11, 2], [2026, 11, 7], [2026, 11, 9], [2026, 11, 14, 1], [2026, 11, 16], [2027, 0, 4], [2027, 0, 6], [2027, 0, 11], [2027, 0, 13], [2027, 0, 20, 1], [2027, 0, 25], [2027, 0, 27]].map(function (x) { return { t: new Date(x[0], x[1], x[2], 15), off: !!x[3] }; }); if (bare) D = D.filter(function (x) { return x.t > NOW && !x.off; }); R = bare ? [] : NAMES.map(function (n, i) { return ["SM10" + (214 + i * 37), n, "Dec " + (1 + i % 3)]; }); mon = new Date(2026, 11, 1); ros(false); $("#d-cal").hidden = true; $("#d-fold").setAttribute("aria-expanded", "false"); dDraw(); }
+  function st(x) { return x.off ? ["b-neutral", "Cancelled"] : x.t < NOW ? ["b-neutral", "Past"] : ["", "Upcoming"]; }
+  function dDraw() { var up = D.filter(function (x) { return x.t > NOW; }), pa = D.filter(function (x) { return x.t <= NOW; }).reverse(), row = function (x) { var s = st(x); return '<tr><td><button class="linkbtn" type="button" data-date="' + D.indexOf(x) + '">' + dn(x.t) + ", " + hm(x.t) + '</button></td><td data-label="Location">Library, Room 214</td><td class="mc-top"><span class="badge ' + s[0] + '">' + s[1] + "</span></td></tr>"; }, g = function (h, a) { return a.length ? '<tr class="grp"><td colspan="3">' + h + "</td></tr>" + a.map(row).join("") : ""; };
+    $("#d-name").textContent = $("#u-n").textContent = S.n; $("#d-desc").textContent = S.d; $("#d-cap").textContent = S.cap || "No limit"; $("#d-rot").textContent = S.rot + " seconds"; $("#d-res").textContent = S.res ? "Allowed" : "Not allowed"; $("#d-ros").textContent = R.length + (R.length === 1 ? " student" : " students");
+    $("#drows").innerHTML = '<div class="tablewrap mcards"><table><colgroup><col style="width:44%"><col><col style="width:140px"></colgroup><thead><tr><th>Date</th><th>Location</th><th>Status</th></tr></thead><tbody>' + g("Upcoming", up) + g("Past", pa.slice(0, 5)) + "</tbody></table></div>"; $("#d-sum").textContent = pa.length + " past · " + up.length + " upcoming";
+    var f = new Date(mon), h = ""; f.setDate(1 - (f.getDay() + 6) % 7); for (var i = 0; i < 42; i++) { if (i === 35 && f.getMonth() !== mon.getMonth()) break; h += '<div class="' + (f.getMonth() !== mon.getMonth() ? "out" : "") + '"><span>' + f.getDate() + "</span>" + D.filter(function (x) { return key(x.t) === key(f); }).map(function (x) { return '<b class="evt' + (x.off ? " off" : x.t < NOW ? " past" : "") + '">' + hm(x.t).replace(":00", "") + "</b>"; }).join("") + "</div>"; f.setDate(f.getDate() + 1); }
+    $("#d-cal").innerHTML = '<div class="mcal__h"><button class="iconbtn" type="button" data-mon="-1" aria-label="Previous month">' + ic("chevL") + "</button><b>" + MF[mon.getMonth()] + " " + mon.getFullYear() + '</b><button class="iconbtn" type="button" data-mon="1" aria-label="Next month">' + ic("chev") + '</button></div><div class="mcal__g">' + "Mon Tue Wed Thu Fri Sat Sun".split(" ").map(function (x) { return "<b>" + x + "</b>"; }).join("") + h + "</div>";
+    $("#r-n").textContent = "(" + R.length + ")"; $("#r-show").hidden = !R.length;
+    $("#r-rows").innerHTML = R.length ? '<div class="tablewrap mcards"><table><thead><tr><th>Student ID</th><th>Name</th><th>Registered</th></tr></thead><tbody>' + R.map(function (r) { return '<tr><td class="num">' + r[0] + '</td><td data-label="Name">' + r[1] + '</td><td data-label="Registered">' + r[2] + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="empty"><span>No students on the roster</span></div>'; if (!R.length) $("#r-rows").hidden = false; }
+  function ros(on) { $("#r-rows").hidden = !on; $("#r-show").textContent = on ? "Hide" : "Show"; $("#r-show").setAttribute("aria-expanded", String(on)); }
+  function openDate(i) { var x = cur = D[i], e = new Date(x.t.getTime() + 36e5), s = st(x); $("#s-t").textContent = dn(x.t) + ", " + hm(x.t) + "–" + hm(e); $("#s-m").textContent = "Library, Room 214 · Run by Marcus Oyelaran"; $("#s-b").innerHTML = '<span class="badge ' + s[0] + '">' + s[1] + "</span>"; $("#s-off").hidden = !x.off; $("#s-un").hidden = x.off; $("#s-foot").hidden = x.off; SM.open("date-sheet"); }
+  function openEdit() { $("#e-name").value = S.n; $("#e-desc").value = S.d; $("#e-cap").value = S.cap; $("#e-rot").value = S.rot; $("#e-res").checked = S.res; ["e-name", "e-cap", "e-rot"].forEach(function (f) { err(f, ""); }); SM.open("ed-dlg"); }
+  function openUp() { $("#u-ids").value = ""; err("ids", ""); $("#u-chg").hidden = true; SM.open("up-dlg"); }
+  var ids = function () { return $("#u-ids").value.split(/\s+/).filter(Boolean); }, idsOk = function () { var ok = ids().length; err("ids", ok ? "" : "Enter at least one student ID."); if (!ok) $("#u-ids").focus(); return ok; };
+  function review() { if (!idsOk()) return; var a = ids(), add = a.filter(function (x) { return !R.some(function (r) { return r[0] === x; }); }), rem = R.filter(function (r) { return a.indexOf(r[0]) < 0; }); $("#u-chg").innerHTML = "<p><b>" + add.length + " added</b>" + (add.length ? '<br><span class="t2">' + esc(add.join(", ")) + "</span>" : "") + "</p><p><b>" + rem.length + " removed</b>" + (rem.length ? '<br><span class="t2">' + rem.map(function (r) { return r[1] + " (" + r[0] + ")"; }).join(", ") + "</span>" : "") + "</p><p><b>" + (R.length - rem.length) + " stay on the roster</b></p>"; $("#u-chg").hidden = false; }
+  $("#u-ids").addEventListener("input", function () { $("#u-chg").hidden = true; err("ids", ""); }); $("#u-rev").addEventListener("click", review);
+  $("#u-save").addEventListener("click", function () { if (!idsOk()) return; R = ids().map(function (x, i) { return R.filter(function (r) { return r[0] === x; })[0] || [x, ["Iris Caldwell", "Rafael Montes", "Sofia Lund"][i % 3], "Dec 24"]; }); dDraw(); SM.close("up-dlg"); SM.toast("Roster saved"); });
+  $("#e-save").addEventListener("click", function () { err("e-name", $("#e-name").value.trim() ? "" : "Enter a name."); err("e-cap", !$("#e-cap").value.trim() || num("#e-cap", 1) ? "" : "Enter 1 or more, or leave it empty."); err("e-rot", num("#e-rot", 15, 600) ? "" : "Enter 15 to 600 seconds."); var x = $("#ed-dlg .is-invalid"); if (x) { x.querySelector("input").focus(); return; } S = { n: $("#e-name").value.trim(), d: $("#e-desc").value, cap: $("#e-cap").value.trim(), rot: $("#e-rot").value.trim(), res: $("#e-res").checked }; dDraw(); SM.close("ed-dlg"); SM.toast("Open session saved"); });
+  function askCancel() { $("#c-t").textContent = "Cancel " + dn(cur.t) + ", " + hm(cur.t) + "?"; SM.close("date-sheet"); SM.open("cd-dlg"); }
+  $("#s-cancel").addEventListener("click", askCancel); $("#c-go").addEventListener("click", function () { cur.off = true; dDraw(); SM.close("cd-dlg"); SM.toast("Session cancelled"); });
+  $("#d-edit").addEventListener("click", openEdit); $("#r-up").addEventListener("click", openUp); $("#r-show").addEventListener("click", function () { ros($("#r-rows").hidden); });
+  $("#d-fold").addEventListener("click", function () { var c = $("#d-cal"); c.hidden = !c.hidden; this.setAttribute("aria-expanded", String(!c.hidden)); });
+  document.addEventListener("click", function (e) { var b, t = e.target; if (t.closest('a[href="#"]')) e.preventDefault();
+    if ((b = t.closest("[data-sw]"))) { var r = find(b.getAttribute("data-sw")); if (r[4]) askOff(r); else SM.toast(r[0] + " is active again"); }
+    else if ((b = t.closest("[data-day]"))) { var p = b.getAttribute("data-day").split("-"), d = new Date(+p[0], p[1] - 1, +p[2]); skip[key(d)] = !isSkip(d); dirty = true; draw(); }
+    else if ((b = t.closest(".day"))) { var n = +b.getAttribute("data-d"), at = DAYS.indexOf(n); if (at < 0) DAYS.push(n); else DAYS.splice(at, 1); dirty = true; draw(); if (DAYS.length) err("days", ""); }
+    else if (t.closest("#f-all")) { all = !all; draw(); }
+    else if (t.closest("[data-leave]")) { if (dirty) SM.open("disc-dlg"); else SM.set("default"); }
+    else if ((b = t.closest("[data-date]"))) openDate(+b.getAttribute("data-date"));
+    else if ((b = t.closest("[data-mon]"))) { mon.setMonth(mon.getMonth() + +b.getAttribute("data-mon")); dDraw(); } });
+  SM.onState(function (k) {
+    window.scrollTo(0, 0); inact(k === "inactive"); formReset(); dReset(k === "detail-empty");
+    if (k === "deactivate") askOff(A[0]);
+    if (/new-repeat|error-saving|discard/.test(k)) fill(); if (k === "discard") SM.open("disc-dlg");
+    if (k === "new-errors") { setr("how", "rep"); DAYS = []; $("#f-rot").value = "5"; draw(); check(); }
+    if (k === "detail") ros(true); if (k === "calendar") $("#d-fold").click(); if (k === "date") openDate(5); if (k === "cancel-date") { cur = D[5]; askCancel(); } if (k === "edit") openEdit();
+    if (/^roster/.test(k)) openUp(); if (k === "roster-review") { $("#u-ids").value = R.slice(0, 6).map(function (r) { return r[0]; }).concat(["SM10702", "SM10715"]).join("\n"); review(); }
+  });
+})();

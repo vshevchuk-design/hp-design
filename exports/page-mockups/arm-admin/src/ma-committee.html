@@ -1,0 +1,438 @@
+@@meta
+{"title":"Committee Assign","back":["ma-processes","Back to Manual Assignment"],"states":[["default","Start"],["query","Select a query"],["prompts","Prompts"],["lookup","Prompt lookup"],["loading","Loading"],["empty","Query found nobody"],["error-loading","Error loading"],["loaded","Students loaded"],["no-match","No search results"],["ids","File or IDs"],["ids-error","File or IDs, errors"],["ids-result","IDs, some not found"],["missing","Nothing selected"],["students","Some selected"],["many","Many rows"],["setup","Committees"],["some","Some set"],["ready","All set"],["setup-errors","Committees, errors"],["many-set","Committees, many"],["error-saving","Error saving"]]}
+
+@@note
+<!--
+PAGE: ARM Admin — Manual Assignment, Committee Assign
+FOR: administrators who assign committees to many students at once
+PURPOSE: Gives a group of students a committee, one for all of them or a different one for some.
+LOOKS LIKE: the current live page (same ways to find students, same fields and actions), drawn as steps like the other Manual Assignment flows. All people are invented.
+URL: /arm/ui/assignment/manual/committee — the address keeps nothing; the step and the choices are lost on reload.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (operation names seen on the live page; which one fills which part follows from when they ran):
+  - Queries to choose from, their prompts and lookups: /manual-assignment/api/graphql (ArmAssignmentStudentPlanQueries, ArmAssignmentQueryPromptsDialog, ArmAssignmentPromptRecordProperties, ArmAssignmentTranslateValues, ArmAssignmentQueryPromptResults).
+  - Students the query finds: /manual-assignment/api/graphql (CommitteeQueryResults).
+  - Committees: /manual-assignment/api/graphql (ArmAssignmentAllCommittees). Roles: /arm/api/graphql (CommitteeAdvisorRoles).
+  - Largest file allowed: /manual-assignment/api/graphql (CommitteeMaximumAttachmentSize). Also seen: ManualAssignmentUserLabels, probably the labels used before.
+ACTIONS: choose students with a query, a file or a list of IDs; leave people out; choose the effective date, the role and a label; set a committee for the selected students; submit. Nothing is assigned before the last button.
+ITEMS:
+  - Student row, step 1: Checkbox with "Last name, First name"; ID. The live page has only these.
+  - Student row, step 2: the same, and the new committee, "Not set" until one is set.
+  - Query row: name, description, owner ("Public" or "Private"), folder; "–" where empty.
+  - Prompt: its own label; text with a lookup, or a list of choices; required or optional.
+OPEN QUESTIONS:
+  1. "Assign to Committee" and "Assign" were not pressed on the live page, to be safe. Read from the screen: the first fills the New committee column for the ticked students, the second submits. Is that right, and does the first save nothing?
+  2. Can students without a committee be submitted and just be skipped? Here the page asks to set one or leave them out.
+  3. Does the live page ask for a confirmation before it assigns? If not, should it, for hundreds of students? Here only the button names the number.
+  4. The live page has one screen; here choosing students and setting committees are two steps, as in the other flows. Is that fine?
+  5. On the live page nobody is selected after loading, while the other flows start with everyone selected. Should they all work the same?
+  6. The live list here has no search, sorting or pages (it scrolls through everyone, 4,382 in one test). Here it works like the other flows.
+  7. The live list of committees also has names such as "Committee - Inactive" and "Expired Committee Members". Should inactive committees be hidden?
+  8. The live page shows prompts as codes (AC, LAU) and two of them as "bind4" and "bind5" instead of their names. Here they show the names. Can the names be looked up?
+  9. Leaving the page (back arrow) drops the choices without asking. Should it ask first?
+-->
+
+@@style
+/* ===== shared assign flow ===== (steps, people picker, set up, review, bottom bar: the same in every Manual Assignment flow) */
+.lead { color: var(--text-2); max-width: 720px; }
+.steps { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; gap: 12px; flex: none; } .steps li:not(:last-child) { flex: 1; } .steps li:not(:last-child)::after { content: ""; flex: 1; height: 1px; min-width: 16px; background: var(--border-strong); }
+.stp { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; border-radius: 8px; } .stp:disabled { cursor: default; }
+.stp i { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--sunken); color: var(--text-2); font-size: 12px; font-style: normal; font-weight: 600; } .stp svg { width: 16px; height: 16px; }
+.stp[aria-current] { color: var(--text); font-weight: 600; } .stp[aria-current] i, .stp.is-done i { background: var(--primary); color: #fff; }
+.flow { display: flex; flex-direction: column; gap: 20px; padding: 24px; } .flow h2 { font-size: 16px; line-height: 24px; font-weight: 600; } .flow h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; } .flow .t2 { max-width: 720px; }
+.flow__head { display: flex; flex-direction: column; gap: 4px; } .flow .utabs { margin-top: -8px; } .flow .btn { align-self: flex-start; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-dim); text-align: center; } .drop.is-invalid { border-color: var(--danger-text); }
+.orline { display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: 12px; } .orline::before, .orline::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.src { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; } .src__facts { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; min-width: 0; } .src__facts div { min-width: 0; } .src__facts dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .src__facts dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.src__acts { display: flex; gap: 8px; flex: none; }
+.missing { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; } .missing p { overflow-wrap: anywhere; }
+.pickall { display: inline-flex; align-items: center; } .pickall b { font-weight: 600; }
+#people .crow { align-items: center; } #people .crow input { margin: 0; } #people .crow span { display: inline; }
+.fgrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px; }
+.flowtable { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .flowtable .tf { width: 160px; } .flowtable .select { min-width: 0; width: 104px; } .flowtable .err { margin-top: 4px; } .flowtable:has(.listbox:not([hidden])) { overflow: visible; }
+.flowbar { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 12px 16px 12px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 17px 0 var(--page), 0 -4px 8px rgba(21, 25, 30, .06); } .flowbar__info { flex: 1; min-width: 0; color: var(--text-2); } .flowbar__info b { color: var(--text); font-weight: 600; } .flowbar .err { margin-top: 2px; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dlg__win--xl { width: min(880px, 100%); max-height: 100%; overflow: auto; } .dlg .steps { max-width: 360px; } .dlgtools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; } .dlgtools .search { margin-left: auto; } .dlgtools .crow { height: 40px; align-items: center; } .dlgtools .crow input { margin: 0; }
+.prompt { display: flex; gap: 8px; } .prompt .tf { flex: 1; } .plist { display: flex; flex-direction: column; gap: 16px; max-width: 400px; }
+.names { margin: 0; padding: 0; list-style: none; } .names li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--border); } .names li:first-child { border-top: 0; } .names span { color: var(--text-2); font-size: 12px; }
+@media (max-width: 1023px) { .mcards td[data-label] .tf input { font-size: 16px; } .fgrid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #people .mcards td.mc-full { display: none; } }
+@media (min-width: 560px) and (max-width: 1023px) { #people .mcards td:first-child, .flowtable .mcards td:first-child { flex: 0 0 100% !important; } }
+@media (min-width: 768px) { .dlg #q-kindf { width: 200px; } }
+@media (max-width: 559px) { .flowtable td[data-label] .err { max-width: 160px; text-align: left; } }
+@media (max-width: 767px) {
+  .steps { gap: 4px; align-items: flex-start; } .steps li { gap: 4px; align-items: flex-start; } .steps li:not(:last-child)::after { margin-top: 12px; min-width: 8px; } .stp { flex-direction: column; gap: 4px; font-size: 12px; line-height: 16px; } .dlg .steps { max-width: none; }
+  .flow { padding: 16px; } .fgrid3 { grid-template-columns: 1fr; } .src__acts { width: 100%; } .src__acts .btn:not(.btn--icon) { flex: 1; } .src__facts { flex-direction: column; }
+  .flowbar { flex-wrap: wrap; bottom: 0; margin: 0 -16px; padding: 12px 16px; border-width: 1px 0 0; border-radius: 0; box-shadow: 0 -4px 8px rgba(21, 25, 30, .06); } .flowbar__info { flex: 1 0 100%; } .flowbar .btn { flex: 1; } .flowbar .btn--primary { flex: 2; }
+  .dlg .search { width: 100%; margin: 0; } .dlg__win { padding: 16px; } .plist { max-width: none; } .flowtable { margin: 0 -16px; border-left: 0; border-right: 0; border-radius: 0; }
+}
+/* ===== this page ===== */
+.crow input[type="checkbox"]:indeterminate { border-color: var(--primary); background: linear-gradient(#fff, #fff) center / 8px 2px no-repeat, var(--primary); }
+.sech { font-size: 16px; line-height: 24px; font-weight: 600; }
+.comtools { align-items: flex-start; } .comtools .pickall { min-height: 40px; align-items: center; margin-top: 24px; } .comtools .crow input { margin: 0; }
+.comset { display: grid; grid-template-columns: 280px auto; gap: 8px; } .comset .lbl, .comset .err { grid-column: 1 / -1; font-weight: 600; } .comset .err { font-weight: 400; } .comset .select { min-width: 0; }
+#coms .crow, #asg .crow { align-items: center; } #coms .crow input, #asg .crow input { margin: 0; } #coms .crow span, #asg .crow span { display: inline; }
+.how { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+@media (max-width: 767px) { .comtools .pickall { margin-top: 0; min-height: 0; } .comset { width: 100%; grid-template-columns: minmax(0, 1fr) auto; } .how .seg { width: 100%; } .how .tab { flex: 1; justify-content: center; } #a-bar .toolbar__end { width: 100%; } }
+@media (min-width: 560px) and (max-width: 1023px) { #coms .mcards td:first-child, #asg .mcards td:first-child { flex: 0 0 100% !important; } }
+
+@@body
+  <!-- ui-next: Text | as="p", secondary colour: what this flow does -->
+  <p class="lead">Gives the selected students a committee. Everyone can get the same one, or some a different one.</p>
+  <!-- ui-next: Stepper | "Students", "Committees"; the first carries the number selected. A finished step shows a check mark, the current one is marked as current -->
+  <!-- action: a finished step can be pressed to go back to it; everything chosen is kept. If Stepper can't be pressed, the Back button at the bottom does the same -->
+  <!-- phone: the names sit under the numbers -->
+  <ol class="steps" id="steps" aria-label="Steps"></ol>
+
+  <!-- STEP 1, CHOOSE STUDENTS -->
+  <div id="people" class="stack" style="gap:16px">
+    <!-- ui-next: Card | title Text as="h2" "Choose students", one line of help -->
+    <section class="card flow" aria-labelledby="p-h">
+      <div class="flow__head"><h2 id="p-h"></h2><p class="t2" id="p-help"></p></div>
+
+      <!-- state: nobody loaded yet -->
+      <div id="p-none" class="flow" style="padding:0">
+        <!-- ui-next: Tabs | "Query" and "File or IDs": two ways to find the same people -->
+        <!-- rule: one way at a time. Once people are loaded the tabs are gone, until Clear -->
+        <div class="utabs" role="tablist" aria-label="How to find them"><button class="utab" type="button" role="tab" data-tab="query" aria-selected="true">Query</button><button class="utab" type="button" role="tab" data-tab="ids" aria-selected="false">File or IDs</button></div>
+        <div id="p-query" class="flow" style="padding:0;gap:16px">
+          <p class="t2">Pick a saved PeopleSoft query. You see who it finds before anything is assigned.</p>
+          <!-- ui-next: Button | variant="outline", size="base", "Select query" -->
+          <!-- action: opens the "Select a query" DialogWindow -->
+          <button class="btn" type="button" id="p-select"><i data-ic="search"></i>Select query</button>
+        </div>
+        <div id="p-ids" class="flow" style="padding:0;gap:16px" hidden>
+          <!-- ui-next: none | needs a new component: file drop area with a "Choose a file" button inside -->
+          <!-- action: dropping or choosing a file reads the IDs and looks the people up at once, the same as Find students -->
+          <!-- rule: .txt or .csv, one file, at most the size the server allows (6 MB on the live page; ask the server, don't hard-code). Wrong type: "Choose a .txt or .csv file." Too large: "The file is larger than 6 MB." Can't be read: "The file could not be read. Try again." -->
+          <!-- phone: the same area, full width -->
+          <div class="field"><span class="lbl" id="p-fl">Upload a file</span><div class="drop" id="p-drop" role="group" aria-labelledby="p-fl"><p>Drop a file here or <button class="linkbtn" type="button">choose a file</button></p><p class="t2">.txt or .csv with IDs separated by commas, up to 6 MB</p></div><p class="err" id="p-ferr" hidden></p></div>
+          <div class="orline">or</div>
+          <!-- ui-next: Field + TextArea | label "Student IDs", hint "Separate the IDs with commas." -->
+          <!-- rule: empty on Find: "Enter at least one ID." The lookup failed: "Couldn't look up the IDs. Try again." -->
+          <div class="field"><label for="p-txt" id="p-tl"></label><div class="tf" id="p-tbox"><textarea id="p-txt" placeholder="ID1, ID2, ID3"></textarea></div><p class="hint">Separate the IDs with commas.</p><p class="err" id="p-terr" hidden></p></div>
+          <!-- ui-next: Button | variant="outline", "Find students" -->
+          <!-- action: looks the IDs up. Nothing is assigned. Shows the result below and the list of people found -->
+          <button class="btn" type="button" id="p-find"></button>
+        </div>
+      </div>
+
+      <!-- state: people were loaded with a query -->
+      <div id="p-src" class="src" hidden>
+        <!-- ui-next: DefinitionList | the query's name, then every prompt with its value. An optional prompt left empty is not listed -->
+        <!-- phone: one fact under another -->
+        <dl class="src__facts" id="p-facts"></dl>
+        <div class="src__acts">
+          <!-- ui-next: Button | variant="outline", size="sm" --><!-- action: opens the query window at "Enter prompts" with the values filled in -->
+          <button class="btn btn--sm" type="button" id="p-edit">Edit</button>
+          <!-- ui-next: Button | variant="outline", size="sm" --><!-- action: runs the query again; the selection starts again -->
+          <button class="btn btn--sm" type="button" id="p-reload">Reload</button>
+          <!-- ui-next: Button | variant="outline", size="sm" --><!-- action: removes the query and its people from this step -->
+          <button class="btn btn--sm" type="button" data-clear>Clear</button>
+        </div>
+      </div>
+
+      <!-- state: people were loaded from a file or typed IDs -->
+      <div id="p-res" class="flow" style="padding:0;gap:16px" hidden>
+        <!-- ui-next: Alert | tone="success", title "<n> students found". Not shown when none were found -->
+        <div class="alert alert--success" id="p-found"><i data-ic="ok"></i><div><p><b></b></p></div></div>
+        <!-- ui-next: Alert | tone="danger", title "<n> IDs not found", detail: the IDs, separated by commas -->
+        <!-- state: when some IDs match nobody -->
+        <div class="alert alert--danger" id="p-miss" role="alert"><i data-ic="err"></i><div class="missing"><p><b>2 IDs not found.</b> <span></span></p>
+          <!-- ui-next: Button | variant="outline", size="sm", "Copy IDs" --><!-- action: copies them, toast "IDs copied" -->
+          <button class="btn btn--sm" type="button" data-toast="IDs copied"><i data-ic="copy"></i>Copy IDs</button></div></div>
+        <div class="src__acts">
+          <!-- ui-next: Button | variant="outline", size="sm" --><!-- action: back to the IDs box with the same IDs in it -->
+          <button class="btn btn--sm" type="button" id="p-reids">Edit IDs</button>
+          <!-- ui-next: Button | variant="outline", size="sm" --><!-- action: the same as Clear on a query -->
+          <button class="btn btn--sm" type="button" data-clear>Clear</button></div>
+      </div>
+    </section>
+
+    <!-- state: "Loading", while the query or the ID lookup runs. A query can take several seconds -->
+    <!-- ui-next: LoadingState | label "Finding students" -->
+    <section class="card" id="p-load" hidden><div class="loading" role="status"></div></section>
+    <!-- state: "Error loading" -->
+    <!-- ui-next: ErrorState | title "Couldn't run the query", message "Your query and its prompts are kept. Try again.", onRetry: runs it again -->
+    <section class="card" id="p-err" hidden><div class="errst"><p class="errst__t">Couldn't run the query</p><p class="errst__m">Your query and its prompts are kept. Try again.</p><button class="btn" type="button" id="p-retry">Try again</button></div></section>
+
+    <!-- state: people are loaded -->
+    <div id="p-list" class="stack" style="gap:16px">
+      <!-- ui-next: Toolbar | "Select all" on the left, search on the right -->
+      <!-- phone: search goes under it, full width -->
+      <div class="toolbar">
+        <!-- ui-next: CheckboxRow | "Select all", then "<selected> of <all> selected" -->
+        <!-- rule: nobody is selected right after loading, as on the live page. Applies to all pages of the list. Some selected: half-filled box -->
+        <span id="p-n" hidden></span><label class="crow pickall"><input type="checkbox" id="p-all" /><span>Select all · <b id="p-cnt"></b> selected</span></label>
+        <div class="toolbar__end">
+          <!-- ui-next: SearchField | placeholder "Search students" -->
+          <!-- rule: no visible label on purpose; keep a screen-reader label. Filters the loaded people while typing and doesn't change who is selected -->
+          <div class="search"><i data-ic="search"></i><label class="vh" for="p-q">Search</label><input id="p-q" type="search" /></div></div>
+      </div>
+      <!-- ui-next: Card + Table | columns in ITEMS; the name cell starts with a Checkbox, accessible name "Select <name>" -->
+      <!-- ui-next: SortHeader | every column. The header text stays grey, only the arrow of the sorted column is darker -->
+      <!-- action: the checkbox adds or removes that person; the count above, the step and the bottom bar change at once -->
+      <!-- ui-next: EmptyState | the query found nobody: "This query found no students". Nothing matches the search: "No students match your search" -->
+      <!-- phone: below 1024px every row is a card and the sort headers are gone. Tablet: checkbox and name, the other values side by side with the label above. Phone: label and value on one line each -->
+      <section class="card panel" id="p-card"><div id="rows"></div></section>
+      <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–25 of 148" and page buttons on the right -->
+      <!-- phone: centred, the two parts wrap onto two lines -->
+      <div id="pager"></div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <!-- ui-next: Card | Text as="h2" "Role and date" -->
+  <section class="card flow" id="setup" hidden aria-labelledby="s-h">
+    <!-- ui-next: Alert | tone="danger", title "Couldn't submit the assignment", detail "Your choices are still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="alert alert--danger" data-savealert role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't submit the assignment.</b> Your choices are still here. Try again.</p></div></div>
+    <h2 id="s-h">Role and date</h2>
+    <!-- phone: the fields go one under another; on a tablet two in a row -->
+    <div class="fgrid3">
+      <!-- ui-next: Field + DateField | label "Effective date", required --><!-- rule: empty: "Enter the effective date." -->
+      <div class="field" data-f="date"><label for="s-date">Effective date<span class="req" aria-hidden="true">*</span></label><div class="tf tf--icon"><i data-ic="cal"></i><input id="s-date" type="text" placeholder="MM/DD/YYYY" aria-required="true" /></div><p class="err" hidden></p></div>
+      <!-- ui-next: Field + SelectField | label "Role", required; the advising roles of the institution --><!-- rule: empty: "Choose a role." -->
+      <div class="field" data-f="role"><span class="lbl" id="s-rl">Role<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="s-rb" aria-labelledby="s-rl s-rb" aria-haspopup="listbox" aria-expanded="false" aria-controls="s-role"><span class="ph">Choose a role</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="s-role" hidden><button class="opt" type="button" role="option" aria-selected="false">Advisor</button><button class="opt" type="button" role="option" aria-selected="false">Faculty Advisor</button><button class="opt" type="button" role="option" aria-selected="false">Thesis Committee</button></div></div><p class="err" hidden></p></div>
+      <!-- ui-next: Field + TextInput | label "Process label", optional, hint "Helps you find it in the list of processes." --><!-- rule: longer than 50 characters: "Use 50 characters or fewer." -->
+      <div class="field" data-f="label"><label for="s-label">Process label <span class="muted" style="font-weight:400">(optional)</span></label><div class="tf"><input id="s-label" type="text" /></div><p class="hint">Helps you find it in the list of processes.</p><p class="err" hidden></p></div>
+    </div>
+  </section>
+  <div class="stack" id="coms" hidden style="gap:16px">
+    <!-- ui-next: Text | as="h2" "Committees", one line of help -->
+    <div class="flow__head"><h2 class="sech">Committees</h2><p class="t2">Choose a committee and set it for the selected students. For a different committee, select other students and set it again.</p></div>
+    <!-- ui-next: Toolbar | "Select all" on the left; Committee and "Set committee" on the right -->
+    <!-- phone: Select all on its own line, Committee and the button under it, full width -->
+    <div class="toolbar comtools">
+      <!-- ui-next: CheckboxRow | "Select all", then "<selected> of <all> selected" -->
+      <!-- rule: everyone from step 1 is selected at first. Applies to all pages of the list. Some selected: half-filled box -->
+      <label class="crow pickall"><input type="checkbox" id="c-all" /><span>Select all · <b id="c-cnt"></b> selected</span></label>
+      <div class="comset" data-f="com">
+        <!-- ui-next: Field + SelectField | label "Committee", with search inside the list -->
+        <!-- data: all committees (ArmAssignmentAllCommittees) -->
+        <!-- rule: "Set committee" pressed with none chosen: "Choose a committee." With no student ticked: "Select at least one student." -->
+        <span class="lbl" id="c-l">Committee<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="c-com-b" aria-labelledby="c-l c-com-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="c-com"><span class="ph">Choose a committee</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="c-com" aria-labelledby="c-l" hidden></div></div>
+        <!-- ui-next: Button | variant="outline", size="base", "Set committee"; the live page calls it "Assign to Committee" -->
+        <!-- action: puts the chosen committee in the New committee column of the ticked students and unticks them. Replaces the one they had. Nothing is saved yet (OPEN QUESTIONS 1) -->
+        <button class="btn" type="button" id="c-set">Set committee</button>
+        <p class="err" hidden></p></div>
+    </div>
+    <!-- ui-next: Card + Table | columns Student, ID, New committee; the name cell starts with a Checkbox, accessible name "Select <name>" -->
+    <!-- ui-next: SortHeader | every column; sorting by New committee puts those without one first -->
+    <!-- phone: below 1024px every row is a card and the sort headers are gone: checkbox and name, then ID and New committee with their labels -->
+    <section class="card panel" aria-label="Committees"><div id="c-rows"></div></section>
+    <!-- ui-next: TablePaginationControl | the same as in step 1 -->
+    <div id="c-pager"></div>
+  </div>
+
+  <!-- ui-next: Toolbar | bar at the bottom of the screen: what is chosen on the left, Back and the next step on the right -->
+  <!-- phone: edge to edge; the text on its own line, the buttons share the line below -->
+  <div class="flowbar" id="bar">
+    <div class="flowbar__info"><p id="b-info" aria-live="polite"></p>
+      <!-- ui-next: InlineAlert | tone="error" -->
+      <!-- state: Continue was pressed with nobody selected: "Select at least one student." Assign was pressed and some have no committee: "<n> students have no committee. Set one, or go back and leave them out." -->
+      <p class="err" id="b-err" role="alert" hidden></p></div>
+    <!-- ui-next: Button | variant="outline", "Back" --><!-- action: the step before, everything kept --><!-- state: not on the first step -->
+    <button class="btn" type="button" id="b-back">Back</button>
+    <!-- ui-next: Button | variant="primary"; step 1 "Continue to committees", step 2 "Assign <n> students" -->
+    <!-- action: checks the step; if something is missing, shows the message by it and moves there. Otherwise opens the next step -->
+    <!-- action: on the last step it sends the assignment. While sending it is disabled and says "Submitting…". Worked: opens Manual Assignment, toast variant="success" "Assignment submitted"; the new process is first in the list. Failed: the "Error saving" Alert -->
+    <!-- rule: always active; the live page keeps Assign disabled without saying what is missing -->
+    <button class="btn btn--primary" type="button" id="b-next"></button>
+  </div>
+
+  <!-- ui-next: DialogWindow | wide, title Text as="h2" "Select a query" -->
+  <!-- action: X, Cancel, Esc or a click outside closes it; the people already loaded stay as they were -->
+  <!-- phone: 16px from the screen edges, scrolls inside -->
+  <div class="dlg" id="q-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--xl" role="dialog" aria-modal="true" aria-labelledby="q-t">
+    <div class="dhead"><h2 id="q-t">Select a query</h2>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Stepper | "Query", "Prompts" -->
+    <ol class="steps" id="q-steps"></ol>
+    <!-- state: first step -->
+    <div id="q-1" class="stack" style="gap:16px">
+      <div class="dlgtools">
+        <!-- ui-next: Field + SelectField | label "Query kind", required, choices "Plan" and "Subplan" -->
+        <!-- rule: until one is chosen the list says "Choose a query kind first" -->
+        <div class="field" id="q-kindf"><span class="lbl" id="q-kl">Query kind<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="q-kb" aria-labelledby="q-kl q-kb" aria-haspopup="listbox" aria-expanded="false" aria-controls="q-kind"><span class="ph">Choose a kind</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="q-kind" hidden><button class="opt" type="button" role="option" aria-selected="false">Plan</button><button class="opt" type="button" role="option" aria-selected="false">Subplan</button></div></div></div>
+        <!-- ui-next: CheckboxRow | "Show private queries" --><!-- action: adds the signed-in user's own private queries to the list -->
+        <label class="crow"><input type="checkbox" id="q-priv" /><span>Show private queries</span></label>
+        <!-- ui-next: SearchField | placeholder "Search queries" --><!-- rule: no visible label on purpose; keep a screen-reader label -->
+        <div class="search"><i data-ic="search"></i><label class="vh" for="q-q">Search queries</label><input id="q-q" type="search" placeholder="Search queries" /></div>
+      </div>
+      <!-- ui-next: Table | columns Name, Description, Owner, Folder, and a last column with only a screen-reader heading "Actions" -->
+      <!-- ui-next: SortHeader | Name, Description, Owner, Folder -->
+      <!-- ui-next: Button | variant="tint", size="sm", "Select", accessible name "Select <query name>" --><!-- action: goes to "Prompts" for that query -->
+      <!-- ui-next: EmptyState | "No queries match your search", "No queries yet" or "Choose a query kind first" -->
+      <!-- phone: below 1024px every query is a card, Select full width at the bottom -->
+      <div class="flowtable" id="q-rows" style="margin-left:0;margin-right:0;border:1px solid var(--border);border-radius:8px"></div>
+    </div>
+    <!-- state: second step, and Edit on a loaded query -->
+    <div id="q-2" class="stack" style="gap:16px" hidden>
+      <h3 id="q-name" style="margin:0;font-size:14px"></h3>
+      <!-- ui-next: Field + TextInput or SelectField | one per prompt of the query, in the query's order. Label: the prompt's own text. Required or optional as the query says -->
+      <!-- ui-next: IconButton | variant="outline", icon search, aria-label "Look up <prompt>", after a prompt that has a list of allowed values -->
+      <!-- action: opens the "Look up <prompt>" window -->
+      <!-- rule: required and empty: "Enter <prompt>." for a text prompt, "Choose <prompt>." for a list. A query without prompts shows "This query has no prompts." -->
+      <div class="plist" id="q-prompts"></div>
+      <div class="dlg__foot">
+        <!-- ui-next: Button | variant="outline" --><!-- action: closes the window -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary", "Find students" --><!-- action: runs the query, closes the window and loads the people. Nothing is assigned -->
+        <button class="btn btn--primary" type="button" id="q-run"></button></div>
+    </div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | on top of the query window, title Text as="h2" "Look up <prompt>" -->
+  <!-- phone: 16px from the screen edges, scrolls inside -->
+  <div class="dlg" id="l-dlg" hidden style="z-index:66"><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="l-t">
+    <div class="dhead"><h2 id="l-t">Look up institution</h2><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Field + TextInput | one per search field of the prompt's lookup (code and description for an institution) -->
+    <div class="fgrid"><div class="field"><label for="l-a">Institution</label><div class="tf"><input id="l-a" type="text" /></div></div><div class="field"><label for="l-b">Description</label><div class="tf"><input id="l-b" type="text" /></div></div></div>
+    <!-- ui-next: Button | variant="outline", "Look up" --><!-- action: searches the allowed values; the first results are there when the window opens -->
+    <div><button class="btn" type="button" id="l-go">Look up</button></div>
+    <!-- ui-next: Table | the lookup's own columns, then "Select" (Button variant="tint", size="sm") --><!-- action: puts the value in the prompt and closes this window -->
+    <!-- ui-next: EmptyState | "No values match your search" -->
+    <!-- phone: below 1024px every value is a card -->
+    <div class="flowtable" id="l-rows" style="margin-left:0;margin-right:0;border:1px solid var(--border);border-radius:8px"></div>
+  </div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, num = function (n) { return n.toLocaleString("en-US"); }, plural = function (n, w) { return num(n) + " " + w + (n === 1 ? "" : "s"); };
+  // sample people, all invented
+  var LN = "Abernathy Adeyemi Albright Baird Barlow Bianchi Brandt Calloway Chandra Coyle Dalton Delacroix Dunmore Eastman Ellery Fairbanks Farrow Galindo Gorski Hadley Hale Holloway Ibarra Ingram Jansen Joyner Kessler Kimura Kowal Lachance Lindqvist Lowry Mabry Marchetti Mensah Montrose Nakamura Novak Oakes Okafor Pell Prescott Quigley Radford Rinaldi Rowland Saavedra Sinclair Strand Tamura Thorne Ueda Vance Vasquez Wexler Winslow Yates Yildiz Zamora Zeller".split(" ");
+  var FN = "Amara Blake Camille Devon Elena Felix Grace Hassan Imani Jonah Keiko Liam Maya Noel Olivia Priya Quinn Rosa Samir Tessa Uma Victor Wren Xavier Yusuf Zoe Anton Bianca Caleb".split(" ");
+  function person(i) { return { id: "S" + (204500 + i * 37), n: LN[(i * 7) % 60] + (i % 23 === 22 ? "-Featherstonehaugh Montgomery" : "") + ", " + FN[(i * 11 + (i / 60 | 0)) % 29] }; }
+  var ADV = [["ADV1042", "Bennett, Laura"], ["ADV1057", "Castillo, Marco"], ["ADV1063", "Deng, Wei"], ["ADV1088", "Foster, Keisha"], ["ADV1101", "Hughes, Daniel"], ["ADV1119", "Moreno, Ana"], ["ADV1126", "Patel, Rina"], ["ADV1140", "Whitfield, Dana"]].map(function (a) { return { id: a[0], n: a[1], inst: "PSUNV" }; });
+  var STEPS = ["Students", "Committees"], PICK = ["stu"], com, tick, role, cur;
+  var STU = [], MANY = []; for (var i = 0; i < 4382; i++) { if (i < 148) STU.push(person(i)); MANY.push(person(i)); }
+  var COMS = ["Fellowship", "Graduate Art History", "Graduate Business", "Graduate Business Faculty", "Graduate History", "Graduate Math Admissions Committee"];
+  var W = { stu: { one: "student", all: "students", id: "Student", h: "Choose students", help: "Who will get a committee. Nobody is selected at first.", need: "Select at least one student.", start: false, radio: function () { return false; }, kinds: true, data: STU, miss: ["S199001", "S210077"],
+    cols: function () { return [pickCol("Student"), col("ID", "id")]; }, queries: [["HPT_AR_STDNT_PLAN", "Advisor assign by plan", "Public", "HPT_ARM"], ["HPT_AR_STDNT_PLAN_TERM", "Students in a plan by term", "Public", "HPT_ARM"], ["HPT_AR_STDNT_PLAN_DATE", "Students in a plan by date", "Public", "HPT_ARM"]],
+    prompts: [["Institution", 1, 1, "PSUNV"], ["Status", 1, 0, "Active in program"], ["Academic program", 1, 1, "LAU"], ["Academic plan", 0, 1, ""]] } };
+  var M, side, step, kind, mode; // the page's own memory; nothing is saved
+  function sel(s) { return M[s].rows.filter(function (r) { return M[s].on[r.id]; }); }
+  function allOn(rows) { var o = {}; rows.forEach(function (r) { o[r.id] = 1; }); return o; }
+  function put(s, src, rows) { M[s] = { src: src, rows: rows, on: W[s].start && !W[s].radio() ? allOn(rows) : {} }; }
+  var col = function (h, k, w) { return { h: h, w: w, sort: function (r) { return r[k] || ""; }, cell: function (r) { return esc(r[k] || "–"); } }; };
+  var pickCol = function (h, w) { return { h: h, w: w || "34%", sort: function (r) { return r.n; }, cell: function (r) { return '<label class="crow"><input type="' + (W[side].radio() ? 'radio" name="p-one' : "checkbox") + '" data-pick="' + r.id + '"' + (M[side].on[r.id] ? " checked" : "") + ' aria-label="Select ' + esc(r.n) + '" /><span class="t1">' + esc(r.n) + "</span></label>"; } }; };
+  var opt = { el: "#rows", foot: "#pager", search: "#p-q", size: 25, cols: [], rows: function () { return M ? M[side].rows : []; }, match: function (r, q) { return Object.keys(r).some(function (k) { return String(r[k]).toLowerCase().indexOf(q) >= 0; }); } };
+  var list = SM.list(opt);
+  function boxAll(id, on, all) { var c = $(id); c.checked = all > 0 && on === all; c.indeterminate = on > 0 && on < all; }
+  function msg(el, t) { el.hidden = !t; el.innerHTML = t ? ic("err") + "<span>" + t + "</span>" : ""; }
+  function counts() {
+    if (PICK[step]) { var on = sel(side).length, all = M[side].rows.length, one = W[side].radio(); $(".pickall").hidden = one; $("#p-n").hidden = !one; $("#p-n").textContent = plural(all, W[side].one); $("#p-cnt").textContent = num(on) + " of " + num(all); boxAll("#p-all", on, all); }
+    $("#steps").innerHTML = STEPS.map(function (t, i) { var n = STEPN(i), done = i < step; return '<li><button class="stp' + (done ? " is-done" : "") + '" type="button" data-step="' + i + '"' + (i === step ? ' aria-current="step"' : "") + (i > step ? " disabled" : "") + "><i>" + (done ? ic("check") : i + 1) + "</i><span>" + t + (n ? " (" + num(n) + ")" : "") + "</span></button></li>"; }).join("");
+    $("#b-info").innerHTML = INFO(); $("#b-back").hidden = step === 0; $("#b-next").textContent = NEXTTEXT();
+  }
+  function draw() {
+    $("#people").hidden = !PICK[step]; $("#b-err").hidden = true;
+    if (PICK[step]) {
+      side = PICK[step]; var P = M[side], w = W[side], src = P.src;
+      $("#p-h").textContent = w.h; $("#p-help").textContent = w.help;
+      $("#p-none").hidden = !!src; $("#p-src").hidden = !src || src.ids; $("#p-res").hidden = !src || !src.ids; $("#p-load").hidden = mode !== "load"; $("#p-err").hidden = mode !== "err"; $("#p-list").hidden = !src || !!mode || (src.ids && !P.rows.length);
+      $("#p-tl").textContent = w.id + " IDs"; $("#p-find").textContent = $("#q-run").textContent = "Find " + w.all; $("#p-load .loading").textContent = "Finding " + w.all; $("#p-q").placeholder = "Search " + w.all; $("#p-card").setAttribute("aria-label", w.id + "s");
+      if (src && !src.ids) $("#p-facts").innerHTML = [["Query", src.q]].concat(src.p).map(function (x) { return "<div><dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd></div>"; }).join("");
+      if (src && src.ids) { $("#p-found").hidden = !P.rows.length; $("#p-found b").textContent = plural(P.rows.length, w.one) + " found"; $("#p-miss").hidden = !src.miss.length; $("#p-miss b").textContent = plural(src.miss.length, "ID") + " not found."; $("#p-miss span").textContent = src.miss.join(", "); }
+      opt.cols = w.cols(); opt.empty = "This query found no " + w.all; opt.none = "No " + w.all + " match your search"; list.sort = [w.id, 1]; list.page = 1; list.q = $("#p-q").value = ""; list.draw();
+      $(".toolbar", $("#p-list")).hidden = !P.rows.length;
+    }
+    FLOWDRAW(); counts();
+  }
+  function go(n) { step = n; mode = ""; draw(); window.scrollTo(0, 0); }
+  function later() { setTimeout(function () { if (mode === "load" && SM.state !== "loading") { mode = ""; draw(); } }, 900); }
+  function tab(k) { $$("#p-none [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === k)); }); $("#p-query").hidden = k !== "query"; $("#p-ids").hidden = k !== "ids"; }
+
+  // query window
+  function qstep(n) { $("#q-steps").innerHTML = ["Query", "Prompts"].map(function (q, i) { return '<li><span class="stp' + (i < n ? " is-done" : "") + '"' + (i === n ? ' aria-current="step"' : "") + "><i>" + (i < n ? ic("check") : i + 1) + "</i><span>" + q + "</span></span></li>"; }).join(""); $("#q-1").hidden = n > 0; $("#q-2").hidden = n < 1; }
+  function tbl(cols, rows, act) { return '<div class="tablewrap mcards"><table><thead><tr>' + cols.map(function (c, i) { return "<th" + (c.w ? ' style="width:' + c.w + '"' : "") + (c.s && !i ? ' aria-sort="ascending"' : "") + ">" + (c.s ? '<button class="sorth" type="button">' + c.h + ic("chevD") + "</button>" : c.h) + "</th>"; }).join("") + '<th style="width:104px"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (r) { return "<tr>" + cols.map(function (c, i) { return "<td" + (i ? ' data-label="' + c.h + '"' : "") + ">" + c.c(r) + "</td>"; }).join("") + '<td class="act mc-full">' + act(r) + "</td></tr>"; }).join("") + "</tbody></table></div>"; }
+  var none = function (t) { return '<div class="empty"><span>' + t + "</span></div>"; };
+  function qrows() { var w = W[side], q = $("#q-q").value.trim().toLowerCase(), all = w.queries.concat($("#q-priv").checked ? [["MY_" + w.id.toUpperCase() + "_LIST", "My own list", "Private", ""]] : []), r = all.filter(function (x) { return x.join(" ").toLowerCase().indexOf(q) >= 0; });
+    $("#q-rows").innerHTML = w.kinds && !kind ? none("Choose a query kind first") : !r.length ? none("No queries match your search") : tbl(["Name", "Description", "Owner", "Folder"].map(function (h, i) { return { h: h, s: 1, w: ["36%", "", "96px", "112px"][i], c: function (x) { return (i ? "" : '<span class="t1" style="overflow-wrap:anywhere">') + (esc(x[i]) || "–") + (i ? "" : "</span>"); } }; }), r, function (x) { return '<button class="btn btn--tint" type="button" data-q="' + x[0] + '" aria-label="Select ' + x[0] + '">Select</button>'; }); }
+  function qopen() { kind = ""; var l = $("#q-kb > span"); if (l) { l.textContent = "Choose a kind"; l.className = "ph"; } $$("#q-kind .opt").forEach(function (o) { o.setAttribute("aria-selected", "false"); }); $("#q-q").value = ""; $("#q-priv").checked = false; qstep(0); qrows(); SM.open("q-dlg"); }
+  function qprompts(name, filled) { qstep(1); $("#q-name").textContent = name;
+    $("#q-prompts").innerHTML = W[side].prompts.map(function (p, i) { var id = "q-p" + i, lab = p[0] + (p[1] ? '<span class="req" aria-hidden="true">*</span>' : ' <span class="muted" style="font-weight:400">(optional)</span>');
+      return p[2] ? '<div class="field"><label for="' + id + '">' + lab + '</label><div class="prompt"><div class="tf"><input id="' + id + '" type="text" data-p="' + p[0].toLowerCase() + '"' + (p[1] ? " data-need" : "") + ' value="' + (filled ? p[3] : "") + '" /></div><button class="iconbtn iconbtn--outline" type="button" data-look="' + p[0].toLowerCase() + '" aria-label="Look up ' + p[0].toLowerCase() + '">' + ic("search") + '</button></div><p class="err" hidden></p></div>'
+        : '<div class="field"><span class="lbl" id="' + id + 'l">' + lab + '</span><div class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span>' + p[3] + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" hidden><button class="opt" type="button" role="option" aria-selected="true">Active in program</button><button class="opt" type="button" role="option" aria-selected="false">Leave of absence</button></div></div></div>'; }).join(""); }
+  var look, LV = { institution: [["PSUNV", "PeopleSoft University"], ["GLAKE", "Great Lakes University"], ["PSCCS", "Community College System"]], "academic program": [["LAU", "Liberal Arts, undergraduate"], ["SCIU", "Science, undergraduate"], ["NURSU", "Nursing, undergraduate"]], "academic plan": [["BIOLBS", "Biology BS"], ["HISTBA", "History BA"]] };
+  function lrows() { var a = $("#l-a").value.toLowerCase(), b = $("#l-b").value.toLowerCase(), r = LV[look].filter(function (x) { return x[0].toLowerCase().indexOf(a) === 0 && x[1].toLowerCase().indexOf(b) >= 0; });
+    $("#l-rows").innerHTML = r.length ? tbl([{ h: look[0].toUpperCase() + look.slice(1), w: "36%", c: function (x) { return '<span class="t1">' + x[0] + "</span>"; } }, { h: "Description", c: function (x) { return x[1]; } }], r, function (x) { return '<button class="btn btn--tint" type="button" data-lv="' + x[0] + '" aria-label="Select ' + x[1] + '">Select</button>'; }) : none("No values match your search"); }
+  function lopen(p) { look = p; $("#l-t").textContent = "Look up " + p; $("#l-dlg label").textContent = p[0].toUpperCase() + p.slice(1); $("#l-a").value = $("#l-b").value = ""; lrows(); SM.open("l-dlg"); }
+  function fail() { if (SM.state !== "error-saving") return false; $$("[data-savealert]").forEach(function (x) { x.hidden = false; }); window.scrollTo(0, 0); return true; }
+
+  document.addEventListener("click", function (e) {
+    var b, t = e.target, w = W[side];
+    if ((b = t.closest("#steps [data-step]")) && !b.disabled) go(+b.getAttribute("data-step"));
+    else if (t.closest("#p-select")) qopen();
+    else if (t.closest("#p-edit")) { SM.open("q-dlg"); qprompts(M[side].src.q, true); }
+    else if ((b = t.closest("[data-q]"))) qprompts(b.getAttribute("data-q"), false);
+    else if ((b = t.closest("[data-look]"))) lopen(b.getAttribute("data-look"));
+    else if (t.closest("#l-go")) lrows();
+    else if ((b = t.closest("[data-lv]"))) { $('[data-p="' + look + '"]').value = b.getAttribute("data-lv"); SM.close("l-dlg"); }
+    else if (t.closest("#q-run")) { var bad = $$("#q-prompts [data-need]").filter(function (i) { var m = !i.value.trim(); i.parentNode.classList.toggle("is-invalid", m); msg($(".err", i.closest(".field")), m ? "Enter " + i.getAttribute("data-p") + "." : ""); return m; }); if (bad.length) { bad[0].focus(); return; } SM.close("q-dlg"); put(side, SRC(side, $("#q-name").textContent), w.data); mode = "load"; draw(); later(); }
+    else if (t.closest("#p-reload") || t.closest("#p-retry")) { put(side, M[side].src, M[side].rows.length || SM.state !== "error-loading" ? M[side].rows : w.data); mode = "load"; draw(); setTimeout(function () { mode = ""; draw(); }, 900); }
+    else if (t.closest("[data-clear]")) { put(side, null, []); mode = ""; $("#p-txt").value = ""; draw(); }
+    else if (t.closest("#p-reids")) { put(side, null, []); tab("ids"); draw(); }
+    else if (t.closest("#p-find")) { var v = $("#p-txt").value.split(/[\s,]+/).filter(Boolean); $("#p-tbox").classList.toggle("is-invalid", !v.length); msg($("#p-terr"), v.length ? "" : "Enter at least one ID."); if (v.length) { put(side, { ids: v, miss: v.filter(function (x) { return !w.data.some(function (r) { return r.id === x; }); }) }, w.data.filter(function (r) { return v.indexOf(r.id) >= 0; })); draw(); } }
+    else if (t.closest("#b-back")) go(step - 1);
+    else if (t.closest("#b-next")) { if (PICK[step] && !sel(side).length) { msg($("#b-err"), w.radio() ? "Select an advisor." : w.need); return; } NEXT(); }
+  });
+  document.addEventListener("change", function (e) { var p = e.target.getAttribute("data-pick"); if (p) { if (W[side].radio()) M[side].on = {}; if (e.target.checked) M[side].on[p] = 1; else delete M[side].on[p]; $("#b-err").hidden = true; PICKED(); counts(); } if (e.target.id === "p-all") { M[side].on = e.target.checked ? allOn(M[side].rows) : {}; list.draw(); $("#b-err").hidden = true; counts(); } if (e.target.id === "q-priv") qrows(); });
+  $("#q-q").addEventListener("input", qrows);
+  document.addEventListener("pick", function (e) { if (e.target.id === "q-kind") { kind = e.detail.textContent; qrows(); } });
+  document.addEventListener("tab", function (e) { if (e.target.closest("#p-none")) tab(e.detail); });
+  function SRC(s, q) { return { q: q || W[s].queries[0][0], p: W[s].prompts.filter(function (p) { return p[3]; }).map(function (p) { return [p[0], p[3]]; }) }; }
+  function clean() { mode = ""; tab("query"); $("#p-txt").value = ""; ["#p-drop", "#p-tbox"].forEach(function (x) { $(x).classList.remove("is-invalid"); }); msg($("#p-ferr"), ""); msg($("#p-terr"), ""); $$("[data-savealert]").forEach(function (x) { x.hidden = true; }); }
+  // the states the picker has in every flow; first = the first step's people
+  function pickStates(k, first) {
+    var w = W[first];
+    if (/^(loading|error-loading|empty)$/.test(k)) { put(first, SRC(first), []); mode = { loading: "load", "error-loading": "err", empty: "" }[k]; draw(); }
+    if (/^(loaded|no-match|missing)$/.test(k)) { put(first, SRC(first), w.data); draw(); }
+    if (k === "ids-result") { put(first, { ids: 1, miss: w.miss }, w.data.slice(0, 5)); draw(); }
+    if (k === "query") qopen();
+    if (k === "prompts" || k === "lookup") { SM.open("q-dlg"); qprompts(w.queries[0][0], false); if (k === "lookup") lopen("institution"); }
+    if (k === "ids") { tab("ids"); $("#p-txt").value = w.data.slice(0, 3).map(function (r) { return r.id; }).concat(w.miss[0]).join(", "); }
+    if (k === "ids-error") { tab("ids"); $("#p-drop").classList.add("is-invalid"); msg($("#p-ferr"), "Choose a .txt or .csv file."); $("#p-tbox").classList.add("is-invalid"); msg($("#p-terr"), "Enter at least one ID."); }
+    if (k === "no-match") { $("#p-q").value = "zimmer"; list.q = "zimmer"; list.draw(); }
+    if (k === "missing") $("#b-next").click();
+  }
+  var cl = SM.list({ el: "#c-rows", foot: "#c-pager", size: 25, sort: ["Student", 1], empty: "No students selected", none: "No students selected", rows: function () { return M && step === 1 ? sel("stu") : []; },
+    cols: [{ h: "Student", w: "34%", sort: function (r) { return r.n; }, cell: function (r) { return '<label class="crow"><input type="checkbox" data-cpick="' + r.id + '"' + (tick[r.id] ? " checked" : "") + ' aria-label="Select ' + esc(r.n) + '" /><span class="t1">' + esc(r.n) + "</span></label>"; } }, { h: "ID", w: "20%", sort: function (r) { return r.id; }, cell: function (r) { return r.id; } }, { h: "New committee", sort: function (r) { return com[r.id] || ""; }, cell: function (r) { return com[r.id] ? '<span class="t1">' + esc(com[r.id]) + "</span>" : '<span class="muted">Not set</span>'; } }] });
+  function FLOWDRAW() { $("#setup").hidden = $("#coms").hidden = step !== 1; if (step === 1) { cl.draw(); ticks(); } }
+  function ticks() { var s = sel("stu"), n = s.filter(function (r) { return tick[r.id]; }).length; $("#c-cnt").textContent = num(n) + " of " + num(s.length); boxAll("#c-all", n, s.length); }
+  function setN() { return sel("stu").filter(function (r) { return com[r.id]; }).length; }
+  function STEPN(i) { return i === 0 ? sel("stu").length : 0; }
+  function INFO() { var n = sel("stu").length; return step === 0 ? "<b>" + plural(n, "student") + "</b> selected" : "<b>" + num(setN()) + " of " + plural(n, "student") + "</b> with a new committee"; }
+  function NEXTTEXT() { return step === 0 ? "Continue to committees" : "Assign " + plural(sel("stu").length, "student"); }
+  function PICKED() {}
+  function pickText(id, v, ph) { var s = $('[aria-controls="' + id + '"] > span'); s.textContent = v || ph; s.className = v ? "" : "ph"; $$("#" + id + " .opt").forEach(function (o) { o.setAttribute("aria-selected", String(o.textContent === v)); }); }
+  function ferr(f, t) { var w = $('[data-f="' + f + '"]'); $(".tf, .select", w).classList.toggle("is-invalid", !!t); msg($(".err", w), t); }
+  function setRole(r) { role = r; pickText("s-role", r, "Choose a role"); }
+  function setCom(c) { cur = c; pickText("c-com", c, "Choose a committee"); }
+  function check() { var d = $("#s-date").value.trim(), l = $("#s-label").value.length, left = sel("stu").length - setN(); ferr("date", d ? "" : "Enter the effective date."); ferr("role", role ? "" : "Choose a role."); ferr("label", l > 50 ? "Use 50 characters or fewer." : "");
+    msg($("#b-err"), left ? plural(left, "student") + (left === 1 ? " has" : " have") + " no committee. Set one, or go back and leave them out." : ""); var x = $("#setup .is-invalid"); if (x) { x.scrollIntoView({ block: "center" }); ($("input", x) || x).focus({ preventScroll: true }); } return !left && !x; }
+  function NEXT() { if (step === 0) { tick = allOn(sel("stu")); go(1); return; } if (check() && !fail()) location.href = "ma-processes.html#state=submitted"; }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("#c-set")) return; var s = sel("stu").filter(function (r) { return tick[r.id]; }); ferr("com", !cur ? "Choose a committee." : !s.length ? "Select at least one student." : ""); if (!cur || !s.length) return;
+    s.forEach(function (r) { com[r.id] = cur; }); tick = {}; setCom(""); $("#b-err").hidden = true; cl.draw(); ticks(); counts(); });
+  document.addEventListener("change", function (e) { var p = e.target.getAttribute("data-cpick"); if (p) { if (e.target.checked) tick[p] = 1; else delete tick[p]; ticks(); } if (e.target.id === "c-all") { tick = e.target.checked ? allOn(sel("stu")) : {}; cl.draw(); ticks(); } });
+  document.addEventListener("pick", function (e) { if (e.target.id === "s-role") setRole(e.detail.textContent); if (e.target.id === "c-com") { setCom(e.detail.textContent); ferr("com", ""); } });
+  $("#c-com").insertAdjacentHTML("beforeend", COMS.map(function (c) { return '<button class="opt" type="button" role="option" aria-selected="false">' + c + "</button>"; }).join(""));
+  SM.onState(function (k) {
+    M = { stu: null }; com = {}; tick = {}; put("stu", null, []); clean(); $("#s-date").value = "12/24/2026"; $("#s-label").value = ""; setRole(""); setCom(""); ["date", "role", "label", "com"].forEach(function (f) { ferr(f, ""); }); cl.reset(); go(0);
+    pickStates(k, "stu");
+    if (/^(students|setup|some|ready|setup-errors|error-saving)$/.test(k)) { put("stu", SRC("stu"), STU); M.stu.on = allOn(STU.slice(0, 32)); draw(); }
+    if (k === "many") { put("stu", SRC("stu"), MANY); draw(); }
+    if (k === "many-set") { put("stu", SRC("stu"), MANY); M.stu.on = allOn(MANY); step = 0; NEXT(); MANY.forEach(function (r, i) { if (i % 7) com[r.id] = COMS[i % COMS.length]; }); cl.draw(); counts(); }
+    if (/^(setup|some|ready|setup-errors|error-saving)$/.test(k)) {
+      NEXT(); var on = sel("stu");
+      if (k === "setup") setCom(COMS[2]);
+      if (k !== "setup") { on.forEach(function (r, i) { if (/ready|error-saving/.test(k) || i % 3) com[r.id] = i % 4 ? COMS[2] : COMS[4]; }); tick = {}; setRole("Thesis Committee"); $("#s-label").value = "Spring thesis committees"; }
+      if (k === "setup-errors") { setRole(""); $("#s-date").value = ""; $("#s-label").value = "Spring 2027 thesis committees for the graduate history program"; ferr("com", "Choose a committee."); }
+      draw(); if (k === "setup-errors" || k === "error-saving") $("#b-next").click();
+    }
+    if (k !== "setup-errors") window.scrollTo(0, 0);
+  });
+})();

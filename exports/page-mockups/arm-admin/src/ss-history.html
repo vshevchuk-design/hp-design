@@ -1,0 +1,127 @@
+@@meta
+{ "states": [["default","Default"],["open","Versions open"],["running","Run in progress"],["many","Many versions and runs"],["empty","Never published"],["loading","Loading"],["error-versions","Error, versions"],["error-runs","Error, runs"]] }
+
+@@note
+<!--
+PAGE: ARM Admin, Student Signals Model, History
+FOR: administrators who look after the student risk score
+PURPOSE: Shows every published version of the scoring model with what changed in it, and every scoring run.
+LOOKS LIKE: the current live page (same two lists, same facts), drawn like the HighPoint design pages. Versions, users and figures are invented.
+URL: /arm/ui/risk-scoring/admin/history. Which versions are open is not kept in the address.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA (addresses seen on the live page; what each one fills is judged from its name, OPEN QUESTIONS 1):
+  - Versions, their rules and publisher: /scoring/api/models and /scoring/api/models/<id>/versions
+  - Factor names used in the change lines: /scoring/api/factor-catalog
+  - Runs: /scoring/api/runs
+ACTIONS: open and close a version. The page only shows history: the live one has no restore, compare or delete, and none was added.
+ITEMS:
+  - Version: "Version <number>"; Badge "Live" tone="success" (one at most) or "Retired" tone="neutral"; the template it follows: "Balanced", "Custom", or "Custom (based on Balanced)"; "Published <date and time> by <user>"; an optional comment, such as "Upgraded to the updated Balanced template". A version published by the system has no user.
+  - Change lines, compared with the version before: "<Factor> weight <old> → <new>", "<Factor> thresholds changed", "<Factor> added (weight <n>)", "Tier <old name> renamed <new name>". There may be more kinds (a factor removed, a tier range changed): OPEN QUESTIONS 2.
+  - Run: see the note on the Scoring runs table.
+OPEN QUESTIONS:
+  1. Confirm which address fills which part.
+  2. The full list of change lines the server or page can produce.
+  3. "Thresholds changed" does not say from what to what. Should it?
+  4. The live page lists every run with no pages. With a run each night that is 365 rows a year; pages of 25 are drawn here for more than 25 runs. Are all runs kept?
+  5. The live page shows the publisher's user ID. Can it be the person's name?
+-->
+
+@@body
+  <!-- ui-next: Text | as="p", secondary colour. The same sentence opens every Student Signals Model tab -->
+  <p class="lead">Your institution's scoring rules: which factors count, how much each weighs, how each turns into points, and where the tiers fall.</p>
+
+  <!-- ui-next: Card | Text as="h2" "Model versions", one line under it, then the versions edge to edge with hairlines -->
+  <section class="card panel" aria-labelledby="m-h"><div class="scard__head"><div><h2 id="m-h">Model versions</h2><p class="t2" data-hide="empty">Newest first. Open a version to see what changed from the one before.</p></div></div>
+    <!-- state: "Loading" --><!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+    <div data-show="loading" aria-busy="true" aria-label="Loading versions"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:30%"></span></div></div></div>
+    <!-- state: "Error, versions"; the runs below still work -->
+    <!-- ui-next: ErrorState | title "Couldn't load the versions", message "Check your connection and try again.", onRetry: fetches the versions again -->
+    <div class="errst" data-show="error-versions"><p class="errst__t">Couldn't load the versions</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>
+    <!-- ui-next: EmptyState | "No published versions yet" -->
+    <div class="empty" data-show="empty"><span>No published versions yet</span></div>
+    <!-- ui-next: Accordion | one item per version, all closed at first, several can be open. The heading (h3) holds the version, its Badge and the facts from ITEMS -->
+    <!-- action: opens or closes that version's changes; nothing is saved -->
+    <!-- rule: an open version shows a bullet list of its changes. No scoring changes: "There are no scoring changes from version <number before>." The oldest: "The first version of this model." -->
+    <!-- phone: the facts go under the version and its badge, one per line -->
+    <div id="vers" data-hide="loading error-versions empty"></div>
+  </section>
+
+  <!-- ui-next: Card | Text as="h2" "Scoring runs", one line under it, then the table edge to edge -->
+  <section class="card panel" aria-labelledby="r-h"><div class="scard__head"><div><h2 id="r-h">Scoring runs</h2><p class="t2" data-hide="empty">Nightly runs and the ones an administrator started.</p></div></div>
+    <div data-show="loading" aria-busy="true" aria-label="Loading runs"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:30%"></span></div></div></div>
+    <!-- state: "Error, runs"; the versions above still work -->
+    <!-- ui-next: ErrorState | title "Couldn't load the runs", message "Check your connection and try again.", onRetry: fetches the runs again -->
+    <div class="errst" data-show="error-runs"><p class="errst__t">Couldn't load the runs</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>
+  <!-- ui-next: Table | columns Started, Run, Status, Scored (right), Moved tier (right). Newest first, no sorting -->
+  <!-- ui-next: Badge | the status, size="sm": "Done" tone="success", "Failed" tone="danger", "Running" tone="primary" -->
+  <!-- rule: a failed run has a second line across the whole row: "Stopped after scoring <n> students. Everyone else keeps their previous score.", then "Error for your PeopleSoft administrator: <error text>". No error text: "No reason was recorded." -->
+  <!-- rule: while a run is "Running", Scored and Moved tier show "–" -->
+  <!-- ui-next: EmptyState | "No runs yet" -->
+  <!-- phone: below 1024px every run is a card: Started with the status top right; Run, Scored and Moved tier side by side with the label above (tablet) or label and value on one line each (phone); the failure text is at the bottom of the card -->
+    <!-- rule: the live page repeats each error below the table with a link to Oracle's help; here it is only in its row -->
+    <div class="runs" id="runs" data-hide="loading error-runs"></div>
+  </section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and page buttons on the right -->
+  <!-- rule: only when there are more than 25 runs -->
+  <!-- phone: centred, the two parts wrap onto two lines -->
+  <div id="pager" data-hide="loading error-runs empty"></div>
+
+@@style
+.lead { color: var(--text-2); }
+.b-run { background: var(--primary-tint); color: var(--primary-text); }
+@media (min-width: 1024px) { .runs tr.hasw td { border-bottom: 0; padding-bottom: 4px; } .runs th:first-child, .runs td:first-child { padding-left: 24px; } .runs th:last-child, .runs td:last-child { padding-right: 24px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .runs .mcards tr { padding-left: 24px; padding-right: 24px; } }
+.runs tr.why td { padding-top: 0; font-size: 12px; line-height: 16px; color: var(--text-2); } .why p + p { margin-top: 4px; } .why code { font: inherit; color: var(--text); overflow-wrap: anywhere; }
+@media (max-width: 1023px) { .runs.mcards tr.why, .runs .mcards tr.why { display: block; border-top: 0; padding-top: 0; } .runs .mcards tr.why td { padding: 0; } .runs .mcards tr.hasw { padding-bottom: 8px; } }
+.acc { border-top: 1px solid var(--border); } .acc h3 { font-size: inherit; font-weight: inherit; }
+.acc__h { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 24px; border: 0; background: none; text-align: left; cursor: pointer; } .acc__h:hover { background: var(--surface-dim); } .acc__h:focus-visible { outline-offset: -2px; }
+.acc__h > svg { color: var(--icon); transition: transform .12s; } .acc__h[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.acc__b { padding: 0 24px 20px; }
+@media (max-width: 767px) { .acc__h { padding: 12px 16px; } .acc__b { padding: 0 16px 16px; } }
+#vers .acc__h { flex-wrap: nowrap; } .ver { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .ver b { font-weight: 600; min-width: 80px; } .ver__m { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 24px; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.chg { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 1023px) { .ver__m { width: 100%; margin: 0; justify-content: flex-start; } }
+@media (max-width: 767px) { .ver b { min-width: 0; } .ver__m { flex-direction: column; } .scard__head:has(+ div) { padding-bottom: 16px; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc;
+  // mockup-only: on a phone the current tab is scrolled into view
+  document.addEventListener("DOMContentLoaded", function () { var t = $(".sectabs [aria-current]"); if (t) t.parentNode.scrollLeft = t.offsetLeft - 16; });
+  var B = { done: '<span class="badge b-success">Done</span>', fail: '<span class="badge b-danger">Failed</span>', run: '<span class="badge b-run">Running</span>' };
+  function n(x) { return x === null ? "–" : x.toLocaleString("en-US"); }
+  // a run: [started, 1 = nightly, status, scored, moved, error]
+  function runsList(o) {
+    var L = SM.list({ el: "#runs", foot: o.foot, size: 25, empty: "No runs yet", none: "No runs yet", rows: o.rows, cols: [
+      { h: "Started", w: o.w, cell: function (r) { return '<span class="num">' + r[0] + "</span>"; } },
+      { h: "Run", cell: function (r) { return r[1] ? "Nightly run" : "Recompute now"; } },
+      { h: "Status", w: "112px", top: true, cell: function (r) { return B[r[2]]; } },
+      { h: "Scored", w: "104px", right: true, cell: function (r) { return n(r[3]); } },
+      { h: "Moved tier", w: "128px", right: true, cell: function (r) { return n(r[4]); } }] });
+    var draw = L.draw;
+    L.draw = function () {
+      draw(); var all = o.rows(), at = (L.page - 1) * L.size;
+      SM.$$("#runs tbody tr").forEach(function (tr, i) { var r = all[at + i]; if (r[2] !== "fail") return; tr.classList.add("hasw");
+        tr.insertAdjacentHTML("afterend", '<tr class="why"><td colspan="5"><p>Stopped after scoring ' + n(r[3]) + (r[3] === 1 ? " student" : " students") + ". Everyone else keeps their previous score.</p><p>" + (r[5] ? "Error for your PeopleSoft administrator: <code>" + esc(r[5]) + "</code>" : "No reason was recorded.") + "</p></td></tr>"); });
+      if (o.foot && all.length <= 25) $(o.foot).innerHTML = "";
+    };
+    return L;
+  }
+  var RUNS = [["Dec 24, 2026 12:30 AM", 1, "done", 837, 17], ["Dec 23, 2026 12:30 AM", 1, "done", 837, 9], ["Dec 22, 2026 9:12 AM", 0, "done", 836, 4], ["Dec 22, 2026 12:30 AM", 1, "fail", 0, 0, 'ORA-00904: "TIER_ID": invalid identifier'], ["Dec 21, 2026 12:30 AM", 1, "done", 836, 12], ["Dec 20, 2026 12:30 AM", 1, "done", 836, 6]];
+  document.addEventListener("click", function (e) { var b = e.target.closest(".acc__h"); if (!b) return; var on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(on)); document.getElementById(b.getAttribute("aria-controls")).hidden = !on; });
+  RUNS = RUNS.concat([["Dec 19, 2026 12:30 AM", 1, "done", 835, 8], ["Dec 18, 2026 12:30 AM", 1, "done", 835, 11], ["Dec 17, 2026 12:30 AM", 1, "done", 834, 7], ["Dec 16, 2026 12:30 AM", 1, "fail", 0, 0, ""], ["Dec 15, 2026 12:30 AM", 1, "done", 834, 5], ["Dec 14, 2026 2:36 PM", 0, "done", 833, 9], ["Dec 14, 2026 12:30 AM", 1, "done", 833, 10]]);
+  // a version: [number, template, published, user, comment, changes]
+  var V = [[10, "Balanced", "Nov 20, 2026 2:35 PM", "MTORRES", "", ["Tier Moderate renamed Medium"]], [9, "Custom (based on Balanced)", "Nov 19, 2026 4:12 PM", "MTORRES", "", ["Tier Medium renamed Moderate"]], [8, "Balanced", "Nov 12, 2026 9:03 AM", "MOKAFOR", "", []],
+    [7, "Balanced", "Nov 4, 2026 6:44 PM", "", "Upgraded to the updated Balanced template", ["Cumulative GPA weight 3 → 4", "Credit completion ratio weight 3 → 4", "Credit completion ratio thresholds changed", "Days since last advising contact weight 4 → 3", "Appointment no-shows weight 3 → 1", "Credits this term added (weight 3)", "Withdrawals this term added (weight 3)"]],
+    [6, "Custom", "Oct 21, 2026 10:03 AM", "MOKAFOR", "", ["Days since last advising contact weight 5 → 4"]], [5, "Custom", "Oct 6, 2026 1:18 PM", "MTORRES", "", ["Open action items weight 2 → 1"]], [4, "Custom", "Sep 22, 2026 11:40 AM", "MTORRES", "", ["Registered for next term weight 2 → 3"]], [3, "Custom", "Sep 15, 2026 8:55 AM", "MOKAFOR", "", ["Active negative service indicators weight 3 → 2"]], [2, "Custom", "Sep 9, 2026 4:20 PM", "MOKAFOR", "", ["Cumulative GPA thresholds changed"]], [1, "Custom", "Sep 8, 2026 9:11 AM", "MTORRES", "", null]];
+  var MV = [], MR = [], F = ["Cumulative GPA", "Term-over-term GPA change", "Credit completion ratio", "Active negative service indicators", "Days since last advising contact"];
+  for (var i = 32; i > 0; i--) MV.push([i, i % 3 ? "Custom (based on Balanced)" : "Balanced", (i > 16 ? "Dec " + (i - 16) : "Nov " + (i + 8)) + ", 2026 9:15 AM", i % 5 ? "MONTGOMERY-FITZWILLIAM" : "", i % 5 ? "" : "Upgraded to the updated Balanced template", i === 1 ? null : F.map(function (f, j) { return f + " weight " + (1 + j % 4) + " → " + (2 + j % 4); })]);
+  for (i = 0; i < 63; i++) { var d = new Date(2026, 11, 24 - i); MR.push([d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + " 12:30 AM", 1, i % 19 === 9 ? "fail" : "done", i % 19 === 9 ? 412 : 837 - i, i % 19 === 9 ? 3 : 5 + i % 9, "ORA-01555: snapshot too old: rollback segment number 12 with name _SYSSMU12_3068564564 too small"]); }
+  function vers(k) {
+    var L = k === "many" ? MV : V;
+    $("#vers").innerHTML = L.map(function (v, i) { var on = k === "open" && [10, 8, 7, 1].indexOf(v[0]) >= 0;
+      return '<div class="acc"><h3><button class="acc__h" type="button" aria-expanded="' + on + '" aria-controls="v' + v[0] + '"><span class="ver"><b>Version ' + v[0] + "</b>" + (i ? '<span class="badge b-neutral">Retired</span>' : '<span class="badge b-success">Live</span>') + '<span class="ver__m"><span>' + v[1] + "</span>" + (v[4] ? "<span>" + v[4] + "</span>" : "") + "<span>Published " + v[2] + (v[3] ? " by " + v[3] : "") + "</span></span></span>" + SM.icon("chevD") + '</button></h3><div class="acc__b" id="v' + v[0] + '"' + (on ? "" : " hidden") + ">" + (!v[5] ? "<p>The first version of this model.</p>" : v[5].length ? '<ul class="chg">' + v[5].map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" : "<p>There are no scoring changes from version " + (v[0] - 1) + ".</p>") + "</div></div>"; }).join("");
+  }
+  var list = runsList({ w: "28%", foot: "#pager", rows: function () { var k = SM.state; return k === "empty" ? [] : k === "many" ? MR : k === "running" ? [["Dec 24, 2026 10:05 AM", 0, "run", null, null]].concat(RUNS) : RUNS; } });
+  SM.onState(function (k) { vers(k); list.reset(); });
+})();

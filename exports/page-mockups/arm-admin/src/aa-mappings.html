@@ -1,0 +1,134 @@
+@@meta
+{ "states": [["default","Default"],["many","Many rows"],["new","New mapping"],["new-program","New, career/program/plan"],["new-errors","New, errors"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Automated Assignment, Mappings
+FOR: administrators who decide which students get which advisors automatically
+PURPOSE: Lists the rules ("mappings") that match a group of students to a group of advisors, and starts a new one.
+LOOKS LIKE: the current live page (same columns, actions and form), drawn like the HighPoint design pages. The sample rows are invented.
+URL: /arm/ui/assignment/automated/mappings?page={"size":100,"number":1}&sortBy={"field":"DESCRIPTION","order":"Ascending"} — sorting, page and rows per page. The open form is not kept.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA:
+  - Mappings (description, type, criteria, status), one page at a time and already sorted, and the number of active students: /assignment/api/graphql (seen on the live page; which query fills which part was not checked, OPEN QUESTIONS 1).
+  - Choices in the New mapping form (careers, programs, plans, level types, levels, student groups, queries): loaded when the type is chosen.
+ACTIONS: open a mapping; sort by Description, Type or Status; change page and rows per page; create a mapping.
+ITEMS:
+  - Mapping row: Text description; type in words; criteria as a label with its value under it; status Badge; View.
+    Type words: CAREER_PROGRAM_PLAN "Career, program or plan"; ACADEMIC_LEVEL "Academic level"; STUDENT_GROUP "Student group"; QUERY "Query". The live page prints the raw code; these are the names its own form uses.
+    Criteria label: "Program" / "Plan" / "Career" (the narrowest one set), "Level", "Group" or "Query".
+    Status: Enabled = tone="success"; Disabled = tone="neutral".
+  - New mapping, fields per type: Career/program/plan → Career, Program, Plan (each waits for the one before it); Academic level → Level type, Level; Student group → Student group; Query → Query.
+OPEN QUESTIONS:
+  1. Which GraphQL queries fill the list, the count and the form's choices.
+  2. The live form marks Plan as required, but the live list has a mapping with only a program. Can Plan be left empty?
+  3. What the server says when a description is already used, and the longest description allowed.
+-->
+
+@@body
+  <h2 class="vh">Mappings</h2>
+  <!-- ui-next: Toolbar | the active students count on the left, New mapping on the right -->
+  <!-- phone: stays one row -->
+  <div class="toolbar" data-hide="error-loading">
+    <!-- ui-next: LabelValue | label "Active students", the number next to it -->
+    <!-- data: how many students are active in the institution; "–" while loading -->
+    <span class="stat">Active students <b id="cnt">7,040</b></span>
+    <!-- ui-next: Button | variant="primary", size="base", plus icon, "New mapping" -->
+    <!-- action: opens the "New mapping" DialogWindow, empty. Nothing is saved yet -->
+    <button class="btn btn--primary" type="button" data-open="new-dlg"><i data-ic="plus"></i>New mapping</button>
+  </div>
+
+  <!-- state: "Loading", while the list is being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading mappings"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:30%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load mappings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load mappings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Description, Type, Criteria, Status, and a last column with only a screen-reader heading "Actions" -->
+  <!-- ui-next: SortHeader | Description (default, A to Z), Type, Status; the header text stays grey, only the arrow of the sorted column is darker -->
+  <!-- action: first click sorts A to Z, second Z to A; goes back to page 1; kept in the address -->
+  <!-- ui-next: Badge | the status, appearance="tint", size="sm"; tones in ITEMS -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View <description>": a link to the mapping (/mappings/<id>/students) -->
+  <!-- ui-next: EmptyState | "No mappings yet" -->
+  <!-- phone: below 1024px every row is a card and the sort headers are gone. Tablet: description with the status top right, Type and Criteria side by side, label above value. Phone: Type and Criteria as label and value on one line each; View full width at the bottom -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Mappings"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–4 of 4" and page buttons on the right; both kept in the address -->
+  <!-- rule: hidden while the list is empty, loading or failed. The live page starts at 100 rows per page -->
+  <!-- phone: centred, the two parts wrap onto two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "New mapping", one line under it, Cancel and Create mapping at the bottom -->
+  <!-- state: after "New mapping" -->
+  <!-- action: X, Cancel, Esc or a click outside closes it and drops what was typed -->
+  <!-- phone: 16px from the screen edges; it scrolls inside when taller than the screen -->
+  <div class="dlg" id="new-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="n-t">
+    <div class="dhead"><div><h2 id="n-t">New mapping</h2><p class="t2">Choose the students first. You add the advisors after it is created.</p></div>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't create the mapping", detail "Your entries are still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="alert alert--danger" id="n-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't create the mapping.</b> Your entries are still here. Try again.</p></div></div>
+    <!-- ui-next: Field + TextInput | label "Description", required, hint "Shown in the list of mappings." -->
+    <!-- rule: empty: "Enter a description." -->
+    <div class="field" data-f="d"><label for="n-d">Description<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="n-d" type="text" aria-required="true" /></div><p class="hint">Shown in the list of mappings.</p><p class="err" hidden></p></div>
+    <!-- ui-next: RadioGroupField | label "Find students by", required, four choices -->
+    <!-- action: choosing one shows its own fields below and empties the fields of the one before -->
+    <!-- rule: nothing chosen: "Choose how to find the students." -->
+    <div class="field" data-f="t" role="radiogroup" aria-labelledby="n-tl"><span class="lbl" id="n-tl">Find students by<span class="req" aria-hidden="true">*</span></span><div class="rgroup" id="n-types"></div><p class="err" hidden></p></div>
+    <!-- ui-next: Field + SelectField | one per field of the chosen type (ITEMS), all required, with search inside the list -->
+    <!-- rule: a field that depends on another is disabled until that one is chosen; its placeholder then says "Choose a <field> first". Empty: "Choose a <field>." Changing an earlier field empties the later ones -->
+    <div class="fsel" id="n-more"></div>
+    <div class="dlg__foot">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the window without saving -->
+      <button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Creating…" -->
+      <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Then creates the mapping, status Disabled. Worked: opens the new mapping's page, toast variant="success" "Mapping created". Failed: the window stays open with the entries and shows the Alert -->
+      <!-- rule: always active; the live page keeps Save disabled without saying what is missing -->
+      <button class="btn btn--primary" type="button" id="n-save">Create mapping</button></div>
+  </div></div>
+
+@@style
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fsel { display: flex; flex-direction: column; gap: 16px; } .fsel:empty { display: none; }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, T = { cpp: "Career, program or plan", lvl: "Academic level", grp: "Student group", qry: "Query" };
+  var BASE = [["Student athletes", "grp", "Group", "Athlete"], ["BA Liberal Arts", "cpp", "Program", "BA Liberal Arts Programs", 1], ["First-year biology", "qry", "Query", "HP_FY_BIOLOGY"], ["Honors students", "grp", "Group", "Honors Student", 1]];
+  var NAMES = ["Transfer students", "Nursing pre-licensure cohort, evening and weekend program", "Veterans", "First-generation students", "International students", "Business undeclared", "Engineering seniors"], MANY = [];
+  for (var i = 0; i < 63; i++) MANY.push([NAMES[i % 7] + " " + (2020 + i % 9), ["grp", "cpp", "lvl", "qry"][i % 4], ["Group", "Plan", "Level", "Query"][i % 4], ["Transfer", "Nursing BSN", "Undergraduate, Junior", "HP_ACTIVE_" + i][i % 4], i % 3]);
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 100, sort: ["Description", 1], empty: "No mappings yet", none: "No mappings yet",
+    rows: function () { return SM.state === "empty" ? [] : SM.state === "many" ? MANY : BASE; },
+    cols: [{ h: "Description", w: "32%", sort: function (r) { return r[0]; }, cell: function (r) { return '<span class="t1">' + esc(r[0]) + "</span>"; } },
+      { h: "Type", sort: function (r) { return T[r[1]]; }, cell: function (r) { return T[r[1]]; } },
+      { h: "Criteria", cell: function (r) { return '<span class="two mc-nodot"><span class="t2">' + r[2] + "</span><span>" + esc(r[3]) + "</span></span>"; } },
+      { h: "Status", w: "120px", top: true, sort: function (r) { return r[4] ? "Enabled" : "Disabled"; }, cell: function (r) { return '<span class="badge ' + (r[4] ? 'b-success">Enabled' : 'b-neutral">Disabled') + "</span>"; } }],
+    acts: function (r) { return '<a class="btn btn--tint" href="aa-mapping.html" aria-label="View ' + esc(r[0]) + '">View</a>'; } });
+  var F = { cpp: [["career", ["Undergraduate", "Graduate", "Extended Education"]], ["program", ["Liberal Arts Undergraduate", "Science Undergraduate"]], ["plan", ["History BA", "Biology BS"]]], lvl: [["level type", ["Academic level, start of term", "Projected level"]], ["level", ["Freshman", "Sophomore", "Junior", "Senior"]]], grp: [["student group", ["Athlete", "Honors Student", "Veteran"]]], qry: [["query", ["HP_FY_BIOLOGY", "HP_ACTIVE_NO_ADVISOR"]]] };
+  var type = "", val = [], bad = false, cap = function (s) { return s[0].toUpperCase() + s.slice(1); };
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(".err", w), b = $(".tf", w); if (b) b.classList.toggle("is-invalid", !!m); p.hidden = !m; p.innerHTML = m ? SM.icon("err") + "<span>" + m + "</span>" : ""; }
+  function more() {
+    $("#n-more").innerHTML = !type ? "" : F[type].map(function (f, i) { var off = i && !val[i - 1], miss = bad && !val[i] && !off, id = "n-s" + i;
+      return '<div class="field"><span class="lbl" id="' + id + 'l">' + cap(f[0]) + '<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select' + (miss ? " is-invalid" : "") + '" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"' + (off ? " disabled" : "") + '><span class="' + (val[i] ? "" : "ph") + '">' + (val[i] || (off ? "Choose a " + F[type][i - 1][0] + " first" : "Choose a " + f[0])) + "</span>" + SM.icon("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" data-i="' + i + '" hidden>' + f[1].map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (val[i] === o) + '">' + o + "</button>"; }).join("") + "</div></div>" + (miss ? '<p class="err">' + SM.icon("err") + "<span>Choose a " + f[0] + ".</span></p>" : "") + "</div>"; }).join("");
+  }
+  function reset() { type = ""; val = []; bad = false; $("#n-d").value = ""; $("#n-types").innerHTML = Object.keys(T).map(function (k) { return '<label class="crow"><input type="radio" name="n-t" value="' + k + '" /><span>' + T[k] + "</span></label>"; }).join(""); err("d", ""); err("t", ""); $("#n-alert").hidden = true; more(); }
+  function choose(k) { $('#n-types [value="' + k + '"]').checked = true; type = k; val = []; bad = false; err("t", ""); more(); }
+  $("#n-types").addEventListener("change", function (e) { choose(e.target.value); });
+  $("#n-more").addEventListener("pick", function (e) { var i = +e.target.getAttribute("data-i"); val = val.slice(0, i); val[i] = e.detail.textContent; more(); });
+  $("#n-save").addEventListener("click", function () {
+    var d = $("#n-d").value.trim(); bad = true; err("d", d ? "" : "Enter a description."); err("t", type ? "" : "Choose how to find the students."); more();
+    if (!d || !type || F[type].some(function (_, i) { return !val[i]; })) { var x = $("#new-dlg .is-invalid"); if (x) (x.querySelector("input") || x).focus(); return; }
+    if (SM.state === "error-saving") { $("#n-alert").hidden = false; return; }
+    SM.close("new-dlg"); SM.toast("Mapping created");
+  });
+  SM.onState(function (k) {
+    $("#cnt").textContent = k === "loading" ? "–" : k === "empty" ? "0" : "7,040"; list.reset(); reset();
+    if (/^new|error-saving/.test(k)) SM.open("new-dlg");
+    if (k === "new-program") { $("#n-d").value = "History majors"; choose("cpp"); val = ["Undergraduate"]; more(); }
+    if (k === "new-errors") { choose("lvl"); $("#n-save").click(); }
+    if (k === "error-saving") { $("#n-d").value = "Veterans"; choose("grp"); val = ["Veteran"]; more(); $("#n-save").click(); }
+  });
+})();
