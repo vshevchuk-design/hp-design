@@ -1,0 +1,377 @@
+@@meta
+{ "states": [["default","Default"],["rows","Advisors as rows"],["many","Many advisors"],["empty","Empty day"],["no-results","No filter results"],["loading","Loading"],["error-loading","Error loading"],["add","Add window"],["missing","Missing answers"],["edit","Edit window"],["blocked","Blocked time"],["unsaved","Unsaved"],["error-saving","Error saving"],["dropin","Open drop-in hours"]] }
+
+@@note
+<!--
+PAGE: Settings — Advisor Availability
+FOR: staff who manage scheduling for a department (which permission exactly: OPEN QUESTIONS 2)
+PURPOSE: Shows one day of every advisor's availability side by side, and lets staff add or change the recurring windows it comes from.
+LOOKS LIKE: the calendar, filters and forms of the live page, placed in the settings pages' frame (OPEN QUESTIONS 1).
+URL: the live address is /arm/ui/scheduling/admin/availability-windows and keeps departmentId, view (day) and date. The filters are not in it.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (paths seen on the live page; which field fills what is read from the names, not from the responses):
+  - Recurring windows: GET /scheduling/availability-windows. What they come to on the chosen day: most likely GET /scheduling/availability-windows/projections.
+  - Advisors: GET /scheduling/lookups/organizers.
+  - Services and their lengths: GET /scheduling/services. Locations of the department: GET /scheduling/lookups/locations.
+  - Also called there, use not known: /scheduling/meeting-types, /scheduling/activity-codes, /scheduling/admin/migration/state.
+ACTIONS: choose a department; go to the day before or after, or today; filter by service, mode and kind; change how the calendar is drawn; hide or show advisors without availability; add a window; open a window and change it; open a shared drop-in queue; open About this section.
+ITEMS:
+  - Window block: the services it covers (the first one, then "+ 3 more"), its time, its mode, and Badge "Drop-ins" when it also takes drop-ins. Coloured by mode: in-person green, virtual blue, phone violet. Always with the mode in words too, never colour alone. Pressing it opens the "Edit availability" Sheet.
+  - Blocked time: grey stripes, "Blocked" and the time. Pressing it opens the same Sheet with type "Blocked".
+  - Out of office: amber stripes, "Out of office" and the time. Not a window, so it can't be opened here (OPEN QUESTIONS 6).
+  - Blocks at the same time in one advisor's day are drawn side by side, never on top of each other.
+  - Required choice in a form: InlineAlert under it, "Choose …"; required date or time: "Enter …". The texts are in the notes of each field.
+OPEN QUESTIONS:
+  1. The live page is not a settings page: it is the Availability tab of "Scheduling Admin", with its own header (Migration, My Schedule) and tabs (Appointments, Availability, Open Sessions, Settings, Exports: MIS-SS, VAR). The settings menu leads out of Settings to it. Should it move into the settings frame, as drawn here, or stay there and the menu say so? If it moves, where do the other tabs go?
+  2. Who can open this page and change windows: department staff, or only institution admins?
+  3. The live form has no way to delete a window; only "Effective until" ends it. Is that on purpose?
+  4. Type "Blocked" was not chosen on the live system. Here it hides services, ways to meet and the daily limit, because the live form asks for those only on "working windows".
+  5. A window that offers several ways to meet: is it drawn as one block per mode, as drawn here, or as one block?
+  6. Out of office and Blocked are in the live colour key, but no advisor had any that day: their look and what opens them are proposed. Does Out of office come from My Settings?
+  7. On a closure date the live calendar is simply empty, like a weekend. Should it say that the institution is closed?
+  8. Pressing or dragging on an empty time was not tried on the live system. Does it start a new window?
+  9. What does "Advising 2026" after the advisor's name in the live edit form mean? It is left out here.
+  10. After "Open queue", where do staff see or close the open queue? It wasn't opened on the live system.
+  11. Are the Display choices kept for the next visit? And what do the "Availability" layer and turning it off help with, when it is the only layer?
+  12. What the live API answers when a save fails or windows overlap.
+-->
+
+@@style
+.toolbar.top { align-items: flex-end; } .depf { flex-direction: row; align-items: center; gap: 12px; } .depf .pos { width: 280px; min-width: 0; } .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bar1, .bar2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 16px 24px 0; } .bar2 { padding-top: 12px; }
+.dnav { display: flex; align-items: center; gap: 8px; } .dnav h2 { margin-left: 8px; } .dnav .iconbtn { width: 32px; height: 32px; } .dnav .t2 { margin-left: 4px; }
+.bar2 .fs { display: flex; flex-wrap: wrap; gap: 8px; } .bar2 .pos { width: 156px; } .bar2 .pos:nth-child(3) { width: 244px; } .bar2 .select { min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 24px 16px; margin: 0; list-style: none; font-size: 12px; color: var(--text-2); } .legend li { display: inline-flex; align-items: center; gap: 6px; }
+.key { width: 12px; height: 12px; border-radius: 3px; border: 1px solid; } .m-in { background: var(--success-bg); color: var(--success-text); border-color: var(--success-fill); } .m-virtual { background: var(--primary-tint); color: var(--primary-text); border-color: var(--primary); } .m-phone { background: #e8e4ff; color: #743ed8; border-color: #743ed8; }
+.m-ooo { background: repeating-linear-gradient(135deg, var(--warn-bg) 0 6px, var(--amber-bg) 6px 12px); color: var(--amber-text); border-color: var(--warn-icon); } .m-block { background: repeating-linear-gradient(135deg, var(--surface-dim) 0 6px, var(--sunken) 6px 12px); color: var(--text-2); border-color: var(--border-strong); }
+.cal { position: relative; overflow: auto; max-height: 680px; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; } .cal:focus-visible { outline-offset: -2px; }
+.cal__in { position: relative; min-width: 100%; display: grid; }
+.cal .corner, .cal .ah, .cal .tl, .cal .rh { background: var(--surface); } .cal .corner { position: sticky; top: 0; left: 0; z-index: 6; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; padding: 0 12px; text-transform: uppercase; }
+.cal .ah { position: sticky; top: 0; z-index: 5; min-height: 44px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.2; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); } .cal .corner + .ah { border-left: 0; } .cal h3 { font: inherit; }
+.cal .tl { position: sticky; left: 0; z-index: 4; border-right: 1px solid var(--border); font-size: 12px; color: var(--text-2); } .cal .tl span { position: absolute; left: 12px; transform: translateY(3px); white-space: nowrap; }
+.cal .col { position: relative; border-left: 1px solid var(--border); } .cal .tl + .col { border-left: 0; }
+.cal .th { position: sticky; top: 0; z-index: 5; height: 36px; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-2); } .cal .th span { position: absolute; top: 10px; padding-left: 6px; white-space: nowrap; }
+.cal .rh { position: sticky; left: 0; z-index: 4; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 12px; font-size: 14px; font-weight: 600; } .cal .rw { position: relative; border-bottom: 1px solid var(--border); }
+.ev { position: absolute; padding: 4px 6px 4px 8px; border: 0; border-left: 4px solid; border-radius: 6px; overflow: hidden; text-align: left; font-size: 12px; line-height: 16px; } button.ev { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; cursor: pointer; } .ev > * { max-width: 100%; flex: none; } button.ev:hover { box-shadow: 0 0 0 1px currentColor; } .ev:focus-visible { outline-offset: -2px; }
+.ev b, .ev > span { display: block; overflow: hidden; text-overflow: ellipsis; } .ev b { font-weight: 600; } .ev .badge { display: inline-flex; margin-top: 4px; height: 18px; padding: 0 6px; font-size: 11px; background: var(--surface); color: inherit; }
+.cal--rows .ev b, .cal--rows .ev > span { white-space: nowrap; } .cal--rows .ev .badge { position: absolute; right: 6px; bottom: 6px; margin: 0; }
+.alist { display: none; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.alist h3 { font-size: 14px; font-weight: 600; padding: 16px 16px 4px; } .alist > li + li { border-top: 1px solid var(--border); } .alist > li { padding-bottom: 8px; }
+.wr { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; width: 100%; padding: 8px 16px; border: 0; background: none; text-align: left; } button.wr { cursor: pointer; } .wr .stripe { align-self: stretch; border: 0; border-radius: 999px; } .wr .stripe.m-in { background: var(--success-fill); } .wr .stripe.m-virtual { background: var(--primary); } .wr .stripe.m-phone { background: #743ed8; } .wr .stripe.m-ooo { background: var(--warn-icon); } .wr .stripe.m-block { background: var(--border-strong); } .wr > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; } .wr svg { color: var(--icon-2); }
+.dpop { width: 260px; top: calc(100% + 4px); right: 0; display: flex; flex-direction: column; gap: 16px; } .dpop .field { gap: 8px; }
+.multi .cbx { margin-right: 4px; } .multi .opt[aria-selected="true"] .cbx, .multi .opt.on .cbx { background: var(--primary); border-color: var(--primary); } .multi .opt[aria-selected="true"] .cbx svg, .multi .opt.on .cbx svg { display: block; } .search--in { width: 100%; margin-bottom: 4px; } .search--in input { width: 100%; } .none { padding: 8px; }
+.sheet__head > div { flex: 1; min-width: 0; } .sheet__foot { justify-content: flex-end; align-items: center; } .sheet__foot .t2 { margin-right: auto; } .sheet .select { min-width: 0; }
+.sec { display: flex; flex-direction: column; gap: 20px; } .sec:not([hidden]) ~ .sec { padding-top: 24px; border-top: 1px solid var(--border); } .sec h3 { font-size: 16px; font-weight: 600; } .sec h3 + .t2 { margin-top: -16px; }
+.opt-t { font-weight: 400; color: var(--text-2); } .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; } .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.days { display: flex; flex-wrap: wrap; gap: 8px; } .dayc input { position: absolute; opacity: 0; width: 1px; height: 1px; } .dayc span { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; } .dayc span:hover { background: var(--neutral-hover); } .dayc input:checked + span { background: var(--primary-tint); border-color: var(--primary); color: var(--primary-text); font-weight: 600; } .dayc input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.svcs { border: 1px solid var(--border); border-radius: var(--radius); } .svc { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 12px; border-top: 1px solid var(--border); } .svc:first-child { border-top: 0; } .svc .crow { align-items: center; padding: 8px 0; } .svc .crow input { margin: 0; } .svc .max { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } .svc .max .tf { width: 104px; } .svc .pos { width: 240px; min-width: 0; }
+.select:disabled > svg { color: var(--text-disabled); } .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.qm { display: flex; flex-direction: column; gap: 12px; } .qm .field { padding-left: 24px; } .qms { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 767px) {
+  .toolbar.top { flex-direction: column; align-items: stretch; } .depf { flex-direction: column; align-items: stretch; gap: 8px; } .depf .pos { width: 100%; } .acts .btn { flex: 1 1 100%; }
+  .bar1, .bar2 { padding-left: 16px; padding-right: 16px; } .dnav { flex-wrap: wrap; } .dnav h2 { margin-left: 4px; } .dnav .t2 { flex: 1 0 100%; margin: 0; } .disp { display: none !important; } .bar2 .fs, .bar2 .pos, .bar2 .pos:nth-child(3) { width: 100%; }
+  .legend, .cal { display: none; } .alist { display: block; } .bar2 { padding-bottom: 16px; }
+  .sheet__head, .sheet__body, .sheet__foot { padding: 16px; } .sheet__foot { flex-wrap: wrap; } .sheet__foot .btn { flex: 1; } .sheet__foot .t2 { flex: 1 0 100%; } .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 > :last-child { grid-column: 1 / -1; } .svc .pos { width: 190px; }
+}
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Advisor Availability</h1><p>When each advisor is open for scheduling, one day at a time.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved. It replaces the help line with "Got it" on the live page -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>The calendar is made from availability windows: recurring hours that say when an advisor is open, for which services and how students can meet them. Changing a window changes every day it repeats on.</p></div></div>
+
+    <div class="toolbar top">
+      <!-- ui-next: SelectField | label "Department" to the left of the field -->
+      <!-- data: the departments this user can choose -->
+      <!-- action: loads that department's advisors and windows for the same day; the calendar shows SkeletonLine meanwhile. Kept in the page address. Clears the service filter, because services belong to a department -->
+      <!-- phone: the label goes above the field, full width -->
+      <div class="field depf"><span class="lbl" id="dep-l">Department</span><span class="pos"><button class="select" type="button" aria-labelledby="dep-l dep-b" id="dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep"><span>Academic Advising</span><i data-ic="chevD"></i></button><div class="listbox" id="dep" role="listbox" aria-labelledby="dep-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Academic Advising</button><button class="opt" role="option" type="button" aria-selected="false">Admissions and Records</button><button class="opt" role="option" type="button" aria-selected="false">Career and Talent Development</button><button class="opt" role="option" type="button" aria-selected="false">Center for First-Year Advising, Transfer Student Support, and Academic Recovery</button><button class="opt" role="option" type="button" aria-selected="false">Counseling</button></div></span></div>
+      <!-- phone: under the department, one under the other, full width -->
+      <div class="acts">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: opens the Sheet "Open drop-in hours". Nothing is open yet -->
+        <button class="btn" type="button" id="open-q">Open drop-in hours</button>
+        <!-- ui-next: Button | variant="primary", plus icon -->
+        <!-- action: opens the Sheet "Add availability". Nothing is saved yet -->
+        <button class="btn btn--primary" type="button" id="add-w"><i data-ic="plus"></i>Add availability</button></div>
+    </div>
+
+    <!-- ui-next: Card -->
+    <!-- data: the advisors of the department and their windows on the chosen day -->
+    <section class="card" aria-labelledby="day-h">
+      <div class="bar1">
+        <!-- ui-next: Toolbar | IconButton previous, Button "Today", IconButton next, then the day as Text as="h2" and the time zone -->
+        <!-- ui-next: IconButton | variant="ghost", size="sm", icons chevron left and right, aria-label "Previous day" / "Next day" -->
+        <!-- action: previous, next and Today load that day. The day is kept in the page address -->
+        <!-- rule: opens on today unless the address names a day -->
+        <!-- phone: the time zone goes under the day -->
+        <div class="dnav"><button class="iconbtn" type="button" data-day="-1" aria-label="Previous day"><i data-ic="chevL"></i></button><button class="btn btn--sm" type="button" data-day="0">Today</button><button class="iconbtn" type="button" data-day="1" aria-label="Next day"><i data-ic="chev"></i></button><h2 id="day-h" aria-live="polite"></h2><span class="t2">Pacific Time</span></div>
+        <!-- ui-next: Popover | opened by Button variant="outline", size="sm", tune icon, "Display" -->
+        <!-- action: every choice works at once and changes only how the calendar is drawn. Whether it is kept for the next visit is OPEN QUESTIONS 11 -->
+        <!-- phone: hidden, because phones show a list instead of the calendar -->
+        <span class="pos disp"><button class="btn btn--sm" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="disp"><i data-ic="tune"></i>Display</button><div class="popover dpop" id="disp" role="dialog" aria-label="Display" hidden>
+          <!-- ui-next: CheckboxGroup | label "Show": Availability, All hours of the day -->
+          <!-- rule: "All hours of the day" off: 7 AM to 8 PM; on: 24 hours -->
+          <div class="field" role="group" aria-labelledby="dp1"><span class="lbl" id="dp1">Show</span><label class="crow"><input type="checkbox" id="d-lay" checked /><span>Availability</span></label><label class="crow"><input type="checkbox" id="d-all" /><span>All hours of the day</span></label></div>
+          <!-- ui-next: RadioGroupField | label "Layout" -->
+          <div class="field" role="radiogroup" aria-labelledby="dp2"><span class="lbl" id="dp2">Layout</span><label class="crow"><input type="radio" name="d-or" value="cols" checked /><span>Advisors as columns</span></label><label class="crow"><input type="radio" name="d-or" value="rows" /><span>Advisors as rows</span></label></div>
+          <!-- ui-next: RadioGroupField | label "Time lines every" -->
+          <div class="field" role="radiogroup" aria-labelledby="dp3"><span class="lbl" id="dp3">Time lines every</span><label class="crow"><input type="radio" name="d-st" value="15" /><span>15 minutes</span></label><label class="crow"><input type="radio" name="d-st" value="30" checked /><span>30 minutes</span></label><label class="crow"><input type="radio" name="d-st" value="60" /><span>60 minutes</span></label></div></div></span>
+      </div>
+      <div class="bar2"><div class="fs">
+        <!-- ui-next: MultiSelectCombobox | "All services", with a search field and "Select all" in the list; closed it shows the service's name, or "3 services" -->
+        <!-- data: the department's services -->
+        <!-- action: shows only windows that cover at least one chosen service, at once -->
+        <!-- rule: no visible label on purpose, because "All services" names what it filters; accessible label "Services". Nothing found in the list: "No services found" -->
+        <!-- phone: the three filters go under each other, full width -->
+        <span class="pos"><button class="select" type="button" aria-label="Services" aria-haspopup="listbox" aria-expanded="false" aria-controls="svc" id="svc-b"><span>All services</span><i data-ic="chevD"></i></button><div class="listbox multi" id="svc" role="listbox" aria-multiselectable="true" aria-label="Services" hidden><label class="search search--in"><i data-ic="search"></i><span class="vh">Search services</span><input type="search" placeholder="Search services" id="svc-q" data-nodirty /></label><button class="opt" type="button" id="svc-all"><span class="cbx"><i data-ic="check"></i></span><span>Select all</span></button><button class="opt" role="option" type="button" data-label="Change of Major" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Change of Major</span></button><button class="opt" role="option" type="button" data-label="Drop-In Tutoring" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Drop-In Tutoring</span></button><button class="opt" role="option" type="button" data-label="Education Plan" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Education Plan</span></button><button class="opt" role="option" type="button" data-label="GE Verification" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>GE Verification</span></button><button class="opt" role="option" type="button" data-label="Outreach" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Outreach</span></button><button class="opt" role="option" type="button" data-label="Probation" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Probation</span></button><button class="opt" role="option" type="button" data-label="Quick Question" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Quick Question</span></button><button class="opt" role="option" type="button" data-label="Registration Help" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Registration Help</span></button><p class="t2 none" id="svc-none" hidden>No services found</p></div></span>
+        <!-- ui-next: SelectField | "All modes", In-person, Phone, Virtual -->
+        <!-- action: shows only windows of that mode, at once -->
+        <!-- rule: no visible label on purpose; accessible label "Mode" -->
+        <span class="pos"><button class="select" type="button" aria-label="Mode" aria-haspopup="listbox" aria-expanded="false" aria-controls="mode"><span>All modes</span><i data-ic="chevD"></i></button><div class="listbox" id="mode" role="listbox" aria-label="Mode" hidden><button class="opt" role="option" type="button" data-v="" aria-selected="true">All modes</button><button class="opt" role="option" type="button" data-v="in" aria-selected="false">In-person</button><button class="opt" role="option" type="button" data-v="phone" aria-selected="false">Phone</button><button class="opt" role="option" type="button" data-v="virtual" aria-selected="false">Virtual</button></div></span>
+        <!-- ui-next: SelectField | "Appointments and drop-ins", "Appointments only", "Drop-ins only" -->
+        <!-- action: shows only windows that take them, at once -->
+        <!-- rule: no visible label on purpose; accessible label "Kind of availability". Out of office and blocked time always stay -->
+        <span class="pos"><button class="select" type="button" aria-label="Kind of availability" aria-haspopup="listbox" aria-expanded="false" aria-controls="type"><span>Appointments and drop-ins</span><i data-ic="chevD"></i></button><div class="listbox" id="type" role="listbox" aria-label="Kind of availability" hidden><button class="opt" role="option" type="button" data-v="" aria-selected="true">Appointments and drop-ins</button><button class="opt" role="option" type="button" data-v="appt" aria-selected="false">Appointments only</button><button class="opt" role="option" type="button" data-v="drop" aria-selected="false">Drop-ins only</button></div></span></div>
+        <!-- ui-next: CheckboxRow -->
+        <!-- action: shows or hides advisors who have nothing on the chosen day, at once -->
+        <!-- rule: on at every visit. With it on, advisors whose windows are all filtered out are hidden too -->
+        <label class="crow"><input type="checkbox" id="hide" checked /><span>Hide advisors with no availability this day</span></label></div>
+      <!-- ui-next: none | needs a new component: colour key — a small square and a word for each kind of block -->
+      <!-- rule: the live key also has a dot for "Handles drop-ins"; here the Badge "Drop-ins" on the block says it in words -->
+      <!-- phone: hidden; the list says every mode in words -->
+      <ul class="legend" aria-label="Colors"><li><span class="key m-in"></span>In-person</li><li><span class="key m-virtual"></span>Virtual</li><li><span class="key m-phone"></span>Phone</li><li><span class="key m-ooo"></span>Out of office</li><li><span class="key m-block"></span>Blocked</li></ul>
+      <!-- ui-next: DayCalendar | one column per advisor, time down the side; or, after Display, one row per advisor with time across the top -->
+      <!-- data: see ITEMS in the page note -->
+      <!-- action: pressing a window opens the Sheet "Edit availability" for that window -->
+      <!-- rule: advisors in alphabetical order. A column gets wider when the advisor has windows side by side, so their text stays readable; the calendar scrolls sideways and down inside the card, with the advisor names and the times always in view. It opens scrolled to the first hour in use -->
+      <!-- phone: below 768px a list instead: each advisor's name, then one row per window in time order with a coloured line, the time, the mode, the services and a chevron; pressing a row opens the same Sheet -->
+      <!-- state: Loading: SkeletonLine rows, no spinner. Empty: EmptyState "No availability on <day>" when no advisor has any and advisors without it are hidden. No filter results: EmptyState "No availability found". Error loading: ErrorState title "Couldn't load availability", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the day again -->
+      <div id="calbox"></div>
+    </section>
+
+    <!-- ui-next: Sheet | title "Add availability" or "Edit availability"; when editing, the advisor, days and time under it; a close IconButton (variant="ghost", icon close, aria-label "Close") -->
+    <!-- state: after "Add availability", or pressing a window -->
+    <!-- rule: closing it any way with changes asks first: ConfirmDialog "Discard your changes?" -->
+    <!-- phone: full screen; the buttons share the full width -->
+    <div class="sheet" id="win" role="dialog" aria-modal="true" aria-labelledby="win-h" hidden><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="win-h">Add availability</h2><p class="t2" id="win-sub"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body" id="win-body">
+        <!-- ui-next: Alert | tone="info" -->
+        <!-- state: only when editing -->
+        <div class="alert" data-edit-only><i data-ic="info"></i><div><p>Changes apply to future availability only. Appointments and drop-ins that are already booked stay as they are.</p></div></div>
+        <!-- ui-next: SelectField | label "Advisor", required -->
+        <!-- data: the advisors of the chosen department -->
+        <!-- state: only when adding; the advisor of a window can't be changed afterwards -->
+        <!-- rule: required: "Choose an advisor." -->
+        <div class="sec" data-add-only><div class="field" id="e-adv"><span class="lbl" id="w-adv-l">Advisor<span class="req" aria-hidden="true">*</span></span><span class="pos"><button class="select" type="button" aria-labelledby="w-adv-l w-adv-b" id="w-adv-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="w-adv"><span class="ph">Choose an advisor</span><i data-ic="chevD"></i></button><div class="listbox" id="w-adv" role="listbox" aria-labelledby="w-adv-l" hidden><button class="opt" role="option" type="button" aria-selected="false">Dana Whitfield</button><button class="opt" role="option" type="button" aria-selected="false">Ellen Vasquez</button><button class="opt" role="option" type="button" aria-selected="false">Grace Okafor</button><button class="opt" role="option" type="button" aria-selected="false">Hana Kimura</button><button class="opt" role="option" type="button" aria-selected="false">Ivy Calloway</button><button class="opt" role="option" type="button" aria-selected="false">Marcus Oyelaran</button><button class="opt" role="option" type="button" aria-selected="false">Noah Bergstrom</button><button class="opt" role="option" type="button" aria-selected="false">Priya Raman</button><button class="opt" role="option" type="button" aria-selected="false">Samuel Petrov</button><button class="opt" role="option" type="button" aria-selected="false">Tomas Lindqvist</button></div></span></div></div>
+        <!-- ui-next: Text | as="h3" with one line of help -->
+        <div class="sec"><h3>Schedule</h3>
+          <!-- ui-next: SelectField | label "Type": Appointments, Drop-ins, Appointments and drop-ins, Blocked (vacation, meetings, prep) -->
+          <!-- action: "Blocked" hides Coverage (State "Blocked time"; OPEN QUESTIONS 4) -->
+          <div class="field"><span class="lbl" id="w-type-l">Type</span><span class="pos"><button class="select" type="button" aria-labelledby="w-type-l w-type-b" id="w-type-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="w-type"><span>Appointments</span><i data-ic="chevD"></i></button><div class="listbox" id="w-type" role="listbox" aria-labelledby="w-type-l" hidden><button class="opt" role="option" type="button" data-v="appt" aria-selected="true">Appointments</button><button class="opt" role="option" type="button" data-v="drop" aria-selected="false">Drop-ins</button><button class="opt" role="option" type="button" data-v="both" aria-selected="false">Appointments and drop-ins</button><button class="opt" role="option" type="button" data-v="block" aria-selected="false">Blocked (vacation, meetings, prep)</button></div></span></div>
+          <div class="g2">
+            <!-- ui-next: DateField | label "Effective from", required, today at first -->
+            <!-- rule: required: "Enter a start date." -->
+            <div class="field" id="e-from"><label for="w-from">Effective from<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="w-from" type="date" value="2026-12-09" aria-required="true" /></div></div>
+            <!-- ui-next: DateField | label "Effective until", optional -->
+            <!-- rule: empty means it goes on with no end. Before the start date: "This must be after the start date." -->
+            <div class="field" id="e-until"><label for="w-until">Effective until <span class="opt-t">(optional)</span></label><div class="tf"><input id="w-until" type="date" /></div></div></div>
+          <!-- ui-next: ChipSelect | label "Days", required, several can be chosen: Sun to Sat -->
+          <!-- rule: at least one: "Choose at least one day." -->
+          <div class="field" id="e-days" role="group" aria-labelledby="w-days-l"><span class="lbl" id="w-days-l">Days<span class="req" aria-hidden="true">*</span></span><div class="days"><label class="dayc"><input type="checkbox" value="0" /><span>Sun</span></label><label class="dayc"><input type="checkbox" value="1" /><span>Mon</span></label><label class="dayc"><input type="checkbox" value="2" /><span>Tue</span></label><label class="dayc"><input type="checkbox" value="3" /><span>Wed</span></label><label class="dayc"><input type="checkbox" value="4" /><span>Thu</span></label><label class="dayc"><input type="checkbox" value="5" /><span>Fri</span></label><label class="dayc"><input type="checkbox" value="6" /><span>Sat</span></label></div></div>
+          <!-- ui-next: SelectField | label "Repeats": Every week, Every other week, Every 3 weeks, Every 4 weeks -->
+          <div class="field"><span class="lbl" id="w-rep-l">Repeats</span><span class="pos"><button class="select" type="button" aria-labelledby="w-rep-l w-rep-b" id="w-rep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="w-rep"><span>Every week</span><i data-ic="chevD"></i></button><div class="listbox" id="w-rep" role="listbox" aria-labelledby="w-rep-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Every week</button><button class="opt" role="option" type="button" aria-selected="false">Every other week</button><button class="opt" role="option" type="button" aria-selected="false">Every 3 weeks</button><button class="opt" role="option" type="button" aria-selected="false">Every 4 weeks</button></div></span></div>
+          <!-- phone: start and end side by side, the time zone under them -->
+          <div class="g3">
+            <!-- ui-next: TimePicker | labels "Start time" and "End time", both required; 8:00 AM and 5:00 PM at first -->
+            <!-- rule: required: "Enter a start time." / "Enter an end time." End not after start: "This must be after the start time." -->
+            <div class="field" id="e-start"><label for="w-start">Start time<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="w-start" type="time" value="08:00" aria-required="true" /></div></div>
+            <div class="field" id="e-end"><label for="w-end">End time<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="w-end" type="time" value="17:00" aria-required="true" /></div></div>
+            <!-- ui-next: SelectField | label "Time zone": Pacific, Mountain, Central, Eastern, Alaska, Hawaii, UTC -->
+            <!-- rule: starts with the institution's time zone -->
+            <div class="field"><span class="lbl" id="w-tz-l">Time zone</span><span class="pos"><button class="select" type="button" aria-labelledby="w-tz-l w-tz-b" id="w-tz-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="w-tz"><span>Pacific</span><i data-ic="chevD"></i></button><div class="listbox" id="w-tz" role="listbox" aria-labelledby="w-tz-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Pacific</button><button class="opt" role="option" type="button" aria-selected="false">Mountain</button><button class="opt" role="option" type="button" aria-selected="false">Central</button><button class="opt" role="option" type="button" aria-selected="false">Eastern</button><button class="opt" role="option" type="button" aria-selected="false">Alaska</button><button class="opt" role="option" type="button" aria-selected="false">Hawaii</button><button class="opt" role="option" type="button" aria-selected="false">UTC</button></div></span></div></div></div>
+        <!-- state: every type except "Blocked" -->
+        <div class="sec" id="cover"><h3>Coverage</h3>
+          <!-- ui-next: CheckboxGroup | label "Services"; each row a CheckboxRow with the service and its length -->
+          <!-- ui-next: NumberField | "Max a day" at the end of a row, only while that service is checked; placeholder "No limit" -->
+          <!-- data: the department's services and their lengths -->
+          <!-- rule: at least one: "Choose at least one service." CheckboxGroup has no required mark, so the red star is drawn next to the label. "Max a day" is optional, a whole number from 1; empty means no limit -->
+          <div class="field" id="e-svc" role="group" aria-labelledby="w-svc-l"><span class="lbl" id="w-svc-l">Services<span class="req" aria-hidden="true">*</span></span><div class="svcs"><div class="svc"><label class="crow"><input type="checkbox" value="Change of Major" /><span><span>Change of Major <span class="t2">60 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most Change of Major appointments a day" /></span></label></div><div class="svc"><label class="crow"><input type="checkbox" value="Drop-In Tutoring" /><span><span>Drop-In Tutoring <span class="t2">15 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most Drop-In Tutoring appointments a day" /></span></label></div><div class="svc"><label class="crow"><input type="checkbox" value="Education Plan" /><span><span>Education Plan <span class="t2">30 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most Education Plan appointments a day" /></span></label></div><div class="svc"><label class="crow"><input type="checkbox" value="GE Verification" /><span><span>GE Verification <span class="t2">15 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most GE Verification appointments a day" /></span></label></div><div class="svc"><label class="crow"><input type="checkbox" value="Outreach" /><span><span>Outreach <span class="t2">30 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most Outreach appointments a day" /></span></label></div><div class="svc"><label class="crow"><input type="checkbox" value="Probation" /><span><span>Probation <span class="t2">30 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most Probation appointments a day" /></span></label></div><div class="svc"><label class="crow"><input type="checkbox" value="Quick Question" /><span><span>Quick Question <span class="t2">15 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most Quick Question appointments a day" /></span></label></div><div class="svc"><label class="crow"><input type="checkbox" value="Registration Help" /><span><span>Registration Help <span class="t2">15 min</span></span></span></label><label class="max" hidden><span class="t2">Max a day</span><span class="tf"><input type="number" min="1" placeholder="No limit" aria-label="Most Registration Help appointments a day" /></span></label></div></div></div>
+          <!-- ui-next: CheckboxGroup | label "Ways to meet": In-person, Phone, Virtual; next to each a SelectField with the department's locations of that mode, "Department default" at first -->
+          <!-- rule: at least one: "Choose at least one way to meet." A location can be chosen only while its mode is checked. "Department default" uses the default set in Locations and Closures -->
+          <div class="field" id="e-mode" role="group" aria-labelledby="w-mode-l"><span class="lbl" id="w-mode-l">Ways to meet<span class="req" aria-hidden="true">*</span></span><div class="svcs"><div class="svc"><label class="crow"><input type="checkbox" value="in" /><span>In-person</span></label><span class="pos"><button class="select" type="button" aria-label="In-person location" aria-haspopup="listbox" aria-expanded="false" aria-controls="w-in" disabled><span>Department default</span><i data-ic="chevD"></i></button><div class="listbox" id="w-in" role="listbox" aria-label="In-person location" hidden><button class="opt" role="option" type="button" aria-selected="true">Department default</button><button class="opt" role="option" type="button" aria-selected="false">Hawthorn Hall 118</button><button class="opt" role="option" type="button" aria-selected="false">Hawthorn Hall front desk</button><button class="opt" role="option" type="button" aria-selected="false">Learning Commons 204</button></div></span></div><div class="svc"><label class="crow"><input type="checkbox" value="phone" /><span>Phone</span></label><span class="pos"><button class="select" type="button" aria-label="Phone location" aria-haspopup="listbox" aria-expanded="false" aria-controls="w-phone" disabled><span>Department default</span><i data-ic="chevD"></i></button><div class="listbox" id="w-phone" role="listbox" aria-label="Phone location" hidden><button class="opt" role="option" type="button" aria-selected="true">Department default</button><button class="opt" role="option" type="button" aria-selected="false">Advising main line</button><button class="opt" role="option" type="button" aria-selected="false">Advising evening line</button></div></span></div><div class="svc"><label class="crow"><input type="checkbox" value="virtual" /><span>Virtual</span></label><span class="pos"><button class="select" type="button" aria-label="Virtual location" aria-haspopup="listbox" aria-expanded="false" aria-controls="w-virtual" disabled><span>Department default</span><i data-ic="chevD"></i></button><div class="listbox" id="w-virtual" role="listbox" aria-label="Virtual location" hidden><button class="opt" role="option" type="button" aria-selected="true">Department default</button><button class="opt" role="option" type="button" aria-selected="false">Advising online room</button><button class="opt" role="option" type="button" aria-selected="false">Google Meet, made for each booking</button></div></span></div></div></div>
+          <!-- ui-next: NumberField | label "Most appointments a day", optional, placeholder "No limit" -->
+          <!-- rule: a whole number from 1; empty means no limit -->
+          <div class="field"><label for="w-max">Most appointments a day <span class="opt-t">(optional)</span></label><div class="tf" style="width:160px"><input id="w-max" type="number" min="1" placeholder="No limit" aria-describedby="w-max-h" /></div><span class="hint" id="w-max-h">For all chosen services together. "Max a day" above limits one service.</span></div></div>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Text | small, "No changes to save yet." -->
+        <!-- state: only when editing, until something changes; Save is disabled meanwhile, as on the live page -->
+        <span class="t2" id="win-n">No changes to save yet.</span>
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the Sheet; with changes it asks first -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; "Add availability" or "Save availability" -->
+        <!-- action: saves the window. Worked: the Sheet closes, the calendar shows it, toast variant="success" "Availability added" or "Availability saved". Failed: the Sheet stays with everything entered, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+        <!-- rule: when adding it is always enabled; pressing it with something missing shows an error under each field that needs an answer (State "Missing answers") and goes to the first one -->
+        <button class="btn btn--primary" type="button" id="win-save">Add availability</button></div>
+    </div></div>
+
+    <!-- ui-next: Sheet | title "Open drop-in hours", the department under it, a close IconButton -->
+    <!-- state: after "Open drop-in hours" -->
+    <!-- phone: full screen -->
+    <div class="sheet" id="queue" role="dialog" aria-modal="true" aria-labelledby="q-h" hidden><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="q-h">Open drop-in hours</h2><p class="t2">Academic Advising</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body" id="q-body">
+        <p>Opens one drop-in queue for the whole department, starting now. Any advisor in the department can take the students. The queue closes by itself when the time is up.</p>
+        <!-- ui-next: MultiSelectCombobox | label "Services", required, placeholder "Choose drop-in services" -->
+        <!-- data: the department's services that take drop-ins -->
+        <!-- rule: at least one: "Choose at least one service." -->
+        <div class="field" id="e-qsvc"><span class="lbl" id="q-svc-l">Services<span class="req" aria-hidden="true">*</span></span><span class="pos"><button class="select" type="button" aria-labelledby="q-svc-l q-svc-b" id="q-svc-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="q-svc"><span class="ph">Choose drop-in services</span><i data-ic="chevD"></i></button><div class="listbox multi" id="q-svc" role="listbox" aria-multiselectable="true" aria-labelledby="q-svc-l" hidden><button class="opt" role="option" type="button" data-label="Drop-In Tutoring" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Drop-In Tutoring</span></button><button class="opt" role="option" type="button" data-label="Quick Question" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Quick Question</span></button><button class="opt" role="option" type="button" data-label="Registration Help" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span><span>Registration Help</span></button></div></span></div>
+        <!-- ui-next: SelectField | label "Open for": 1 hour, 2 hours (chosen at first), 4 hours -->
+        <div class="field"><span class="lbl" id="q-for-l">Open for</span><span class="pos"><button class="select" type="button" aria-labelledby="q-for-l q-for-b" id="q-for-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="q-for"><span>2 hours</span><i data-ic="chevD"></i></button><div class="listbox" id="q-for" role="listbox" aria-labelledby="q-for-l" hidden><button class="opt" role="option" type="button" aria-selected="false">1 hour</button><button class="opt" role="option" type="button" aria-selected="true">2 hours</button><button class="opt" role="option" type="button" aria-selected="false">4 hours</button></div></span></div>
+        <!-- ui-next: CheckboxGroup | label "Ways to meet", hint; In-person (chosen at first), Phone, Virtual. Under each chosen one a SelectField "Where" with the department's locations of that mode, the default first -->
+        <!-- rule: at least one: "Choose at least one way to meet." "Where" shows only while its mode is checked -->
+        <div class="field" id="e-qm" role="group" aria-labelledby="q-m-l"><span class="lbl" id="q-m-l">Ways to meet<span class="req" aria-hidden="true">*</span></span><span class="hint">Students are told where to go, so choose the room, number or link for each.</span><div class="qms"><div class="qm"><label class="crow"><input type="checkbox" value="in" checked /><span>In-person</span></label><div class="field"><span class="lbl" id="q-in-l">Where</span><span class="pos"><button class="select" type="button" aria-labelledby="q-in-l q-in-b" id="q-in-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="q-in"><span>Hawthorn Hall 118 (department default)</span><i data-ic="chevD"></i></button><div class="listbox" id="q-in" role="listbox" aria-labelledby="q-in-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Hawthorn Hall 118 (department default)</button><button class="opt" role="option" type="button" aria-selected="false">Hawthorn Hall front desk</button><button class="opt" role="option" type="button" aria-selected="false">Learning Commons 204</button></div></span></div></div><div class="qm"><label class="crow"><input type="checkbox" value="phone" /><span>Phone</span></label><div class="field" hidden><span class="lbl" id="q-phone-l">Where</span><span class="pos"><button class="select" type="button" aria-labelledby="q-phone-l q-phone-b" id="q-phone-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="q-phone"><span>Advising main line (department default)</span><i data-ic="chevD"></i></button><div class="listbox" id="q-phone" role="listbox" aria-labelledby="q-phone-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Advising main line (department default)</button><button class="opt" role="option" type="button" aria-selected="false">Advising evening line</button></div></span></div></div><div class="qm"><label class="crow"><input type="checkbox" value="virtual" /><span>Virtual</span></label><div class="field" hidden><span class="lbl" id="q-virtual-l">Where</span><span class="pos"><button class="select" type="button" aria-labelledby="q-virtual-l q-virtual-b" id="q-virtual-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="q-virtual"><span>Advising online room (department default)</span><i data-ic="chevD"></i></button><div class="listbox" id="q-virtual" role="listbox" aria-labelledby="q-virtual-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Advising online room (department default)</button><button class="opt" role="option" type="button" aria-selected="false">Google Meet, made for each booking</button></div></span></div></div></div></div>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the Sheet; nothing is opened -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary" -->
+        <!-- action: opens the queue at once; students can join it. Worked: the Sheet closes, toast variant="success" "Drop-in queue open until <time>". Failed: the Sheet stays as it was, toast variant="destructive" "Couldn't open the queue. Try again." -->
+        <button class="btn btn--primary" type="button" id="q-save">Open queue</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Discard your changes?", buttons "Keep editing" and "Discard" (variant="danger") -->
+    <!-- state: closing the availability Sheet with changes (State "Unsaved") -->
+    <!-- action: "Discard" closes the Sheet and saves nothing -->
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="d-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="d-h">Discard your changes?</h2><p>What you entered for this availability will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, H = 60;
+  var MODE = { "in": "In-person", phone: "Phone", virtual: "Virtual" };
+  // [advisor, kind (appt|drop|both|block|ooo), mode, start, end, services]
+  var S4 = ["Change of Major", "Education Plan", "Outreach", "Probation"], S2 = ["Quick Question", "Registration Help"];
+  var W = [["Dana Whitfield", "appt", "in", 8, 12, S4], ["Dana Whitfield", "both", "in", 13, 17, S4.concat(S2)], ["Ellen Vasquez", "appt", "virtual", 8, 12, S4], ["Ellen Vasquez", "ooo", "", 13, 17, []], ["Grace Okafor", "drop", "in", 9, 11, S2], ["Grace Okafor", "appt", "in", 11, 16, S4], ["Grace Okafor", "block", "", 16, 17, []], ["Marcus Oyelaran", "appt", "in", 8, 17, S4], ["Noah Bergstrom", "appt", "phone", 8, 17, ["GE Verification"]], ["Priya Raman", "appt", "in", 9, 12, S4], ["Priya Raman", "appt", "phone", 9, 12, S4], ["Priya Raman", "appt", "virtual", 13, 17, S4], ["Tomas Lindqvist", "appt", "in", 10, 15, S4], ["Tomas Lindqvist", "appt", "phone", 10, 15, S4], ["Tomas Lindqvist", "appt", "virtual", 10, 15, S4]].map(mk);
+  function mk(a) { return { a: a[0], k: a[1], m: a[2], s: a[3] * H, e: a[4] * H, v: a[5] }; }
+  var NONE = ["Hana Kimura", "Ivy Calloway", "Samuel Petrov"], F, day, wins, extra, cur = null, dirty = false;
+  function hm(t) { var h = Math.floor(t / 60), m = t % 60; return (h % 12 || 12) + ":" + ("0" + m).slice(-2) + (h < 12 || h === 24 ? " AM" : " PM"); }
+  function hr(h) { return (h % 12 || 12) + (h % 24 < 12 ? " AM" : " PM"); }
+  function date() { return new Date(2026, 11, 9 + day); }
+  function dstr() { return date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
+  function title(w) { return w.k === "ooo" ? "Out of office" : w.k === "block" ? "Blocked" : w.v[0] + (w.v.length > 1 ? " + " + (w.v.length - 1) + " more" : ""); }
+  function cls(w) { return "m-" + (w.k === "ooo" || w.k === "block" ? w.k : w.m); }
+  function visible() {
+    var d = date().getDay(); if (d === 0 || d === 6 || SM.state === "empty") return [];
+    return wins.filter(function (w) { if (w.k === "ooo" || w.k === "block") return true; return (!F.mode || w.m === F.mode) && (!F.type || w.k === "both" || w.k === F.type) && (!F.svc.length || w.v.some(function (x) { return F.svc.indexOf(x) > -1; })); });
+  }
+  function lanes(list) { // side by side when they overlap
+    list = list.slice().sort(function (x, y) { return x.s - y.s || x.e - y.e; }); var group = [], end = -1, max = 1;
+    function flush() { group.forEach(function (w) { w.n = 1 + Math.max.apply(null, group.map(function (g) { return g.l; })); max = Math.max(max, w.n); }); group = []; }
+    list.forEach(function (w) { if (w.s >= end) { flush(); end = -1; } var used = group.filter(function (g) { return g.e > w.s; }).map(function (g) { return g.l; }); w.l = 0; while (used.indexOf(w.l) > -1) w.l++; group.push(w); end = Math.max(end, w.e); }); flush(); return { list: list, max: max };
+  }
+  function ev(w, css) {
+    var i = wins.indexOf(w), lab = w.a + ", " + title(w) + ", " + (w.m ? MODE[w.m] + ", " : "") + hm(w.s) + " to " + hm(w.e), tag = w.k === "ooo" ? "div" : "button";
+    return "<" + tag + ' class="ev ' + cls(w) + '" style="' + css + '"' + (tag === "button" ? ' type="button" data-win="' + i + '" aria-label="' + esc(lab) + '"' : "") + "><b>" + esc(title(w)) + "</b><span>" + hm(w.s) + " – " + hm(w.e) + "</span>" + (w.m ? "<span>" + MODE[w.m] + "</span>" : "") + (w.k === "drop" || w.k === "both" ? '<i class="badge" style="font-style:normal">Drop-ins</i>' : "") + "</" + tag + ">";
+  }
+  function draw() {
+    $("#day-h").textContent = dstr(); var box = $("#calbox");
+    if (SM.state === "loading") { var k = '<div class="skel" style="border-top:1px solid var(--border)" aria-busy="true" aria-label="Loading availability">'; for (var i = 0; i < 7; i++) k += '<div class="skel__row"><span style="width:8%"></span><span style="width:24%"></span><span style="width:24%"></span><span style="width:24%"></span></div>'; box.innerHTML = k + "</div>"; return; }
+    if (SM.state === "error-loading") { box.innerHTML = '<div class="errst" style="border-top:1px solid var(--border)"><p class="errst__t">Couldn\'t load availability</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>'; return; }
+    var vis = F.layer ? visible() : [], names = {}; wins.forEach(function (w) { names[w.a] = 1; }); NONE.concat(extra).forEach(function (n) { names[n] = 1; });
+    var filt = F.mode || F.type || F.svc.length, adv = Object.keys(names).sort().filter(function (n) { return !F.hide || vis.some(function (w) { return w.a === n && (!filt || (w.k !== "ooo" && w.k !== "block")); }); });
+    if (!F.layer && F.hide) adv = Object.keys(names).sort();
+    if (!adv.length) { var d = date().getDay(); box.innerHTML = '<div class="empty" style="border-top:1px solid var(--border)"><span>' + (filt && d % 6 && SM.state !== "empty" ? "No availability found" : "No availability on " + dstr()) + "</span></div>"; return; }
+    var a0 = F.all ? 0 : 7 * H, a1 = F.all ? 24 * H : 20 * H, st = F.step, by = adv.map(function (n) { return { n: n, r: lanes(vis.filter(function (w) { return w.a === n; })) }; }), html = "";
+    if (F.or === "cols") {
+      var ph = 52 / 60, tall = (a1 - a0) * ph, lines = "background-image:linear-gradient(var(--border) 1px,transparent 1px)" + (st < 60 ? ",linear-gradient(var(--surface-dim-hover) 1px,transparent 1px)" : "") + ";background-size:100% " + 60 * ph + "px" + (st < 60 ? ",100% " + st * ph + "px" : "") + ";";
+      html = '<div class="cal" data-xscroll tabindex="0" role="group" aria-label="Availability on ' + dstr() + '"><div class="cal__in" style="grid-template-columns:72px ' + by.map(function (b) { return "minmax(" + Math.max(148, b.r.max * 108) + "px,1fr)"; }).join(" ") + '"><div class="corner">Time</div>' + by.map(function (b) { return '<div class="ah"><h3>' + esc(b.n) + "</h3></div>"; }).join("") + '<div class="tl" style="height:' + tall + 'px">';
+      for (var h = a0; h < a1; h += H) html += '<span style="top:' + (h - a0) * ph + 'px">' + hr(h / 60) + "</span>";
+      html += "</div>" + by.map(function (b) { return '<div class="col" style="height:' + tall + "px;" + lines + '">' + b.r.list.map(function (w) { return ev(w, "top:" + ((w.s - a0) * ph + 2) + "px;height:" + ((w.e - w.s) * ph - 4) + "px;left:calc(" + 100 * w.l / w.n + "% + 4px);width:calc(" + 100 / w.n + "% - 6px)"); }).join("") + "</div>"; }).join("") + "</div></div>";
+    } else {
+      var pw = 88 / 60, wide = (a1 - a0) * pw, vl = "background-image:linear-gradient(90deg,var(--border) 1px,transparent 1px)" + (st < 60 ? ",linear-gradient(90deg,var(--surface-dim-hover) 1px,transparent 1px)" : "") + ";background-size:" + 60 * pw + "px 100%" + (st < 60 ? "," + st * pw + "px 100%" : "") + ";";
+      html = '<div class="cal cal--rows" data-xscroll tabindex="0" role="group" aria-label="Availability on ' + dstr() + '"><div class="cal__in" style="grid-template-columns:168px ' + wide + 'px"><div class="corner">Advisor</div><div class="th">';
+      for (var g = a0; g < a1; g += H) html += '<span style="left:' + (g - a0) * pw + 'px">' + hr(g / 60) + "</span>";
+      html += "</div>" + by.map(function (b) { return '<div class="rh"><h3>' + esc(b.n) + '</h3></div><div class="rw" style="height:' + (b.r.max * 64 + 4) + "px;" + vl + '">' + b.r.list.map(function (w) { return ev(w, "left:" + ((w.s - a0) * pw + 2) + "px;width:" + ((w.e - w.s) * pw - 4) + "px;top:" + (w.l * 64 + 4) + "px;height:60px"); }).join("") + "</div>"; }).join("") + "</div></div>";
+    }
+    html += '<ul class="alist">' + by.map(function (b) { return "<li><h3>" + esc(b.n) + "</h3>" + (b.r.list.length ? b.r.list.map(function (w) { var t = w.k === "ooo" ? "div" : "button", work = w.m; return "<" + t + ' class="wr"' + (t === "button" ? ' type="button" data-win="' + wins.indexOf(w) + '"' : "") + '><span class="stripe ' + cls(w) + '"></span><span><span>' + hm(w.s) + " – " + hm(w.e) + '</span><span class="t2">' + (work ? MODE[w.m] + " · " : "") + esc(title(w)) + (w.k === "drop" || w.k === "both" ? " · Drop-ins" : "") + "</span></span>" + (t === "button" ? SM.icon("chev") : "") + "</" + t + ">"; }).join("") : '<p class="t2" style="padding:4px 16px 8px">No availability this day</p>') + "</li>"; }).join("") + "</ul>";
+    var old = $(".cal", box), keep = old ? old.scrollLeft : 0; box.innerHTML = html; var c = $(".cal", box); c.scrollLeft = keep; if (F.all && F.or === "cols") c.scrollTop = 7 * 52; if (F.all && F.or === "rows") c.scrollLeft = 7 * 88;
+  }
+  // ---- window form
+  var body = $("#win-body"), CLEAN = body.innerHTML, qb = $("#q-body"), QCLEAN = qb.innerHTML;
+  function setSel(id, i) { var o = $$("#" + id + " .opt"); o.forEach(function (x, j) { x.setAttribute("aria-selected", String(j === i)); }); var s = $('[aria-controls="' + id + '"] > span'); s.textContent = o[i].textContent; s.classList.remove("ph"); }
+  function type() { var o = $('#w-type .opt[aria-selected="true"]'); return o.getAttribute("data-v"); }
+  function sync() {
+    $("#cover").hidden = type() === "block";
+    $$("#e-svc .svc").forEach(function (r) { $(".max", r).hidden = !$(".crow input", r).checked; }); $$("#e-mode .svc").forEach(function (r) { $(".select", r).disabled = !$(".crow input", r).checked; });
+    var b = $("#win-save"), idle = cur && !dirty; $("#win-n").hidden = !idle; b.disabled = !!idle; b.setAttribute("aria-disabled", String(!!idle)); b.classList.toggle("btn--primary", !idle);
+  }
+  function form(w) {
+    cur = w; dirty = false; body.innerHTML = CLEAN; SM.icons(body); body.scrollTop = 0;
+    $("#win-h").textContent = w ? "Edit availability" : "Add availability"; $("#win-save").textContent = w ? "Save availability" : "Add availability"; $("#win-sub").textContent = w ? w.a + " · Mon to Fri · " + hm(w.s) + " – " + hm(w.e) : "Academic Advising";
+    $$("[data-edit-only]", body).forEach(function (e) { e.hidden = !w; }); $$("[data-add-only]", body).forEach(function (e) { e.hidden = !!w; });
+    if (w) { function t(x) { return ("0" + Math.floor(x / 60)).slice(-2) + ":" + ("0" + x % 60).slice(-2); } setSel("w-type", ["appt", "drop", "both", "block"].indexOf(w.k)); $("#w-from").value = "2026-08-03"; $("#w-until").value = "2027-05-14"; $("#w-start").value = t(w.s); $("#w-end").value = t(w.e); $$("#e-days input").forEach(function (i, n) { i.checked = n > 0 && n < 6; }); $$("#e-svc .crow input").forEach(function (i) { i.checked = w.v.indexOf(i.value) > -1; }); $$("#e-mode .crow input").forEach(function (i) { i.checked = i.value === w.m; }); }
+    sync(); SM.open("win");
+  }
+  function err(id, msg) { var f = $("#" + id), e = $(".err", f); if (e) e.remove(); $$(".tf, .pos > .select", f).forEach(function (x) { if (!x.closest(".svcs, .qms")) x.classList.toggle("is-invalid", !!msg); }); if (msg) f.insertAdjacentHTML("beforeend", '<p class="err" role="alert">' + SM.icon("err") + msg + "</p>"); return msg ? f : null; }
+  function anyOn(id) { return $$("#" + id + " .crow input, #" + id + " .dayc input").some(function (i) { return i.checked; }); }
+  function check() {
+    var bl = type() === "block", u = $("#w-until").value, s = $("#w-start").value, e = $("#w-end").value;
+    var bad = [err("e-adv", !cur && $('[aria-controls="w-adv"] > span').classList.contains("ph") ? "Choose an advisor." : ""), err("e-from", $("#w-from").value ? "" : "Enter a start date."), err("e-until", u && u < $("#w-from").value ? "This must be after the start date." : ""), err("e-days", anyOn("e-days") ? "" : "Choose at least one day."), err("e-start", s ? "" : "Enter a start time."), err("e-end", !e ? "Enter an end time." : s && e <= s ? "This must be after the start time." : ""), err("e-svc", bl || anyOn("e-svc") ? "" : "Choose at least one service."), err("e-mode", bl || anyOn("e-mode") ? "" : "Choose at least one way to meet.")].filter(Boolean);
+    if (bad.length) bad[0].scrollIntoView({ block: "center" }); return !bad.length;
+  }
+  function mins(v) { var p = v.split(":"); return +p[0] * 60 + +p[1]; }
+  function save() {
+    if (!check()) return; if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return; }
+    var add = !cur, k = type(), who = add ? $('[aria-controls="w-adv"] > span').textContent : cur.a, s = mins($("#w-start").value), e = mins($("#w-end").value), v = $$("#e-svc .crow input:checked").map(function (i) { return i.value; }), ms = k === "block" ? [""] : $$("#e-mode .crow input:checked").map(function (i) { return i.value; });
+    if (!add) wins.splice(wins.indexOf(cur), 1); ms.forEach(function (m) { wins.push({ a: who, k: k, m: m, s: s, e: e, v: k === "block" ? [] : v }); });
+    dirty = false; SM.close("win"); draw(); SM.toast(add ? "Availability added" : "Availability saved");
+  }
+  function touched(t) { dirty = true; var f = t.closest && t.closest('[id^="e-"]'); if (f && $(".err", f)) err(f.id, ""); sync(); }
+  body.addEventListener("input", function (ev) { touched(ev.target); }); body.addEventListener("change", function (ev) { touched(ev.target); });
+  document.addEventListener("click", function (ev) { var b = ev.target.closest("#win [data-close]"); if (b && dirty) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && dirty && !$("#win").hidden && $("#discard").hidden && !$$("#win .listbox").some(function (l) { return !l.hidden; })) { ev.stopPropagation(); ev.preventDefault(); SM.open("discard"); } }, true);
+  $("#discard-yes").addEventListener("click", function () { dirty = false; SM.close("discard"); SM.close("win"); });
+  $("#win-save").addEventListener("click", save); $("#add-w").addEventListener("click", function () { form(null); });
+  // ---- drop-in queue
+  function queue() { qb.innerHTML = QCLEAN; SM.icons(qb); SM.open("queue"); }
+  $("#open-q").addEventListener("click", queue);
+  qb.addEventListener("change", function (ev) { var r = ev.target.closest(".qm"); if (r) { $(".field", r).hidden = !ev.target.checked; err("e-qm", ""); } });
+  $("#q-save").addEventListener("click", function () { var a = $('#q-svc .opt[aria-selected="true"]'), x = err("e-qsvc", a ? "" : "Choose at least one service."), y = err("e-qm", $(".qm .crow input:checked", qb) ? "" : "Choose at least one way to meet."); if (x || y) return; if (SM.state === "error-saving") return SM.toast("Couldn't open the queue. Try again.", true); var h = parseInt($('[aria-controls="q-for"] > span').textContent, 10); SM.close("queue"); SM.toast("Drop-in queue open until " + hm(10 * 60 + 40 + h * 60)); });
+  // ---- page
+  function many(id, ph, one) { var on = $$("#" + id + ' [role="option"][aria-selected="true"]').map(function (o) { return o.getAttribute("data-label"); }), s = $('[aria-controls="' + id + '"] > span'); s.textContent = !on.length ? ph : on.length === 1 ? on[0] : on.length + " services"; s.classList.toggle("ph", !on.length && one); return on; }
+  function svc() { F.svc = many("svc", "All services", false); var n = $$("#svc [role=option]").length; $("#svc-all").classList.toggle("on", F.svc.length === n); draw(); }
+  document.addEventListener("pick", function (ev) {
+    var id = ev.target.id, o = ev.detail;
+    if (id === "svc") svc(); else if (id === "mode" || id === "type") { F[id] = o.getAttribute("data-v"); draw(); } else if (id === "q-svc") { many("q-svc", "Choose drop-in services", true); err("e-qsvc", ""); }
+    if (body.contains(ev.target)) touched(ev.target);
+  });
+  $("#svc-all").addEventListener("click", function () { var on = !this.classList.contains("on"); $$("#svc [role=option]").forEach(function (o) { o.setAttribute("aria-selected", String(on)); }); svc(); });
+  $("#svc-q").addEventListener("input", function () { var q = this.value.trim().toLowerCase(), n = 0; $$("#svc [role=option]").forEach(function (o) { o.hidden = q && o.textContent.toLowerCase().indexOf(q) < 0; if (!o.hidden) n++; }); $("#svc-none").hidden = n > 0; $("#svc-all").hidden = !!q; });
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  $("#hide").addEventListener("change", function () { F.hide = this.checked; draw(); });
+  $("#disp").addEventListener("change", function () { F.layer = $("#d-lay").checked; F.all = $("#d-all").checked; F.or = $('input[name="d-or"]:checked').value; F.step = +$('input[name="d-st"]:checked').value; draw(); });
+  document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-day], [data-win]"); if (!b) return; if (b.hasAttribute("data-day")) { var v = +b.getAttribute("data-day"); day = v ? day + v : 0; draw(); } else form(wins[+b.getAttribute("data-win")]); });
+  SM.onState(function (k) {
+    wins = W.map(function (w) { return { a: w.a, k: w.k, m: w.m, s: w.s, e: w.e, v: w.v }; }); extra = []; cur = null; dirty = false; day = k === "empty" ? 3 : 0;
+    if (k === "many") { var fn = ["Alexandria", "Bartholomew", "Constance", "Dominic", "Evangeline", "Fitzgerald", "Genevieve", "Harrison"], ln = ["Abernathy-Montgomery", "Delacroix", "Featherstonehaugh", "Iyer", "Lundgren", "Nakamura-Whitcombe"]; for (var i = 0; i < 45; i++) { var n = fn[i % 8] + " " + ln[Math.floor(i / 8) % 6]; wins.push(mk([n, "appt", ["in", "phone", "virtual"][i % 3], 8 + i % 3, 14 + i % 4, i % 2 ? S4 : S2])); } }
+    F = { mode: k === "no-results" ? "virtual" : "", type: k === "no-results" ? "drop" : "", svc: [], hide: true, layer: true, all: false, or: k === "rows" ? "rows" : "cols", step: 30 };
+    $("#hide").checked = true; $("#d-lay").checked = true; $("#d-all").checked = false; $$('input[name="d-or"]').forEach(function (r) { r.checked = r.value === F.or; }); $$('input[name="d-st"]').forEach(function (r) { r.checked = r.value === "30"; });
+    $$("#svc [role=option]").forEach(function (o) { o.setAttribute("aria-selected", "false"); o.hidden = false; }); $("#svc-q").value = ""; $("#svc-none").hidden = true; $("#svc-all").hidden = false; setSel("mode", F.mode ? 3 : 0); setSel("type", F.type ? 2 : 0); svc();
+    if (k === "add" || k === "missing" || k === "blocked") form(null);
+    if (k === "missing") { check(); body.scrollTop = 0; }
+    if (k === "blocked") { setSel("w-adv", 0); setSel("w-type", 3); sync(); }
+    if (k === "edit" || k === "unsaved" || k === "error-saving") form(wins[0]);
+    if (k === "unsaved" || k === "error-saving") { $("#w-end").value = "11:30"; dirty = true; sync(); }
+    if (k === "unsaved") SM.open("discard");
+    if (k === "dropin") queue();
+  });
+})();

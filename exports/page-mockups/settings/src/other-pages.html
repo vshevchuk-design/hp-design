@@ -1,0 +1,65 @@
+@@meta
+{ "states": [["default","Default"],["about","About open"]] }
+
+@@note
+<!--
+PAGE: Settings — Other Settings Pages
+FOR: staff looking for a setting that isn't in the settings menu (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Links to the settings that live on their own pages, next to the tools they control.
+LOOKS LIKE: the current live page (same five links, text and order), as a list instead of tiles.
+URL: /arm/ui/settings/other-pages; nothing else is kept in the address
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA: the names, descriptions and links are fixed text. No call of this page's own was seen on the live page, so it has no Loading, Empty or Error state.
+ACTIONS: open one of the pages; open About this section. Nothing is saved.
+ITEMS:
+  - Page link: link row with the page's name, one line saying what it holds, where it opens, and "Open". Links, all under /arm/ui: Analytics Settings /analytics/settings; Student Signals Model /risk-scoring/admin/model; Progress Report Settings /progress-reports/admin/settings; Action Item Automation /action-item-automation; Scheduling Migration /scheduling/migration.
+OPEN QUESTIONS:
+  1. Which roles can open this page, and is a link hidden when the user can't open the page behind it? If all of them can be hidden, the page needs an empty state or should leave the menu.
+-->
+
+@@style
+.ops { margin: 0; padding: 0; list-style: none; }
+.op { grid-template-columns: minmax(0, 1fr) 176px auto; align-items: center; padding: 16px 24px; } .op a.btn:hover { text-decoration: none; }
+@media (max-width: 767px) { .op { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 16px; } .op > .btn { grid-column: 2; grid-row: 1 / span 2; } .op__w { grid-column: 1; grid-row: 2; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Other Settings Pages</h1><p>Settings that have their own pages, next to the tools they control.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>These settings aren't in the settings menu, but the settings search finds them too.</p></div></div>
+
+    <!-- ui-next: Card -->
+    <!-- data: five fixed links (ITEMS in the page note) -->
+    <section class="card" id="other-pages" aria-labelledby="o-h">
+      <div class="scard__head"><h2 id="o-h">Other pages</h2></div>
+        <ul class="ops">
+          <!-- One page; every page uses the same row -->
+          <!-- ui-next: none | needs a new component: link row — name, one line of help, where it opens, and a link on the right -->
+          <!-- phone: where it opens goes under the help line; the link stays on the right -->
+          <li class="srow op"><div class="srow__text"><b>Analytics Settings</b><span>The small-group privacy floor and how long scheduling analytics history is kept.</span></div><span class="t2 op__w">Opens in Analytics</span>
+            <!-- ui-next: AnchorButton | variant="outline", size="sm", "Open"; read out as "Open " and the page's name -->
+            <!-- action: opens the page in the same tab. Nothing is saved -->
+            <a class="btn btn--sm" href="#" data-off="Analytics Settings: not designed here" aria-label="Open Analytics Settings">Open</a></li>
+          <li class="srow op"><div class="srow__text"><b>Student Signals Model</b><span>The risk model behind Student Signals: draft, preview and publish it.</span></div><span class="t2 op__w">Opens its own page</span>
+            <a class="btn btn--sm" href="#" data-off="Student Signals Model: not designed here" aria-label="Open Student Signals Model">Open</a></li>
+          <li class="srow op"><div class="srow__text"><b>Progress Report Settings</b><span>Settings for progress report campaigns.</span></div><span class="t2 op__w">Opens in Progress Reports</span>
+            <a class="btn btn--sm" href="#" data-off="Progress Report Settings: not designed here" aria-label="Open Progress Report Settings">Open</a></li>
+          <li class="srow op"><div class="srow__text"><b>Action Item Automation</b><span>Rules that create action items automatically.</span></div><span class="t2 op__w">Opens in Automation</span>
+            <a class="btn btn--sm" href="#" data-off="Action Item Automation: not designed here" aria-label="Open Action Item Automation">Open</a></li>
+          <li class="srow op"><div class="srow__text"><b>Scheduling Migration</b><span>Start new scheduling for this institution, or move it across from the original appointment screens.</span></div><span class="t2 op__w">Opens in Scheduling</span>
+            <a class="btn btn--sm" href="#" data-off="Scheduling Migration: not designed here" aria-label="Open Scheduling Migration">Open</a></li>
+        </ul>
+    </section>
+
+@@script
+(function () {
+  var $ = SM.$;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  document.addEventListener("click", function (e) { var a = e.target.closest("[data-off]"); if (a) { e.preventDefault(); SM.toast(a.getAttribute("data-off")); } });
+  SM.onState(function (k) { var o = k === "about"; $("#about").hidden = !o; $("#about-btn").setAttribute("aria-expanded", String(o)); });
+})();

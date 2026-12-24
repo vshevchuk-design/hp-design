@@ -1,0 +1,144 @@
+@@meta
+{ "states": [["default","Default"],["away-set","Message set"],["pick-date","Choosing a date"],["unsaved","Unsaved"],["invalid","Dates not valid"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Out of Office
+FOR: the signed-in advisor, for themself. This is a personal page: nothing here changes other advisors or the institution
+PURPOSE: Lets an advisor tell students who look them up that they are away, until when, and whom to contact instead.
+LOOKS LIKE: the current live page (same two cards, fields and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/out-of-office
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (paths seen on the live page):
+  - The advisor's away message, its start and end: GET /arm/api/settings/away-message
+  - Whether scheduling tools are on: GET /scheduling/institution-settings (likely; not confirmed)
+ACTIONS: set the start and end of the time away; write or format the message; save or cancel; open My Availability.
+ITEMS: none — nothing on this page repeats.
+OPEN QUESTIONS:
+  1. How does an advisor remove a message they saved, or end it early? The live page shows no button for it; with both dates required, clearing the fields can't be saved. Not designed here.
+  2. While the Appointments tool is off, the live help text says away periods are set on this page instead of My Availability. That form could not be seen. Not designed here.
+  3. Is the message required, and how long may it be? The live page marks only the two dates as required.
+  4. Can the start be in the past, and must the end be in the future?
+  5. Whose time zone is used: the advisor's or the institution's? The live page shows its short name.
+  6. What the live API answers when a save fails.
+-->
+
+@@style
+.form { padding: 0 24px 24px; max-width: 760px; }
+.dt { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; } .dt .select { min-width: 0; padding: 0 10px; } .field > .lbl { display: block; } .dt .select[aria-expanded="true"] > svg:not(:last-child) { transform: none; }
+.calpop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 280px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); }
+.cal__h { display: flex; align-items: center; justify-content: space-between; font-weight: 600; margin-bottom: 8px; } .cal__g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; } .cal__g span { padding: 6px 0; color: var(--text-2); } .cal__g button { height: 34px; border: 0; border-radius: var(--radius); background: none; font-size: 14px; cursor: pointer; } .cal__g button:hover { background: var(--neutral-hover); } .cal__g button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.rte { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; } .rte:focus-within { border-color: var(--focus); }
+.rte__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .rte__bar .select { width: 104px; min-width: 0; height: 32px; border: 0; background: none; } .rte__bar .iconbtn svg { width: 18px; height: 18px; }
+.rte__body { min-height: 140px; padding: 12px; outline: none; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; } .rte__body p + p { margin-top: 8px; } .rte__body:empty::before { content: attr(data-ph); color: var(--text-muted); }
+@media (max-width: 767px) { .form { padding: 0 16px 16px; } .scard__head--act { flex-direction: column; } .scard__head--act .btn { width: 100%; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Out of Office</h1><p>What students are told while you're away.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>The away message tells students who look you up that you're away and whom to contact instead. Away periods, which stop students scheduling with you, are set on My Availability in Scheduling, beside your weekly hours.</p></div></div>
+
+    <!-- state: "Loading", while the advisor's message is being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading your away message"><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:70%"></span></section><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:60%"></span></section></div>
+
+    <!-- state: "Error loading", when the message couldn't be fetched. The second card needs no data but is hidden too -->
+    <!-- ui-next: ErrorState | title "Couldn't load your away message", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the message again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load your away message</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: the signed-in advisor's own away message; the fields are empty when there is none (State "Default") -->
+      <section class="card" id="away" data-save aria-labelledby="m-h">
+        <div class="scard__head"><div><h2 id="m-h">Away message for students</h2><p class="t2">While you're away, students who look you up see this message. Times are in PST.</p></div></div>
+        <div class="form fgrid">
+          <!-- ui-next: DateTimeField in Field | label "Away from", required; date with a calendar, then time -->
+          <!-- action: marks the card as changed; saved with "Save away message" -->
+          <!-- rule: required. The time list has every half hour. Errors under the field: no date or no time: "Choose a date and time." -->
+          <!-- phone: "Back on" goes under "Away from"; date and time stay side by side -->
+          <div class="field" role="group" aria-labelledby="af"><span class="lbl" id="af">Away from<span class="req" aria-hidden="true">*</span></span><div class="dt">
+            <div class="pos"><button class="select" type="button" data-date="1" aria-label="Away from, date" aria-expanded="false"><i data-ic="cal"></i><span class="ph">Select date</span><i data-ic="chevD"></i></button><div class="calpop" role="dialog" aria-label="Choose a date" hidden></div></div>
+            <div class="pos"><button class="select" type="button" aria-label="Away from, time" aria-haspopup="listbox" aria-expanded="false" aria-controls="t1"><span class="ph">Select time</span><i data-ic="chevD"></i></button><div class="listbox listbox--end" id="t1" role="listbox" aria-label="Time" style="min-width:140px" hidden></div></div></div></div>
+          <!-- ui-next: DateTimeField in Field | label "Back on", required -->
+          <!-- rule: required, and later than "Away from". Errors: missing: "Choose a date and time."; not later: "Choose a time after you leave." (State "Dates not valid"). Checked when "Save away message" is pressed -->
+          <div class="field" role="group" aria-labelledby="bo"><span class="lbl" id="bo">Back on<span class="req" aria-hidden="true">*</span></span><div class="dt">
+            <div class="pos"><button class="select" type="button" data-date="2" aria-label="Back on, date" aria-expanded="false"><i data-ic="cal"></i><span class="ph">Select date</span><i data-ic="chevD"></i></button><div class="calpop" role="dialog" aria-label="Choose a date" hidden></div></div>
+            <div class="pos"><button class="select" type="button" aria-label="Back on, time" aria-haspopup="listbox" aria-expanded="false" aria-controls="t2"><span class="ph">Select time</span><i data-ic="chevD"></i></button><div class="listbox listbox--end" id="t2" role="listbox" aria-label="Time" style="min-width:140px" hidden></div></div></div>
+            <span class="err" id="bo-e" hidden><i data-ic="err"></i><span></span></span></div>
+          <!-- ui-next: none | needs a new component: rich text editor — label "Message"; toolbar: undo, redo, text style, bold, italic, underline, strikethrough, code, align, link, email link; placeholder "I'm away until Monday. For urgent questions, contact the advising office." -->
+          <!-- rule: undo and redo are disabled until there is something to undo or redo. Whether the message is required is OPEN QUESTIONS 3 -->
+          <!-- phone: the toolbar wraps onto a second line -->
+          <div class="field full"><span class="lbl" id="ms-l">Message</span><div class="rte"><div class="rte__bar" id="bar"></div><div class="rte__body" id="msg" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="ms-l" data-ph="I'm away until Monday. For urgent questions, contact the advising office."></div></div></div>
+        </div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only once something in the card has changed (State "Unsaved"). The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts the dates and the message back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: checks the fields, then saves this card. Worked: the row goes away, toast variant="success" "Away message saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" id="save" data-dosave="Away message saved">Save away message</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <section class="card" aria-labelledby="p-h">
+        <!-- phone: the button goes under the text, full width -->
+        <div class="scard__head scard__head--act"><div><h2 id="p-h">Away from appointments</h2><p class="t2">Away periods stop students scheduling with you and take you off drop-in queues, and can cancel appointments already booked.</p></div>
+          <!-- ui-next: AnchorButton | variant="outline", size="sm" -->
+          <!-- action: opens My Availability in Scheduling, where away periods are set. With unsaved changes above, asks first -->
+          <!-- rule: while the Appointments tool is off, away periods are set on this page instead (OPEN QUESTIONS 2) -->
+          <a class="btn btn--sm" href="#" data-toast="Opens My Availability in Scheduling">Open My Availability</a></div>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$;
+  Object.assign(SM_ICONS, { undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z", redo: "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z", bold: "M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z", italic: "M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z", under: "M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z", strike: "M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z", code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z", align: "M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z", link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" });
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  function tool(t) { return '<button class="iconbtn" type="button" aria-label="' + t[1] + '"' + (t[2] ? " disabled" : "") + ">" + SM.icon(t[0]) + "</button>"; }
+  $("#bar").innerHTML = [["undo", "Undo", 1], ["redo", "Redo", 1]].map(tool).join("") + '<button class="select" type="button" aria-label="Text style" data-toast="Text style list: not designed here"><span>Normal</span>' + SM.icon("chevD") + "</button>" + [["bold", "Bold"], ["italic", "Italic"], ["under", "Underline"], ["strike", "Strikethrough"], ["code", "Code"], ["align", "Align"], ["link", "Insert link"], ["mail", "Insert email"]].map(tool).join("");
+  ["t1", "t2"].forEach(function (id) { document.getElementById(id).innerHTML = Array.apply(null, Array(48)).map(function (_, i) { var h = Math.floor(i / 2), l = (h % 12 || 12) + ":" + (i % 2 ? "30" : "00") + (h < 12 ? " AM" : " PM"); return '<div class="opt" role="option" tabindex="0" data-label="' + l + '" aria-selected="false">' + l + "</div>"; }).join(""); });
+  function cal(p) { // January 2027 starts on a Friday
+    var d = "", cur = p.parentNode.querySelector("span").textContent; for (var i = 0; i < 5; i++) d += "<i></i>"; for (i = 1; i <= 31; i++) d += '<button type="button" data-day="Jan ' + i + ', 2027" aria-pressed="' + (cur === "Jan " + i + ", 2027") + '">' + i + "</button>";
+    p.innerHTML = '<div class="cal__h"><button class="iconbtn" type="button" aria-label="Previous month">' + SM.icon("chevL") + '</button>January 2027<button class="iconbtn" type="button" aria-label="Next month">' + SM.icon("chev") + '</button></div><div class="cal__g">' + ["S", "M", "T", "W", "T", "F", "S"].map(function (x) { return "<span>" + x + "</span>"; }).join("") + d + "</div>"; }
+  function shut(not) { $$(".calpop").forEach(function (c) { if (c !== not) { c.hidden = true; c.previousElementSibling.setAttribute("aria-expanded", "false"); } }); }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-date]"), d = ev.target.closest("[data-day]");
+    if (b) { var p = b.nextElementSibling, was = p.hidden; shut(); if (was) cal(p); p.hidden = !was; b.setAttribute("aria-expanded", String(was)); return; }
+    if (d) { put($("[data-date]", d.closest(".pos")), d.getAttribute("data-day")); SM.dirty($("#away"), true); shut(); return; }
+    if (!ev.target.closest(".calpop")) shut();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  function put(b, v) { var s = $("span", b); s.textContent = v; s.classList.remove("ph"); }
+  function err(m) { var e = $("#bo-e"); e.hidden = !m; $("span", e).textContent = m || ""; $$('[aria-label^="Back on"]').forEach(function (b) { b.classList.toggle("is-invalid", !!m); }); }
+  // checks before the kit's fake save runs
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest("#save")) return;
+    var v = $$("#away .dt .select > span").map(function (s) { return s.classList.contains("ph") ? "" : s.textContent; });
+    var m = v.some(function (x) { return !x; }) ? "Choose a date and time." : new Date(v[2] + " " + v[3]) <= new Date(v[0] + " " + v[1]) ? "Choose a time after you leave." : "";
+    err(m); if (m) ev.stopImmediatePropagation();
+  }, true);
+  var clean;
+  SM.onState(function (k) {
+    var card = $("#away"); if (clean) card.innerHTML = clean; else clean = card.innerHTML;
+    var B = $$("#away .dt .select");
+    if (/away-set|unsaved|invalid|error-saving/.test(k)) {
+      [["Jan 11, 2027"], ["8:00 AM"], ["Jan 18, 2027"], ["8:00 AM"]].forEach(function (v, i) { put(B[i], v[0]); });
+      $("#msg").innerHTML = "<p>I'm away until Monday, January 18.</p><p>For urgent questions, contact the Academic Advising office at advising@psu.example.</p>";
+    }
+    SM.snap(card);
+    if (k === "unsaved" || k === "error-saving") { put($$("#away .dt .select")[2], "Jan 19, 2027"); $("#msg").firstChild.textContent = "I'm away until Tuesday, January 19."; SM.dirty(card, true); }
+    if (k === "invalid") { put($$("#away .dt .select")[2], "Jan 8, 2027"); SM.dirty(card, true); err("Choose a time after you leave."); }
+    if (k === "pick-date") $("[data-date]").click();
+  });
+})();

@@ -1,0 +1,469 @@
+@@meta
+{ "states": [["default","Default"],["department","One department"],["all-departments","All departments"],["service","One service"],["workshop","Workshop service"],["service-none","No service chosen"],["inactive","Inactive shown"],["empty","Empty"],["loading","Loading"],["error-loading","Error loading"],["many","Many rows"],["add","Add rule"],["add-limit","Add limit"],["add-errors","Form errors"],["edit","Edit rule"],["check","Check a student"],["unsaved","Unsaved"],["deactivate","Deactivate"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Eligibility
+FOR: staff who manage scheduling settings for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Decides which students can schedule which services, and how often, and shows which rules a given student passes.
+LOOKS LIKE: the current live page (same scopes, lists, forms and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/eligibility. The live page does not keep the scope, department, service or offering in the address (OPEN QUESTIONS 8).
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+WORDS: an offering is one service in one department. A cohort is one series of a workshop. A narrower rule wins over a wider one: offering or cohort, then service, department, institution.
+DATA (seen on the live page):
+  - Rules in a list: GET /scheduling/eligibility-rules, for the chosen scope.
+  - Scopes: GET /scheduling/eligibility-rules/scopes.
+  - Rule types with their description and their own fields: GET /scheduling/eligibility-rules/strategy-schemas. The form's "Rule settings" are drawn from it, so a new rule type needs no new screen.
+  - Departments, services, offerings, cohorts and the service's access facts: which call fills them is not confirmed (OPEN QUESTIONS 2).
+ACTIONS: choose what the rules apply to; show inactive rules; add, edit, deactivate and reactivate a rule; check a student; count the students who qualify; open the service's settings; read more in About this section and the info button.
+ITEMS:
+  - Rule row: the rule type, its details in words, where it is set, status, row menu. Badges next to the details: "Term-specific" (amber) when the rule holds for one term only; "Invalid: blocks everyone until fixed" (red, warning icon) when its settings can't be read.
+  - Rule type (form): its name in the list and one or two sentences about it under the field.
+  - Rule setting (form): Field with label, hint and required mark from the schema; a list value is a SelectField, several values a MultiSelectCombobox, a number a NumberField, yes/no a CheckboxRow, text a TextInput. Error by kind: "Choose an option for [label]." / "Enter a whole number." / "Enter [label]."
+OPEN QUESTIONS:
+  1. Which roles can change rules, and does anyone see them read-only?
+  2. Which calls fill the departments, services, offerings, cohorts and the access facts.
+  3. The settings of 12 rule types were not opened, because the live form was not filled in: Academic Level, Admit Term, Advisor Role, Assigned Advisor, Career, Course-Section Enrollment, Cumulative GPA, Enrolled Units, Enrollment History, Expected Grad Term, Program Status, Service Indicator. Student Group, Usage Limit and Exclusive Registration are drawn as on the live page.
+  4. The result of "Check a student" and of "Count students" was not opened (real student data). Both are a proposal here.
+  5. "Set for" names the department or service in the "All departments" and "All services" lists. The live lists don't say it, so several rows look the same. Does the rules call return that name?
+  6. What "Show raw JSON (advanced)" opens; drawn here as one text field.
+  7. Does the live page ask before deactivating a rule? A confirmation is added here, because it opens scheduling to more students at once.
+  8. Should the scope be kept in the address, so a link can open one department's rules?
+  9. "Edit service": assumed to open that service on the Services page.
+  10. What the server uses when an optional choice of a usage limit is left empty, and which override choice each rule type starts with (Usage Limit starts with overridable).
+  11. Do usage limits count drop-ins? The live page says both: the rule type's text says drop-in visits aren't limited, the note under a workshop's rules says limits apply to appointments and drop-ins. This page says appointments only.
+-->
+
+@@style
+.hrow { position: relative; display: flex; align-items: center; gap: 4px; } .hrow > .pos { position: static; } .hrow .popover { top: calc(100% + 4px); left: 0; font-weight: 400; } .popover p { color: var(--text); }
+.scard__head h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.scard__tools .toolbar { justify-content: flex-start; } .scard__tools .search { width: 320px; }
+.rowmenu { align-items: flex-end; } .rowmenu .menu { min-width: 160px; }
+.is-off td:not(:last-child) { color: var(--text-2); }
+.rpp .listbox { min-width: 72px; top: auto; bottom: calc(100% + 4px); } .rpp .opt { justify-content: center; }
+.foot .range { color: var(--text-2); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.sheet__head > div { flex: 1; min-width: 0; } .sheet__foot { justify-content: flex-end; }
+.select.is-invalid, .tf.is-invalid { border-color: var(--danger-text); }
+.crow span b { font-weight: 600; } .crow small { font-size: 12px; color: var(--text-2); } .crow:has(input:disabled) { color: var(--text-disabled); cursor: not-allowed; } .crow input:disabled { background: var(--sunken); cursor: not-allowed; }
+@media (max-width: 767px) {
+  .scard__tools .search, .scard__tools .seg { width: 100%; } .scard__tools .seg .tab { flex: 1; justify-content: center; }
+  .sheet__body { padding: 24px 16px; } .sheet__head, .sheet__foot { padding: 16px; } .sheet__foot .btn, .dlg__foot .btn { flex: 1; } .card > .foot { padding: 12px 16px; }
+}
+[id^="list-"] > .tablewrap, [id^="list-"] > .empty, [id^="list-"] > .errst, [id^="list-"] > .skel, [id^="list-"] > .foot { border-top: 1px solid var(--border); } [id^="list-"] > .foot { padding: 12px 24px; } [id^="list-"] > .skel { padding: 8px 24px; }
+@media (min-width: 1024px) { [id^="list-"] th:first-child, [id^="list-"] td:first-child { padding-left: 24px; } [id^="list-"] th:last-child, [id^="list-"] td:last-child { padding-right: 24px; } .rowmenu { margin-right: -6px; } }
+@media (max-width: 1023px) { .mcards td.mc-top .iconbtn { margin: -6px -6px -6px 0; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 767px) { [id^="list-"] > .foot { padding: 12px 16px; } }
+.pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0 24px 20px; } .pick .select { min-width: 0; } .pick .listbox { min-width: 100%; }
+.sect { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; } .sect h2 { font-size: 18px; line-height: 24px; font-weight: 600; } .sect p { color: var(--text-2); max-width: 640px; }
+.inpick { width: 320px; max-width: 100%; } .scard__tools .inpick { width: 320px; }
+.det { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cardnote { padding: 12px 24px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-2); }
+.qrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 24px; } .qrow > div { display: flex; flex-direction: column; gap: 4px; }
+.radios { display: flex; flex-direction: column; gap: 12px; } fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.fsect { display: flex; flex-direction: column; gap: 20px; padding-top: 20px; border-top: 1px solid var(--border); } .fsect h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.select:disabled > svg { color: var(--text-disabled); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.res { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); } .res li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); } .res li:first-child { border-top: 0; }
+.res li > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+@media (max-width: 767px) { .pick { grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px; } .inpick, .scard__tools .inpick { width: 100%; } .cardnote { padding: 12px 16px; } .qrow { padding: 16px; } .qrow .btn { width: 100%; } .scard__head .scard__acts { width: 100%; } .scard__acts .btn { flex: 1; } }
+
+@media (min-width: 560px) and (max-width: 1023px) { .det .badge { height: auto; min-height: 20px; padding: 3px 8px; white-space: normal; border-radius: 10px; line-height: 14px; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Eligibility</h1><p>Which students can schedule which services, and how often.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed; pressing it again hides it -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>A rule can cover every service, one department, one service, or one department's offering of a service. The narrower rule wins.</p></div></div>
+
+    <div class="stack">
+      <!-- ui-next: Card -->
+      <!-- data: the scopes, departments and services of the institution -->
+      <section class="card" id="scope" aria-labelledby="sc-h">
+        <div class="scard__head"><div>
+          <!-- ui-next: InfoButton | aria-label "About rules"; opens a Popover -->
+          <div class="hrow"><h2 id="sc-h">Rules to show</h2><span class="pos"><button class="infobtn" type="button" aria-label="About rules" aria-expanded="false" aria-controls="pop-r"><i data-ic="info"></i></button><span class="popover" id="pop-r" hidden><p>Rules control which students are allowed to book which services, for example by student group. Use “Check a student” to see which rules a student passes.</p></span></span></div>
+          <p class="t2">Set institution and department rules here. A service's own rules can also be changed on its Rules tab in Services.</p></div></div>
+        <div class="pick">
+          <!-- ui-next: SelectField | label "Applies to"; options Institution, Department, Service; Institution is chosen at first -->
+          <!-- action: shows that scope's rules below; nothing is saved. Choosing Department or Service adds the fields next to it -->
+          <!-- phone: the fields go under each other, full width -->
+          <div class="field"><span class="lbl" id="p1l">Applies to</span><div class="pos"><button class="select" type="button" aria-labelledby="p1l" aria-haspopup="listbox" aria-expanded="false" aria-controls="p-scope"><span>Institution</span><i data-ic="chevD"></i></button><div class="listbox" id="p-scope" role="listbox" hidden></div></div></div>
+          <!-- ui-next: SelectField | label "Department"; "All departments" first, then the departments by name -->
+          <!-- state: when "Applies to" is Department or Service -->
+          <div class="field" id="pd"><span class="lbl" id="p2l">Department</span><div class="pos"><button class="select" type="button" aria-labelledby="p2l" aria-haspopup="listbox" aria-expanded="false" aria-controls="p-dept"><span>Academic Advising</span><i data-ic="chevD"></i></button><div class="listbox" id="p-dept" role="listbox" hidden></div></div></div>
+          <!-- ui-next: SelectField | label "Service", placeholder "Choose a service"; "All services" first, then the services the chosen department offers, by name -->
+          <!-- state: when "Applies to" is Service -->
+          <div class="field" id="ps"><span class="lbl" id="p3l">Service</span><div class="pos"><button class="select" type="button" aria-labelledby="p3l" aria-haspopup="listbox" aria-expanded="false" aria-controls="p-svc"><span class="ph">Choose a service</span><i data-ic="chevD"></i></button><div class="listbox" id="p-svc" role="listbox" hidden></div></div></div>
+        </div>
+      </section>
+
+      <!-- ui-next: EmptyState | "Choose a service to see its rules" -->
+      <!-- state: "Applies to" is Service and no service is chosen yet -->
+      <div class="empty" id="v-none"><span>Choose a service to see its rules</span></div>
+
+      <!-- ui-next: Card -->
+      <!-- state: "Applies to" is Institution or Department, or "All services" is chosen -->
+      <!-- data: the rules of that scope, GET /scheduling/eligibility-rules -->
+      <section class="card" id="v-list" aria-labelledby="vl-h">
+        <div class="scard__head"><div><h2 id="vl-h">Institution rules</h2><p class="t2" id="vl-p"></p></div>
+          <!-- phone: the buttons go under the title, in one row -->
+          <div class="scard__acts">
+            <!-- ui-next: Button | variant="ghost", size="sm"; "Show inactive" / "Hide inactive" -->
+            <!-- action: adds inactive rules to the list or takes them out again. Not saved -->
+            <button class="btn btn--sm btn--ghost" type="button" id="inact"><span>Show inactive</span></button>
+            <!-- ui-next: Button | variant="outline", size="sm" -->
+            <!-- action: opens the "Check a student" Sheet -->
+            <!-- rule: hidden for "All departments" and "All services": a student is checked against one target at a time. The line under the title then says "Choose one department to add a rule or check a student." or "Choose one service to add a rule or check a student." -->
+            <button class="btn btn--sm" type="button" data-check>Check a student</button>
+            <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+            <!-- action: opens the "Add rule" Sheet for this target -->
+            <!-- rule: hidden for "All departments" and "All services" -->
+            <button class="btn btn--sm" type="button" data-add="list"><i data-ic="plus"></i>Add rule</button></div></div>
+        <!-- ui-next: Table | columns Rule, Details, Set for, Status, row menu (header "Actions" for screen readers); headers don't sort. The same table is used by every rule list on this page -->
+        <!-- rule: "Set for" only in "All departments" and "All services" (the department, or the service and department) and for one service (This offering / This cohort, Service, Department or Institution: where the rule comes from) -->
+        <!-- ui-next: Badge | tone="success" "Active", tone="neutral" "Inactive"; next to the details amber "Term-specific" and tone="danger" "Invalid: blocks everyone until fixed" -->
+        <!-- ui-next: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the rule and its details. Active rule: Edit, Deactivate (red). Inactive rule: Reactivate -->
+        <!-- action: Edit opens the Sheet filled in; Deactivate opens the ConfirmDialog; Reactivate saves at once: toast variant="success" "Rule is active again", failed: toast variant="destructive" "Couldn't reactivate the rule. Try again." -->
+        <!-- phone: below 1024px each row is a card: rule and menu on top; tablet: the facts in columns, label above value; phone: label left, value right -->
+        <!-- state: "Loading": SkeletonLine rows in place of the list -->
+        <!-- state: "Error loading": ErrorState, title "Couldn't load the rules", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the rules again -->
+        <!-- state: "Empty": EmptyState "No rules. Nothing is restricted at this level."; when only inactive rules exist: the same line, and "Show inactive" lists them -->
+        <!-- ui-next: TablePaginationControl | "Rows per page" 10, 25 or 50 on the left, "1–10 of 58" and page buttons on the right -->
+        <!-- rule: only when the list has more than 10 rows -->
+        <div id="list-main"></div>
+      </section>
+
+      <!-- state: one service is chosen (States "One service" and "Workshop service"): Offering, Access, and then the lists for how that service is scheduled -->
+      <div class="stack" id="v-svc">
+        <!-- ui-next: SelectField | label "Offering"; one option per department that offers the service; the first is chosen -->
+        <!-- rule: when one department offers it, or a department is chosen above, there is nothing to choose: LabelValue "Offering" and the department's name instead -->
+        <!-- action: shows that offering's access and rules -->
+        <!-- phone: full width -->
+        <div class="field inpick" id="off-sel"><span class="lbl" id="ofl">Offering</span><div class="pos"><button class="select" type="button" aria-labelledby="ofl" aria-haspopup="listbox" aria-expanded="false" aria-controls="p-off" style="background:var(--surface)"><span>Academic Advising</span><i data-ic="chevD"></i></button><div class="listbox" id="p-off" role="listbox" hidden></div></div></div>
+        <p id="off-one"><span style="color:var(--text-2)">Offering</span> &nbsp;<b class="t1">Academic Advising</b></p>
+
+        <!-- ui-next: Card -->
+        <!-- data: three settings of the service, read-only here -->
+        <section class="card" id="access" aria-labelledby="ac-h">
+          <div class="scard__head"><div><h2 id="ac-h">Access</h2><p class="t2">Who can reach this service at all.</p></div>
+            <!-- ui-next: AnchorButton | variant="outline", size="sm" -->
+            <!-- action: opens this service on the Services page (OPEN QUESTIONS 9) -->
+            <a class="btn btn--sm" href="services.html" style="text-decoration:none">Edit service</a></div>
+          <!-- ui-next: DefinitionList -->
+          <!-- phone: name on the left, value on the right -->
+          <dl class="dl"><dt>Student self-scheduling</dt><dd>Allowed: students can book themselves</dd><dt>Advisor restriction</dt><dd>Any available advisor</dd><dt>Co-attendee visibility</dt><dd>Hidden from other attendees</dd></dl>
+        </section>
+
+        <!-- state: a service scheduled as appointments or drop-ins -->
+        <div class="stack" id="v-appt">
+          <div class="sect"><h2>Appointments and drop-ins</h2><p>Every rule that applies to this offering, including the ones set for its service, department and institution.</p></div>
+          <!-- ui-next: Card -->
+          <!-- data: rules of this offering except usage limits -->
+          <!-- state: empty: EmptyState "No rules. Anyone who can reach this service can book it." -->
+          <section class="card" aria-labelledby="au-h"><div class="scard__head"><div><h3 id="au-h">Who can book</h3><p class="t2">By program, level, holds and similar.</p></div>
+              <div class="scard__acts">
+                <!-- ui-next: Button | variant="outline", size="sm" -->
+                <!-- action: opens the "Check a student" Sheet for this offering -->
+                <button class="btn btn--sm" type="button" data-check>Check a student</button>
+                <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+                <!-- action: opens the "Add rule" Sheet with "Applies to" set to this offering -->
+                <button class="btn btn--sm" type="button" data-add="aud"><i data-ic="plus"></i>Add rule</button></div></div>
+            <div id="list-aud"></div></section>
+          <!-- ui-next: Card -->
+          <!-- data: usage limits of this offering -->
+          <!-- state: empty: EmptyState "No limits on this offering" -->
+          <section class="card" aria-labelledby="li-h"><div class="scard__head"><div><h3 id="li-h">Limits</h3><p class="t2">How often a student can book: per day or week, or after no-shows and cancellations.</p></div>
+              <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+              <!-- action: opens the same Sheet with the rule type already set to Usage Limit -->
+              <button class="btn btn--sm" type="button" data-add="lim"><i data-ic="plus"></i>Add limit</button></div>
+            <div id="list-lim"></div></section>
+          <!-- ui-next: Card -->
+          <!-- data: nothing until the button is pressed; then the number of students who pass every rule of this offering -->
+          <section class="card"><div class="qrow"><div><b class="t1">Students who qualify for this offering</b>
+                <!-- ui-next: InlineAlert | tone="status" "[N] students qualify now"; failed: tone="error" "Couldn't count the students. Try again." -->
+                <!-- state: after "Count students" (the result is a proposal, OPEN QUESTIONS 4) -->
+                <span class="t2" id="cnt" role="status">Counted only when you ask.</span></div>
+              <!-- ui-next: Button | variant="outline", size="sm" -->
+              <!-- action: counts and shows the number in this card; the button is disabled and reads "Counting…" meanwhile. Nothing is saved -->
+              <!-- phone: full width, under the text -->
+              <button class="btn btn--sm" type="button" id="cnt-btn">Count students</button></div></section>
+        </div>
+
+        <!-- state: a service held as workshops or open sessions -->
+        <div class="stack" id="v-work">
+          <div class="sect"><h2>Workshops and open sessions</h2><p>Every rule that applies to a cohort, including the ones set for its service, department and institution.</p></div>
+          <!-- ui-next: Card -->
+          <!-- state: empty: EmptyState "No rules. Anyone who can reach this service can register." -->
+          <section class="card" aria-labelledby="co-h"><div class="scard__head"><div><h3 id="co-h">Who can register</h3><p class="t2">Add a rule to restrict one cohort only.</p></div>
+              <div class="scard__acts"><button class="btn btn--sm" type="button" data-check>Check a student</button>
+                <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+                <!-- action: opens the "Add rule" Sheet with "Applies to" set to this cohort -->
+                <button class="btn btn--sm" type="button" data-add="coh"><i data-ic="plus"></i>Add rule</button></div></div>
+            <!-- ui-next: SelectField | label "Cohort"; the service's cohorts: series, career and term. The first is chosen -->
+            <!-- action: shows that cohort's rules -->
+            <div class="scard__tools"><div class="field inpick"><span class="lbl" id="chl">Cohort</span><div class="pos"><button class="select" type="button" aria-labelledby="chl" aria-haspopup="listbox" aria-expanded="false" aria-controls="p-coh"><span>Series 1 · Undergraduate · 2026 Fall</span><i data-ic="chevD"></i></button><div class="listbox" id="p-coh" role="listbox" hidden><button class="opt" type="button" role="option" aria-selected="true">Series 1 · Undergraduate · 2026 Fall</button><button class="opt" type="button" role="option" aria-selected="false">Series 2 · Undergraduate · 2027 Spring</button></div></div></div></div>
+            <div id="list-coh"></div>
+            <p class="cardnote">Limits per day, week, no-show or cancellation work for appointments only, not for workshops or open sessions.</p></section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ui-next: Sheet | title "Add rule" or "Edit rule", the target under it -->
+    <!-- state: after "Add rule" or "Add limit", or Edit in a row menu -->
+    <!-- phone: the panel takes the full width; the two buttons share its bottom row -->
+    <div class="sheet" id="rule-sheet" role="dialog" aria-modal="true" aria-labelledby="rs-h" hidden><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="rs-h">Add rule</h2><p class="t2" id="rs-p"></p></div><button class="iconbtn" type="button" aria-label="Close" data-close><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: SelectField | label "Applies to"; "This offering ([department])" and "This service (all departments)"; for a workshop the first is "This cohort ([name])" -->
+        <!-- state: only when adding from one service's page -->
+        <div class="field" id="r-app"><span class="lbl" id="ral">Applies to</span><div class="pos"><button class="select" type="button" aria-labelledby="ral" aria-haspopup="listbox" aria-expanded="false" aria-controls="r-app-l"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="r-app-l" role="listbox" hidden></div></div></div>
+        <!-- ui-next: SelectField | label "Rule type", required, placeholder "Choose a rule type"; the types by name, with the type's description as the hint once chosen -->
+        <!-- data: strategy-schemas. Exclusive Registration is offered only for workshops, Usage Limit only outside them -->
+        <!-- rule: disabled when editing: the type of a rule can't change. Error on save: "Choose a rule type." -->
+        <div class="field"><span class="lbl" id="rtl">Rule type<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="r-type" aria-labelledby="rtl" aria-haspopup="listbox" aria-expanded="false" aria-controls="r-type-l"><span class="ph">Choose a rule type</span><i data-ic="chevD"></i></button><div class="listbox" id="r-type-l" role="listbox" hidden></div></div><span class="hint" id="r-desc"></span></div>
+        <!-- ui-next: RadioGroupField | label "Can staff override it?"; two RadioRows, each with one line of help -->
+        <!-- state: once a rule type is chosen -->
+        <!-- rule: for Usage Limit the second line also says that a campaign can let its invited students book one appointment past the limit. Usage Limit starts with the second choice -->
+        <fieldset id="r-over"><legend>Can staff override it?</legend><div class="radios"><label class="crow"><input type="radio" name="over" value="no" /><span><b>No, always required</b><small>Nobody can book past this rule, staff included. Use it for program, level or holds.</small></span></label><label class="crow"><input type="radio" name="over" value="yes" checked /><span><b>Yes, staff can override</b><small id="over-t"></small></span></label></div></fieldset>
+        <!-- the rule type's own fields, drawn from its schema -->
+        <!-- state: once a rule type is chosen -->
+        <div class="fsect" id="r-set"><h3>Rule settings</h3>
+          <!-- Student Group -->
+          <div data-kind="Student Group" class="stack" style="gap:20px">
+            <!-- ui-next: MultiSelectCombobox | label "Student groups", required; code and name; chosen groups as chips -->
+            <!-- rule: at least one. Error: "Choose at least one student group." -->
+            <div class="field"><span class="lbl" id="sgl">Student groups<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="sg" aria-labelledby="sgl" aria-haspopup="listbox" aria-expanded="false" aria-controls="sg-l"><span class="ph">Choose groups</span><i data-ic="chevD"></i></button><div class="listbox" id="sg-l" role="listbox" aria-multiselectable="true" hidden></div></div><div class="chips" id="sg-c"></div></div>
+            <!-- ui-next: RadioGroupField | label "Which students can book"; the live page has one checkbox for this, "Treat as allow-list (instead of block-list)": unchecked = block-list, the default -->
+            <fieldset><legend>Which students can book</legend><div class="radios"><label class="crow"><input type="radio" name="allow" value="block" checked /><span><b>Everyone except these groups</b><small>A student in any of the groups can't book.</small></span></label><label class="crow"><input type="radio" name="allow" value="allow" /><span><b>Only these groups</b><small>A student must be in at least one of them.</small></span></label></div></fieldset>
+          </div>
+          <!-- Usage Limit -->
+          <div data-kind="Usage Limit" class="stack" style="gap:20px">
+            <!-- ui-next: SelectField | label "Limit on", required; Appointments, No-shows, Cancellations, Missed appointments cancelled afterwards. Error: "Choose what to limit." -->
+            <div class="field"><span class="lbl" id="ul1l">Limit on<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="ul1" aria-labelledby="ul1l" aria-haspopup="listbox" aria-expanded="false" aria-controls="ul1-l"><span class="ph">Choose what to limit</span><i data-ic="chevD"></i></button><div class="listbox" id="ul1-l" role="listbox" hidden></div></div></div>
+            <!-- ui-next: NumberField | label "Maximum", required. Error: "Enter a whole number." -->
+            <div class="field"><label for="ulm">Maximum<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="ulm" type="number" min="0" inputmode="numeric" aria-required="true" /></div></div>
+            <!-- ui-next: SelectField | label "Counted across"; Everywhere, This offering only, This service only, This department only -->
+            <div class="field"><span class="lbl" id="ul2l">Counted across</span><div class="pos"><button class="select" type="button" id="ul2" aria-labelledby="ul2l" aria-haspopup="listbox" aria-expanded="false" aria-controls="ul2-l"><span class="ph">Choose where to count</span><i data-ic="chevD"></i></button><div class="listbox" id="ul2-l" role="listbox" hidden></div></div><span class="hint">“Everywhere” counts every appointment. The others count only those of what is being scheduled.</span></div>
+            <!-- ui-next: SelectField | label "Period to count" (live: "Counted"); Over a rolling window (history), Within the booked day or week -->
+            <!-- rule: a rolling window shows "Days back", and "Days ahead" when the limit is on appointments; the booked day or week shows "Calendar period". The live form always shows all three with a note saying when they count -->
+            <div class="field"><span class="lbl" id="ul3l">Period to count</span><div class="pos"><button class="select" type="button" id="ul3" aria-labelledby="ul3l" aria-haspopup="listbox" aria-expanded="false" aria-controls="ul3-l"><span class="ph">Choose a period</span><i data-ic="chevD"></i></button><div class="listbox" id="ul3-l" role="listbox" hidden></div></div></div>
+            <div class="fgrid" id="ul-roll">
+              <!-- ui-next: NumberField | "Days back" (live: "Within last N days") and "Days ahead" (live: "Within next N days"), unit "days". Error: "Enter a whole number of days." -->
+              <div class="field"><label for="ulb">Days back</label><div class="tf tf--unit"><input id="ulb" type="number" min="1" inputmode="numeric" /><span>days</span></div></div>
+              <div class="field" id="ula-f"><label for="ula">Days ahead</label><div class="tf tf--unit"><input id="ula" type="number" min="1" inputmode="numeric" /><span>days</span></div><span class="hint">Counts upcoming appointments.</span></div></div>
+            <!-- ui-next: RadioGroupField | label "Calendar period" (live: "Calendar bucket"); Per day, Per week; in the institution's time zone -->
+            <fieldset id="ul-cal"><legend>Calendar period</legend><div class="radios"><label class="crow"><input type="radio" name="per" checked /><span>Per day</span></label><label class="crow"><input type="radio" name="per" /><span>Per week</span></label></div><p class="hint" style="margin-top:8px">In the institution's time zone.</p></fieldset>
+          </div>
+          <!-- Exclusive Registration -->
+          <div data-kind="Exclusive Registration">
+            <!-- ui-next: RadioGroupField | label "Which registrations count" (live: the select "Lifecycle"): Active, the default, or Ever -->
+            <fieldset><legend>Which registrations count</legend><div class="radios"><label class="crow"><input type="radio" name="life" checked /><span><b>Current ones only</b><small>Dropping one lets the student register somewhere else.</small></span></label><label class="crow"><input type="radio" name="life" /><span><b>Any, past ones too</b><small>One registration ever, even if it was dropped.</small></span></label></div></fieldset>
+          </div>
+          <!-- mockup-only: rule types whose fields weren't opened on the live page (OPEN QUESTIONS 3) -->
+          <div data-kind="other" class="alert"><i data-ic="info"></i><div><p>Not designed here: this rule type's own fields come from its schema and use the same field components.</p></div></div>
+          <!-- ui-next: Field + TextInput | label "Message to the student", optional (live: "Denial message"), hint -->
+          <!-- state: rule types that have it: Usage Limit and Exclusive Registration do, Student Group doesn't -->
+          <div class="field" id="r-msg-f"><label for="r-msg">Message to the student <span class="t2" style="font-weight:400">(optional)</span></label><div class="tf"><input id="r-msg" autocomplete="off" /></div><span class="hint">Shown instead of the standard message when this rule stops them.</span></div>
+          <!-- ui-next: CheckboxRow | "Show raw JSON (advanced)"; checking it shows a TextArea "Rule settings as JSON" with the same settings as text -->
+          <!-- rule: error on save: "This isn't valid JSON." (OPEN QUESTIONS 6) -->
+          <label class="crow"><input type="checkbox" id="r-json" /><span>Show raw JSON (advanced)</span></label>
+          <div class="field" id="r-json-f"><label for="r-jt">Rule settings as JSON</label><div class="tf"><textarea id="r-jt" rows="4" spellcheck="false">{ }</textarea></div></div>
+        </div>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the panel; with changes it asks first (Discard changes) -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; "Add rule" when adding, "Save changes" when editing -->
+        <!-- action: checks the fields, then saves. The rule works at once. Worked: the panel closes, the list shows the rule, toast variant="success" "Rule added" or "Rule saved". Failed: the panel stays open with everything entered, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
+        <button class="btn btn--primary" type="button" id="rs-save">Add rule</button></div>
+    </div></div>
+
+    <!-- ui-next: Sheet | title "Check a student", the target under it -->
+    <!-- state: after "Check a student" -->
+    <!-- phone: full width -->
+    <div class="sheet" id="check-sheet" role="dialog" aria-modal="true" aria-labelledby="ch-h" hidden data-nodirty><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="ch-h">Check a student</h2><p class="t2" id="ch-p"></p></div><button class="iconbtn" type="button" aria-label="Close" data-close><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: SelectField | label "Student", placeholder "Search by name or ID"; type to search, results show name and ID -->
+        <!-- action: choosing a student checks them at once and shows the result below. Nothing is saved -->
+        <!-- state: no match: "No students match" in the list -->
+        <div class="field"><span class="lbl" id="stl">Student</span><div class="pos"><button class="select" type="button" id="st" aria-labelledby="stl" aria-haspopup="listbox" aria-expanded="false" aria-controls="st-l"><span class="ph">Search by name or ID</span><i data-ic="chevD"></i></button><div class="listbox" id="st-l" role="listbox" hidden><button class="opt" type="button" role="option" aria-selected="false" data-label="Maya Lindgren · 20417733"><span class="two"><b class="t1">Maya Lindgren</b><span class="t2">20417733</span></span></button><button class="opt" type="button" role="option" aria-selected="false" data-label="Theo Okafor · 20388210"><span class="two"><b class="t1">Theo Okafor</b><span class="t2">20388210</span></span></button></div></div></div>
+        <!-- the result: one line per active rule with a Badge, tone="success" "Passes" or tone="danger" "Doesn't pass"; above them one sentence with the outcome (proposal, OPEN QUESTIONS 4) -->
+        <!-- state: after a student is chosen; while checking: LoadingState label "Checking the rules"; failed: ErrorState title "Couldn't check this student", message "Try again in a moment.", onRetry: checks again -->
+        <div class="stack" id="ch-res" style="gap:12px" role="status"></div>
+        <!-- ui-next: Alert | tone="info" -->
+        <!-- rule: only for an institution or a department; not for one offering, where every rule is checked -->
+        <div class="alert" id="ch-note"><i data-ic="info"></i><div><p>Only the rules set at this level are checked. A service or offering can have its own rules, and limits that belong to an offering aren't counted.</p></div></div>
+      </div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Deactivate this rule?", buttons "Cancel" (variant="outline") and "Deactivate" (variant="danger") -->
+    <!-- state: Deactivate in a row menu -->
+    <!-- rule: the message names the rule type, its details and its target: "[Rule type]: [details] will stop applying to [target]. Students it stops now will be able to book." Then "You can reactivate it later." -->
+    <!-- action: Deactivate saves at once: the row leaves the list (or turns inactive while inactive rules are shown), toast variant="success" "Rule deactivated". Failed: the window stays open, toast variant="destructive" "Couldn't deactivate the rule. Try again." -->
+    <!-- phone: the two buttons share the full width -->
+    <div class="dlg" id="off-dlg" role="alertdialog" aria-modal="true" aria-labelledby="od-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="od-h">Deactivate this rule?</h2><p id="od-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="od-yes">Deactivate</button></div></div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Discard changes?", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger") -->
+    <!-- state: Cancel, the X, Escape or a click outside a side panel in which something was changed. With no changes the panel just closes -->
+    <!-- action: "Discard changes" closes the panel, nothing is saved; "Keep editing" goes back to it -->
+    <!-- phone: the two buttons share the full width -->
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="dc-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="dc-h">Discard changes?</h2><p>What you entered here won't be saved.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard changes</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, uid = 0;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  // row "more" menu: items = [[action, label, danger?]]
+  function rowMenu(name, key, items) { var id = "row-menu-" + (++uid); return '<span class="pos rowmenu"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden>' + items.map(function (i) { return '<button class="mi' + (i[2] ? " mi--danger" : "") + '" type="button" role="menuitem" data-act="' + i[0] + '" data-key="' + key + '">' + i[1] + "</button>"; }).join("") + "</span></span>"; }
+  // pagination under a list: only when it has more than 10 rows
+  function foot(L, total, key) {
+    if (total <= 10) return "";
+    var pages = Math.ceil(total / L.rpp), p = "", id = "rows-" + (++uid), start = (L.page - 1) * L.rpp;
+    for (var i = 1; i <= pages; i++) {
+      if (pages <= 5 || i === 1 || i === pages || Math.abs(i - L.page) < 2) p += '<button type="button" data-page="' + i + '" data-key="' + key + '" aria-label="Page ' + i + '"' + (i === L.page ? ' aria-current="page"' : "") + ">" + i + "</button>";
+      else if (Math.abs(i - L.page) === 2) p += "<span>…</span>";
+    }
+    function nav(d, name, icon) { var to = L.page + d; return '<button type="button" data-page="' + to + '" data-key="' + key + '" aria-label="' + name + '"' + (to < 1 || to > pages ? " disabled" : "") + ">" + ic(icon) + "</button>"; }
+    return '<div class="foot"><div class="rpp"><span id="' + id + 'l">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="' + id + 'l" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span>' + L.rpp + "</span>" + ic("chevD") + '</button><span class="listbox" id="' + id + '" role="listbox" data-rppkey="' + key + '" hidden>' + [10, 25, 50].map(function (v) { return '<button class="opt" type="button" role="option" aria-selected="' + (v === L.rpp) + '">' + v + "</button>"; }).join("") + '</span></span></div><div class="pager"><span class="range">' + (start + 1) + "–" + Math.min(start + L.rpp, total) + " of " + total + '</span><nav class="pages" aria-label="Pages">' + nav(-1, "Previous page", "chevL") + p + nav(1, "Next page", "chev") + "</nav></div></div>";
+  }
+  function skel(k) { var r = ""; for (var i = 0; i < (k || 4); i++) r += '<div class="skel__row"><span style="width:14%"></span><span style="width:' + (28 + i * 5 % 13) + '%"></span><span style="width:12%"></span></div>'; return '<div class="skel" aria-busy="true" aria-label="Loading">' + r + "</div>"; }
+  function errBox(t) { return '<div class="errst"><p class="errst__t">' + t + '</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>'; }
+  function empty(t) { return '<div class="empty"><span>' + t + "</span></div>"; }
+  // side panels: field errors, unsaved check, fake save
+  function clearErr(f) { $$(".err", f).forEach(function (e) { e.parentNode.removeChild(e); }); $$(".is-invalid", f).forEach(function (e) { e.classList.remove("is-invalid"); }); $$("[aria-invalid]", f).forEach(function (e) { e.removeAttribute("aria-invalid"); }); }
+  function bad(id, msg) { var i = document.getElementById(id), f = i.closest(".field"); clearErr(f); if (msg) { (i.closest(".tf") || i).classList.add("is-invalid"); i.setAttribute("aria-invalid", "true"); f.insertAdjacentHTML("beforeend", '<span class="err">' + ic("err") + "<span>" + msg + "</span></span>"); } return !!msg; }
+  function openSheet(id) { var s = document.getElementById(id); clearErr(s); s._dirty = false; SM.open(id); $(".sheet__body", s).scrollTop = 0; }
+  function done(s, msg) { if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return false; } s._dirty = false; SM.close(s); SM.toast(msg); return true; }
+  function topSheet() { return $$(".sheet").filter(function (s) { return !s.hidden; })[0]; }
+  ["input", "pick"].forEach(function (e) { document.addEventListener(e, function (ev) { var s = ev.target.closest(".sheet"); if (s && !ev.target.closest("[data-nodirty]")) { s._dirty = true; var f = ev.target.closest(".field"); if (f) clearErr(f); } }); });
+  document.addEventListener("click", function (ev) { var c = ev.target.closest(".sheet [data-close]"), s = c && c.closest(".sheet"); if (s && s._dirty) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  window.addEventListener("keydown", function (ev) { var s = topSheet(); if (ev.key === "Escape" && s && s._dirty && $("#discard").hidden && !$$(".listbox, .popover").some(function (m) { return !m.hidden; })) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  $("#discard-yes").addEventListener("click", function () { var s = topSheet(); SM.close("discard"); if (s) { s._dirty = false; SM.close(s); } });
+  var TYPES = ["Academic Level", "Admit Term", "Advisor Role", "Assigned Advisor", "Career", "Course-Section Enrollment", "Cumulative GPA", "Enrolled Units", "Enrollment History", "Exclusive Registration", "Expected Grad Term", "Program Status", "Service Indicator", "Student Group", "Usage Limit"];
+  var DESC = { "Student Group": "Lets in or keeps out students by the groups they are active in.", "Usage Limit": "Stops a booking when the student has reached a number of appointments, no-shows or cancellations. Drop-in visits and workshops aren't limited.", "Exclusive Registration": "One registration at a time within the workshop this rule is set for." };
+  var OVER = "Staff booking for a student can choose “Override and schedule anyway”. Students booking for themselves are still stopped, without an explanation.", CAMP = " A campaign that lets invited students past their limits also lets each of them book one appointment past this one.";
+  var DEPTS = ["Academic Advising", "Admissions & Records", "CalWORKs", "Career and Talent Development", "Center for First-Year Advising, Transfer Student Support, and Academic Recovery Services – Northwest", "Counseling", "EOPS", "Financial Aid", "Honors College", "Veterans Services"];
+  var SVCS = ["Academic Probation", "Change of Major", "Education Plan", "Financial Aid Appeal Workshop", "Graduation Petition", "Transfer Counseling"];
+  var GROUPS = ["EOPS: EOPS Program", "HONR: Honors College", "VETS: Veterans", "INTL: International Students", "ATHL: Student Athletes"];
+  function opts(id, list, sel) { document.getElementById(id).innerHTML = list.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === sel) + '">' + esc(o) + "</button>"; }).join(""); }
+  function label(id, v, ph) { var s = $('[aria-controls="' + id + '"] > span'); s.textContent = v || ph; s.classList.toggle("ph", !v); }
+  function r(type, det, set, o) { return Object.assign({ type: type, det: det, set: set, off: false }, o || {}); }
+  var S, D, P, edit, SG = [];
+  function seed() {
+    S = { scope: "Institution", dept: "Academic Advising", svc: "", off: "Academic Advising", inactive: false, mode: "" };
+    P = {}; ["main", "aud", "lim", "coh"].forEach(function (k) { P[k] = { page: 1, rpp: 10 }; });
+    D = {
+      inst: [r("Service Indicator", "No registration hold", "Institution"), r("Usage Limit", "3 no-shows in 60 days", "Institution"), r("Program Status", "Active in program", "Institution", { off: true })],
+      dept: [r("Career", "Undergraduate · 2026 Fall", "Department", { term: true }), r("Student Group", "Everyone except International Students", "Department"), r("Program Status", "GRAD", "Department", { bad: true, off: true }), r("Program Status", "Graduate", "Department", { off: true })],
+      aud: [r("Service Indicator", "No registration hold", "Institution"), r("Career", "Undergraduate · 2026 Fall", "Department", { term: true }), r("Student Group", "Only EOPS Program", "Service"), r("Academic Level", "Junior or Senior", "This offering")],
+      lim: [r("Usage Limit", "1 appointment per day, this service only", "This offering"), r("Usage Limit", "3 no-shows in 60 days", "Institution")],
+      coh: [r("Exclusive Registration", "Current registrations only", "Service"), r("Service Indicator", "No registration hold", "Institution")],
+      alld: [r("Career", "Undergraduate · 2026 Fall", "Academic Advising", { term: true }), r("Student Group", "Everyone except International Students", "Academic Advising"), r("Student Group", "Only EOPS Program", "EOPS"), r("Student Group", "Only Veterans", "Veterans Services"), r("Program Status", "GRAD", "Academic Advising", { bad: true, off: true })],
+      alls: [r("Student Group", "Only EOPS Program", "Academic Probation · all departments"), r("Usage Limit", "1 appointment per day", "Academic Probation · Academic Advising"), r("Exclusive Registration", "Current registrations only", "Financial Aid Appeal Workshop · Financial Aid"), r("Cumulative GPA", "2.0 or higher", "Transfer Counseling · Counseling")]
+    };
+  }
+  function work() { return /Workshop/.test(S.svc); }
+  function mainKey() { return S.scope === "Institution" ? "inst" : S.scope === "Department" ? (S.dept === "All departments" ? "alld" : "dept") : "alls"; }
+  function target() { return S.scope === "Institution" ? "PeopleSoft University" : S.scope === "Department" ? S.dept : S.svc + " · " + (work() ? "Series 1 · Undergraduate · 2026 Fall" : S.off); }
+  function table(k, key, none, showSet) {
+    var el = $("#list-" + k); if (S.mode === "loading") { el.innerHTML = skel(4); return; } if (S.mode === "error") { el.innerHTML = errBox("Couldn't load the rules"); return; }
+    var rows = D[key].map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return S.inactive || !o.x.off; }), total = rows.length, p = P[k];
+    if (!total) { el.innerHTML = empty(none); return; }
+    p.page = Math.min(p.page, Math.ceil(total / p.rpp)); rows = rows.slice((p.page - 1) * p.rpp, p.page * p.rpp);
+    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup><col style="width:210px"><col>' + (showSet ? '<col style="width:' + (k === "main" ? 260 : 150) + 'px">' : "") + '<col style="width:120px"><col style="width:72px"></colgroup><thead><tr><th scope="col">Rule</th><th scope="col">Details</th>' + (showSet ? '<th scope="col">Set for</th>' : "") + '<th scope="col">Status</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (o) {
+      var x = o.x; return "<tr" + (x.off ? ' class="is-off"' : "") + '><td><b class="t1">' + esc(x.type) + '</b></td><td data-label="Details"><span class="det">' + esc(x.det) + (x.term ? ' <span class="badge b-amber">Term-specific</span>' : "") + (x.bad ? ' <span class="badge b-danger">' + ic("warn") + "Invalid: blocks everyone until fixed</span>" : "") + "</span></td>" + (showSet ? '<td data-label="Set for">' + esc(x.set) + "</td>" : "") + '<td data-label="Status"><span class="badge ' + (x.off ? 'b-neutral">Inactive' : 'b-success">Active') + '</span></td><td class="mc-top right">' + rowMenu(x.type + ", " + x.det, key + ":" + o.i, x.off ? [["on", "Reactivate"]] : [["edit", "Edit"], ["off", "Deactivate", 1]]) + "</td></tr>";
+    }).join("") + "</tbody></table></div>" + foot(p, total, k);
+  }
+  function draw() {
+    var one = S.scope === "Service" && S.svc && S.svc !== "All services", list = S.scope !== "Service" || S.svc === "All services", k = mainKey(), many = k === "alld" || k === "alls";
+    opts("p-scope", ["Institution", "Department", "Service"], S.scope); label("p-scope", S.scope); opts("p-dept", ["All departments"].concat(DEPTS), S.dept); label("p-dept", S.dept); opts("p-svc", ["All services"].concat(SVCS), S.svc); label("p-svc", S.svc, "Choose a service");
+    $("#pd").hidden = S.scope === "Institution"; $("#ps").hidden = S.scope !== "Service"; $("#v-none").hidden = S.scope !== "Service" || !!S.svc; $("#v-list").hidden = !list; $("#v-svc").hidden = !one;
+    if (list) {
+      $("#vl-h").textContent = k === "inst" ? "Institution rules" : many ? "Rules in all " + (k === "alld" ? "departments" : "services") : S.dept + " rules";
+      $("#vl-p").textContent = k === "inst" ? "Apply to every service of PeopleSoft University." : many ? "Choose one " + (k === "alld" ? "department" : "service") + " to add a rule or check a student." : "Apply to every service this department offers.";
+      $("#v-list [data-check]").hidden = $("#v-list [data-add]").hidden = many; $("#inact span").textContent = S.inactive ? "Hide inactive" : "Show inactive"; $("#inact").setAttribute("aria-pressed", String(S.inactive));
+      table("main", k, "No rules. Nothing is restricted at this level.", many);
+    }
+    if (one) {
+      var pick = S.dept === "All departments" && !work(); if (!pick) S.off = S.dept === "All departments" ? "Financial Aid" : S.dept; $("#off-sel").hidden = !pick; $("#off-one").hidden = pick; $("#off-one b").textContent = S.off; opts("p-off", ["Academic Advising", "CalWORKs", "Counseling"], S.off); label("p-off", S.off);
+      $("#v-appt").hidden = work(); $("#v-work").hidden = !work();
+      if (work()) table("coh", "coh", "No rules. Anyone who can reach this service can register.", true); else { table("aud", "aud", "No rules. Anyone who can reach this service can book it.", true); table("lim", "lim", "No limits on this offering", true); }
+      $("#cnt").textContent = "Counted only when you ask."; $("#cnt").className = "t2";
+    }
+  }
+  // rule form
+  function type(t) {
+    label("r-type-l", t, "Choose a rule type"); $("#r-desc").textContent = t ? DESC[t] || "" : ""; $("#r-desc").hidden = !DESC[t]; $("#r-over").hidden = $("#r-set").hidden = !t; $("#over-t").textContent = OVER + (t === "Usage Limit" ? CAMP : "");
+    $$("[data-kind]").forEach(function (e) { var v = e.getAttribute("data-kind"); e.hidden = v !== t && !(v === "other" && t && !DESC[t]); }); $("#r-msg-f").hidden = t !== "Usage Limit" && t !== "Exclusive Registration"; limit();
+  }
+  function val(id) { var s = $('[aria-controls="' + id + '"] > span'); return s.classList.contains("ph") ? "" : s.textContent; }
+  function limit() { var c = val("ul3-l"); $("#ul-roll").hidden = c.indexOf("rolling") < 0; $("#ul-cal").hidden = c.indexOf("booked") < 0; $("#ula-f").hidden = val("ul1-l") !== "Appointments"; }
+  function groups() { opts("sg-l", GROUPS, ""); $$("#sg-l .opt").forEach(function (o) { o.setAttribute("aria-selected", String(SG.indexOf(o.textContent) >= 0)); o.insertAdjacentHTML("beforeend", ic("check").replace("<svg", '<svg class="tick"')); }); label("sg-l", SG.length ? SG.length + (SG.length === 1 ? " group" : " groups") : "", "Choose groups"); $("#sg-c").innerHTML = SG.map(function (g) { return '<span class="chip">' + esc(g) + '<button type="button" aria-label="Remove ' + esc(g) + '" data-ung="' + esc(g) + '">' + ic("x") + "</button></span>"; }).join(""); $("#sg-c").hidden = !SG.length; }
+  function form(from, key, i) {
+    var ed = i != null, x = ed ? D[key][i] : null, svc = S.scope === "Service" && !ed && S.svc !== "All services", w = svc && work(); edit = { key: key, i: i, from: from };
+    $("#rs-h").textContent = ed ? "Edit rule" : "Add rule"; $("#rs-p").textContent = ed ? (/This|Service|Department|Institution/.test(x.set) && x.set.length < 14 ? target() : x.set) : target(); $("#rs-save").textContent = ed ? "Save changes" : "Add rule";
+    $("#r-app").hidden = !svc; if (svc) { var a = [w ? "This cohort (Series 1 · Undergraduate · 2026 Fall)" : "This offering (" + S.off + ")", "This service (all departments)"]; opts("r-app-l", a, a[0]); label("r-app-l", a[0]); }
+    var t = ed ? x.type : from === "lim" ? "Usage Limit" : ""; opts("r-type-l", TYPES.filter(function (n) { return n !== (w ? "Usage Limit" : "Exclusive Registration"); }), t); $("#r-type").disabled = ed;
+    SG = ed && x.type === "Student Group" ? [/International/.test(x.det) ? GROUPS[3] : /Veterans/.test(x.det) ? GROUPS[2] : GROUPS[0]] : []; groups(); $$('[name="allow"]')[ed && /^Only/.test(x.det) ? 1 : 0].checked = true;
+    opts("ul1-l", ["Appointments", "No-shows", "Cancellations", "Missed appointments cancelled afterwards"], ""); label("ul1-l", ed && t === "Usage Limit" ? (/no-show/.test(x.det) ? "No-shows" : "Appointments") : "", "Choose what to limit"); opts("ul2-l", ["Everywhere", "This offering only", "This service only", "This department only"], ""); label("ul2-l", ed ? "Everywhere" : "", "Choose where to count"); opts("ul3-l", ["Over a rolling window (history)", "Within the booked day or week"], ""); label("ul3-l", ed && t === "Usage Limit" ? (/no-show/.test(x.det) ? "Over a rolling window (history)" : "Within the booked day or week") : "", "Choose a period");
+    $("#ulm").value = ed && t === "Usage Limit" ? parseInt(x.det, 10) : ""; $("#ulb").value = ed ? "60" : ""; $("#ula").value = ""; $("#r-msg").value = ""; $("#r-json").checked = false; $("#r-json-f").hidden = true; $$('[name="over"]')[1].checked = true;
+    type(t); openSheet("rule-sheet");
+  }
+  function pre(p) { label("ul1-l", p[0]); label("ul2-l", p[1]); label("ul3-l", p[2]); $("#ulm").value = p[3]; $("#ulb").value = p[4] || ""; limit(); }
+  $("#rs-save").addEventListener("click", function () {
+    var t = val("r-type-l"), e = bad("r-type", t ? "" : "Choose a rule type."), det = "Settings from the form";
+    if (t === "Student Group") { e = bad("sg", SG.length ? "" : "Choose at least one student group."); det = ($$('[name="allow"]')[1].checked ? "Only " : "Everyone except ") + SG.map(function (g) { return g.split(": ")[1]; }).join(", "); }
+    if (t === "Usage Limit") { var a = bad("ul1", val("ul1-l") ? "" : "Choose what to limit."), m = bad("ulm", /^\d+$/.test($("#ulm").value) ? "" : "Enter a whole number."), roll = !$("#ul-roll").hidden, wrong = function (id) { var v = $("#" + id).value; return bad(id, roll && v !== "" && !/^[1-9]\d*$/.test(v) ? "Enter a whole number of days." : ""); }, d1 = wrong("ulb"), d2 = wrong("ula"); e = a || m || d1 || d2; det = $("#ulm").value + " " + val("ul1-l").toLowerCase() + (!$("#ul-roll").hidden && $("#ulb").value ? " in " + $("#ulb").value + " days" : !$("#ul-cal").hidden ? ($$('[name="per"]')[0].checked ? " per day" : " per week") : ""); }
+    if (t === "Exclusive Registration") det = $$('[name="life"]')[0].checked ? "Current registrations only" : "Any registration, past ones too";
+    if (e) { var f = $("#rule-sheet .is-invalid"); if (f) (f.querySelector("input") || f).focus(); return; }
+    var ed = edit.i != null; if (!done($("#rule-sheet"), ed ? "Rule saved" : "Rule added")) return;
+    if (ed) { if (DESC[t]) D[edit.key][edit.i].det = det; } else { var set = S.scope !== "Service" ? S.scope : /^This service/.test(val("r-app-l")) ? "Service" : work() ? "This cohort" : "This offering", k = edit.from === "list" ? mainKey() : S.scope === "Service" && !work() ? (t === "Usage Limit" ? "lim" : "aud") : edit.from; D[k].push(r(t, det, set)); } draw();
+  });
+  function check(st) {
+    var one = S.scope === "Service"; $("#ch-p").textContent = target(); $("#ch-note").hidden = one; label("st-l", st, "Search by name or ID"); $$("#st-l .opt").forEach(function (o) { o.setAttribute("aria-selected", String(o.getAttribute("data-label") === st)); });
+    var rules = one ? (work() ? D.coh : D.aud.concat(D.lim)) : D[mainKey()], act = rules.filter(function (x) { return !x.off; }), fail = act.length > 1 ? 1 : -1;
+    $("#ch-res").innerHTML = !st ? "" : !act.length ? empty("No active rules to check") : '<p><b class="t1">' + esc(st.split(" · ")[0]) + "</b> " + (fail < 0 ? "passes every rule." : "doesn't pass 1 of " + act.length + " rules" + (one ? " and can't book for themselves." : ".")) + '</p><ul class="res">' + act.map(function (x, i) { return '<li><span><b class="t1">' + esc(x.type) + '</b><span class="t2">' + esc(x.det) + '</span></span><span class="badge ' + (i === fail ? 'b-danger">Doesn\'t pass' : 'b-success">Passes') + "</span></li>"; }).join("") + "</ul>";
+  }
+  function askOff(k, i) { var x = D[k][i]; edit = { key: k, i: i }; $("#od-p").textContent = x.type + ": " + x.det + " will stop applying to " + (k === "alld" || k === "alls" ? x.set : x.set === "Institution" ? "every service" : x.set === "Department" ? S.dept : x.set === "Service" ? S.svc : target()) + ". Students it stops now will be able to book. You can reactivate it later."; SM.open("off-dlg"); }
+  $("#od-yes").addEventListener("click", function () { if (SM.state === "error-saving") { SM.toast("Couldn't deactivate the rule. Try again.", true); return; } D[edit.key][edit.i].off = true; SM.close("off-dlg"); draw(); SM.toast("Rule deactivated"); });
+  $("#inact").addEventListener("click", function () { S.inactive = !S.inactive; draw(); });
+  $("#cnt-btn").addEventListener("click", function () { $("#cnt").textContent = "3,412 students qualify now"; });
+  $("#r-json").addEventListener("change", function () { $("#r-json-f").hidden = !this.checked; });
+  document.addEventListener("pick", function (ev) {
+    var id = ev.target.id, v = ev.detail.textContent.trim(), k = ev.target.getAttribute("data-rppkey");
+    if (k) { P[k].rpp = +v; P[k].page = 1; draw(); return; }
+    if (id === "p-scope") { S.scope = v; S.svc = ""; S.inactive = false; draw(); } else if (id === "p-dept") { S.dept = v; draw(); } else if (id === "p-svc") { S.svc = v; S.inactive = false; draw(); } else if (id === "p-off") { S.off = v; draw(); }
+    else if (id === "r-type-l") type(v); else if (/^ul/.test(id)) limit(); else if (id === "st-l") check(ev.detail.getAttribute("data-label"));
+    else if (id === "sg-l") { var g = v, at = SG.indexOf(g); if (at < 0) SG.push(g); else SG.splice(at, 1); groups(); }
+  });
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-add]"), p; if (b) { form(b.getAttribute("data-add")); return; }
+    if (ev.target.closest("[data-check]")) { check(""); openSheet("check-sheet"); return; }
+    if ((b = ev.target.closest("[data-ung]"))) { SG.splice(SG.indexOf(b.getAttribute("data-ung")), 1); $("#rule-sheet")._dirty = true; groups(); return; }
+    if ((b = ev.target.closest("[data-act]"))) { p = b.getAttribute("data-key").split(":"); var a = b.getAttribute("data-act"); if (a === "edit") form("edit", p[0], +p[1]); else if (a === "off") askOff(p[0], +p[1]); else { D[p[0]][+p[1]].off = false; draw(); SM.toast("Rule is active again"); } return; }
+    if ((b = ev.target.closest("[data-page]")) && !b.disabled) { P[b.getAttribute("data-key")].page = +b.getAttribute("data-page"); draw(); }
+  });
+  SM.onState(function (st) {
+    seed(); var one = function (s) { S.scope = "Service"; S.dept = "All departments"; S.svc = s; };
+    if (st === "department" || st === "inactive" || st === "edit" || st === "deactivate") S.scope = "Department"; if (st === "inactive") S.inactive = true;
+    if (st === "all-departments") { S.scope = "Department"; S.dept = "All departments"; }
+    if (st === "service" || st === "add-limit") one("Academic Probation"); if (st === "workshop") one("Financial Aid Appeal Workshop"); if (st === "service-none") one("");
+    if (st === "empty") D.inst = []; if (st === "loading") S.mode = "loading"; if (st === "error-loading") S.mode = "error";
+    if (st === "many") { one("All services"); D.alls = []; for (var i = 0; i < 58; i++) D.alls.push(r(TYPES[i % TYPES.length], i % 6 ? "Undergraduate, 2.0 GPA or higher" : "Everyone except International Students, Student Athletes, Veterans and Honors College", SVCS[i % SVCS.length] + " · " + DEPTS[i % DEPTS.length], { term: i % 9 === 0, bad: i === 4 })); }
+    draw();
+    if (st === "add" || st === "add-errors") form("list"); if (st === "add") { type("Student Group"); SG = [GROUPS[0]]; groups(); $$('[name="allow"]')[1].checked = true; $("#rule-sheet")._dirty = true; } if (st === "add-errors") { type("Usage Limit"); $("#rs-save").click(); }
+    if (st === "add-limit") { form("lim"); pre(["Appointments", "This service only", "Over a rolling window (history)", "2", "30"]); }
+    if (st === "edit") form("edit", "dept", 1); if (st === "check") { check("Maya Lindgren · 20417733"); openSheet("check-sheet"); } if (st === "deactivate") askOff("dept", 1);
+    if (st === "unsaved") { form("list"); type("Student Group"); $("#rule-sheet")._dirty = true; SM.open("discard"); }
+    if (st === "error-saving") { form("edit", "inst", 1); $("#ulm").value = "2"; $("#rule-sheet")._dirty = true; $("#rs-save").click(); }
+  });
+})();

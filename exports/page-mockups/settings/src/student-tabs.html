@@ -1,0 +1,214 @@
+@@meta
+{ "states": [["default", "Default"], ["add", "Add tab"], ["edit", "Edit tab"], ["form-errors", "Form errors"], ["discard", "Discard changes"], ["delete", "Delete tab"], ["many", "Many tabs"], ["no-results", "No search results"], ["empty", "Empty"], ["loading", "Loading"], ["error-loading", "Error loading"], ["error-saving", "Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Custom Student Tabs
+FOR: staff who set up the student details page for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Adds extra tabs to the student details page and says which PeopleSoft queries fill them and who sees each one.
+LOOKS LIKE: the current live page (same list, fields and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/student-tabs; the search isn't kept in the address
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Tabs with their queries, permission lists and which query is first: GET /arm/api/settings/student-tabs (seen on the live page).
+  - Choices for Query and Permission list: public PeopleSoft queries and permission lists; the call wasn't identified (OPEN QUESTIONS 2).
+  - Whether this user may open the page: GET /arm/api/settings/access.
+ACTIONS: search the tabs; add, edit or delete a tab; add or remove queries inside a tab; choose which query is shown first; open About this section.
+ITEMS:
+  - Tab row: name, all its queries, row menu. Long names wrap; nothing is cut off.
+  - Query in a row: "name: description", its permission list under it, "Shown first" Badge on one of them.
+  - Query block in the form: Query, Permission list, "Shown first" Checkbox, "Remove query". Each required field has its own message, in the note on that field.
+OPEN QUESTIONS:
+  1. Which roles can change these tabs, and does anyone see them read-only?
+  2. Which call fills the Query and Permission list choices, and whether it searches on the server (the live list is long). Loading and failure inside those lists are not designed here.
+  3. If no query is marked "Shown first", does the first in the list open, or is one required? Whether ticking a second one clears the first was not tried on the live page.
+  4. The longest tab name, whether two tabs may share a name, and whether the same query may be in a tab twice.
+  5. Whether the search looks at query names as well as tab names.
+  6. Does the live list have paging when there are many tabs, and can the order of tabs or of queries in a tab be changed? The live page shows no way to do it.
+  7. Whether deleting a tab really can't be undone; the live confirmation was not opened.
+-->
+
+@@style
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.rowact { width: 32px; height: 32px; background: var(--surface); } .rowmenu { display: inline-flex; vertical-align: middle; } .rowmenu .menu { min-width: 180px; text-align: left; } td.right .rowmenu { text-align: left; }
+.lbsearch { display: flex; align-items: center; gap: 8px; position: sticky; top: -4px; z-index: 1; height: 40px; margin: -4px -4px 4px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); } .lbsearch input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 14px; } .lbsearch svg { color: var(--icon-2); }
+.lbnone { padding: 12px 8px; color: var(--text-2); }
+.sheet .btn[disabled], .card .btn[disabled] { background: var(--sunken); border-color: transparent; color: var(--text-disabled); cursor: not-allowed; }
+@media (min-width: 1024px) { .card .tablewrap th:first-child, .card .tablewrap td:first-child { padding-left: 24px; } .card .tablewrap th:last-child, .card .tablewrap td:last-child { padding-right: 24px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .card .mcards tr { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 767px) { .scard__tools .search { width: 100%; } }
+.sheet .btn--ghost[disabled] { background: none; }
+.opt-t { font-weight: 400; } .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.sheet__panel .listbox { max-height: 240px; }
+.tt td { vertical-align: top; } .ql { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; } .ql li { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; } .ql .badge { margin-left: 4px; }
+.search .clr { margin-right: -8px; }
+.qb { margin: 0; padding: 16px; border: 0; border-radius: var(--radius); background: var(--surface-dim); display: flex; flex-direction: column; gap: 16px; min-width: 0; } .qb__h { float: left; width: 100%; padding: 0; font-weight: 600; } .qb .select { background: var(--surface); }
+.qb__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .qb__foot .btn { margin-right: -12px; }
+@media (max-width: 559px) { .qb__foot .btn { margin: 0 0 0 -12px; } }
+@media (max-width: 1023px) { .ql { margin-top: 4px; } .mcards td.mc-full .ql { width: 100%; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Custom Student Tabs</h1><p>Extra tabs on the student details page, filled by PeopleSoft queries.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>These tabs show the results of PeopleSoft queries for the student being viewed. A tab holds one or more queries. Each query is shown only to staff with its permission list, and one of them opens first.</p></div></div>
+
+    <!-- state: "Loading", while the tabs are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the card and three rows; no spinner -->
+    <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading tabs"><span class="sk" style="width:12%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:75%"></span></section>
+
+    <!-- state: "Error loading", when the tabs couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load custom student tabs", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the tabs again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load custom student tabs</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <!-- ui-next: Card -->
+    <!-- data: every custom tab of the institution, with its queries -->
+    <section class="card" data-hide="loading error-loading" aria-labelledby="tabs-h">
+      <div class="scard__head"><div><h2 id="tabs-h">Tabs</h2><p class="t2">Staff see a tab when they can see at least one of its queries.</p></div>
+        <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+        <!-- action: opens the "Add tab" Sheet, empty, with one query block. Nothing is saved yet -->
+        <button class="btn btn--sm" type="button" id="add"><i data-ic="plus"></i>Add tab</button></div>
+      <!-- ui-next: SearchField | placeholder "Search tabs", clear button once something is typed -->
+      <!-- action: filters the list while typing, by tab name (whether it also matches query names: OPEN QUESTIONS 5) and goes back to page 1. Nothing is saved; the search isn't kept in the address -->
+      <!-- rule: no visible label on purpose; keep the screen-reader label "Search tabs". Hidden while there are no tabs at all -->
+      <!-- phone: full width -->
+      <div class="scard__tools" data-hide="empty"><div class="search"><i data-ic="search"></i><input type="text" id="find" aria-label="Search tabs" placeholder="Search tabs" /><button class="iconbtn clr" type="button" id="clr" aria-label="Clear search" hidden><i data-ic="x"></i></button></div></div>
+      <!-- ui-next: Table | columns Tab name, Queries, and an unnamed one for the row menu (screen readers hear "Actions"); no sorting -->
+      <!-- data: one row per tab. Queries: every query as "name: description", with "For" and its permission list under it, in the tab's order; the one that opens first has a grey Badge "Shown first" -->
+      <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for" and the tab's name; opens a DropdownMenu: "Edit", "Delete" (red) -->
+      <!-- action: "Edit" opens the "Edit tab" Sheet with the tab's values. "Delete" opens the ConfirmDialog below -->
+      <!-- phone: below 1024px (tablet and phone) each row becomes a card: tab name, row menu top right, the queries under them. The card itself isn't clickable -->
+      <div class="tablewrap mcards" id="tw"><table class="tt"><colgroup><col style="width:28%"><col><col style="width:80px"></colgroup><thead><tr><th scope="col">Tab name</th><th scope="col">Queries</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="tb">
+            <tr data-name="Degree plan"><td><b class="t1">Degree plan</b></td><td class="mc-full"><ul class="ql"><li><span>ADV_01_OUTLOOK: Graduation Outlook <span class="badge b-neutral">Shown first</span></span><span class="t2">For HPT_AR_PG_STDNT_DETAILS: Access Student Details app</span></li><li><span>ADV_02_ALERTS: Plan Alerts</span><span class="t2">For HPT_AR_PG_STDNT_DETAILS: Access Student Details app</span></li><li><span>ADV_03_TERMS: Term-by-Term Plan</span><span class="t2">For HPT_AR_PG_STDNT_DETAILS: Access Student Details app</span></li><li><span>ADV_04_OPEN_REQ: Requirements Still Open</span><span class="t2">For HPT_AR_PG_STDNT_DETAILS: Access Student Details app</span></li><li><span>ADV_05_NOT_COUNTING: Courses Not Counting to Degree</span><span class="t2">For HPT_AR_PG_STDNT_DETAILS: Access Student Details app</span></li><li><span>ADV_06_WHATIF: Majors Being Explored</span><span class="t2">For HPT_AR_PG_STDNT_DETAILS: Access Student Details app</span></li></ul></td><td class="right mc-top"><span class="pos rowmenu"><button class="iconbtn rowact" type="button" aria-label="Actions for Degree plan" aria-haspopup="menu" aria-expanded="false" aria-controls="rm0"><i data-ic="more"></i></button><div class="menu" id="rm0" role="menu" hidden><button class="mi" role="menuitem" type="button" data-act="edit"><i data-ic="edit"></i>Edit</button><button class="mi mi--danger" role="menuitem" type="button" data-act="del"><i data-ic="trash"></i>Delete</button></div></span></td></tr>
+            <tr data-name="Financial aid"><td><b class="t1">Financial aid</b></td><td class="mc-full"><ul class="ql"><li><span>FA_SAP_STATUS: Satisfactory Academic Progress <span class="badge b-neutral">Shown first</span></span><span class="t2">For HPT_AR_PG_FIN_AID: See financial aid details</span></li><li><span>FA_AWARDS_TERM: Awards by Term</span><span class="t2">For HPT_AR_PG_FIN_AID: See financial aid details</span></li></ul></td><td class="right mc-top"><span class="pos rowmenu"><button class="iconbtn rowact" type="button" aria-label="Actions for Financial aid" aria-haspopup="menu" aria-expanded="false" aria-controls="rm1"><i data-ic="more"></i></button><div class="menu" id="rm1" role="menu" hidden><button class="mi" role="menuitem" type="button" data-act="edit"><i data-ic="edit"></i>Edit</button><button class="mi mi--danger" role="menuitem" type="button" data-act="del"><i data-ic="trash"></i>Delete</button></div></span></td></tr>
+            <tr data-name="Athletics"><td><b class="t1">Athletics</b></td><td class="mc-full"><ul class="ql"><li><span>ATH_ELIGIBILITY: Athletic Eligibility Hours <span class="badge b-neutral">Shown first</span></span><span class="t2">For HPT_AR_PG_ATHLETICS: See athletics details</span></li></ul></td><td class="right mc-top"><span class="pos rowmenu"><button class="iconbtn rowact" type="button" aria-label="Actions for Athletics" aria-haspopup="menu" aria-expanded="false" aria-controls="rm2"><i data-ic="more"></i></button><div class="menu" id="rm2" role="menu" hidden><button class="mi" role="menuitem" type="button" data-act="edit"><i data-ic="edit"></i>Edit</button><button class="mi mi--danger" role="menuitem" type="button" data-act="del"><i data-ic="trash"></i>Delete</button></div></span></td></tr>
+      </tbody></table></div>
+      <!-- ui-next: EmptyState | "No custom tabs" when the institution has none (State "Empty"); "No tabs found" when the search finds nothing (State "No search results") -->
+      <div class="empty" id="none" hidden><span></span></div>
+      <!-- ui-next: TablePaginationControl | "Rows per page" on the left (10, 25, 50; starts at 10), range and page buttons on the right -->
+      <!-- rule: shown only with more than 10 tabs (State "Many tabs"). The live page showed one tab and no paging: OPEN QUESTIONS 6 -->
+      <!-- phone: centred, on two lines -->
+      <div class="foot" id="foot" hidden><div class="rpp"><span id="rpp-l">Rows per page</span><div class="pos "><button class="select" type="button" id="rpp" aria-labelledby="rpp-l rpp" aria-haspopup="listbox" aria-expanded="false" aria-controls="rpp-lb"><span data-ph="10">10</span><i data-ic="chevD"></i></button><div class="listbox" id="rpp-lb" role="listbox" aria-labelledby="rpp-l" hidden><button class="opt" type="button" role="option" aria-selected="true" data-label="10">10</button><button class="opt" type="button" role="option" aria-selected="false" data-label="25">25</button><button class="opt" type="button" role="option" aria-selected="false" data-label="50">50</button></div></div></div><div class="pager"><span class="num" id="rng"></span><div class="pages" id="pgs"></div></div></div>
+    </section>
+
+    <!-- ui-next: Sheet | title "Add tab", or "Edit" and the tab's name; one line under it; Close, "Save tab" and "Cancel" -->
+    <!-- state: States "Add tab", "Edit tab", "Form errors" and "Error saving" -->
+    <!-- phone: covers the full width -->
+    <div class="sheet" id="tab-sheet" hidden><div class="scrim" data-try></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="tab-sheet-t">
+      <div class="sheet__head"><div style="flex:1;min-width:0"><h2 id="tab-sheet-t">Add tab</h2><p class="t2">A tab on the student details page and the queries it shows.</p></div>
+        <!-- ui-next: IconButton | variant="ghost", size="sm", close icon, aria-label="Close" -->
+        <!-- action: the same as Cancel -->
+        <button class="iconbtn" type="button" aria-label="Close" data-try><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: TextInput | label "Name", required, hint "The tab's label on the student details page." -->
+        <!-- rule: required; error "Enter a name." Longest name allowed: OPEN QUESTIONS 4 -->
+        <div class="field " data-req><label for="t-name">Name<span class="req">*</span></label><div class="tf"><input id="t-name" type="text" placeholder="" value="" /></div><p class="hint">The tab's label on the student details page.</p><p class="err" hidden><i data-ic="err"></i><span>Enter a name.</span></p></div>
+        <div id="qbs" class="stack" style="gap:16px">
+        <!-- One query block; every query in the tab uses the same block -->
+        <!-- ui-next: none | needs a new component: grouped fields on a light grey fill, with a "Query 1", "Query 2"… heading -->
+        <fieldset class="qb" id="qb0"><legend class="qb__h">Query 1</legend>
+          <!-- ui-next: SelectField | label "Query", required, placeholder "Search public queries", a search box at the top of its list; each option is the query's name and description -->
+          <!-- data: public PeopleSoft queries -->
+          <!-- rule: required; error "Choose a query." -->
+          <div class="field" data-req><span class="lbl" id="q0-l">Query<span class="req">*</span></span><div class="pos "><button class="select" type="button" id="q0" aria-labelledby="q0-l q0" aria-haspopup="listbox" aria-expanded="false" aria-controls="q0-lb"><span class="ph" data-ph="Search public queries">Search public queries</span><i data-ic="chevD"></i></button><div class="listbox" id="q0-lb" role="listbox" aria-labelledby="q0-l" hidden><div class="lbsearch" data-nodirty><i data-ic="search"></i><input type="text" aria-label="Search" placeholder="Search" /></div><button class="opt" type="button" role="option" aria-selected="false" data-label="ADV_01_OUTLOOK: Graduation Outlook">ADV_01_OUTLOOK: Graduation Outlook</button><button class="opt" type="button" role="option" aria-selected="false" data-label="ADV_02_ALERTS: Plan Alerts">ADV_02_ALERTS: Plan Alerts</button><button class="opt" type="button" role="option" aria-selected="false" data-label="ADV_03_TERMS: Term-by-Term Plan">ADV_03_TERMS: Term-by-Term Plan</button><button class="opt" type="button" role="option" aria-selected="false" data-label="ADV_04_OPEN_REQ: Requirements Still Open">ADV_04_OPEN_REQ: Requirements Still Open</button><button class="opt" type="button" role="option" aria-selected="false" data-label="ADV_05_NOT_COUNTING: Courses Not Counting to Degree">ADV_05_NOT_COUNTING: Courses Not Counting to Degree</button><button class="opt" type="button" role="option" aria-selected="false" data-label="ADV_06_WHATIF: Majors Being Explored">ADV_06_WHATIF: Majors Being Explored</button><button class="opt" type="button" role="option" aria-selected="false" data-label="FA_SAP_STATUS: Satisfactory Academic Progress">FA_SAP_STATUS: Satisfactory Academic Progress</button><button class="opt" type="button" role="option" aria-selected="false" data-label="FA_AWARDS_TERM: Awards by Term">FA_AWARDS_TERM: Awards by Term</button><button class="opt" type="button" role="option" aria-selected="false" data-label="ATH_ELIGIBILITY: Athletic Eligibility Hours">ATH_ELIGIBILITY: Athletic Eligibility Hours</button><button class="opt" type="button" role="option" aria-selected="false" data-label="ATH_TEAM: Team and Season">ATH_TEAM: Team and Season</button></div></div><p class="err" hidden><i data-ic="err"></i><span>Choose a query.</span></p></div>
+          <!-- ui-next: SelectField | label "Permission list", required, placeholder "Search permission lists", a search box at the top of its list -->
+          <!-- data: PeopleSoft permission lists, name and description -->
+          <!-- rule: required; error "Choose a permission list." -->
+          <div class="field" data-req><span class="lbl" id="p0-l">Permission list<span class="req">*</span></span><div class="pos "><button class="select" type="button" id="p0" aria-labelledby="p0-l p0" aria-haspopup="listbox" aria-expanded="false" aria-controls="p0-lb"><span class="ph" data-ph="Search permission lists">Search permission lists</span><i data-ic="chevD"></i></button><div class="listbox" id="p0-lb" role="listbox" aria-labelledby="p0-l" hidden><div class="lbsearch" data-nodirty><i data-ic="search"></i><input type="text" aria-label="Search" placeholder="Search" /></div><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_STDNT_DETAILS: Access Student Details app">HPT_AR_PG_STDNT_DETAILS: Access Student Details app</button><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_FIN_AID: See financial aid details">HPT_AR_PG_FIN_AID: See financial aid details</button><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_ATHLETICS: See athletics details">HPT_AR_PG_ATHLETICS: See athletics details</button><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_CASELOAD: Manage caseloads">HPT_AR_PG_CASELOAD: Manage caseloads</button></div></div><p class="hint">Only staff with this permission list see the query.</p><p class="err" hidden><i data-ic="err"></i><span>Choose a permission list.</span></p></div>
+          <div class="qb__foot">
+            <!-- ui-next: Checkbox | label "Shown first when the tab opens" -->
+            <!-- rule: one query per tab. Ticking it here clears it on the other queries. If none is ticked: OPEN QUESTIONS 3 -->
+            <label class="crow"><input type="checkbox" data-first /><span>Shown first when the tab opens</span></label>
+            <!-- ui-next: Button | variant="ghost", size="sm", trash icon, "Remove query"; its aria-label adds the query's number -->
+            <!-- action: takes this block out of the form; nothing changes in the tab until "Save tab" -->
+            <!-- rule: disabled while the tab has only one query, because a tab needs at least one -->
+            <button class="btn btn--sm btn--ghost" type="button" data-rmq aria-label="Remove query 1"><i data-ic="trash"></i>Remove query</button></div>
+        </fieldset>
+        </div>
+        <!-- ui-next: Button | variant="outline", size="base", plus icon -->
+        <!-- action: adds an empty query block at the end and moves the focus to its Query field -->
+        <div><button class="btn" type="button" id="addq"><i data-ic="plus"></i>Add query</button></div>
+      </div>
+      <!-- ui-next: Button | variant="primary", "Save tab"; next to it variant="outline", "Cancel" -->
+      <!-- action: "Save tab" checks every field, then saves the tab with all its queries. Worked: the panel closes, the list shows the tab, toast variant="success" "Tab saved". Something missing: the panel stays, each field shows its own error, focus goes to the first one. Failed: the panel stays open with the changes, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+      <!-- action: "Cancel" closes the panel; with changes it asks first -->
+      <div class="sheet__foot"><button class="btn btn--primary" type="button" data-submit="Tab saved">Save tab</button><button class="btn" type="button" data-try>Cancel</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Delete" and the tab's name in quotes, danger confirm "Delete tab", cancel "Cancel" -->
+    <!-- state: State "Delete tab", after "Delete" in a row menu -->
+    <!-- action: "Delete tab" deletes it at once. Worked: the row goes, toast variant="success" "Tab deleted". Failed: the row stays, toast variant="destructive" "Couldn't delete the tab. Nothing has changed. Try again." -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="del" role="alertdialog" aria-modal="true" aria-labelledby="del-t" aria-describedby="del-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="del-t">Delete tab?</h2><p id="del-d">Staff will no longer see this tab on the student details page. The PeopleSoft queries themselves aren't deleted. This can't be undone.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Tab deleted" data-fail="Couldn&#x27;t delete the tab. Nothing has changed. Try again.">Delete tab</button></div></div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Discard your changes?", danger confirm "Discard changes", cancel "Keep editing" -->
+    <!-- state: closing any side panel on this page (Cancel, X, Escape or a click outside) after something in it was changed; a panel with no changes closes at once -->
+    <!-- action: "Discard changes" closes the panel and saves nothing. "Keep editing" goes back to the panel as it was -->
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="discard-t" aria-describedby="discard-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="discard-t">Discard your changes?</h2><p id="discard-d">You have changes that aren't saved. If you close this form, they will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" data-yes="" data-act="discard">Discard changes</button></div></div></div>
+
+@@script
+(function () {
+  // ----- mockup-only helpers shared by the forms on this page
+  var $ = SM.$, $$ = SM.$$;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  function dirty(n) { var s = n.closest && n.closest(".sheet"); if (s) s._dirty = true; }
+  function tryClose(s) { if (s._dirty) $("#discard").hidden = false; else SM.close(s); }
+  function clearErr(n) { var f = n.closest(".field"); if (!f) return; var x = $(".err", f); if (x) x.hidden = true; $$(".is-invalid", f).forEach(function (i) { i.classList.remove("is-invalid"); }); }
+  function check(root) { var bad = null; $$("[data-req]", root).forEach(function (f) { if (f.closest("[hidden]") && f.closest("[hidden]") !== root) return; var i = $("input:not(.lbsearch input), textarea", f), s = $(".select", f), empty = s ? $("span", s).classList.contains("ph") : !i.value.trim(); var x = $(".err", f); if (x) x.hidden = !empty; (s || i.closest(".tf")).classList.toggle("is-invalid", empty); if (empty && !bad) bad = s || i; }); if (bad) { bad.scrollIntoView({ block: "center" }); bad.focus({ preventScroll: true }); } return !bad; }
+  function setSel(id, v) { var b = document.getElementById(id), sp = $("span", b); sp.textContent = v || sp.dataset.ph; sp.classList.toggle("ph", !v); $$("[role=option]", document.getElementById(id + "-lb")).forEach(function (o) { o.setAttribute("aria-selected", String(o.dataset.label === v)); }); }
+  function openSheet(id) { var s = document.getElementById(id); $$(".err", s).forEach(function (x) { x.hidden = true; }); $$(".is-invalid", s).forEach(function (x) { x.classList.remove("is-invalid"); }); SM.open(id); $(".sheet__body", s).scrollTop = 0; s._dirty = false; }
+  document.addEventListener("input", function (ev) { var q = ev.target.closest(".lbsearch"); if (q) { var lb = q.closest(".listbox"), v = ev.target.value.toLowerCase(), n = 0, x = $(".lbnone", lb); $$("[role=option]", lb).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(v) < 0; if (!o.hidden) n++; }); if (!x) { x = document.createElement("div"); x.className = "lbnone"; x.textContent = "No matches"; lb.appendChild(x); } x.hidden = n > 0; return; } dirty(ev.target); clearErr(ev.target); });
+  document.addEventListener("pick", function (ev) { dirty(ev.target); clearErr(ev.target); });
+  document.addEventListener("keydown", function (ev) { if (ev.key !== "Escape" || !$("#discard")) return; var s = $$(".sheet").filter(function (x) { return !x.hidden; })[0]; if (s && s._dirty && $("#discard").hidden && !$$(".sheet .listbox").some(function (l) { return !l.hidden; })) { ev.stopImmediatePropagation(); $("#discard").hidden = false; } }, true);
+  document.addEventListener("click", function (ev) {
+    var t = ev.target, b;
+    if ((b = t.closest("[data-try]"))) { tryClose(b.closest(".sheet")); return; }
+    if ((b = t.closest("[data-submit]"))) { var s = b.closest(".sheet"); if (!check(s)) return; if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return; } s._dirty = false; SM.close(s); SM.toast(b.getAttribute("data-submit")); return; }
+    if ((b = t.closest("[data-yes]"))) { var d = b.closest(".dlg"); if (b.dataset.act === "discard") { d.hidden = true; $$(".sheet").forEach(function (x) { x._dirty = false; if (!x.hidden) SM.close(x); }); return; } SM.close(d); if (SM.state === "error-saving") { SM.toast(b.getAttribute("data-fail") || "Couldn't save. Nothing has changed. Try again.", true); return; } if (d._done) d._done(); SM.toast(b.getAttribute("data-yes")); return; }
+  });
+  // ----- mockup-only: the list and the form
+  var Q = ["ADV_01_OUTLOOK: Graduation Outlook", "ADV_02_ALERTS: Plan Alerts", "ADV_03_TERMS: Term-by-Term Plan", "ADV_04_OPEN_REQ: Requirements Still Open", "ADV_05_NOT_COUNTING: Courses Not Counting to Degree", "ADV_06_WHATIF: Majors Being Explored", "FA_SAP_STATUS: Satisfactory Academic Progress", "FA_AWARDS_TERM: Awards by Term", "ATH_ELIGIBILITY: Athletic Eligibility Hours", "ATH_TEAM: Team and Season"], P = ["HPT_AR_PG_STDNT_DETAILS: Access Student Details app", "HPT_AR_PG_FIN_AID: See financial aid details", "HPT_AR_PG_ATHLETICS: See athletics details", "HPT_AR_PG_CASELOAD: Manage caseloads"], base = $("#tb").innerHTML, st = { q: "", page: 1, per: 10 }, cur = null, blank = $("#qb0").outerHTML;
+  var many = ["First-Year Experience", "Honors Program", "Study Abroad", "Veterans Services", "Career Readiness", "Undergraduate Research Opportunities and Summer Fellowships Eligibility Review", "Housing", "Tutoring Visits", "Scholarships", "Transfer Credit"];
+  function render() {
+    var rows = $$("#tb tr"), hit = rows.filter(function (r) { return r.dataset.name.toLowerCase().indexOf(st.q.toLowerCase()) >= 0; }), per = st.per, pages = Math.max(1, Math.ceil(hit.length / per)); st.page = Math.min(st.page, pages); var a = (st.page - 1) * per;
+    rows.forEach(function (r) { r.hidden = true; }); hit.slice(a, a + per).forEach(function (r) { r.hidden = false; });
+    $("#tw").hidden = !hit.length; $("#none").hidden = !!hit.length; $("#none span").textContent = rows.length ? "No tabs found" : "No custom tabs"; $("#clr").hidden = !st.q;
+    $("#foot").hidden = hit.length <= 10; $("#rng").textContent = (a + 1) + "–" + Math.min(a + per, hit.length) + " of " + hit.length;
+    var h = '<button type="button" data-pg="' + (st.page - 1) + '" aria-label="Previous page"' + (st.page < 2 ? " disabled" : "") + ">" + SM.icon("chevL") + "</button>"; for (var i = 1; i <= pages; i++) h += '<button type="button" data-pg="' + i + '"' + (i === st.page ? ' aria-current="page"' : "") + ">" + i + "</button>";
+    $("#pgs").innerHTML = h + '<button type="button" data-pg="' + (st.page + 1) + '" aria-label="Next page"' + (st.page >= pages ? " disabled" : "") + ">" + SM.icon("chev") + "</button>";
+  }
+  function addBlock(q, p, first) {
+    var n = $$(".qb").length, d = document.createElement("div"); d.innerHTML = blank.replace(/q0/g, "q" + n + "x").replace(/p0/g, "p" + n + "x").replace(/qb0/g, "qb" + n + "x"); var b = d.firstElementChild; $("#qbs").appendChild(b); SM.icons(b);
+    if (q) { setSel("q" + n + "x", q); setSel("p" + n + "x", p); } $("[data-first]", b).checked = !!first; number(); return b;
+  }
+  function number() { var bs = $$(".qb"); bs.forEach(function (b, i) { $(".qb__h", b).textContent = "Query " + (i + 1); var r = $("[data-rmq]", b); r.setAttribute("aria-label", "Remove query " + (i + 1)); r.disabled = bs.length < 2; }); }
+  function form(row) {
+    $("#qbs").innerHTML = ""; $("#tab-sheet-t").textContent = row ? "Edit " + row.dataset.name : "Add tab"; $("#t-name").value = row ? row.dataset.name : "";
+    if (row) $$(".ql li", row).forEach(function (li, i) { addBlock($("span", li).firstChild.textContent.trim(), $(".t2", li).textContent.replace(/^For /, ""), i === 0); }); else addBlock("", "", true);
+    openSheet("tab-sheet");
+  }
+  function del(row) { cur = row; $("#del-t").textContent = "Delete \u201c" + row.dataset.name + "\u201d?"; $("#del")._done = function () { cur.remove(); render(); }; SM.open("del"); }
+  $("#add").addEventListener("click", function () { form(null); });
+  $("#find").addEventListener("input", function () { st.q = this.value; st.page = 1; render(); });
+  $("#clr").addEventListener("click", function () { $("#find").value = st.q = ""; render(); $("#find").focus(); });
+  document.addEventListener("pick", function (ev) { if (ev.target.id === "rpp-lb") { st.per = +ev.detail.dataset.label; st.page = 1; render(); } });
+  document.addEventListener("change", function (ev) { if (ev.target.matches("[data-first]") && ev.target.checked) $$("[data-first]").forEach(function (c) { if (c !== ev.target) c.checked = false; }); });
+  document.addEventListener("click", function (ev) { var b;
+    if ((b = ev.target.closest("[data-pg]"))) { st.page = +b.dataset.pg; render(); }
+    if (ev.target.closest("#addq")) { var n = addBlock("", ""); $("#tab-sheet")._dirty = true; n.scrollIntoView({ block: "nearest" }); $(".select", n).focus({ preventScroll: true }); }
+    if ((b = ev.target.closest("[data-rmq]"))) { b.closest(".qb").remove(); $("#tab-sheet")._dirty = true; number(); }
+    if ((b = ev.target.closest("#tb [data-act]"))) { var r = b.closest("tr"); if (b.dataset.act === "edit") form(r); else del(r); } });
+  SM.onState(function (k) {
+    $("#tb").innerHTML = k === "empty" ? "" : base; st = { q: "", page: 1, per: 10 }; setSel("rpp", "10"); $("#find").value = "";
+    if (k === "many") for (var i = 0; i < 57; i++) { var d = document.createElement("tbody"); d.innerHTML = base; var r = d.children[i % 3]; r.dataset.name = many[i % 10] + (i > 9 ? " " + (Math.floor(i / 10) + 1) : ""); $(".t1", r).textContent = r.dataset.name; $(".rowact", r).setAttribute("aria-controls", "mm" + i); $(".rowact", r).setAttribute("aria-label", "Actions for " + r.dataset.name); $(".menu", r).id = "mm" + i; $("#tb").appendChild(r); }
+    if (k === "no-results") $("#find").value = st.q = "registrar"; render();
+    if (k === "add") form(null); if (k === "form-errors") { form(null); check($("#tab-sheet")); }
+    if (k === "edit" || k === "error-saving" || k === "discard") { form($("#tb tr")); if (k !== "edit") { $("#t-name").value = "Degree plan and alerts"; $("#tab-sheet")._dirty = true; } if (k === "discard") $("#discard").hidden = false; if (k === "error-saving") $("#tab-sheet [data-submit]").click(); }
+    if (k === "delete") del($("#tb tr"));
+  });
+})();

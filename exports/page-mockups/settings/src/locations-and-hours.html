@@ -1,0 +1,355 @@
+@@meta
+{ "states": [["default","Default"],["inactive","Inactive"],["many","Many rows"],["no-results","No search results"],["empty","Empty"],["loading","Loading"],["error-loading","Error loading"],["add","Add location"],["add-virtual","Add virtual"],["edit","Edit location"],["unsaved","Unsaved"],["error-saving","Error saving"],["deactivate","Deactivate"],["add-date","Add date"],["remove-date","Remove date"]] }
+
+@@note
+<!--
+PAGE: Settings — Locations and Closures
+FOR: staff who manage scheduling settings for a department or the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Keeps the list of places, phone numbers and online rooms where advisors meet students, and the days when nothing can be scheduled.
+LOOKS LIKE: the current live page (same cards, filters, columns, forms and row actions), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/locations-and-hours. The live address keeps none of the filters; keeping department, status, mode and search in it would be new (OPEN QUESTIONS 2)
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (paths seen on the live page; which field fills what is read from the names, not from the responses):
+  - Locations of the chosen department: GET /scheduling/locations/search, with the department, status, mode, search text, sorting and page.
+  - Departments this user can choose: most likely GET /scheduling/locations/scopes.
+  - Campuses: GET /scheduling/lookups/campus. Buildings and rooms (from PeopleSoft): the call was not seen; it runs only after a campus is chosen (OPEN QUESTIONS 3).
+  - Whether an online meeting provider is connected, and which: GET /scheduling/online-meeting/integration-status.
+  - Closure dates: GET /scheduling/excluded-dates.
+ACTIONS: choose a department; filter by status and mode; search; sort by mode or label; change page or rows per page; add, edit, deactivate or reactivate a location; make a location the default for its mode; add or remove a closure date; open About this section.
+ITEMS:
+  - Location row: Table row. Mode (icon and word), label (what students see), Badge "Default" on the one default of each mode, campus, detail, row menu. Detail is the address (in-person), the phone number (phone) or the meeting link (virtual); "New link for each booking" for a virtual location that makes its own links, where the live page shows a dash. A missing campus or detail is a dash on desktop.
+  - Inactive location: the same row in grey text with Badge "Inactive". Menu: Edit, Reactivate.
+  - Closure row: date, reason, and how many appointments were already scheduled on that day ("None" when there are none).
+  - Required text or choice in a form: InlineAlert under the field, "Enter a label." / "Choose a date."
+OPEN QUESTIONS:
+  1. Which roles can change these lists? Do department staff see only their own departments, and can they change closure dates, which look institution-wide?
+  2. Should the page address keep the department and filters?
+  3. Which call fills Building and Room, and what is shown when a campus has no rooms?
+  4. What happens to availability windows, drop-in hours and booked appointments that use a location when it is deactivated? The dialog text here is proposed. Can a default be deactivated without choosing another one, and what do windows on "Department default" use then?
+  5. "Set as default" was not pressed on the live system. Here it works at once, without asking first.
+  6. When a closure date already has appointments: are they cancelled, are students told, or do they stay? The live page shows only a count, and only a dash was visible, so the count's look is proposed.
+  7. Can a closure cover several days, part of a day or one department? The live form takes one full day at a time.
+  8. When no online meeting provider is connected, can "New link for each booking" still be chosen? Not seen.
+  9. The rows-per-page choices: the live page starts at 25; its other choices were not seen.
+  10. What the live API answers when a save fails, and whether two people can edit the same location at once.
+-->
+
+@@style
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.filters { display: flex; flex-direction: column; gap: 16px; padding: 0 24px 20px; } .filters .field--row { flex-direction: row; align-items: center; gap: 12px; } .field--row .pos { width: 320px; min-width: 0; }
+.filters .search { width: 280px; } .filters .toolbar .pos { width: 180px; } .filters .toolbar .select { min-width: 0; }
+.md { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } .md svg { width: 16px; height: 16px; color: var(--icon-2); }
+.lc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; overflow-wrap: anywhere; } .lc > span:first-child { min-width: 0; }
+td.wrap { overflow-wrap: anywhere; } tr.off td { color: var(--text-2); } tr.off .lc { font-weight: 500; }
+th.act, td.act { width: 64px; } td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .iconbtn { margin: -4px 0; }
+th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-transform: inherit; cursor: pointer; } th .sort svg { width: 16px; height: 16px; color: var(--border-strong); transform: rotate(90deg); } th .sort[data-dir="asc"] svg { transform: rotate(-90deg); } th .sort[data-dir] svg { color: var(--icon); }
+.radios { display: flex; flex-wrap: wrap; gap: 8px 20px; } .radios .crow span { font-weight: 400; } .field > .lbl + .hint { margin-top: -4px; }
+.pick { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--page); } .pick .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .pick .select { min-width: 0; background: var(--surface); } .pick .select:disabled { background: #f5f6f7; }
+.opt-t { font-weight: 400; color: var(--text-2); }
+.sheet__head > div { flex: 1; min-width: 0; } .sheet__foot { justify-content: flex-end; }
+.addrow { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 8px 16px; align-items: start; padding: 20px 24px; border-top: 1px solid var(--border); background: var(--page); } .addrow .acts { display: flex; gap: 8px; margin-top: 28px; }
+.rpp .listbox { bottom: calc(100% + 4px); top: auto; min-width: 72px; }
+@media (min-width: 1024px) { .tablewrap th:first-child, .tablewrap td:first-child { padding-left: 24px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 1023px) { .mcards td.act { width: auto; } .mcards td .dash { display: none; } .mcards td.none { display: none !important; } .mcards td.act .iconbtn { margin: -6px -8px 0 0; } }
+@media (max-width: 767px) {
+  .filters { padding: 0 16px 16px; } .filters .field--row { flex-direction: column; align-items: stretch; gap: 8px; } .field--row .pos, .filters .search, .filters .toolbar .pos, .filters .toolbar__end { width: 100%; } .filters .seg { width: 100%; } .filters .tab { flex: 1; justify-content: center; }
+  .addrow { grid-template-columns: 1fr; padding: 16px; } .addrow .acts { margin-top: 8px; } .addrow .acts .btn { flex: 1; } .pick .three { grid-template-columns: 1fr; } .sheet__body { padding: 16px; } .sheet__head, .sheet__foot { padding: 16px; } .sheet__foot .btn { flex: 1; } .card > .foot { padding: 12px 16px; }
+}
+@media (max-width: 559px) { .mcards td.wrap[data-label] { align-items: flex-start; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Locations and Closures</h1><p>Where meetings happen, and when the institution is closed.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Each location belongs to one department. A department can pick one default location for each way of meeting: in person, by phone and virtual.</p></div></div>
+    <!-- ui-next: Text | small label "On this page" with links to the two cards -->
+    <!-- phone: hidden -->
+    <nav class="jump" aria-label="On this page"><span>On this page</span><a href="#locations">Locations</a><a href="#closures">Closure dates</a></nav>
+
+    <div class="stack">
+      <!-- ui-next: Card -->
+      <!-- data: the locations of the department chosen below -->
+      <section class="card" id="locations" aria-labelledby="l-h">
+        <div class="scard__head"><div><h2 id="l-h">Locations</h2><p class="t2">Rooms, phone numbers and online meeting rooms. The default for each mode is used when a meeting doesn't name one.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the "Add location" Sheet for the department chosen below. Nothing is saved yet -->
+          <button class="btn btn--sm" type="button" id="add-loc"><i data-ic="plus"></i>Add location</button></div>
+        <div class="filters">
+          <!-- ui-next: SelectField | label "Department" to the left of the field -->
+          <!-- data: the departments this user can choose -->
+          <!-- action: loads that department's locations and goes back to page 1; the table shows SkeletonLine rows meanwhile. New locations are added to this department -->
+          <!-- rule: always has a value; it is not a filter that can be cleared -->
+          <!-- phone: the label goes above the field, full width -->
+          <div class="field field--row"><span class="lbl" id="dep-l">Department</span><span class="pos"><button class="select" type="button" aria-labelledby="dep-l dep-b" id="dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep"><span>Academic Advising</span><i data-ic="chevD"></i></button><div class="listbox" id="dep" role="listbox" aria-labelledby="dep-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Academic Advising<i data-ic="check"></i></button><button class="opt" role="option" type="button" aria-selected="false">Admissions and Records</button><button class="opt" role="option" type="button" aria-selected="false">Career and Talent Development</button><button class="opt" role="option" type="button" aria-selected="false">Center for First-Year Advising, Transfer Student Support, and Academic Recovery</button><button class="opt" role="option" type="button" aria-selected="false">Counseling</button></div></span></div>
+          <div class="toolbar">
+            <!-- ui-next: SegmentedTabs | Active, Inactive, All, each with a CountBadge -->
+            <!-- data: how many locations the department has in each group. The live page shows these numbers under the table ("22 locations", "7 inactive"); here they are on the tabs -->
+            <!-- action: shows that group, page 1. "Active" is chosen on every visit -->
+            <!-- phone: full width, above the search -->
+            <div class="seg" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" aria-selected="true">Active <span class="count" id="c-active"></span></button><button class="tab" role="tab" type="button" data-tab="inactive" aria-selected="false">Inactive <span class="count" id="c-inactive"></span></button><button class="tab" role="tab" type="button" data-tab="all" aria-selected="false">All <span class="count" id="c-all"></span></button></div>
+            <div class="toolbar__end">
+              <!-- ui-next: SearchField | placeholder "Search locations" -->
+              <!-- action: filters the list a moment after typing stops, by label, address, phone, link and notes; goes back to page 1 -->
+              <!-- rule: no visible label on purpose, only a screen-reader label "Search locations by label, address, phone, link or notes" -->
+              <!-- phone: full width -->
+              <label class="search"><i data-ic="search"></i><span class="vh">Search locations by label, address, phone, link or notes</span><input id="q" type="search" placeholder="Search locations" /></label>
+              <!-- ui-next: SelectField | "All modes", In-person, Phone, Virtual -->
+              <!-- action: filters the list by mode, page 1 -->
+              <!-- rule: no visible label on purpose, because "All modes" names what it filters; accessible label "Mode" -->
+              <!-- phone: full width, under the search -->
+              <span class="pos"><button class="select" type="button" aria-label="Mode" aria-haspopup="listbox" aria-expanded="false" aria-controls="mode"><span>All modes</span><i data-ic="chevD"></i></button><div class="listbox" id="mode" role="listbox" aria-label="Mode" style="min-width:0" hidden><button class="opt" role="option" type="button" data-v="" aria-selected="true">All modes</button><button class="opt" role="option" type="button" data-v="in" aria-selected="false">In-person</button><button class="opt" role="option" type="button" data-v="phone" aria-selected="false">Phone</button><button class="opt" role="option" type="button" data-v="virtual" aria-selected="false">Virtual</button></div></span></div></div>
+        </div>
+        <!-- ui-next: Table | columns Mode, Label, Campus, Detail and the row menu; SortHeader on Mode and Label -->
+        <!-- data: see ITEMS in the page note: Location row, Inactive location -->
+        <!-- action: Mode or Label in the header sorts by that column, then the other way round; it starts sorted by mode, then label. The arrow of the sorted column is dark grey, the others light grey -->
+        <!-- phone: below 1024px the table becomes cards. Tablet: the label with its Badge on top, the row menu top right, and under them mode, campus and detail side by side, each with its name above. Phone: the same facts as rows, name on the left and value on the right. Campus or detail that is missing is left out -->
+        <!-- ui-next: IconButton | in each row: variant="ghost", size="sm", more icon, aria-label "Actions for <label>"; opens a DropdownMenu -->
+        <!-- action: "Set as default for in-person" (or phone, virtual) saves at once and takes the Badge from the old default; toast variant="success" "“<label>” is now the default for in-person". "Edit" opens the "Edit location" Sheet. "Deactivate" (red) opens a ConfirmDialog. "Reactivate" saves at once; toast "“<label>” is active again". When a save fails: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+        <!-- rule: "Set as default" only on active locations that aren't the default; "Deactivate" only on active ones, "Reactivate" only on inactive ones -->
+        <!-- state: Loading: SkeletonLine rows, no spinner. No search results: EmptyState "No locations found" when a search or the mode filter hides everything. Empty: EmptyState "No locations" when the department has none ("No inactive locations" on the Inactive tab). Error loading: ErrorState title "Couldn't load locations", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again; Closure dates still work on their own -->
+        <div id="loc-list"></div>
+        <!-- ui-next: TablePaginationControl | "Rows per page" with a small select on the left (25 to start with), "1–25 of 60" and the page buttons on the right -->
+        <!-- action: another page or number of rows loads that part of the list; the number of rows goes back to 25 on the next visit -->
+        <!-- rule: shown whenever the list has rows; the page buttons are hidden when everything fits on one page -->
+        <!-- phone: centred, on two lines if needed -->
+        <div class="foot" id="pager"></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: closure dates, the soonest first -->
+      <!-- rule: not tied to the department chosen above -->
+      <section class="card" id="closures" aria-labelledby="c-h">
+        <div class="scard__head"><div><h2 id="c-h">Closure dates</h2><p class="t2">Days when nothing can be scheduled, such as holidays. They apply to the whole institution.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the form right under the header, in place, and moves the focus to Date -->
+          <!-- rule: hidden while the form is open -->
+          <button class="btn btn--sm" type="button" id="add-date"><i data-ic="plus"></i>Add date</button></div>
+        <!-- state: after "Add date" (State "Add date") -->
+        <form class="addrow" id="date-form" novalidate hidden>
+          <!-- ui-next: DateField | label "Date", required -->
+          <!-- rule: required: "Choose a date." A day that is already on the list: "This date is already on the list." -->
+          <div class="field"><label for="cd">Date<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="cd" type="date" aria-required="true" /></div></div>
+          <!-- ui-next: TextInput | label "Reason", optional; placeholder "Holiday or closure name" -->
+          <!-- rule: optional -->
+          <div class="field"><label for="cr">Reason <span class="opt-t">(optional)</span></label><div class="tf"><input id="cr" type="text" placeholder="Holiday or closure name" /></div></div>
+          <!-- phone: the fields go under each other; the buttons share the full width -->
+          <div class="acts">
+            <!-- ui-next: Button | variant="outline" -->
+            <!-- action: closes the form; what was typed is lost -->
+            <button class="btn" type="button" id="date-cancel">Cancel</button>
+            <!-- ui-next: Button | variant="primary" -->
+            <!-- action: saves the date. Worked: the form closes, the date appears in the list, toast variant="success" "Closure date added". Failed: the form stays with what was typed, toast variant="destructive" "Couldn't add the date. Try again." -->
+            <button class="btn btn--primary" type="submit">Add date</button></div>
+        </form>
+        <!-- ui-next: Table | columns Date, Reason, Already scheduled and the row menu -->
+        <!-- data: see ITEMS in the page note: Closure row -->
+        <!-- phone: below 1024px cards, as in Locations: the date on top, the row menu top right, reason and already scheduled under it -->
+        <!-- ui-next: IconButton | in each row: variant="ghost", size="sm", more icon, aria-label "Actions for <date>"; a DropdownMenu with "Remove" (red) -->
+        <!-- action: "Remove" opens a ConfirmDialog -->
+        <!-- state: Loading: SkeletonLine rows. Empty: EmptyState "No closure dates". Error loading: ErrorState title "Couldn't load closure dates", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the dates again -->
+        <div id="date-list"></div>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | title "Add location" or "Edit location"; under it the department, and when editing also the mode; a close IconButton (variant="ghost", icon close, aria-label "Close") -->
+    <!-- state: after "Add location" or a row's "Edit" -->
+    <!-- rule: closing it any way with changes asks first: ConfirmDialog "Discard your changes?" -->
+    <!-- phone: full screen; one field per row; the buttons share the full width -->
+    <div class="sheet" id="loc" role="dialog" aria-modal="true" aria-labelledby="loc-h" hidden><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="loc-h">Add location</h2><p class="t2" id="loc-sub">Academic Advising</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body" id="loc-body">
+        <!-- ui-next: RadioGroupField | label "Mode": In-person, Phone, Virtual -->
+        <!-- action: changes which fields follow; what was typed in Label, Campus and Notes stays -->
+        <!-- rule: only when adding. The mode of a location can't be changed afterwards, as on the live page -->
+        <div class="field" data-add role="radiogroup" aria-labelledby="m-l"><span class="lbl" id="m-l">Mode</span><div class="radios"><label class="crow"><input type="radio" name="m" value="in" checked /><span>In-person</span></label><label class="crow"><input type="radio" name="m" value="phone" /><span>Phone</span></label><label class="crow"><input type="radio" name="m" value="virtual" /><span>Virtual</span></label></div></div>
+        <!-- ui-next: RadioGroupField | label "Room": "Pick from PeopleSoft" (chosen at first), "Type it in" -->
+        <!-- state: in-person, only when adding -->
+        <div class="field" data-add data-m="in" role="radiogroup" aria-labelledby="s-l"><span class="lbl" id="s-l">Room</span><div class="radios"><label class="crow"><input type="radio" name="s" value="pick" checked /><span>Pick from PeopleSoft</span></label><label class="crow"><input type="radio" name="s" value="type" /><span>Type it in</span></label></div></div>
+        <!-- ui-next: SelectField | three in a row: Campus, Building, Room -->
+        <!-- data: PeopleSoft campuses; the buildings of the chosen campus; the rooms of the chosen building -->
+        <!-- state: in-person with "Pick from PeopleSoft" -->
+        <!-- action: choosing a room fills in Label, Address below; both can still be changed -->
+        <!-- rule: Building is disabled until a campus is chosen, Room until a building is chosen; changing one clears those after it. These three only help to fill in the form; none is required -->
+        <!-- phone: under each other -->
+        <div class="pick" data-add data-m="in" id="picker"><p class="t2">Choosing a room fills in the label and address below. You can still change them.</p><div class="three">
+          <div class="field"><span class="lbl" id="pc-l">Campus</span><span class="pos"><button class="select" type="button" aria-labelledby="pc-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="pc"><span class="ph">Choose</span><i data-ic="chevD"></i></button><div class="listbox" id="pc" role="listbox" aria-labelledby="pc-l" hidden><button class="opt" role="option" type="button" aria-selected="false">Main Campus</button><button class="opt" role="option" type="button" aria-selected="false">North Campus</button><button class="opt" role="option" type="button" aria-selected="false">Online and distance</button></div></span></div>
+          <div class="field"><span class="lbl" id="pb-l">Building</span><span class="pos"><button class="select" type="button" aria-labelledby="pb-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="pb" disabled><span class="ph">Choose</span><i data-ic="chevD"></i></button><div class="listbox" id="pb" role="listbox" aria-labelledby="pb-l" hidden><button class="opt" role="option" type="button" aria-selected="false">Hawthorn Hall</button><button class="opt" role="option" type="button" aria-selected="false">Learning Commons</button></div></span></div>
+          <div class="field"><span class="lbl" id="pr-l">Room</span><span class="pos"><button class="select" type="button" aria-labelledby="pr-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="pr" disabled><span class="ph">Choose</span><i data-ic="chevD"></i></button><div class="listbox" id="pr" role="listbox" aria-labelledby="pr-l" hidden><button class="opt" role="option" type="button" aria-selected="false">118</button><button class="opt" role="option" type="button" aria-selected="false">204</button><button class="opt" role="option" type="button" aria-selected="false">310</button></div></span></div></div></div>
+        <!-- ui-next: RadioGroupField | label "Meeting link": "Same link every time", "New link for each booking"; under it a hint for the chosen one -->
+        <!-- state: virtual, only when adding -->
+        <div class="field" data-add data-m="virtual" role="radiogroup" aria-labelledby="v-l"><span class="lbl" id="v-l">Meeting link</span><div class="radios"><label class="crow"><input type="radio" name="v" value="fixed" checked /><span>Same link every time</span></label><label class="crow"><input type="radio" name="v" value="auto" /><span>New link for each booking</span></label></div><span class="hint" id="v-h">Every booking here uses the permanent link you enter below.</span></div>
+        <!-- ui-next: RadioGroupField | label "Meeting provider": the institution's calendar provider with its name, Zoom -->
+        <!-- data: which provider the institution's calendar uses -->
+        <!-- state: virtual with "New link for each booking" -->
+        <!-- rule: the provider must be connected first; the hint has a link to Settings, Integrations -->
+        <div class="field" data-add data-m="virtual" data-v="auto" role="radiogroup" aria-labelledby="p-l"><span class="lbl" id="p-l">Meeting provider</span><div class="radios"><label class="crow"><input type="radio" name="p" value="cal" checked /><span>Institution calendar (Google Meet)</span></label><label class="crow"><input type="radio" name="p" value="zoom" /><span>Zoom</span></label></div><span class="hint">The provider must be connected first, in <a href="integrations.html">Integrations</a>.</span></div>
+        <!-- ui-next: TextInput | label "Label", required, with a hint -->
+        <!-- rule: required: "Enter a label.", shown when Save is pressed and on leaving the empty field -->
+        <div class="field" id="f-label"><label for="lbl">Label<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="lbl" type="text" aria-required="true" aria-describedby="lbl-h" /></div><span class="hint" id="lbl-h">What students see when they book, and in emails and calendar invites.<span data-m="in"> Include the building and room.</span></span></div>
+        <!-- ui-next: TextInput | label "Address", hint -->
+        <!-- state: in-person -->
+        <div class="field" data-m="in"><label for="adr">Address</label><div class="tf"><input id="adr" type="text" aria-describedby="adr-h" /></div><span class="hint" id="adr-h">For staff only. Students never see it.</span></div>
+        <!-- ui-next: TextInput | label "Phone number" -->
+        <!-- state: phone -->
+        <div class="field" data-m="phone"><label for="tel">Phone number</label><div class="tf"><input id="tel" type="tel" placeholder="(555) 010-0001 or +44 20 7946 0000" /></div></div>
+        <!-- ui-next: TextInput | label "Link" -->
+        <!-- state: virtual with "Same link every time" -->
+        <div class="field" data-m="virtual" data-v="fixed"><label for="url">Link</label><div class="tf"><input id="url" type="url" placeholder="https://zoom.example/dept/1" /></div></div>
+        <!-- ui-next: SelectField | label "Campus", optional, "No campus" at first -->
+        <!-- data: PeopleSoft campuses -->
+        <div class="field"><span class="lbl" id="ca-l">Campus <span class="opt-t">(optional)</span></span><span class="pos"><button class="select" type="button" aria-labelledby="ca-l ca-b" id="ca-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="ca"><span>No campus</span><i data-ic="chevD"></i></button><div class="listbox" id="ca" role="listbox" aria-labelledby="ca-l" hidden><button class="opt" role="option" type="button" aria-selected="true">No campus</button><button class="opt" role="option" type="button" aria-selected="false">Main Campus</button><button class="opt" role="option" type="button" aria-selected="false">North Campus</button><button class="opt" role="option" type="button" aria-selected="false">Online and distance</button></div></span><span class="hint">Students and staff can filter by campus. Choose "No campus" for a phone or online location that isn't tied to one.</span></div>
+        <!-- ui-next: TextInput | label "Notes", optional -->
+        <div class="field"><label for="nt">Notes <span class="opt-t">(optional)</span></label><div class="tf"><input id="nt" type="text" /></div></div>
+        <!-- ui-next: CheckboxRow | label with the mode in it, one line of help -->
+        <!-- rule: one default for each department and mode; saving with it checked takes the default from the other location -->
+        <label class="crow"><input type="checkbox" id="df" /><span><b id="df-l">Default for in-person meetings in Academic Advising</b><span class="t2">Used by availability that offers this mode but doesn't name a location. Replaces the current default.</span></span></label>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the Sheet; with changes it asks first -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; "Add location" or "Save location" -->
+        <!-- action: saves the location. Worked: the Sheet closes, the list shows it, toast variant="success" "Location added" or "Location saved". Failed: the Sheet stays with everything typed, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+        <!-- rule: always enabled; pressing it with something missing shows the errors and moves the focus to the first one -->
+        <button class="btn btn--primary" type="button" id="loc-save">Add location</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Discard your changes?", buttons "Keep editing" and "Discard" (variant="danger") -->
+    <!-- state: closing the location Sheet with changes (State "Unsaved") -->
+    <!-- action: "Discard" closes the Sheet and saves nothing -->
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="d-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="d-h">Discard your changes?</h2><p>What you entered for this location will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard</button></div></div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Deactivate “<label>”?", buttons "Cancel" and "Deactivate" (variant="danger") -->
+    <!-- state: after "Deactivate" in a row's menu -->
+    <!-- action: "Deactivate" saves. Worked: the location moves to Inactive, toast variant="success" "“<label>” deactivated". Failed: the dialog stays open, toast variant="destructive" "Couldn't deactivate the location. Try again." -->
+    <!-- rule: the second paragraph only when the location is a default. What happens to bookings is OPEN QUESTIONS 4 -->
+    <div class="dlg" id="deact" role="alertdialog" aria-modal="true" aria-labelledby="de-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="de-h"></h2><div class="stack" style="gap:8px"><p>It can't be chosen for new availability. You can reactivate it at any time.</p><p id="de-def" hidden></p></div><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="deact-yes">Deactivate</button></div></div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Remove <date>?", buttons "Cancel" and "Remove" (variant="danger") -->
+    <!-- state: after "Remove" in a closure's menu -->
+    <!-- action: "Remove" deletes the date. Worked: the row disappears, toast variant="success" "Closure date removed". Failed: the dialog stays open, toast variant="destructive" "Couldn't remove the date. Try again." -->
+    <div class="dlg" id="rem" role="alertdialog" aria-modal="true" aria-labelledby="re-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="re-h"></h2><p id="re-t"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="rem-yes">Remove</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc;
+  SM_ICONS["in"] = "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z";
+  SM_ICONS.virtual = "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z";
+  SM_ICONS.phone = "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z";
+  var M = { "in": "In-person", phone: "Phone", virtual: "Virtual" }, LOW = { "in": "in-person", phone: "phone", virtual: "virtual" }, ORD = { "in": 0, phone: 1, virtual: 2 };
+  var BASE = [
+    ["in", "Hawthorn Hall 118", "Main Campus", "Hawthorn Hall, Room 118", 1], ["in", "Hawthorn Hall front desk", "Main Campus", ""], ["in", "Learning Commons 204", "Main Campus", "Learning Commons, Room 204"], ["in", "North Campus Center 12", "North Campus", "North Campus Center, Room 12"], ["in", "Modular Offices, Building 30", "", ""],
+    ["phone", "Advising main line", "", "(555) 010-0140", 1], ["phone", "Advising evening line", "", "(555) 010-0144"], ["phone", "North Campus advising", "North Campus", "(555) 010-0162"],
+    ["virtual", "Advising online room", "", "https://zoom.example/psu/advising", 1], ["virtual", "Google Meet, made for each booking", "", "New link for each booking"], ["virtual", "Transfer advising online room", "Online and distance", "https://zoom.example/psu/transfer-advising"],
+    ["in", "Hawthorn Hall 210", "Main Campus", "Hawthorn Hall, Room 210", 0, 1], ["phone", "Summer orientation line", "", "(555) 010-0188", 0, 1], ["virtual", "Old advising online room", "", "https://zoom.example/psu/old", 0, 1]];
+  var ROWS, DATES, F, cur = null, curDate = null, dirty = false;
+  function row(a, i) { return { id: i, mode: a[0], label: a[1], campus: a[2], detail: a[3], def: !!a[4], off: !!a[5] }; }
+  function many() { var r = BASE.map(row), b = ["Hawthorn Hall", "Learning Commons", "North Campus Center", "Center for First-Year Advising, Transfer Student Support, and Academic Recovery Services"]; for (var i = 0; i < 49; i++) r.push(row(["in", b[i % 4] + " " + (301 + i), i % 3 ? "Main Campus" : "North Campus", b[i % 4] + ", Room " + (301 + i)], 100 + i)); return r; }
+  function dfmt(d) { return new Date(d + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }); }
+  var D = '<span class="dash muted" aria-label="None">—</span>';
+  function menu(id, label, items) { return '<span class="pos"><button class="iconbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '" aria-label="Actions for ' + esc(label) + '">' + SM.icon("more") + '</button><div class="menu" id="' + id + '" role="menu" hidden>' + items.map(function (x) { return '<button class="mi' + (x[2] ? " mi--danger" : "") + '" role="menuitem" type="button" data-act="' + x[0] + '">' + x[1] + "</button>"; }).join("") + "</div></span>"; }
+  function skel(n) { var s = '<div class="skel" aria-busy="true" aria-label="Loading">'; for (var i = 0; i < n; i++) s += '<div class="skel__row"><span style="width:14%"></span><span style="width:32%"></span><span style="width:18%"></span></div>'; return s + "</div>"; }
+  function err(t) { return '<div class="errst"><p class="errst__t">' + t + '</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>'; }
+  function sorted(a) { var k = F.sort, s = F.dir; return a.slice().sort(function (x, y) { var m = ORD[x.mode] - ORD[y.mode], l = x.label.localeCompare(y.label, "en", { numeric: true }); return k === "mode" ? (m * s || l) : (l * s || m); }); }
+  function draw() {
+    var box = $("#loc-list"), pg = $("#pager"), wait = SM.state === "loading", bad = SM.state === "error-loading";
+    ["active", "inactive", "all"].forEach(function (t) { var n = ROWS.filter(function (r) { return t === "all" || r.off === (t === "inactive"); }).length, c = $("#c-" + t); c.hidden = wait || bad; c.textContent = n; });
+    $$("#locations [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === F.tab)); });
+    pg.hidden = true;
+    if (wait) { box.innerHTML = skel(6); return; } if (bad) { box.innerHTML = err("Couldn't load locations"); return; }
+    var q = F.q.trim().toLowerCase(), list = sorted(ROWS.filter(function (r) { return (F.tab === "all" || r.off === (F.tab === "inactive")) && (!F.mode || r.mode === F.mode) && (!q || (r.label + " " + r.detail + " " + r.campus).toLowerCase().indexOf(q) > -1); }));
+    if (!list.length) { box.innerHTML = '<div class="empty"><span>' + (q || F.mode ? "No locations found" : F.tab === "inactive" ? "No inactive locations" : "No locations") + "</span></div>"; return; }
+    var pages = Math.ceil(list.length / F.rpp); F.page = Math.min(F.page, pages); var st = (F.page - 1) * F.rpp, part = list.slice(st, st + F.rpp);
+    function sh(k, t) { var on = F.sort === k; return '<th scope="col" aria-sort="' + (on ? (F.dir > 0 ? "ascending" : "descending") : "none") + '"><button class="sort" type="button" data-sort="' + k + '"' + (on ? ' data-dir="' + (F.dir > 0 ? "asc" : "desc") + '"' : "") + ">" + t + SM.icon("arrow") + "</button></th>"; }
+    box.innerHTML = '<div class="tablewrap mcards"><table><colgroup><col style="width:136px"><col><col style="width:152px"><col style="width:32%"><col style="width:64px"></colgroup><thead><tr>' + sh("mode", "Mode") + sh("label", "Label") + '<th scope="col">Campus</th><th scope="col">Detail</th><th class="act"><span class="vh">Actions</span></th></tr></thead><tbody>' + part.map(function (r) {
+      var it = r.off ? [["edit", "Edit"], ["on", "Reactivate"]] : (r.def ? [] : [["def", "Set as default for " + LOW[r.mode]]]).concat([["edit", "Edit"], ["off", "Deactivate", 1]]);
+      return "<tr" + (r.off ? ' class="off"' : "") + ' data-id="' + r.id + '"><td data-label="Mode"><span class="md">' + SM.icon(r.mode) + M[r.mode] + '</span></td><td class="mc-main"><span class="lc"><span>' + esc(r.label) + "</span>" + (r.def ? '<span class="badge b-neutral">Default</span>' : "") + (r.off ? '<span class="badge b-neutral">Inactive</span>' : "") + '</span></td><td data-label="Campus" class="wrap' + (r.campus ? "" : " none") + '">' + (esc(r.campus) || D) + '</td><td data-label="Detail" class="wrap' + (r.detail ? "" : " none") + '">' + (esc(r.detail) || D) + '</td><td class="act mc-top">' + menu("m" + r.id, r.label, it) + "</td></tr>";
+    }).join("") + "</tbody></table></div>";
+    var p = ""; if (pages > 1) { p = '<nav class="pages" aria-label="Pages"><button type="button" data-pg="' + (F.page - 1) + '" aria-label="Previous page"' + (F.page === 1 ? " disabled" : "") + ">" + SM.icon("chevL") + "</button>"; for (var i = 1; i <= pages; i++) p += '<button type="button" data-pg="' + i + '"' + (i === F.page ? ' aria-current="page"' : "") + ">" + i + "</button>"; p += '<button type="button" data-pg="' + (F.page + 1) + '" aria-label="Next page"' + (F.page === pages ? " disabled" : "") + ">" + SM.icon("chev") + "</button></nav>"; }
+    pg.hidden = false; pg.innerHTML = '<div class="rpp"><span id="rpp-l">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="rpp-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="rpp"><span>' + F.rpp + "</span>" + SM.icon("chevD") + '</button><div class="listbox" id="rpp" role="listbox" aria-labelledby="rpp-l" hidden>' + [10, 25, 50].map(function (v) { return '<button class="opt" role="option" type="button" aria-selected="' + (v === F.rpp) + '">' + v + "</button>"; }).join("") + '</div></span></div><div class="pager"><span>' + (st + 1) + "–" + (st + part.length) + " of " + list.length + "</span>" + p + "</div>";
+  }
+  function drawDates() {
+    var box = $("#date-list"); if (SM.state === "loading") { box.innerHTML = skel(2); return; } if (SM.state === "error-loading") { box.innerHTML = err("Couldn't load closure dates"); return; }
+    if (!DATES.length) { box.innerHTML = '<div class="empty"><span>No closure dates</span></div>'; return; }
+    box.innerHTML = '<div class="tablewrap mcards"><table><colgroup><col style="width:220px"><col><col style="width:200px"><col style="width:64px"></colgroup><thead><tr><th scope="col">Date</th><th scope="col">Reason</th><th scope="col">Already scheduled</th><th class="act"><span class="vh">Actions</span></th></tr></thead><tbody>' + DATES.slice().sort(function (a, b) { return a.d < b.d ? -1 : 1; }).map(function (x) { return '<tr data-date="' + x.d + '"><td class="t1">' + dfmt(x.d) + '</td><td data-label="Reason" class="wrap' + (x.r ? "" : " none") + '">' + (esc(x.r) || D) + '</td><td data-label="Already scheduled">' + (x.n ? x.n + (x.n === 1 ? " appointment" : " appointments") : "None") + '</td><td class="act mc-top">' + menu("d" + x.d, dfmt(x.d), [["rem", "Remove", 1]]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+  }
+  // ---- form
+  var body = $("#loc-body"), CLEAN = body.innerHTML;
+  function val(n) { var r = $('input[name="' + n + '"]:checked', body); return r ? r.value : ""; }
+  function sync() {
+    var add = !cur, m = add ? val("m") : cur.mode, v = add ? val("v") : (cur.detail === "New link for each booking" ? "auto" : "fixed");
+    $$("[data-m], [data-add]", body).forEach(function (e) { e.hidden = (e.hasAttribute("data-add") && !add) || (e.hasAttribute("data-m") && e.getAttribute("data-m") !== m) || (e.hasAttribute("data-v") && e.getAttribute("data-v") !== v) || (e.id === "picker" && val("s") !== "pick"); });
+    $("#v-h").textContent = v === "auto" ? "A new online meeting is made when a student books." : "Every booking here uses the permanent link you enter below.";
+    $("#df-l").textContent = "Default for " + LOW[m] + " meetings in Academic Advising";
+  }
+  function form(r) {
+    cur = r; dirty = false; body.innerHTML = CLEAN; SM.icons(body); body.scrollTop = 0;
+    $("#loc-h").textContent = r ? "Edit location" : "Add location"; $("#loc-sub").textContent = "Academic Advising" + (r ? " · " + M[r.mode] : ""); $("#loc-save").textContent = r ? "Save location" : "Add location";
+    if (r) { $("#lbl").value = r.label; if (r.detail !== "New link for each booking") $(r.mode === "in" ? "#adr" : r.mode === "phone" ? "#tel" : "#url").value = r.detail; $("#df").checked = r.def; if (r.campus) { $('[aria-controls="ca"] > span').textContent = r.campus; $$("#ca .opt").forEach(function (o) { o.setAttribute("aria-selected", String(o.textContent === r.campus)); }); } }
+    sync(); SM.open("loc");
+  }
+  function lblErr(show) { var f = $("#f-label"), e = $(".err", f); $(".tf", f).classList.toggle("is-invalid", show); $("#lbl").setAttribute("aria-invalid", String(show)); if (show && !e) f.insertAdjacentHTML("beforeend", '<p class="err" role="alert">' + SM.icon("err") + "Enter a label.</p>"); if (!show && e) e.remove(); }
+  function save() {
+    if (!$("#lbl").value.trim()) { lblErr(true); $("#lbl").focus(); return; }
+    if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return; }
+    var add = !cur, r = cur || { id: Date.now(), mode: val("m"), off: false }; r.label = $("#lbl").value.trim();
+    r.detail = r.mode === "in" ? $("#adr").value : r.mode === "phone" ? $("#tel").value : (add ? val("v") === "auto" : r.detail === "New link for each booking") ? "New link for each booking" : $("#url").value;
+    var c = $('[aria-controls="ca"] > span').textContent; r.campus = c === "No campus" ? "" : c; if ($("#df").checked) ROWS.forEach(function (x) { if (x.mode === r.mode) x.def = false; }); r.def = $("#df").checked; if (add) ROWS.push(r);
+    dirty = false; SM.close("loc"); draw(); SM.toast(add ? "Location added" : "Location saved");
+  }
+  document.addEventListener("click", function (ev) { var b = ev.target.closest("#loc [data-close]"); if (b && dirty) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && dirty && !$("#loc").hidden && $("#discard").hidden && !$$("#loc .listbox").some(function (l) { return !l.hidden; })) { ev.stopPropagation(); ev.preventDefault(); SM.open("discard"); } }, true);
+  body.addEventListener("input", function (ev) { dirty = true; if (ev.target.id === "lbl" && ev.target.value.trim()) lblErr(false); });
+  body.addEventListener("change", function () { dirty = true; sync(); });
+  body.addEventListener("focusout", function (ev) { if (ev.target.id === "lbl" && dirty) lblErr(!ev.target.value.trim()); });
+  document.addEventListener("pick", function (ev) {
+    var id = ev.target.id, o = ev.detail;
+    if (id === "mode") { F.mode = o.getAttribute("data-v"); F.page = 1; draw(); } else if (id === "rpp") { F.rpp = +o.textContent; F.page = 1; draw(); }
+    else if (id === "dep") $$("#dep svg").forEach(function (s) { s.remove(); });
+    if (!body.contains(ev.target)) return; dirty = true;
+    function reset(k, dis) { var b = $('[aria-controls="' + k + '"]'); b.disabled = dis; $("span", b).textContent = "Choose"; $("span", b).classList.add("ph"); $$("#" + k + " .opt").forEach(function (x) { x.setAttribute("aria-selected", "false"); }); }
+    if (id === "pc") { reset("pb", false); reset("pr", true); } if (id === "pb") reset("pr", false);
+    if (id === "pr") { var bl = $('[aria-controls="pb"] > span').textContent, rm = o.textContent.trim(); $("#lbl").value = bl + " " + rm; $("#adr").value = bl + ", Room " + rm; lblErr(false); }
+  });
+  // ---- page
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  document.addEventListener("tab", function (ev) { F.tab = ev.detail; F.page = 1; draw(); });
+  $("#q").addEventListener("input", function () { F.q = this.value; F.page = 1; draw(); });
+  function dateForm(on) { $("#date-form").hidden = !on; $("#add-date").hidden = on; $("#date-form").reset(); dErr(""); if (on) $("#cd").focus({ preventScroll: true }); }
+  function dErr(t) { var f = $("#cd").closest(".field"), e = $(".err", f); if (e) e.remove(); $(".tf", f).classList.toggle("is-invalid", !!t); if (t) f.insertAdjacentHTML("beforeend", '<p class="err" role="alert">' + SM.icon("err") + t + "</p>"); }
+  $("#add-date").addEventListener("click", function () { dateForm(true); }); $("#date-cancel").addEventListener("click", function () { dateForm(false); });
+  $("#date-form").addEventListener("submit", function (ev) { ev.preventDefault(); var d = $("#cd").value; if (!d) return dErr("Choose a date."); if (DATES.some(function (x) { return x.d === d; })) return dErr("This date is already on the list."); if (SM.state === "error-saving") return SM.toast("Couldn't add the date. Try again.", true); DATES.push({ d: d, r: $("#cr").value.trim(), n: 0 }); dateForm(false); drawDates(); SM.toast("Closure date added"); });
+  function askOff(r) { cur = r; $("#de-h").textContent = "Deactivate “" + r.label + "”?"; $("#de-def").hidden = !r.def; $("#de-def").textContent = "It is the default for " + LOW[r.mode] + " meetings in Academic Advising. Set another default first if availability relies on it."; SM.open("deact"); }
+  function askRem(d) { curDate = DATES.filter(function (x) { return x.d === d; })[0]; $("#re-h").textContent = "Remove " + dfmt(d) + "?"; $("#re-t").textContent = (curDate.r ? "“" + curDate.r + "” will no longer be a closure date. " : "This will no longer be a closure date. ") + "Meetings can be scheduled that day again."; SM.open("rem"); }
+  $("#deact-yes").addEventListener("click", function () { cur.off = true; cur.def = false; SM.close("deact"); draw(); SM.toast("“" + cur.label + "” deactivated"); });
+  $("#rem-yes").addEventListener("click", function () { DATES.splice(DATES.indexOf(curDate), 1); SM.close("rem"); drawDates(); SM.toast("Closure date removed"); });
+  $("#discard-yes").addEventListener("click", function () { dirty = false; SM.close("discard"); SM.close("loc"); });
+  $("#add-loc").addEventListener("click", function () { form(null); }); $("#loc-save").addEventListener("click", save);
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-sort], [data-pg], [data-act]"); if (!b) return;
+    if (b.hasAttribute("data-sort")) { var k = b.getAttribute("data-sort"); F.dir = F.sort === k ? -F.dir : 1; F.sort = k; draw(); return; }
+    if (b.hasAttribute("data-pg")) { F.page = +b.getAttribute("data-pg"); draw(); return; }
+    var a = b.getAttribute("data-act"), tr = b.closest("tr"), r = ROWS.filter(function (x) { return String(x.id) === tr.getAttribute("data-id"); })[0];
+    if (a === "rem") askRem(tr.getAttribute("data-date")); else if (a === "edit") form(r); else if (a === "off") askOff(r);
+    else if (a === "on") { r.off = false; draw(); SM.toast("“" + r.label + "” is active again"); } else { ROWS.forEach(function (x) { if (x.mode === r.mode) x.def = false; }); r.def = true; draw(); SM.toast("“" + r.label + "” is now the default for " + LOW[r.mode]); }
+  });
+  SM.onState(function (k) {
+    ROWS = k === "many" ? many() : k === "empty" ? [] : BASE.map(row); DATES = k === "empty" ? [] : [{ d: "2026-12-24", r: "Winter break", n: 3 }, { d: "2026-12-25", r: "Christmas Day", n: 0 }, { d: "2027-01-01", r: "New Year's Day", n: 0 }];
+    F = { tab: k === "inactive" ? "inactive" : "active", q: k === "no-results" ? "observatory" : "", mode: "", sort: "mode", dir: 1, page: 1, rpp: 25 }; dirty = false; cur = null;
+    $("#q").value = F.q; $('[aria-controls="mode"] > span').textContent = "All modes"; $$("#mode .opt").forEach(function (o, i) { o.setAttribute("aria-selected", String(!i)); });
+    dateForm(false); draw(); drawDates();
+    if (k === "add") form(null);
+    if (k === "add-virtual") { form(null); $('input[name="m"][value="virtual"]').checked = true; $('input[name="v"][value="auto"]').checked = true; sync(); }
+    if (k === "edit" || k === "error-saving" || k === "unsaved") form(ROWS[2]);
+    if (k === "unsaved" || k === "error-saving") { $("#lbl").value = "Learning Commons 204, second floor"; dirty = true; }
+    if (k === "unsaved") SM.open("discard");
+    if (k === "deactivate") askOff(ROWS[0]); if (k === "remove-date") askRem("2026-12-25");
+    if (k === "add-date") { dateForm(true); $("#closures").scrollIntoView(); }
+  });
+})();

@@ -1,0 +1,452 @@
+@@meta
+{ "states": [["default","Default"],["menu","Row menu"],["inactive","Inactive"],["no-results","No results"],["many","Many rows"],["add-type","Add type"],["add-type-errors","Add type, errors"],["edit-type","Edit type"],["edit-type-student","Edit type, students see it"],["deactivate","Deactivate"],["delete","Delete"],["add-outcome","Add outcome"],["rename-outcome","Rename outcome"],["unsaved","Routing unsaved"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"],["conflict","Changed by someone else"],["read-only","Can't edit"]] }
+
+@@note
+<!--
+PAGE: Settings — Action Items
+FOR: administrators who set up action items for the institution
+PURPOSE: Sets up the types of action items staff can give students, the outcomes staff choose when they close one, and whether staff may choose who gets it.
+LOOKS LIKE: the current live page (same three cards, fields and order), drawn like the HighPoint design pages. The advisor's own Action Items page (advising-action-items.html) uses the types and outcomes set up here.
+URL: /arm/ui/settings/action-items. The live page keeps no search, status or open form in the address. Settings search can open the page at a card or button: #add-action-item-type, #action-item-types-show-inactive, #add-action-item-outcome, #action-item-outcomes-show-inactive, #action-item-advisor-picker.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Types, outcomes, the departments and advisor roles offered in the form, whether student outreach is available, and what this user may do: one call, GET /arm/api/settings/action-items (seen on the live page).
+  - Members offered as Assignee: GET /arm/api/settings/action-items/departments/{id}/members, when a department is chosen (from the live page's code; not seen running).
+  - Booking services: GET /arm/api/settings/action-items/departments/{id}/booking-services, when a department is chosen and students can see the type (from the live page's code).
+  - Whether staff may choose the advisor: the institution's general settings (OPEN QUESTIONS 1); saved with PUT /arm/api/settings/general/action-item-routing.
+ACTIONS (paths from the live page's code; none was called while studying it):
+  - Types: search; show active, inactive or all; add (POST …/types); edit (PUT …/types/{id}); deactivate or reactivate (POST …/types/{id}/deactivate, /activate); delete (DELETE …/types/{id}).
+  - Outcomes: the same, under …/outcomes; an outcome has only a name, so its edit is "Rename".
+  - Routing: turn the advisor picker on or off, then save or cancel the card.
+  - Nothing saves by itself.
+ITEMS:
+  - Type row: name (Badge "Deactivated" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved; a menu.
+  - Outcome row: name (Badge "Deactivated" when off); a menu.
+  - Outreach step: its channel (Email or Text), when it is sent, the message; a subject for an email only. Rules and messages in the step's note.
+OPEN QUESTIONS:
+  1. Which call loads the routing switch: the general settings are on another path and no separate call was seen.
+  2. What happens to action items already created when their type or outcome is deactivated or deleted, and whether one in use can be deleted at all. The confirm windows here say only what is certain.
+  3. The live page confirms Deactivate, Delete with a second click in the menu ("Confirm: Delete?"). The mockup uses a ConfirmDialog that names the item. Confirm the change.
+  4. Closing a form with changes throws them away without asking, as on the live page. Should it ask first?
+  5. The variables offered in outreach messages, the default messages and the opt-out line come from the server; only "Booking link" is certain. The names and texts in the sample are invented.
+  6. What the envelope button in the message toolbar does (it wasn't tried).
+  7. More than 25 rows: the live lists here have no pages. The mockup adds the same pagination as Members.
+-->
+
+@@style
+/* small things base.css doesn't have */
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.seg--sm .tab { height: 32px; }
+.toolbar { justify-content: flex-start; } .toolbar .search { width: 320px; }
+.scope { display: flex; align-items: center; gap: 8px; min-width: 0; } .scope > .lbl { font-size: 12px; font-weight: 600; } .scope .pos { width: 240px; } .scope .listbox { min-width: 320px; }
+.sorth { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; color: inherit; text-transform: inherit; cursor: pointer; }
+.sorth svg { width: 16px; height: 16px; color: var(--border-strong); } th[aria-sort] .sorth svg { color: var(--icon); } th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
+.nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .nm b { font-weight: 600; overflow-wrap: anywhere; } .is-off td, .is-off b { color: var(--text-2); }
+td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu { min-width: 200px; } .menu a.mi { color: inherit; } .menu a.mi:hover { text-decoration: none; }
+.wrap-any { overflow-wrap: anywhere; }
+.err[hidden] { display: none; } .sheet__foot { justify-content: flex-end; } .sheet__head > div { flex: 1; min-width: 0; } .sheet__head p { margin-top: 4px; }
+.sheet__body h3 { font-size: 14px; font-weight: 600; } .sheet__body .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
+.field .opt-t { font-weight: 400; color: var(--text-2); } fieldset.field { margin: 0; padding: 0; border: 0; } fieldset.field legend { padding: 0; margin-bottom: 8px; font-weight: 600; } .field .crow + .crow { margin-top: 4px; }
+.pair { display: grid; grid-template-columns: 176px 144px; gap: 8px; align-items: start; } .pair .select { min-width: 0; }
+.swrow { display: flex; align-items: flex-start; gap: 12px; } .swrow > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .swrow b { font-weight: 600; } .swrow.is-disabled b, .swrow.is-disabled span { color: var(--text-muted); }
+.listbox .lb-q { width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-dim); font-size: 16px; outline-offset: -2px; } .lb-none { padding: 8px; color: var(--text-2); }
+.count2 { flex: none !important; padding: 2px 6px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 12px; font-weight: 600; }
+.ed { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .ed:focus-within { border-color: var(--focus); } .ed.is-invalid { border-color: var(--danger-text); }
+.ed__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .ed__bar .iconbtn svg { width: 18px; height: 18px; } .ed__bar .btn { padding: 0 8px; font-weight: 400; } .ed__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
+.ed__txt { min-height: 120px; padding: 12px; font-size: 16px; line-height: 1.6; outline: none; overflow-wrap: anywhere; } .ed__txt:empty::before { content: attr(data-ph); color: var(--text-muted); }
+.pager .rg { white-space: nowrap; } .listbox--up { top: auto; bottom: calc(100% + 4px); min-width: 72px; }
+@media (max-width: 1023px) {
+  .mcards td.act { display: block; } .mcards td.wide[data-label] { display: block; text-align: left; } .mcards td.wide[data-label]::before { display: block; margin: 0 0 4px; }
+  .mcards td.mc-none { display: none; }
+}
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td.wide[data-label] { flex: 2 1 280px; } }
+@media (max-width: 767px) {
+  .toolbar .scope { width: 100%; flex-direction: column; align-items: stretch; } .toolbar .scope .pos, .toolbar .search { width: 100%; } .toolbar .seg { width: 100%; } .seg--sm .tab { flex: 1; justify-content: center; }
+  .sheet__head, .sheet__foot { padding: 16px; } .sheet__body { padding: 16px; } .sheet__foot .btn { flex: 1; } .scope .listbox { min-width: 0; }
+  .card > .foot { padding: 12px 16px; }
+}
+@media (max-width: 559px) { .pair { grid-template-columns: 1fr 1fr; } }
+.field > label.crow { font-weight: 400; }
+@media (min-width: 1024px) { .tablewrap th:first-child, .tablewrap td:first-child { padding-left: 24px; } .tablewrap td.act { padding-right: 20px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 1023px) { .mcards td.act .iconbtn { margin: -6px -6px -6px 0; } }
+@media (min-width: 1024px) { .tablewrap td.mc-none:not(.act):empty::before { content: "–"; color: var(--text-2); } .tablewrap td.act { height: 56px; } }
+@media (max-width: 1023px) { .mcards tr td.mc-none.mc-none, .mcards tr td.act.mc-none { display: none; } }
+.step { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: var(--radius); background: var(--surface-dim); } .step .tf, .step .select, .step .ed { background: var(--surface); }
+.step__h, .step__m { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .step h4 { margin: 0; font-size: 14px; font-weight: 600; } .step__m .lbl, .step__m label { font-weight: 600; }
+.step__t { display: grid; grid-template-columns: 1fr 88px 1fr; gap: 8px; } .step__t .select { min-width: 0; }
+@media (max-width: 559px) { .step__t { grid-template-columns: 1fr 1fr; } .step__t > :first-child { grid-column: 1 / -1; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Action Items</h1><p>Action item types, the outcomes recorded when one is closed, and who an item goes to.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- links to the three cards; plain links, each moves the page to its card -->
+    <!-- phone: hidden -->
+    <nav class="jump" aria-label="On this page" data-hide="loading error-loading"><span>On this page</span><a href="#types">Types</a><a href="#outcomes">Outcomes</a><a href="#routing">Routing</a></nav>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>The types of action items staff can assign to students and the outcomes recorded when one is closed. Automatic action items are set up in Action Item Automation.</p></div></div>
+
+    <!-- state: "Loading", while the lists are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:15%"></span><span class="sk" style="width:45%"></span><span class="sk"></span><span class="sk"></span><span class="sk" style="width:80%"></span></section><section class="card card__pad"><span class="sk" style="width:15%"></span><span class="sk" style="width:40%"></span><span class="sk"></span><span class="sk" style="width:80%"></span></section><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:55%"></span></section></div>
+
+    <!-- state: "Error loading", when the lists couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load action item settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches them again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load action item settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <section class="card" id="types" aria-labelledby="t-h">
+        <div class="scard__head"><div><h2 id="t-h">Types</h2><p class="t2">What staff can ask a student to do, where it goes and how it closes.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", add icon -->
+          <!-- action: opens the empty "Add type" Sheet -->
+          <!-- rule: only for users who may create types (State "Can't edit" is without it) -->
+          <button class="btn btn--sm" type="button" id="add-type" data-hide="read-only"><i data-ic="plus"></i>Add type</button></div>
+        <!-- ui-next: Toolbar | search and status on one row -->
+        <!-- phone: the two stack, each full width -->
+        <div class="scard__tools"><div class="toolbar">
+          <!-- ui-next: SearchField | placeholder "Filter types" -->
+          <!-- action: filters the rows as you type, by type name and by who items go to; the X clears it -->
+          <!-- rule: no visible label on purpose (agreed exception for search); accessible label "Filter types" -->
+          <div class="search"><i data-ic="search"></i><label class="vh" for="types-q">Filter types</label><input type="search" id="types-q" data-q="types" placeholder="Filter types" autocomplete="off" /></div>
+          <!-- ui-next: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status" -->
+          <!-- action: changes which rows are listed, at once. Not kept in the address -->
+          <div class="seg seg--sm" id="types-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="types" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="types" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="types" aria-selected="false">All</button></div>
+        </div></div>
+        <!-- ui-next: Table | columns Name, Goes to, Outcomes, and a last column with only a screen-reader heading "Actions". A type row is described in ITEMS. Not sortable; in the server's order (A to Z) -->
+        <!-- ui-next: Badge | tone="neutral", appearance="tint", "Deactivated", after the name of a type that is off; that row's text is grey -->
+        <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for <type name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a type that is off; "Delete" (red) -->
+        <!-- rule: each menu item shows only if this user may do it; a row with none has no menu button -->
+        <!-- action: Edit opens the Sheet with this type. Deactivate and Delete ask first (ConfirmDialog note). Reactivate works at once: toast variant="success" "<Type name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+        <!-- ui-next: EmptyState | no types at all: "There are no types yet. Add the kinds of action items staff create." (without the second sentence for a user who can't add). Search or status finds nothing: "No types match these filters" -->
+        <!-- ui-next: TablePaginationControl | only when there are more than 25 rows: "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and the page buttons on the right -->
+        <!-- phone: below 1024px every row is a card. Tablet: the name, then Goes to and Outcomes side by side, label above value. Phone: the name, then Goes to as label and value on one line, Outcomes under its label, full width. The menu button stays top right -->
+        <div id="types-list"></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: the ways an action item can close; types choose from this list -->
+      <section class="card" id="outcomes" aria-labelledby="o-h">
+        <div class="scard__head"><div><h2 id="o-h">Outcomes</h2><p class="t2">What staff record when they close an action item.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", add icon -->
+          <!-- action: opens the empty "Add outcome" Sheet -->
+          <!-- rule: only for users who may create outcomes -->
+          <button class="btn btn--sm" type="button" id="add-outcome" data-hide="read-only"><i data-ic="plus"></i>Add outcome</button></div>
+        <!-- ui-next: Toolbar | SearchField "Filter outcomes" (by name) and SegmentedTabs Active, Inactive, All; they work as in Types -->
+        <!-- rule: the search field has no visible label on purpose -->
+        <!-- phone: the two stack, each full width -->
+        <div class="scard__tools"><div class="toolbar"><div class="search"><i data-ic="search"></i><label class="vh" for="outs-q">Filter outcomes</label><input type="search" id="outs-q" data-q="outs" placeholder="Filter outcomes" autocomplete="off" /></div>
+          <div class="seg seg--sm" id="outs-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="outs" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="outs" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="outs" aria-selected="false">All</button></div></div></div>
+        <!-- ui-next: Table | columns Name and the actions column. Badge, menu, rules, pagination and messages as in Types, except: the first menu item is "Rename"; no outcomes at all: "There are no outcomes yet. Add the ways an action item can close."; nothing found: "No outcomes match these filters" -->
+        <!-- action: Rename opens the Sheet with this outcome's name -->
+        <!-- phone: a card per row: the name, the menu button top right -->
+        <div id="outs-list"></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: whether staff may choose who gets a new action item -->
+      <section class="card" id="routing" data-save aria-labelledby="r-h">
+        <div class="scard__head"><div><h2 id="r-h">Action item routing</h2><p class="t2">Who an action item goes to when staff create one.</p></div></div>
+        <!-- ui-next: Alert | tone="info" -->
+        <!-- state: State "Can't edit": the user may see this setting but not change it; the switch is disabled -->
+        <div class="srow srow--stack" data-show="read-only"><div class="alert"><i data-ic="info"></i><div><p>You can see these settings but not change them.</p></div></div></div>
+        <!-- ui-next: SwitchRow | name with an InfoButton, one line of help, the switch on the right -->
+        <!-- action: marks the card as changed; saved with "Save action item routing". The InfoButton opens a Popover -->
+        <div class="srow"><div class="srow__text"><b><span id="pk-l">Let staff choose the advisor</span><span class="pos"><button class="infobtn" type="button" aria-label="About letting staff choose the advisor" aria-expanded="false" aria-controls="p-pk"><i data-ic="info"></i></button><span class="popover" id="p-pk" style="top:28px;left:-140px;font-weight:400" hidden>When this is off, each action item goes to the advisor role its type names.</span></span></b><span>Staff pick which advisor or advisor role gets a new action item, instead of always using the type's advisor role.</span></div><button class="sw" id="pk" role="switch" type="button" aria-checked="true" aria-labelledby="pk-l"></button></div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only after the switch changes (State "Routing unsaved"). The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts the switch back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves only this card. Worked: toast variant="success" "Action item routing saved". Failed: the change stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." If someone else changed it meanwhile, an InlineAlert tone="error" above the row says "Someone else changed these settings while you were editing. Review them and save again." -->
+          <button class="btn btn--primary" type="button" data-dosave="Action item routing saved">Save routing</button></div>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | side panel from the right; title Text as="h2": "Add type" or "Edit <type name>"; Cancel and Save at the bottom -->
+    <!-- state: after "Add type" (empty) or Edit in a row's menu (filled) -->
+    <!-- action: X, Cancel, Esc or a click outside closes it and drops the changes (OPEN QUESTIONS 4) -->
+    <!-- phone: the panel covers the whole width; the two buttons share the row -->
+    <div class="sheet" id="type-sheet" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="ts-t">
+      <div class="sheet__head"><div><h2 id="ts-t">Add type</h2><p class="t2">The direction staff follow, where items go and how they can close.</p></div>
+        <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+        <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: Alert | tone="danger" -->
+        <!-- state: after a failed save. State "Error saving": "These settings couldn't be saved. Please try again." State "Changed by someone else": "Someone else changed this type while you were editing. Close it and open it again." No permission: "You don't have permission to change these settings." If the server names a field, its message goes under that field instead -->
+        <div class="alert alert--danger" data-alert role="alert" hidden></div>
+        <!-- ui-next: Field + TextInput | label "Name", required -->
+        <!-- rule: empty: "Enter a name." Over 100 characters: "Use 100 characters or fewer." Errors show after Save is pressed, then change as the user types -->
+        <div class="field" data-f="t-name"><label for="t-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="t-name" type="text" /></div><p class="err" hidden></p></div>
+        <!-- ui-next: Field + TextArea | label "Direction", required, hint "What staff do to complete an item of this type." -->
+        <!-- rule: empty: "Enter the direction staff follow." -->
+        <!-- data: staff see this text as the type's instructions when they create an item on the Action Items page -->
+        <div class="field" data-f="t-dir"><label for="t-dir">Direction<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="t-dir"></textarea></div><p class="hint">What staff do to complete an item of this type.</p><p class="err" hidden></p></div>
+        <!-- ui-next: RadioGroupField | label "Items go to"; "The student's advisor" (default for a new type) and "A department" -->
+        <!-- action: switches between the advisor role field and the two department fields below -->
+        <fieldset class="field"><legend>Items go to</legend><label class="crow"><input type="radio" name="t-to" value="role" id="t-to-r" /><span>The student's advisor</span></label><label class="crow"><input type="radio" name="t-to" value="dept" id="t-to-d" /><span>A department</span></label></fieldset>
+        <!-- ui-next: Field + SelectField | label "Advisor role"; hint "Items go to the student's assigned advisor in this role, or to every advisor the student has."; with search inside the list -->
+        <!-- data: "Any of the student's advisors" (default), then the institution's advisor roles. A saved role that no longer exists stays in the list as "<role> (no longer an advisor role)" -->
+        <!-- state: only when "The student's advisor" is chosen -->
+        <div class="field" data-f="t-role" id="w-role"><span class="lbl" id="t-role-l">Advisor role</span><div class="pos"><button class="select" type="button" id="t-role-b" aria-labelledby="t-role-l t-role-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-role-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="t-role-lb" role="listbox" aria-labelledby="t-role-l" hidden></div></div><p class="hint">Items go to the student's assigned advisor in this role, or to every advisor the student has.</p><p class="err" hidden></p></div>
+        <!-- ui-next: Field + SelectField | label "Department", required, placeholder "Select a department", with search inside the list -->
+        <!-- rule: nothing chosen: "Select a department." Choosing another department clears Assignee and Booking service -->
+        <!-- state: only when "A department" is chosen -->
+        <div class="field" data-f="t-dept" id="w-dept"><span class="lbl" id="t-dept-l">Department<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="t-dept-b" aria-labelledby="t-dept-l t-dept-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-dept-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="t-dept-lb" role="listbox" aria-labelledby="t-dept-l" hidden></div></div><p class="err" hidden></p></div>
+        <!-- ui-next: Field + SelectField | label "Assignee", optional, with search inside the list; hint "One member who gets every item. Otherwise anyone in the department can take it." -->
+        <!-- data: "Anyone in the department" (default), then the chosen department's members. A saved person who left stays as "<name> (no longer a member)" -->
+        <!-- rule: disabled until a department is chosen and while its members are loading. Members can't be loaded: the server's message shows under the field -->
+        <!-- state: only when "A department" is chosen -->
+        <div class="field" data-f="t-who" id="w-who"><span class="lbl" id="t-who-l">Assignee <span class="opt-t">(optional)</span></span><div class="pos"><button class="select" type="button" id="t-who-b" aria-labelledby="t-who-l t-who-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-who-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="t-who-lb" role="listbox" aria-labelledby="t-who-l" hidden></div></div><p class="hint">One member who gets every item. Otherwise anyone in the department can take it.</p><p class="err" hidden></p></div>
+        <!-- ui-next: Field + MultiSelectCombobox | label "Outcomes", required, placeholder "Select outcomes"; the closed field shows the first chosen outcome and a CountBadge "+<n>" for the rest; search inside the list from 8 outcomes up -->
+        <!-- data: active outcomes from the Outcomes card. A deactivated outcome the type already uses stays as "<name> (deactivated)" -->
+        <!-- rule: nothing chosen: "Select at least one outcome." -->
+        <div class="field" data-f="t-outs"><span class="lbl" id="t-outs-l">Outcomes<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="t-outs-b" aria-labelledby="t-outs-l t-outs-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-outs-lb"><span></span><em class="count2" id="t-outs-n" style="font-style:normal" hidden></em><i data-ic="chevD"></i></button><div class="listbox" id="t-outs-lb" role="listbox" aria-multiselectable="true" aria-labelledby="t-outs-l" hidden></div></div><p class="hint">The ways an item of this type can close.</p><p class="err" hidden></p></div>
+        <!-- ui-next: CheckboxRow | "Students can see items of this type" -->
+        <!-- action: when ticked, the Student outreach section appears at the end of the form -->
+        <!-- state: unticked on a type with outreach steps, a line under it says "Student outreach stops while students can't see this type. Its saved steps are kept, and changes to them aren't saved." Steps added but never saved: "Student outreach is sent only on types students can see, so these steps won't be saved." -->
+        <!-- ui-next: CheckboxRow | "For faculty", help "Left out of the types staff choose from when they create an action item." -->
+        <div class="field"><label class="crow"><input type="checkbox" id="t-vis" /><span>Students can see items of this type<span class="hint" id="t-vis-n" hidden></span></span></label><label class="crow" style="margin-top:12px"><input type="checkbox" id="t-fac" /><span>For faculty<span class="hint">Left out of the types staff choose from when they create an action item.</span></span></label></div>
+        <!-- ui-next: Text | as="h3" "Due date and reminders", a line above it -->
+        <div class="sect"><h3>Due date and reminders</h3>
+          <!-- ui-next: Field + TextInput | label "Due within", optional, placeholder "None", number keypad; next to it Field + SelectField | label "Unit": Hours (default), Days -->
+          <!-- rule: empty means no due date. Otherwise a whole number, 1 hour to 90 days: "Enter a time from 1 hour to 90 days." -->
+          <!-- phone: both stay on one row, half each -->
+          <div class="field" data-f="t-due"><div class="pair"><div class="field"><label for="t-due">Due within <span class="opt-t">(optional)</span></label><div class="tf"><input id="t-due" type="text" inputmode="numeric" placeholder="None" /></div></div><div class="field"><span class="lbl" id="t-unit-l">Unit</span><div class="pos"><button class="select" type="button" id="t-unit-b" aria-labelledby="t-unit-l t-unit-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-unit-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="t-unit-lb" role="listbox" style="min-width:0" hidden></div></div></div></div><p class="err" hidden></p><p class="hint">New items are due this long after they are created, from 1 hour to 90 days. Leave it empty for no due date.</p></div>
+          <!-- ui-next: Alert | tone="info" -->
+          <div class="alert"><i data-ic="info"></i><div><p>Choose a time staff can realistically meet, for example 48 hours for a referral. Items still open after it show as Overdue.</p></div></div>
+          <!-- ui-next: SwitchRow | "Send reminders and escalate", help "Reminds assignees before the due date and sends overdue items to the department's admins." -->
+          <!-- rule: disabled while Due within is empty, with the help "Set a Due within time to turn on reminders and escalation." On, with a time under 2 hours: "No reminder is sent for a Due within time under 2 hours. Overdue items are still escalated." -->
+          <div class="swrow" id="w-rem"><button class="sw" id="t-rem" role="switch" type="button" aria-checked="false" aria-labelledby="t-rem-l"></button><div><b id="t-rem-l">Send reminders and escalate</b><span class="hint" id="t-rem-h"></span></div></div>
+          <!-- ui-next: Field + TextInput | label "Reminder", required; with Field + SelectField | label "Unit"; hint "The reminder goes out this long before the due date." -->
+          <!-- state: only when reminders are on and Due within is 2 hours or more. Starts at 24 hours, or half of Due within if that is under 24 hours -->
+          <!-- rule: under 1 hour or not a number: "Enter a reminder of at least 1 hour." As long as Due within or longer: "The reminder must be shorter than Due within." -->
+          <div class="field" data-f="t-lead" id="w-lead"><div class="pair"><div class="field"><label for="t-lead">Reminder<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="t-lead" type="text" inputmode="numeric" /></div></div><div class="field"><span class="lbl" id="t-lunit-l">Unit</span><div class="pos"><button class="select" type="button" id="t-lunit-b" aria-labelledby="t-lunit-l t-lunit-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-lunit-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="t-lunit-lb" role="listbox" style="min-width:0" hidden></div></div></div></div><p class="err" hidden></p><p class="hint">The reminder goes out this long before the due date.</p></div>
+        </div>
+        <!-- ui-next: Text | as="h3" "Student outreach", a line above it -->
+        <!-- state: only when "Students can see items of this type" is ticked and the institution has outreach (State "Edit type, students see it") -->
+        <!-- ui-next: Alert | tone="info" "Drop-ins at this institution still use the original screens, so a drop-in visit won't stop outreach." — under the text, only for such an institution; not shown in the sample -->
+        <div class="sect" id="w-reach"><div><h3>Student outreach</h3><p class="t2" style="margin-top:4px">Up to 5 messages, each sent some hours or days after the item is created. A step is skipped while the student has an appointment coming up. Outreach stops once the student meets with the department, the item closes, or staff stop it.</p></div>
+          <!-- ui-next: Field + SelectField | label "Booking service", optional -->
+          <!-- data: "No booking service" (default), then the chosen department's services students can book -->
+          <!-- rule: disabled while the services load. None chosen and a message uses the booking link: hint "Lines with the booking link are left out until a booking service is picked." -->
+          <div class="field" data-f="t-svc"><span class="lbl" id="t-svc-l">Booking service <span class="opt-t">(optional)</span></span><div class="pos"><button class="select" type="button" id="t-svc-b" aria-labelledby="t-svc-l t-svc-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-svc-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="t-svc-lb" role="listbox" hidden></div></div><p class="hint" id="t-svc-h">Lines with the booking link are left out until a booking service is picked.</p><p class="err" hidden></p></div>
+          <!-- ui-next: none | needs a new component: outreach step — a light grey box with Text as="h4" "Step <n>", an IconButton aria-label "Remove step <n>", and the fields below -->
+          <!-- ui-next: Field + SelectField | "Channel": Email, Text. Changing it replaces the subject and message with that channel's default -->
+          <!-- ui-next: Field + TextInput | "Time", number keypad; Field + SelectField | "Unit": Hours, Days; under them "after creation", or "after creation (right away, outside quiet hours)" for 0 -->
+          <!-- rule: Time is 0 hours to 90 days: "Enter a time from 0 hours to 90 days." Not later than the step before: "Each step must come later than the one before it." -->
+          <!-- ui-next: Field + TextInput | "Subject", required, email only, up to 500 characters: "Enter a subject." -->
+          <!-- ui-next: Button | variant="outline", size="sm", "Insert a variable", opens a Popover listing the variables; choosing one puts it at the cursor in the message -->
+          <!-- ui-next: none | needs a new component: rich text editor for an email message — toolbar: undo, redo, paragraph style, bold, italic, underline, strikethrough, code, align, link, envelope (OPEN QUESTIONS 6) -->
+          <!-- ui-next: Field + TextArea | "Message", required, for a text; hint "Plain text. <n> / 1,600 characters, counting the opt-out line, before variables are filled in." -->
+          <!-- rule: empty message: "Enter a message." Text too long: "A text can be up to 1,600 characters, counting the opt-out line." -->
+          <!-- ui-next: Alert | tone="warning" under a text message: long enough to be split: "This text is billed as <n> messages. Links and names make it longer once variables are filled in."; texting off for the institution: "This text won't send: texting is turned off for this institution." -->
+          <!-- phone: Channel takes a full row, Time and Unit share the next one -->
+          <div id="steps" style="display:flex;flex-direction:column;gap:12px"></div>
+          <!-- ui-next: Button | two, variant="outline", size="sm": "Add email step", "Add text step" -->
+          <!-- action: adds a step at the end with the default message, a day after the step before it. Saved with the type -->
+          <!-- rule: both disabled at 5 steps -->
+          <div class="field"><div class="scard__acts"><button class="btn btn--sm" type="button" data-addstep="Email"><i data-ic="plus"></i>Add email step</button><button class="btn btn--sm" type="button" data-addstep="Text"><i data-ic="plus"></i>Add text step</button></div><p class="hint">Each step starts from the default message; edit it per step.</p></div>
+        </div>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the panel without saving -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Saving…" -->
+        <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Then saves the type. Worked: the panel closes, the row appears or changes, toast variant="success" "<Type name> added" or "<Type name> saved". Failed: the panel stays open with the entries and shows the Alert at its top -->
+        <button class="btn btn--primary" type="button" id="type-save">Save</button></div>
+    </div></div>
+
+    <!-- ui-next: Sheet | title "Add outcome" or "Rename <outcome name>"; Close, Cancel and Save work as in the type Sheet -->
+    <!-- phone: as the type Sheet -->
+    <div class="sheet" id="out-sheet" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="os-t">
+      <div class="sheet__head"><div><h2 id="os-t">Add outcome</h2><p class="t2">A way an action item can close.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: Alert | tone="danger"; the type Sheet's messages, with "this outcome" instead of "this type" -->
+        <div class="alert alert--danger" data-alert role="alert" hidden></div>
+        <!-- ui-next: Field + TextInput | label "Name", required -->
+        <!-- rule: empty: "Enter a name." Over 50 characters: "Use 50 characters or fewer." -->
+        <div class="field" data-f="o-name"><label for="o-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="o-name" type="text" /></div><p class="err" hidden></p></div>
+      </div>
+      <!-- action: Save: worked: the panel closes, the list and the types that use the outcome show the new name, toast variant="success" "<Outcome name> added" or "<Outcome name> saved" -->
+      <div class="sheet__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="out-save">Save</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | "Cancel" (variant="outline") and the action (variant="danger") -->
+    <!-- state: after Deactivate or Delete in a row's menu -->
+    <!-- data: texts. Deactivate a type: title "Deactivate <name>?", text "Staff can no longer choose it for new action items. You can reactivate it later.", button "Deactivate". Delete a type: "Delete <name>?", "Staff can no longer choose it. This can't be undone; to be able to bring it back, deactivate it instead.", "Delete". Outcomes: the same, with "Types can no longer use it when an item closes." as the first sentence -->
+    <!-- action: Cancel changes nothing. The red button does it: the row leaves the list (a deactivated one is under Inactive), toast variant="success" "<Name> deactivated" or "<Name> deleted". Failed: the window closes, nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="confirm" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-p"><h2 id="cf-t"></h2><p id="cf-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="cf-y"></button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  // a list: search, status, sorting, rows per page
+  var LISTS = {};
+  function List(o) { o.reset = function () { o.q = ""; o.st = "active"; o.sort = o.sort0 ? o.sort0.slice() : null; o.page = 1; o.size = 25; var i = $("#" + o.id + "-q"); if (i) i.value = ""; $$("#" + o.id + "-st [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === "active")); }); }; LISTS[o.id] = o; o.reset(); return o; }
+  function draw(o) {
+    var rows = o.rows().filter(function (r) { return (!o.status || o.st === "all" || (o.st === "active") === !r.off) && (!o.q || o.match(r, o.q.trim().toLowerCase())); });
+    var c = o.sort && o.cols.filter(function (x) { return x.sort && x.h === o.sort[0]; })[0];
+    if (c) rows.sort(function (a, b) { return String(c.sort(a)).localeCompare(String(c.sort(b))) * o.sort[1]; });
+    var el = $("#" + o.id + "-list"), total = rows.length, pages = Math.max(1, Math.ceil(total / o.size)); o.page = Math.min(o.page, pages);
+    if (!total) { el.innerHTML = '<div class="empty" style="border-top:1px solid var(--border)"><span>' + esc(o.q || o.st !== "active" ? o.none : o.empty()) + "</span></div>"; return; }
+    var at = (o.page - 1) * o.size, show = rows.slice(at, at + o.size), can = o.can();
+    var cols = o.cols.filter(function (x) { return !x.when || x.when(); });
+    el.innerHTML = '<div class="tablewrap mcards" style="border-top:1px solid var(--border)"><table><colgroup>' + cols.map(function (x) { return "<col" + (x.w ? ' style="width:' + x.w + '"' : "") + ">"; }).join("") + (can ? '<col style="width:64px">' : "") + "</colgroup><thead><tr>" +
+      cols.map(function (x) { var on = o.sort && x.h === o.sort[0]; return "<th" + (on ? ' aria-sort="' + (o.sort[1] > 0 ? "ascending" : "descending") + '"' : "") + ">" + (x.sort ? '<button class="sorth" type="button" data-sort="' + x.h + '" data-l="' + o.id + '">' + x.h + ic("chevD") + "</button>" : x.h) + "</th>"; }).join("") + (can ? '<th><span class="vh">Actions</span></th>' : "") + "</tr></thead><tbody>" +
+      show.map(function (r, i) { var id = o.id + "-m" + i; return '<tr class="' + (r.off ? "is-off" : "") + '">' + cols.map(function (x, n) { var v = x.cell(r); return "<td" + (n ? ' data-label="' + x.h + '"' : "") + (x.cls ? ' class="' + x.cls + (v ? "" : " mc-none") + '"' : v ? "" : ' class="mc-none"') + ">" + v + "</td>"; }).join("") +
+        (can ? !o.menu(r) ? '<td class="act mc-none"></td>' : '<td class="act mc-top"><span class="pos"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(r.name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><div class="menu" role="menu" id="' + id + '" hidden>' + o.menu(r).map(function (m) { return m === "-" ? '<div class="mi-sep"></div>' : m.href ? '<a class="mi" role="menuitem" href="' + m.href + '"' + (m.nogo ? ' data-nogo="' + esc(m.nogo) + '"' : "") + ">" + ic(m.i) + m.l + "</a>" : '<button class="mi' + (m.d ? " mi--danger" : "") + '" role="menuitem" type="button" data-act="' + m.k + '" data-l="' + o.id + '" data-id="' + r.id + '">' + ic(m.i) + m.l + "</button>"; }).join("") + "</div></span></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      (total > 25 ? '<div class="foot"><span class="rpp"><span id="' + o.id + '-rl">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="' + o.id + '-rl" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + o.id + '-rpp"><span>' + o.size + "</span>" + ic("chevD") + '</button><div class="listbox listbox--up" role="listbox" id="' + o.id + '-rpp" data-l="' + o.id + '" hidden>' + [25, 50, 100].map(function (n) { return '<button class="opt" type="button" role="option" aria-selected="' + (n === o.size) + '">' + n + "</button>"; }).join("") + '</div></span></span><span class="pager"><span class="rg">' + (at + 1) + "–" + (at + show.length) + " of " + total + '</span><span class="pages"><button type="button" aria-label="Previous page" data-l="' + o.id + '" data-pg="' + (o.page - 1) + '"' + (o.page < 2 ? " disabled" : "") + ">" + ic("chevL") + "</button>" + Array.apply(null, Array(pages)).map(function (_, i) { return '<button type="button" data-l="' + o.id + '" data-pg="' + (i + 1) + '"' + (i + 1 === o.page ? ' aria-current="page"' : "") + ">" + (i + 1) + "</button>"; }).join("") + '<button type="button" aria-label="Next page" data-l="' + o.id + '" data-pg="' + (o.page + 1) + '"' + (o.page >= pages ? " disabled" : "") + ">" + ic("chev") + "</button></span></span></div>" : "");
+  }
+  document.addEventListener("input", function (e) { var l = e.target.getAttribute("data-q"); if (l) { LISTS[l].q = e.target.value; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("tab", function (e) { var l = e.target.getAttribute("data-l"); if (l) { LISTS[l].st = e.detail; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("pick", function (e) { if (/-rpp$/.test(e.target.id)) { var o = LISTS[e.target.getAttribute("data-l")]; o.size = +e.detail.textContent; o.page = 1; draw(o); } });
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-sort]"))) { var o = LISTS[b.getAttribute("data-l")], h = b.getAttribute("data-sort"); o.sort = [h, o.sort && o.sort[0] === h ? -o.sort[1] : 1]; o.page = 1; draw(o); $('[data-sort="' + h + '"]').focus(); }
+    else if ((b = e.target.closest("[data-pg]"))) { LISTS[b.getAttribute("data-l")].page = +b.getAttribute("data-pg"); draw(LISTS[b.getAttribute("data-l")]); }
+    else if ((b = e.target.closest("[data-nogo]"))) { e.preventDefault(); SM.toast(b.getAttribute("data-nogo")); }
+    else if ((b = e.target.closest("[data-act]"))) { var L = LISTS[b.getAttribute("data-l")], r = L.rows().filter(function (x) { return String(x.id) === b.getAttribute("data-id"); })[0]; L.act(b.getAttribute("data-act"), r); }
+  });
+  // form helpers
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(":scope > .err", w); $$(".tf, .select, .ed", w).forEach(function (x) { x.classList.toggle("is-invalid", !!m); }); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + esc(m) + "</span>" : ""; return !!m; }
+  function clearErrs(id) { $$("#" + id + " [data-f]").forEach(function (w) { if ($(":scope > .err", w)) err(w.getAttribute("data-f"), ""); }); alertIn(id, ""); }
+  function alertIn(id, m) { var a = $("#" + id + " [data-alert]"); a.hidden = !m; a.innerHTML = m ? ic("err") + "<div><p>" + esc(m) + "</p></div>" : ""; if (m) $("#" + id + " .sheet__body").scrollTop = 0; }
+  function pick(id, opts, val, o) { // fill a SelectField
+    o = o || {}; var lb = $("#" + id + "-lb"), tr = $('[aria-controls="' + id + '-lb"] > span'), cur = opts.filter(function (x) { return x === val; })[0];
+    lb.innerHTML = (o.search ? '<input class="lb-q" type="text" placeholder="' + (o.ph2 || "Search") + '" aria-label="Search" data-lbq>' : "") + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '"' + (o.ask ? " hidden" : "") + "><span>" + esc(x) + "</span>" + '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SM_ICONS.check + '"/></svg></button>'; }).join("") + '<p class="lb-none"' + (o.ask ? "" : " hidden") + ">" + (o.ask || "No matches") + "</p>";
+    lb._ask = o.ask; tr.textContent = cur || o.ph || ""; tr.classList.toggle("ph", !cur);
+  }
+  function picked(id) { var s = $("#" + id + '-lb [aria-selected="true"]'); return s ? s.textContent.trim() : ""; }
+  document.addEventListener("input", function (e) { if (!e.target.hasAttribute("data-lbq")) return; var lb = e.target.parentNode, q = e.target.value.trim().toLowerCase(), n = 0; $$(".opt", lb).forEach(function (x) { var on = x.textContent.toLowerCase().indexOf(q) >= 0 && !(lb._ask && !q); x.hidden = !on; n += on; }); var p = $(".lb-none", lb); p.hidden = n > 0; p.textContent = lb._ask && !q ? lb._ask : "No matches"; });
+  function sw(id, on) { $("#" + id).setAttribute("aria-checked", String(!!on)); }
+  function isOn(id) { return $("#" + id).getAttribute("aria-checked") === "true"; }
+  function busy() { return /error-saving/.test(SM.state); }
+  var FAIL = "These settings couldn't be saved. Please try again.";
+  function saved(id, msg) { SM.close(id); SM.toast(msg); }
+  function confirm(title, text, btn, yes) { $("#cf-t").textContent = title; $("#cf-p").textContent = text; $("#cf-y").textContent = btn; confirm.yes = yes; SM.open("confirm"); }
+  $("#cf-y").addEventListener("click", function () { SM.close("confirm"); if (busy()) return SM.toast("Couldn't save. Nothing has changed. Try again.", true); confirm.yes(); });
+  function menuOpen(l, i) { var b = $$("#" + l + "-list td.act .iconbtn")[i || 0]; if (b) b.click(); }
+  SM.onState(function () { $("#about").hidden = true; $("#about-btn").setAttribute("aria-expanded", "false"); });
+  var AP = "Appointment scheduled", NI = "Student not interested", NR = "Student did not respond", OT = "One-time session. No further action.", CS = "Continuing sessions", PL = "Action Plan Provided", WS = "Student attended workshop/event", NX = "Next session scheduled", AC = "Appointment cancelled", NP = "Student did not participate in workshop/event";
+  var DEPTS = ["Academic Advising", "Admissions & Records", "CalWORKs", "Career and Talent Development", "Counseling", "Disability Resource Center", "Grad - Admissions", "Health Careers", "Office of the Registrar", "Student Mentoring", "Transfer Center", "Tutoring Center", "Veterans Resource Center"];
+  var PEOPLE = { "Academic Advising": ["Dana Whitfield", "Marisol Quintero", "Theo Lindqvist"], "Career and Talent Development": ["Marcus Bell", "Ingrid Sol"], "Student Mentoring": ["Priya Raman", "Jonah Ekstrom"], "Tutoring Center": ["Owen Castillo", "Fern Adeyemi"], "Admissions & Records": ["Lucia Hartmann", "Reggie Osei"] };
+  var ROLES = ["Any of the student's advisors", "Advisor", "College Advisor", "Department Advisor", "Faculty Advisor", "Financial Aid Counselor", "Qualifying Exam Committee", "Thesis Committee"];
+  var T0 = [["Advising Referral", "Academic Advising", "Dana Whitfield", [AP, NR, AC, PL]], ["Career Services Referral", "Career and Talent Development", "Marcus Bell", [AP, NI, NR, WS, NP]], ["Declare a Major", "", "College Advisor", [AP, PL]], ["Early Alert Follow-Up", "Academic Advising", "", [AP, NR]], ["Grad Admissions", "Grad - Admissions", "", [WS, NX]], ["Mentoring Referral", "Student Mentoring", "Priya Raman", [NI, OT, CS]], ["Needs Advising", "", "", [AP, NR, WS]], ["Needs Tutoring", "Tutoring Center", "Owen Castillo", [AP, NI, OT, CS]], ["Submit Official Transcripts", "Admissions & Records", "", [PL, NX]], ["Tutoring Referral", "Tutoring Center", "Owen Castillo", [AP, NI, OT, CS]], ["Career Fair Inquiry", "Student Mentoring", "Jonah Ekstrom", [OT, PL], 1], ["Midterm Check-In", "", "Advisor", [AP, NR, WS], 1]];
+  var DIRS = { "Advising Referral": "Describe where the student needs academic advising, for example an outdated education plan, missing major requirements or a change of major.", "Submit Official Transcripts": "Check that the student's official transcripts have arrived, and tell them what is still missing." };
+  var types, outs, editing;
+  function mk(x, i) { return { id: i + 1, name: x[0], dept: x[1], who: x[2], outs: x[3].slice(), off: !!x[4], dir: DIRS[x[0]] || "Contact the student, find out what they need and record what you agreed." }; }
+  function fresh(k) {
+    types = k === "empty" ? [] : T0.map(mk);
+    if (k === "many") for (var i = 1; i <= 53; i++) types.push(mk([["Follow-Up for Students Returning After a Leave of Absence, Cohort ", "Financial Aid Satisfactory Academic Progress Review, Group ", "Orientation Task "][i % 3] + i, DEPTS[i % 13], "", [AP, NR, NP].slice(0, 1 + i % 3)], 100 + i));
+    types.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    outs = (k === "empty" ? [] : [PL, AC, AP, CS, NX, OT, WS, NP, NR, NI]).map(function (n, i) { return { id: i + 1, name: n }; }); if (k !== "empty") outs.push({ id: 40, name: "Referred to another office", off: true });
+    if (k === "many") for (i = 1; i <= 50; i++) outs.push({ id: 100 + i, name: "Student referred to partner program " + i });
+  }
+  function can() { return SM.state !== "read-only"; }
+  function nm(r) { return '<span class="nm"><b>' + esc(r.name) + "</b>" + (r.off ? '<span class="badge b-neutral">Deactivated</span>' : "") + "</span>"; }
+  function menu(first, i) { return function (r) { return [{ k: "edit", l: first, i: "edit" }, r.off ? { k: "on", l: "Reactivate", i: "ok" } : { k: "off", l: "Deactivate", i: "stop", d: 1 }, { k: "del", l: "Delete", i: "trash", d: 1 }]; }; }
+  function goes(r) { return r.dept ? [r.dept, r.who] : r.who ? ["The student's advisor", r.who] : ["Every advisor the student has", ""]; }
+  function acts(list, one, openF) { return function (k, r) {
+    if (k === "edit") openF(r);
+    if (k === "on") { if (busy()) return SM.toast("Couldn't save. Nothing has changed. Try again.", true); r.off = false; draw(LISTS[list]); SM.toast(r.name + " reactivated"); }
+    if (k === "off") confirm("Deactivate " + r.name + "?", (one ? "Staff can no longer choose it for new action items." : "Types can no longer use it when an item closes.") + " You can reactivate it later.", "Deactivate", function () { r.off = true; draw(LISTS[list]); SM.toast(r.name + " deactivated"); });
+    if (k === "del") confirm("Delete " + r.name + "?", (one ? "Staff can no longer choose it." : "Types can no longer use it when an item closes.") + " This can't be undone; to be able to bring it back, deactivate it instead.", "Delete", function () { var a = one ? types : outs; a.splice(a.indexOf(r), 1); draw(LISTS[list]); SM.toast(r.name + " deleted"); });
+  }; }
+  List({ id: "types", rows: function () { return types.slice(); }, can: can, status: true, none: "No types match these filters", empty: function () { return can() ? "There are no types yet. Add the kinds of action items staff create." : "There are no types yet."; },
+    match: function (r, q) { return (r.name + " " + goes(r).join(" ")).toLowerCase().indexOf(q) >= 0; }, menu: menu("Edit"), act: acts("types", 1, openType),
+    cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="nm" style="display:block"><span class="wrap-any" style="display:block">' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2" style="display:block">' + esc(g[1]) + "</span>" : "") + "</span>"; } }, { h: "Outcomes", cls: "wide", cell: function (r) { return esc(r.outs.join(" · ")); } }] });
+  List({ id: "outs", rows: function () { return outs.slice(); }, can: can, status: true, none: "No outcomes match these filters", empty: function () { return can() ? "There are no outcomes yet. Add the ways an action item can close." : "There are no outcomes yet."; },
+    match: function (r, q) { return r.name.toLowerCase().indexOf(q) >= 0; }, menu: menu("Rename"), act: acts("outs", 0, openOut), cols: [{ h: "Name", cell: nm }] });
+
+  // ---- type form
+  var steps = [], EM = { ch: "Email", sub: "A reminder about your action item", msg: "Hello,\n\nYou have an open action item with us. Book a time to go through it: {{bookingLink}}" }, TX = { ch: "Text", msg: "You have an open action item. Book a time: {{bookingLink}}" };
+  function hours(v, u) { v = v.trim(); return /^\d+$/.test(v) ? +v * (u === "Days" ? 24 : 1) : null; }
+  function outsNow() { return $$('#t-outs-lb [aria-selected="true"]').map(function (x) { return x.textContent.trim(); }); }
+  function outsText() { var a = outsNow(), s = $("#t-outs-b > span"); s.textContent = a[0] || "Select outcomes"; s.classList.toggle("ph", !a.length); s.style.flex = a.length > 1 ? "0 1 auto" : ""; $("#t-outs-n").hidden = a.length < 2; $("#t-outs-n").textContent = "+" + (a.length - 1); $("#t-outs-b > svg").style.marginLeft = "auto"; }
+  function people(d, v) { pick("t-who", ["Anyone in the department"].concat(PEOPLE[d] || (d ? ["Noor Haddad", "Elliot Varga"] : [])), v || "Anyone in the department", { search: 1 }); $("#t-who-b").disabled = !d; }
+  function sync() {
+    var dep = $("#t-to-d").checked; $("#w-role").hidden = dep; $("#w-dept").hidden = $("#w-who").hidden = !dep;
+    var due = $("#t-due").value.trim(), h = hours(due, picked("t-unit")), r = $("#t-rem"); r.disabled = !due; if (!due) sw("t-rem", 0); $("#w-rem").classList.toggle("is-disabled", !due);
+    var lead = isOn("t-rem") && h >= 2;
+    $("#t-rem-h").textContent = !due ? "Set a Due within time to turn on reminders and escalation." : isOn("t-rem") && h !== null && h < 2 ? "No reminder is sent for a Due within time under 2 hours. Overdue items are still escalated." : "Reminds assignees before the due date and sends overdue items to the department's admins.";
+    if (lead && $("#w-lead").hidden && !$("#t-lead").value) $("#t-lead").value = h < 24 ? Math.floor(h / 2) : 24; $("#w-lead").hidden = !lead;
+    var vis = $("#t-vis").checked; $("#w-reach").hidden = !vis; $("#t-vis-n").hidden = vis || !steps.length; $("#t-vis-n").textContent = editing && editing.steps ? "Student outreach stops while students can't see this type. Its saved steps are kept, and changes to them aren't saved." : "Student outreach is sent only on types students can see, so these steps won't be saved.";
+    $("#t-svc-h").hidden = picked("t-svc") !== "No booking service" || !steps.some(function (s) { return /bookingLink/.test(s.msg); });
+  }
+  function readSteps() { $$("#steps [data-step]").forEach(function (b) { var s = steps[+b.getAttribute("data-step")]; s.n = $("[data-time]", b).value; s.msg = ($("textarea", b) || {}).value || ($(".ed__txt", b) ? $(".ed__txt", b).innerText : ""); if ($("[data-sub]", b)) s.sub = $("[data-sub]", b).value; }); }
+  function sel(id, l, v, opts) { return '<div class="field"><span class="lbl" id="' + id + '-l">' + l + '</span><div class="pos"><button class="select" type="button" id="' + id + '-b" aria-labelledby="' + id + "-l " + id + '-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '-lb"><span>' + v + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" style="min-width:0" id="' + id + '-lb" hidden>' + opts.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === v) + '">' + o + "</button>"; }).join("") + "</div></div></div>"; }
+  function drawSteps() {
+    $("#steps").innerHTML = steps.map(function (s, i) { var p = "s" + i; return '<section class="step" data-step="' + i + '" aria-label="Step ' + (i + 1) + '"><div class="step__h"><h4>Step ' + (i + 1) + '</h4><button class="iconbtn" type="button" data-rmstep="' + i + '" aria-label="Remove step ' + (i + 1) + '">' + ic("trash") + '</button></div>' +
+      '<div class="field" data-f="' + p + '-t"><div class="step__t">' + sel(p + "-ch", "Channel", s.ch, ["Email", "Text"]) + '<div class="field"><label for="' + p + '-n">Time</label><div class="tf"><input id="' + p + '-n" data-time type="text" inputmode="numeric" value="' + esc(s.n) + '"></div></div>' + sel(p + "-u", "Unit", s.u, ["Hours", "Days"]) + '</div><p class="hint">' + (String(s.n).trim() === "0" ? "after creation (right away, outside quiet hours)" : "after creation") + '</p><p class="err" hidden></p></div>' +
+      (s.ch === "Email" ? '<div class="field" data-f="' + p + '-s"><label for="' + p + '-s">Subject<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="' + p + '-s" data-sub type="text" maxlength="500" value="' + esc(s.sub) + '"></div><p class="err" hidden></p></div>' : "") +
+      '<div class="field" data-f="' + p + '-m"><div class="step__m"><' + (s.ch === "Email" ? 'span class="lbl" id="' + p + '-ml"' : 'label for="' + p + '-m"') + '>Message<span class="req" aria-hidden="true">*</span></' + (s.ch === "Email" ? "span" : "label") + '><span class="pos"><button class="btn btn--sm" type="button" aria-expanded="false" aria-controls="' + p + '-v">Insert a variable</button><span class="popover" id="' + p + '-v" style="top:36px;right:0;padding:4px;width:240px" hidden><button class="mi" type="button" data-var="{{bookingLink}}">Booking link</button><button class="mi" type="button" data-var="{{studentFirstName}}">Student first name</button><button class="mi" type="button" data-var="{{departmentName}}">Department name</button></span></span></div>' +
+      (s.ch === "Email" ? EDITOR(p + "-ml", s.msg) : '<div class="tf"><textarea id="' + p + '-m">' + esc(s.msg) + '</textarea></div><p class="hint">Plain text. ' + (s.msg.length + 27) + " / 1,600 characters, counting the opt-out line, before variables are filled in.</p>") + '<p class="err" hidden></p></div></section>'; }).join("");
+    $$("[data-addstep]").forEach(function (b) { b.disabled = steps.length >= 5; b.setAttribute("aria-disabled", String(b.disabled)); }); sync();
+  }
+  function EDITOR(lid, txt, ph) { var P = { undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z", redo: "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z", bold: "M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z", italic: "M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z", under: "M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z", strike: "M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z", code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z", align: "M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z", link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" };
+    function b(k, l) { return '<button class="iconbtn" type="button" aria-label="' + l + '">' + (k === "mail" ? ic("mail") : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + P[k] + '"/></svg>') + "</button>"; }
+    return '<div class="ed"><div class="ed__bar">' + b("undo", "Undo") + b("redo", "Redo") + '<i class="ed__sep"></i><button class="btn btn--sm btn--ghost" type="button">Normal' + ic("chevD") + '</button><i class="ed__sep"></i>' + b("bold", "Bold") + b("italic", "Italic") + b("under", "Underline") + b("strike", "Strikethrough") + b("code", "Code") + b("align", "Align") + b("link", "Link") + b("mail", "Email link") + '</div><div class="ed__txt" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="' + lid + '" data-ph="' + esc(ph || "") + '">' + esc(txt).replace(/\n/g, "<br>") + "</div></div>"; }
+  function openType(r) {
+    editing = r; clearErrs("type-sheet"); $("#ts-t").textContent = r ? "Edit " + r.name : "Add type"; $("#t-name").value = r ? r.name : ""; $("#t-dir").value = r ? r.dir : "";
+    $("#t-to-d").checked = !!(r && r.dept); $("#t-to-r").checked = !(r && r.dept);
+    pick("t-role", ROLES, r && !r.dept && r.who ? r.who : ROLES[0], { search: 1 }); pick("t-dept", DEPTS, r ? r.dept : "", { search: 1, ph: "Select a department" }); people(r ? r.dept : "", r && r.dept ? r.who : "");
+    var os = outs.filter(function (o) { return !o.off || (r && r.outs.indexOf(o.name) >= 0); }); pick("t-outs", os.map(function (o) { return o.name + (o.off ? " (deactivated)" : ""); }), "", { search: os.length >= 8 }); $$("#t-outs-lb .opt").forEach(function (b) { b.setAttribute("aria-selected", String(!!r && r.outs.indexOf(b.textContent.trim()) >= 0)); }); outsText();
+    var full = r && r.name === "Submit Official Transcripts"; if (full) r.steps = 1; $("#t-vis").checked = !!full; $("#t-fac").checked = false; $("#t-due").value = full ? "5" : ""; pick("t-unit", ["Hours", "Days"], full ? "Days" : "Hours"); $("#t-lead").value = full ? "24" : ""; pick("t-lunit", ["Hours", "Days"], "Hours"); sw("t-rem", full); $("#w-lead").hidden = true;
+    pick("t-svc", ["No booking service", "Transcript Review", "Admissions Question"], "No booking service"); steps = full ? [{ ch: "Email", n: "0", u: "Hours", sub: EM.sub, msg: EM.msg }, { ch: "Text", n: "2", u: "Days", msg: TX.msg }] : []; drawSteps(); SM.open("type-sheet"); $("#type-sheet .sheet__body").scrollTop = 0;
+  }
+  function checkType() {
+    readSteps(); var bad = [], n = $("#t-name").value.trim(), h = hours($("#t-due").value, picked("t-unit")), l = hours($("#t-lead").value, picked("t-lunit"));
+    function e(f, m) { if (err(f, m)) bad.push(f); }
+    e("t-name", !n ? "Enter a name." : n.length > 100 ? "Use 100 characters or fewer." : ""); e("t-dir", $("#t-dir").value.trim() ? "" : "Enter the direction staff follow."); e("t-dept", $("#t-to-d").checked && !picked("t-dept") ? "Select a department." : ""); e("t-outs", outsNow().length ? "" : "Select at least one outcome.");
+    e("t-due", $("#t-due").value.trim() && !(h >= 1 && h <= 2160) ? "Enter a time from 1 hour to 90 days." : ""); e("t-lead", $("#w-lead").hidden ? "" : !(l >= 1) ? "Enter a reminder of at least 1 hour." : l >= h ? "The reminder must be shorter than Due within." : "");
+    if ($("#t-vis").checked) steps.forEach(function (s, i) { var t = hours(String(s.n), s.u), p = i && hours(String(steps[i - 1].n), steps[i - 1].u); e("s" + i + "-t", t === null || t > 2160 ? "Enter a time from 0 hours to 90 days." : i && p !== null && t <= p ? "Each step must come later than the one before it." : ""); if (s.ch === "Email") e("s" + i + "-s", s.sub.trim() ? "" : "Enter a subject."); e("s" + i + "-m", !s.msg.trim() ? "Enter a message." : s.ch === "Text" && s.msg.length + 27 > 1600 ? "A text can be up to 1,600 characters, counting the opt-out line." : ""); });
+    if (bad.length) { var w = $('[data-f="' + bad[0] + '"]'); w.scrollIntoView({ block: "center" }); var i = $("input, textarea, .select", w); if (i) i.focus({ preventScroll: true }); } return !bad.length;
+  }
+  $("#type-save").addEventListener("click", function () {
+    if (!checkType()) return; if (busy()) return alertIn("type-sheet", FAIL); var r = editing || { id: Date.now() }, dep = $("#t-to-d").checked, w = dep ? picked("t-who") : picked("t-role"); r.name = $("#t-name").value.trim(); r.dir = $("#t-dir").value; r.dept = dep ? picked("t-dept") : ""; r.who = w === "Anyone in the department" || w === ROLES[0] ? "" : w; r.outs = outsNow();
+    if (!editing) types.push(r); types.sort(function (a, b) { return a.name.localeCompare(b.name); }); draw(LISTS.types); saved("type-sheet", r.name + (editing ? " saved" : " added"));
+  });
+  document.addEventListener("pick", function (e) { var id = e.target.id; if (id === "t-outs-lb") { outsText(); if (outsNow().length) err("t-outs", ""); } if (id === "t-dept-lb") { err("t-dept", ""); people(picked("t-dept")); pick("t-svc", ["No booking service", "Transcript Review", "Admissions Question"], "No booking service"); } var m = id.match(/^s(\d)-(ch|u)-lb$/); if (m) { readSteps(); var s = steps[+m[1]], v = e.detail.textContent.trim(); if (m[2] === "u") s.u = v; else if (v !== s.ch) { var d = v === "Email" ? EM : TX; s.ch = v; s.sub = d.sub || ""; s.msg = d.msg; } drawSteps(); } if (/^t-/.test(id)) sync(); });
+  document.addEventListener("change", function (e) { if (e.target.closest("#type-sheet")) { if (e.target.hasAttribute("data-time")) { readSteps(); drawSteps(); } else sync(); } });
+  document.addEventListener("sw", function (e) { if (e.target.id === "t-rem") sync(); });
+  $("#t-due").addEventListener("input", sync);
+  document.addEventListener("input", function (e) { var w = e.target.closest(".sheet [data-f]"); if (w && $(":scope > .err", w)) err(w.getAttribute("data-f"), ""); });
+  document.addEventListener("click", function (e) { var b;
+    if ((b = e.target.closest("[data-addstep]")) && steps.length < 5) { readSteps(); var last = steps[steps.length - 1], h = last ? hours(String(last.n), last.u) : null, d = b.getAttribute("data-addstep") === "Email" ? EM : TX; steps.push({ ch: d.ch, n: h === null ? "0" : String(Math.floor(h / 24) + 1), u: h === null ? "Hours" : "Days", sub: d.sub || "", msg: d.msg }); drawSteps(); $("#steps").lastElementChild.scrollIntoView({ block: "nearest" }); }
+    if ((b = e.target.closest("[data-rmstep]"))) { readSteps(); steps.splice(+b.getAttribute("data-rmstep"), 1); drawSteps(); }
+    if ((b = e.target.closest("[data-var]"))) { var bx = b.closest("[data-step]"), v = b.getAttribute("data-var"), t = $("textarea", bx); if (t) t.value += " " + v; else $(".ed__txt", bx).append(" " + v); readSteps(); }
+  });
+
+  // ---- outcome form
+  function openOut(r) { editing = r; clearErrs("out-sheet"); $("#os-t").textContent = r ? "Rename " + r.name : "Add outcome"; $("#o-name").value = r ? r.name : ""; SM.open("out-sheet"); }
+  $("#out-save").addEventListener("click", function () { var n = $("#o-name").value.trim(); if (err("o-name", !n ? "Enter a name." : n.length > 50 ? "Use 50 characters or fewer." : "")) return; if (busy()) return alertIn("out-sheet", FAIL); if (editing) { types.forEach(function (t) { t.outs = t.outs.map(function (o) { return o === editing.name ? n : o; }); }); editing.name = n; } else outs.push({ id: Date.now(), name: n }); outs.sort(function (a, b) { return a.name.localeCompare(b.name); }); draw(LISTS.outs); draw(LISTS.types); saved("out-sheet", n + (editing ? " saved" : " added")); });
+  $("#add-type").addEventListener("click", function () { openType(null); }); $("#add-outcome").addEventListener("click", function () { openOut(null); });
+
+  SM.onState(function (k) {
+    fresh(k); var L = LISTS.types, O = LISTS.outs; L.reset(); O.reset();
+    if (k === "no-results") { L.q = $("#types-q").value = "housing"; O.q = $("#outs-q").value = "housing"; }
+    if (k === "inactive") $$('[data-tab="inactive"]').forEach(function (b) { b.click(); });
+    draw(L); draw(O); $("#pk").disabled = k === "read-only"; var by = function (n) { return types.filter(function (t) { return t.name === n; })[0]; };
+    if (k === "menu") setTimeout(function () { menuOpen("types", 0); });
+    if (k === "unsaved") $("#pk").click();
+    if (/^add-type/.test(k)) openType(null); if (k === "add-type-errors") { $("#t-to-d").checked = true; sync(); $("#t-due").value = "120"; pick("t-unit", ["Hours", "Days"], "Days"); sync(); checkType(); $("#type-sheet .sheet__body").scrollTop = 0; }
+    if (k === "edit-type") openType(by("Advising Referral")); if (k === "edit-type-student") { openType(by("Submit Official Transcripts")); $("#t-vis").scrollIntoView(); }
+    if (k === "deactivate") L.act("off", by("Advising Referral")); if (k === "delete") L.act("del", by("Advising Referral"));
+    if (k === "add-outcome") openOut(null); if (k === "rename-outcome") openOut(outs[2]);
+    if (k === "error-saving") { $("#pk").click(); openType(by("Advising Referral")); alertIn("type-sheet", FAIL); }
+    if (k === "conflict") { openType(by("Advising Referral")); alertIn("type-sheet", "Someone else changed this type while you were editing. Close it and open it again."); }
+  });
+})();

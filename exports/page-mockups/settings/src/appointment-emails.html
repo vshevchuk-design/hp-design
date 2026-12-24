@@ -1,0 +1,113 @@
+@@meta
+{ "states": [["default","Set by institution"],["choose","You choose"],["unsaved","Unsaved"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Appointment Emails
+FOR: the signed-in advisor, for themself. This is a personal page: nothing here changes other advisors or the institution
+PURPOSE: Shows which appointment emails the advisor gets, and lets them choose when their institution allows it.
+LOOKS LIKE: the current live page (same two cards, emails and order), drawn like the HighPoint design pages. Where the live page shows disabled switches, this shows plain "On" / "Off".
+URL: /arm/ui/settings/appointment-emails
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (paths seen on the live page):
+  - The advisor's emails and whether they may change them: GET /scheduling/api/me/email-preferences
+  - Also called, purpose not confirmed: GET /scheduling/api/me/calendar-sync, GET /scheduling/institution-settings
+ACTIONS: while the institution lets advisors choose: turn each email on or off, set the daily summary's time, save or cancel. Always: read about the page, open My Availability.
+ITEMS:
+  - Email: its name and one line saying when it is sent, then its value. Read-only: "On" or "Off" as text. Can be changed: SwitchRow. No validation.
+OPEN QUESTIONS:
+  1. The version an advisor can change was not visible on the live page (the institution sets these emails for everyone). Does it save with a Save button, as here, or on each change?
+  2. Is "Sent at" hidden when the daily summary is off (as here)? Which hours can be chosen, and in which time zone?
+  3. What do an advisor's own choices become when the institution starts, then stops, setting them for everyone?
+  4. What the live API answers when a save fails.
+-->
+
+@@style
+.val { font-weight: 600; } .val--off { color: var(--text-2); }
+.note { padding: 0 24px 20px; }
+@media (max-width: 767px) { .note { padding: 0 16px 16px; } .scard__head--act { flex-direction: column; } .scard__head--act .btn { width: 100%; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Appointment Emails</h1><p>Which appointment emails you get, and your daily summary.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Which appointment emails you get. If your institution sets these for every advisor, you can see them here but not change them.</p></div></div>
+
+    <!-- state: "Loading", while the advisor's emails are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading your appointment emails"><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:50%"></span><span class="sk" style="width:55%"></span></section><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:50%"></span></section></div>
+
+    <!-- state: "Error loading", when the emails couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load your appointment emails", message "Nothing has changed. Check your connection and try again.", onRetry: fetches them again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load your appointment emails</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- READ-ONLY VERSION -->
+      <!-- state: State "Set by institution": on the Notifications page, "Advisors choose their own appointment emails" is off -->
+      <!-- ui-next: Card -->
+      <!-- data: the emails the institution set for every advisor -->
+      <section class="card" data-show="default" aria-labelledby="r-h">
+        <div class="scard__head"><div><h2 id="r-h">Emails you get</h2><p class="t2">These emails include the calendar invite.</p></div></div>
+        <!-- ui-next: Alert | tone="info" -->
+        <div class="note"><div class="alert"><i data-ic="info"></i><div><p>Your institution sets these emails for all advisors, so you can't change them here.</p></div></div></div>
+        <!-- ui-next: LabelValue | the email's name with its line under it, "On" or "Off" on the right; the daily summary's time is part of its value: "On, at 9 AM" -->
+        <!-- phone: the value stays on the right -->
+        <div class="srow"><div class="srow__text"><b>Appointment scheduled</b><span>When someone schedules an appointment with you, or one is handed to you.</span></div><span class="val">On</span></div>
+        <div class="srow"><div class="srow__text"><b>Appointment rescheduled</b><span>When one of your appointments moves.</span></div><span class="val">On</span></div>
+        <div class="srow"><div class="srow__text"><b>Appointment cancelled</b><span>When one of your appointments is cancelled or handed to another advisor.</span></div><span class="val">On</span></div>
+        <div class="srow"><div class="srow__text"><b>Daily summary</b><span>An email listing your appointments for the next day. None is sent for a day with no appointments.</span></div><span class="val">On, at 9 AM</span></div>
+      </section>
+
+      <!-- VERSION THE ADVISOR CAN CHANGE -->
+      <!-- state: State "You choose": the institution lets advisors choose their own emails -->
+      <!-- ui-next: Card -->
+      <!-- data: the advisor's own choices -->
+      <section class="card" id="mine" data-save data-show="choose unsaved error-saving" aria-labelledby="c-h">
+        <div class="scard__head"><div><h2 id="c-h">Emails you get</h2><p class="t2">These emails include the calendar invite.</p></div></div>
+        <!-- ui-next: SwitchRow | one per email -->
+        <!-- action: marks the card as changed; saved with "Save emails" -->
+        <div class="srow"><div class="srow__text"><b id="s1">Appointment scheduled</b><span>When someone schedules an appointment with you, or one is handed to you.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="s1"></button></div>
+        <div class="srow"><div class="srow__text"><b id="s2">Appointment rescheduled</b><span>When one of your appointments moves.</span></div><button class="sw" id="resched" role="switch" type="button" aria-checked="true" aria-labelledby="s2"></button></div>
+        <div class="srow"><div class="srow__text"><b id="s3">Appointment cancelled</b><span>When one of your appointments is cancelled or handed to another advisor.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="s3"></button></div>
+        <div class="srow"><div class="srow__text"><b id="s4">Daily summary</b><span>An email listing your appointments for the next day. None is sent for a day with no appointments.</span></div><button class="sw" id="daily" role="switch" type="button" aria-checked="true" aria-labelledby="s4"></button></div>
+        <!-- ui-next: SelectField | label "Sent at"; every full hour, 12 AM to 11 PM -->
+        <!-- action: marks the card as changed -->
+        <!-- rule: shown only while "Daily summary" is on -->
+        <!-- phone: the field goes under its label, full width -->
+        <div class="srow" id="sent"><div class="srow__text"><label id="st-l">Sent at</label><span>When your daily summary goes out.</span></div><div class="pos"><button class="select" type="button" aria-labelledby="st-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="st-lb"><span>9 AM</span><i data-ic="chevD"></i></button><div class="listbox" id="st-lb" role="listbox" aria-labelledby="st-l" hidden></div></div></div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only once something in the card has changed (State "Unsaved"). The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts every value back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves the advisor's choices. Worked: the row goes away, toast variant="success" "Appointment emails saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving"). Failed because the institution has just started setting them for everyone: the page reloads as the read-only version -->
+          <button class="btn btn--primary" type="button" data-dosave="Appointment emails saved">Save emails</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <section class="card" aria-labelledby="v-h">
+        <!-- phone: the button goes under the text, full width -->
+        <div class="scard__head scard__head--act"><div><h2 id="v-h">My Availability</h2><p class="t2">Your weekly hours are set in Scheduling, not here.</p></div>
+          <!-- ui-next: AnchorButton | variant="outline", size="sm" -->
+          <!-- action: opens My Availability in Scheduling. With unsaved changes above, asks first -->
+          <a class="btn btn--sm" href="#" data-toast="Opens My Availability in Scheduling">Open My Availability</a></div>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  $("#st-lb").innerHTML = Array.apply(null, Array(24)).map(function (_, h) { var l = (h % 12 || 12) + (h < 12 ? " AM" : " PM"); return '<div class="opt" role="option" tabindex="0" data-label="' + l + '" aria-selected="' + (h === 9) + '">' + l + SM.icon("check").replace("<svg", '<svg class="tick"') + "</div>"; }).join("");
+  document.addEventListener("sw", function () { $("#sent").hidden = $("#daily").getAttribute("aria-checked") !== "true"; });
+  SM.onState(function (k) { if (k === "unsaved" || k === "error-saving") $("#resched").click(); });
+})();

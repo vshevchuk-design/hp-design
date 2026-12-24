@@ -1,0 +1,352 @@
+@@meta
+{ "states": [["default","Default"],["unsaved","Unsaved"],["invalid","Reminder not valid"],["advisors-choose","Advisors choose"],["customized","Customized wording"],["edit-email","Edit email"],["preview","Preview"],["edit-text","Edit text"],["text-too-long","Text too long"],["edit-calendar","Edit calendar invite"],["close-unsaved","Close without saving"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Notifications
+FOR: staff who manage what the institution sends to students and advisors (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Sets when appointment reminders go out, which emails advisors get, whether waiting drop-in students are told their turn is near, and the wording of every message.
+LOOKS LIKE: the current live page (same four cards, fields and order), drawn like the HighPoint design pages. The wording form is a side panel here; on the live page it is a dialog.
+URL: /arm/ui/settings/notifications
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (paths seen on the live page):
+  - Reminders, advisor appointment emails, drop-in updates: GET /scheduling/institution-settings
+  - How many services follow the default reminders, and which don't: GET /scheduling/services/setting-differences
+  - The list of messages, their audience, channels and variables: GET /scheduling/notification-templates/catalog
+  - The institution's own wording: GET /scheduling/notification-templates/
+  - Also called, purpose not confirmed: GET /scheduling/lookups/service-defaults, POST /arm/api/graphql
+ACTIONS: add, change or remove a default reminder; see which services set their own; let advisors choose their emails or set them for everyone; turn drop-in updates on or off; read about a message; change a message's wording, insert variables, preview it; save or cancel each card or form on its own. Nothing on this page sends a message.
+ITEMS:
+  - Reminder: NumberField + SelectField (minutes / hours / days) + "before" + remove IconButton. The amount is a whole number, 1 or more. The amount and the unit each need an accessible name with the channel and position ("Email reminder 2, amount").
+  - Message row: name with an InfoButton, one line saying when it goes out, then one cell per channel. A channel cell shows "Built-in" or a "Customized" Badge, and a Button that opens the wording form; a channel the message doesn't have says "Not sent".
+  - Message groups, by who gets it: Advisor (email), Student (email, text), Attendee (email, text), System (calendar). A group's columns are the channels its messages can use.
+  - Wording form by channel: Email = subject + formatted message; Text = plain message with a character count; Calendar = subject (may be blank) + formatted message. The variables offered differ per message.
+OPEN QUESTIONS:
+  1. Which roles can change this page, and does anyone see it read-only?
+  2. A message that already has the institution's own wording: how does it look, and how does someone go back to the built-in text? No message was customized on the live page, so "Customized" and "Edit" are proposals and there is no "Use built-in text" button yet.
+  3. While advisors choose their own emails, does the institution's list disappear, or does it stay as the starting point for new advisors? Here it is replaced by one line.
+  4. How many reminders can one channel have, what is the longest time allowed, and are two identical reminders refused?
+  5. Is "Sent at" hidden when the daily summary is off (as here)? In which time zone is it?
+  6. What the live API answers when a save fails, and the real message when a wording has a broken variable.
+  7. Which variables each message offers (only "New appointment booked" was opened; its list is used for every form here).
+-->
+
+@@style
+.sub { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .sub h3, .grp h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; } .sub__t { display: flex; align-items: center; gap: 4px; }
+.rem { padding: 0 24px 24px; } .remrow { display: grid; grid-template-columns: 72px 128px auto 32px; align-items: center; gap: 8px; justify-content: start; } .remrow .select { min-width: 0; } .remrow .err { grid-column: 1 / -1; }
+.remrow > span.t2 { font-size: 14px; } .sub .btn { align-self: flex-start; }
+.pos--in { display: inline-flex; vertical-align: middle; } .popover ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.grp { padding: 20px 24px 12px; border-top: 1px solid var(--border); } .grp + .tablewrap { border-top: 1px solid var(--border); }
+.msg b { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; } .msg > span { display: block; font-size: 12px; line-height: 16px; color: var(--text-2); font-weight: 400; } td:has(.popover:not([hidden])) { overflow: visible; }
+#groups th:first-child, #groups td:first-child { padding-left: 24px; } .chan { display: inline-flex; align-items: center; gap: 12px; } .chan .st { min-width: 76px; color: var(--text-2); } .none { color: var(--text-muted); }
+.rte { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; } .rte:focus-within { border-color: var(--focus); }
+.rte__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .rte__bar .select { width: 104px; min-width: 0; height: 32px; border: 0; background: none; } .rte__bar .iconbtn svg { width: 18px; height: 18px; }
+.rte__body { min-height: 160px; max-height: 340px; overflow-y: auto; padding: 12px; outline: none; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; } .rte__body p + p { margin-top: 8px; }
+.sheet#word .sheet__panel { width: min(640px, 100%); } .sheet__head > div { flex: 1; min-width: 0; } .sheet__head p { margin-top: 4px; } .sheet__foot { justify-content: flex-end; } .sheet__foot .lead { margin-right: auto; }
+.vars { left: 0; right: 0; max-height: 280px; overflow-y: auto; } .vars .mi { flex-direction: column; align-items: flex-start; gap: 0; } .vars code { font-size: 12px; color: var(--text-2); } .vars .cond { min-height: 28px; padding: 4px 8px; font-size: 12px; color: var(--primary-text); }
+.pv { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .pv h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; } .pv p + p { margin-top: 8px; }
+#leave .dlg__win { width: min(500px, 100%); }
+@media (min-width: 768px) { .rem .sub + .sub { padding-left: 24px; border-left: 1px solid var(--border); } }
+@media (max-width: 1023px) { #groups td:first-child { padding-left: 0; } #groups td:first-child { flex-basis: 100%; } #groups tr { padding: 16px 24px; } .chan .st { white-space: nowrap; } .chan .st { min-width: 0; } .mcards td.nosend { display: none; } }
+@media (max-width: 767px) { .rem { padding: 0 16px 16px; } .rem .sub + .sub { padding-top: 16px; border-top: 1px solid var(--border); } .grp { padding: 16px 16px 8px; } #groups tr { padding: 16px; } .sheet__foot .btn { flex: 1 1 0; } .sheet__foot .lead { margin: 0; } #leave .dlg__foot { flex-direction: column-reverse; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Notifications</h1><p>Reminder timing, advisor appointment emails, drop-in updates and message wording.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Which appointment emails and texts go out, and when. Reminder timings here are defaults; a service can set its own.</p></div></div>
+
+    <!-- ui-next: none | needs a new component: "On this page" links — plain links to the cards below -->
+    <!-- action: scrolls to the card -->
+    <!-- phone: hidden -->
+    <nav class="jump" aria-label="On this page" data-hide="loading error-loading"><span>On this page</span><a href="#reminders">Reminders</a><a href="#advisor-emails">Advisor appointment emails</a><a href="#dropin">Drop-in updates</a><a href="#wording">Message wording</a></nav>
+
+    <!-- state: "Loading", while the settings and the message list are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading notifications"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:40%"></span></section><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:50%"></span></section><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:65%"></span><span class="sk" style="width:70%"></span></section></div>
+
+    <!-- state: "Error loading", when the settings or the message list couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load notifications", message "Nothing has changed. Check your connection and try again.", onRetry: fetches everything on the page again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load notifications</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: the institution's default reminders for each channel, and how many services set their own -->
+      <section class="card" id="reminders" data-save aria-labelledby="r-h">
+        <div class="scard__head"><div><h2 id="r-h">Reminders</h2><p class="t2">Sent before every appointment, unless its service sets its own reminders.</p></div></div>
+        <!-- phone: Text goes under Email, with a line between them -->
+        <div class="fgrid rem">
+          <div class="sub" data-ch="Email">
+            <!-- ui-next: Text | as="h3", with an InfoButton after it that opens a Popover -->
+            <div class="sub__t"><h3>Email</h3><span class="pos pos--in"><button class="infobtn" type="button" aria-label="About email reminders" aria-expanded="false" aria-controls="pi1"><i data-ic="info"></i></button><span class="popover" id="pi1" style="top:28px;left:-60px" hidden>Students get each reminder at the time listed before the appointment starts. A service that sets its own reminders sends those instead of these.</span></span></div>
+            <!-- ui-next: NumberField and SelectField | side by side, then the word "before" and an IconButton variant="ghost", size="sm", close icon, aria-label "Remove the 1 day reminder" -->
+            <!-- action: changing or removing one marks the card as changed; saved with "Save reminders" -->
+            <!-- rule: the amount is required, a whole number, 1 or more. Error under the row: "Enter a whole number, 1 or more." (State "Reminder not valid") -->
+            <div class="sub" data-rems></div>
+            <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+            <!-- action: adds a "1 day before" row at the end and moves the focus to its amount. Saved with "Save reminders" -->
+            <button class="btn btn--sm" type="button" data-addrem><i data-ic="plus"></i>Add email reminder</button>
+            <!-- ui-next: Text | as="p" with a Button variant="link" that opens a Popover -->
+            <!-- data: services counted by whether they follow this default -->
+            <!-- rule: "See which" is there only when at least one service sets its own. When all follow it: "All 50 services follow this." -->
+            <!-- action: the Popover lists those services grouped by their own timing; each name is a link to that service's settings -->
+            <div class="t2">49 services follow this. 1 sets its own. <span class="pos pos--in"><button class="linkbtn" style="font-size:12px" type="button" aria-expanded="false" aria-controls="pw1">See which</button><span class="popover" id="pw1" style="top:24px;right:0" hidden><b>Services that set their own</b><span class="t2">Email reminders. These won't follow a change to the default.</span><ul><li>2 days, 1 day, 1 hour before</li><li><a href="services.html">Ed Plan Review</a></li></ul></span></span></div>
+          </div>
+          <div class="sub" data-ch="Text">
+            <div class="sub__t"><h3>Text</h3><span class="pos pos--in"><button class="infobtn" type="button" aria-label="About text reminders" aria-expanded="false" aria-controls="pi2"><i data-ic="info"></i></button><span class="popover" id="pi2" style="top:28px;left:-60px" hidden>Texts go out only while appointment texts are on in Email and Texting, and wait out its quiet hours. A service that sets its own text reminders sends those instead of these.</span></span></div>
+            <!-- state: no reminder in this channel: Text "No text reminders by default." (for email: "No email reminders by default.") -->
+            <div class="sub" data-rems></div>
+            <button class="btn btn--sm" type="button" data-addrem><i data-ic="plus"></i>Add text reminder</button>
+          </div>
+        </div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only once something in the card has changed (State "Unsaved"). The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts every value in this card back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves only this card. Worked: the row goes away, toast variant="success" "Reminders saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" data-dosave="Reminders saved">Save reminders</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: whether advisors choose their own emails, and the emails set for everyone -->
+      <section class="card" id="advisor-emails" data-save aria-labelledby="a-h">
+        <div class="scard__head"><div><h2 id="a-h">Advisor appointment emails</h2><p class="t2">Which appointment emails advisors get.</p></div></div>
+        <!-- ui-next: SwitchRow -->
+        <!-- action: marks the card as changed, and shows or replaces the list below right away. Saved with "Save advisor emails" -->
+        <div class="srow"><div class="srow__text"><b id="ac">Advisors choose their own appointment emails</b><span>Each advisor picks theirs in My Settings › Appointment Emails. Turn off to set them for everyone here.</span></div><button class="sw" id="choose" role="switch" type="button" aria-checked="false" aria-labelledby="ac"></button></div>
+        <!-- state: while "Advisors choose their own" is on (State "Advisors choose") -->
+        <!-- ui-next: Text | as="p" -->
+        <div class="srow srow--stack" id="own" hidden><p class="t2" style="font-size:14px">Advisors set their own emails, so there is nothing to set here.</p></div>
+        <!-- state: while "Advisors choose their own" is off -->
+        <div id="every">
+          <div class="grp"><h3>Emails every advisor gets</h3></div>
+          <!-- ui-next: SwitchRow | one per email -->
+          <!-- action: marks the card as changed -->
+          <div class="srow" style="border-top:0"><div class="srow__text"><b id="e1">Appointment scheduled</b></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="e1"></button></div>
+          <div class="srow"><div class="srow__text"><b id="e2">Appointment rescheduled</b></div><button class="sw" id="resched" role="switch" type="button" aria-checked="true" aria-labelledby="e2"></button></div>
+          <div class="srow"><div class="srow__text"><b id="e3">Appointment cancelled</b></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="e3"></button></div>
+          <div class="srow"><div class="srow__text"><b id="e4">Daily summary</b><span>Emails each advisor a list of the next day's appointments.</span></div><button class="sw" id="daily" role="switch" type="button" aria-checked="true" aria-labelledby="e4"></button></div>
+          <!-- ui-next: SelectField | label "Sent at"; every full hour, 12 AM to 11 PM -->
+          <!-- rule: shown only while "Daily summary" is on -->
+          <!-- phone: the field goes under its label, full width -->
+          <div class="srow" id="sent"><div class="srow__text"><label id="st-l">Sent at</label><span>When the daily summary goes out.</span></div><div class="pos"><button class="select" type="button" aria-labelledby="st-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="st-lb"><span>9 AM</span><i data-ic="chevD"></i></button><div class="listbox" id="st-lb" role="listbox" aria-labelledby="st-l" hidden></div></div></div>
+        </div>
+        <!-- card save row, as in Reminders. Success toast "Advisor emails saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Advisor emails saved">Save advisor emails</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: whether drop-in updates are on -->
+      <section class="card" id="dropin" data-save aria-labelledby="d-h">
+        <div class="scard__head"><div><h2 id="d-h">Drop-in updates</h2><p class="t2">Messages to students waiting in a drop-in queue.</p></div></div>
+        <!-- ui-next: SwitchRow | name with an InfoButton after it -->
+        <!-- action: marks the card as changed; the InfoButton opens a Popover -->
+        <div class="srow"><div class="srow__text"><b><span id="dn">Tell students when their turn is near</span><span class="pos"><button class="infobtn" type="button" aria-label="About turn updates" aria-expanded="false" aria-controls="pi3"><i data-ic="info"></i></button><span class="popover" id="pi3" style="top:28px;right:-32px;font-weight:400" hidden>Texts follow the appointment texts switch and quiet hours in Email and Texting. New institutions start with this off.</span></span></b><span>Emails and texts students when they reach third in line and next in line.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="dn"></button></div>
+        <!-- card save row, as in Reminders. Success toast "Drop-in updates saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Drop-in updates saved">Save drop-in updates</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: every message the institution can send, grouped by who gets it, and which ones have the institution's own wording -->
+      <section class="card" id="wording" aria-labelledby="w-h">
+        <div class="scard__head"><div><h2 id="w-h">Message wording</h2><p class="t2">Messages you haven't changed use the built-in text. Your wording goes to people who read English; people whose preferred language is Spanish keep getting the built-in Spanish.</p></div></div>
+        <!-- One block per audience: Text as="h3" with the audience's name, then its Table. All rows are shown; no paging, because the list is fixed -->
+        <!-- ui-next: Table | columns "Message", then one per channel ("Email", "Text" or "Calendar"); not sortable -->
+        <!-- ui-next: InfoButton | after the message's name; opens a Popover with who gets it, when, and when it is skipped -->
+        <!-- ui-next: Button | variant="outline", size="sm", "Customize" (built-in) or "Edit" (customized); accessible name "Customize New appointment booked, email" -->
+        <!-- action: opens the wording form for that message and channel. Nothing is saved by opening it -->
+        <!-- state: "Customized" Badge tone="primary" in place of "Built-in" when the institution has its own wording (State "Customized wording") -->
+        <!-- rule: a channel the message doesn't have shows "Not sent" and no button -->
+        <!-- phone: below 1024px each message is a card: name and line on top, then one part per channel with its status and button. On a phone the channels are label | value rows. "Not sent" channels are left out -->
+        <div id="groups"></div>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | title "New appointment booked · Email": the message's name and channel -->
+    <!-- data: the wording in use now (the institution's own, or the built-in text) and the variables this message offers -->
+    <!-- state: States "Edit email", "Edit text", "Edit calendar invite" -->
+    <!-- phone: the panel is full width; the footer buttons share the row -->
+    <div class="sheet" id="word" hidden><div class="scrim" data-tryclose></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="wd-t">
+      <div class="sheet__head"><div><h2 id="wd-t"></h2><p class="t2" id="wd-d"></p></div>
+        <!-- ui-next: IconButton | variant="ghost", close icon, aria-label "Close" -->
+        <!-- action: same as Cancel -->
+        <button class="iconbtn" type="button" aria-label="Close" data-tryclose><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: TextInput in Field | label "Subject" -->
+        <!-- rule: email and calendar only. Calendar: hint "Leave blank to use the session name." -->
+        <div class="field" id="f-sub"><label for="w-sub">Subject</label><div class="tf"><input id="w-sub" type="text" /></div><span class="hint" id="sub-h" hidden>Leave blank to use the session name.</span></div>
+        <!-- ui-next: DropdownMenu | Button variant="outline", size="sm", "Insert a variable" -->
+        <!-- data: the variables this message offers: a plain name and its code -->
+        <!-- action: puts the variable where the cursor was last, in the subject or the message. "Insert as a conditional section" puts an opening and a closing mark around it, so that part is left out when there is no value; offered only for values that can be missing -->
+        <div class="pos" style="align-items:flex-start"><button class="btn btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="vars"><i data-ic="plus"></i>Insert a variable</button><div class="menu vars" id="vars" role="menu" aria-label="Variables" hidden></div></div>
+        <!-- ui-next: none | needs a new component: rich text editor — label "Message"; toolbar: undo, redo, text style, bold, italic, underline, strikethrough, code, align, link, email link -->
+        <!-- rule: email and calendar. Up to 4,000 bytes of HTML; hint under the field says so. Over the limit: "This message is too long. Shorten it and try again." -->
+        <div class="field" id="f-rte"><span class="lbl" id="rt-l">Message</span><div class="rte"><div class="rte__bar" id="bar"></div><div class="rte__body" id="w-body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rt-l"></div></div><span class="hint">Up to 4,000 bytes of HTML.</span></div>
+        <!-- ui-next: TextArea in Field | label "Message"; under it the count "125 / 1,600 characters · 2 segments before variables are filled in" and "Plain text only." -->
+        <!-- rule: text messages. Over 1,600 characters: error "Shorten the message to 1,600 characters." and "Save wording" does not save (State "Text too long") -->
+        <div class="field" id="f-txt"><label for="w-txt">Message</label><div class="tf"><textarea id="w-txt"></textarea></div><span class="err" id="txt-e" hidden><i data-ic="err"></i>Shorten the message to 1,600 characters.</span><span class="hint"><span id="cnt"></span> Plain text only.</span></div>
+        <!-- ui-next: Card | title Text as="h3" "Preview" -->
+        <!-- data: the wording as typed, with made-up sample values in place of the variables -->
+        <!-- state: after "Preview" is pressed (State "Preview") -->
+        <div class="pv" id="pv" hidden></div>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: shows the preview under the form, or refreshes it, and scrolls to it. Nothing is sent or saved. If it can't be made: toast variant="destructive" "Couldn't make the preview. Try again." -->
+        <button class="btn lead" type="button" id="do-pv">Preview</button>
+        <!-- action: closes the form. If the wording was changed, asks first with the dialog below -->
+        <button class="btn" type="button" data-tryclose>Cancel</button>
+        <!-- ui-next: Button | variant="primary" (the live page calls it "Customize") -->
+        <!-- action: saves this message's wording for this channel. Worked: the form closes, the row changes to "Customized", toast variant="success" "Wording saved". Failed: the form stays open with the text, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
+        <button class="btn btn--primary" type="button" id="w-save">Save wording</button>
+      </div></aside></div>
+
+    <!-- ui-next: DialogWindow | title "Save your changes?"; three buttons, so not a ConfirmDialog -->
+    <!-- state: closing the wording form after changing it (State "Close without saving"). Not shown when nothing was changed -->
+    <!-- phone: the buttons are stacked, full width -->
+    <div class="dlg" id="leave" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="lv-t"><h2 id="lv-t">Save your changes?</h2><p>If you close the form now, the new wording is lost.</p><div class="dlg__foot" style="flex-wrap:wrap">
+      <!-- action: goes back to the form --><button class="btn" type="button" data-close>Keep editing</button>
+      <!-- action: closes the form; the message keeps the wording it had --><button class="btn" type="button" id="lv-no">Discard changes</button>
+      <!-- action: same as "Save wording" --><button class="btn btn--primary" type="button" id="lv-yes">Save wording</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc;
+  Object.assign(SM_ICONS, { undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z", redo: "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z", bold: "M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z", italic: "M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z", under: "M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z", strike: "M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z", code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z", align: "M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z", link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" });
+  // keep an open popover or menu inside the window
+  document.addEventListener("click", function () { $$(".popover, .menu").forEach(function (p) { p.style.transform = ""; if (p.hidden) return; var r = p.getBoundingClientRect(), w = document.documentElement.clientWidth, x = r.left < 16 ? 16 - r.left : r.right > w - 16 ? w - 16 - r.right : 0; if (x) p.style.transform = "translateX(" + Math.round(x) + "px)"; }); });
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  $("#bar").innerHTML = [["undo", "Undo"], ["redo", "Redo"]].map(tool).join("") + '<button class="select" type="button" aria-label="Text style" data-toast="Text style list: not designed here"><span>Normal</span>' + SM.icon("chevD") + "</button>" + [["bold", "Bold"], ["italic", "Italic"], ["under", "Underline"], ["strike", "Strikethrough"], ["code", "Code"], ["align", "Align"], ["link", "Insert link"], ["mail", "Insert email"]].map(tool).join("");
+  function tool(t) { return '<button class="iconbtn" type="button" aria-label="' + t[1] + '">' + SM.icon(t[0]) + "</button>"; }
+  $("#st-lb").innerHTML = Array.apply(null, Array(24)).map(function (_, h) { var l = (h % 12 || 12) + (h < 12 ? " AM" : " PM"); return '<div class="opt" role="option" tabindex="0" data-label="' + l + '" aria-selected="' + (h === 9) + '">' + l + SM.icon("check").replace("<svg", '<svg class="tick"') + "</div>"; }).join("");
+
+  // Reminders
+  var n = 0, UN = ["minutes", "hours", "days"];
+  function rem(ch, amt, u, err) { var id = "u" + ++n; return '<div class="remrow"><div class="tf' + (err ? " is-invalid" : "") + '"><input type="number" min="1" value="' + amt + '" aria-label="' + ch + ' reminder, amount"' + (err ? ' aria-invalid="true"' : "") + ' /></div><div class="pos"><button class="select" type="button" aria-label="' + ch + ' reminder, unit" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span>' + u + "</span>" + SM.icon("chevD") + '</button><div class="listbox" id="' + id + '" role="listbox" style="min-width:128px" hidden>' + UN.map(function (x) { return '<div class="opt" role="option" tabindex="0" data-label="' + x + '" aria-selected="' + (x === u) + '">' + x + SM.icon("check").replace("<svg", '<svg class="tick"') + "</div>"; }).join("") + '</div></div><span class="t2">before</span><button class="iconbtn" type="button" data-rmrem aria-label="Remove the ' + amt + " " + u + ' reminder">' + SM.icon("x") + "</button>" + (err ? '<span class="err">' + SM.icon("err") + "Enter a whole number, 1 or more.</span>" : "") + "</div>"; }
+  function none(ch) { return '<p class="none" data-none>No ' + ch.toLowerCase() + " reminders by default.</p>"; }
+  document.addEventListener("click", function (ev) {
+    var b, box;
+    if ((b = ev.target.closest("[data-addrem]"))) { box = b.closest("[data-ch]"); var l = $("[data-rems]", box), e = $("[data-none]", l); if (e) e.remove(); l.insertAdjacentHTML("beforeend", rem(box.dataset.ch, 1, "days")); $("input", l.lastElementChild).focus(); SM.dirty(b.closest("[data-save]"), true); }
+    if ((b = ev.target.closest("[data-rmrem]"))) { box = b.closest("[data-ch]"); SM.dirty(b.closest("[data-save]"), true); b.closest(".remrow").remove(); if (!$(".remrow", box)) $("[data-rems]", box).innerHTML = none(box.dataset.ch); }
+  });
+
+  // Advisor emails
+  function every() { var on = $("#choose").getAttribute("aria-checked") === "true"; $("#own").hidden = !on; $("#every").hidden = on; $("#sent").hidden = $("#daily").getAttribute("aria-checked") !== "true"; }
+  document.addEventListener("sw", every);
+
+  // Message list
+  var G = [["Advisor", ["Email"], [
+    ["New appointment booked", "A student or admin schedules with the advisor.", "Skipped when the advisor books for themselves."],
+    ["Appointment cancelled", "A student or admin cancels.", "Skipped when the advisor cancels their own appointment."],
+    ["Appointment deleted", "Staff delete an appointment entered in error.", "Comes with a calendar file (.ics) that removes it. Skipped when the advisor deletes their own appointment. The student is not told."],
+    ["Appointment rescheduled", "A student or admin moves the time.", "Sent to the advisor when someone else moves their appointment to a new time."],
+    ["Appointment assigned to you", "An appointment is reassigned to the advisor.", "Comes with a calendar file that adds it to their calendar. Skipped when the advisor reassigned it to themselves."],
+    ["Appointment reassigned away", "An appointment moves to another advisor.", "Comes with a calendar file that removes it from their calendar. Skipped when the advisor reassigned it themselves."],
+    ["Appointment location changed", "The appointment moves to another location.", "Comes with an updated calendar file. The date and time are unchanged. Skipped when the advisor made the change."],
+    ["Repeating series not extended", "Extending a repeating series leaves an occurrence or a student out.", "Sent once to the series organizer. Lists each occurrence or student left out, and why."],
+    ["Repeating series ended", "Nothing could be scheduled for more than two weeks.", "Sent once to the organizer when a series ends by itself. Past and scheduled occurrences are kept."]]],
+  ["Student", ["Email", "Text"], [
+    ["Appointment confirmed", "An appointment is scheduled for the student.", "Comes with a calendar file (.ics), when no calendar invite reaches the student. Goes out whoever scheduled it, the student included."],
+    ["Appointment rescheduled", "The appointment moves to a new time.", "Comes with an updated calendar file, when no calendar invite reaches the student. Skipped when the student made the change."],
+    ["Appointment cancelled", "The appointment is cancelled, or the student is taken off a group appointment.", "Comes with a calendar file that removes it, when no calendar invite reaches the student. Skipped when the student cancelled it."],
+    ["Appointment location changed", "The appointment moves to another location.", "Comes with an updated calendar file, when no calendar invite reaches the student. The date and time are unchanged."],
+    ["Cancelled for advisor's time off", "The advisor's out-of-office window cancels the appointment.", "Includes the advisor's out-of-office message when there is one."],
+    ["Advisor out of office, appointment kept", "The advisor's out-of-office window covers the appointment but keeps it.", "Names the covering advisor when there is exactly one, and includes the out-of-office message when there is one."],
+    ["Series location changed", "A workshop or repeating series moves to another location.", "Also sent, in English, to the organizer. Times are unchanged. Not sent to a workshop student whose calendar invite tells them."],
+    ["Registered for a workshop", "The student is registered for a workshop cohort, by staff or themselves.", "Names the cohort and its next session. Not sent to a student whose calendar invite tells them."],
+    ["Removed from a workshop", "Staff remove the student from a workshop series.", "Not sent when the student drops it themselves, or when their calendar invite tells them."],
+    ["Workshop schedule changed", "A workshop series' upcoming sessions are rescheduled, or staff add a session to it.", "Points students to ARM for new dates, or names the added session's date and time. Not sent to a student whose calendar invite tells them."],
+    ["Workshop session cancelled", "Staff cancel one session of a workshop series.", "Also sent to students with a makeup in that session. Everyone stays registered for the rest."],
+    ["Workshop cohort cancelled", "Staff cancel a workshop cohort, or delete its workshop.", "Sent once, however many sessions were left. A student with a makeup gets the session-cancelled email instead."],
+    ["Moved to another workshop cohort", "Staff move the student from one cohort of a workshop to another.", "Names the new cohort and its next session. The removal email is not sent for a move."],
+    ["Workshop makeup session added", "Staff give the student a place in one session of a workshop they are not registered for.", "Names the session's date and time. Not sent to a student whose calendar invite tells them."],
+    ["Workshop makeup session removed", "Staff remove the student's place in one session of a workshop.", "Names the session's date and time. Not sent to a student whose calendar tells them."],
+    ["Opening available", "A time opens for a service the student set an alert on.", "Sent each time an opening comes up, until the student schedules or removes the alert."],
+    ["Drop-in check-in", "Advisor accepts the student off the drop-in queue.", "Email and text go out together. Either is skipped when the student has no email or phone on file. Texts follow the texts switch and quiet hours.", 1],
+    ["Moved to another drop-in queue", "Staff move the student to another drop-in queue.", "Gives the student's new place in line. Either channel is skipped when there is no email or phone on file.", 1],
+    ["Drop-in queue: third in line", "The student reaches third in line.", "Each service turns this on or off. It isn't sent again if it fails; the live queue always shows the right place.", 1],
+    ["Drop-in queue: next in line", "The student reaches first in line.", "A short heads-up. The advisor still has to accept the student, which sends the drop-in check-in message.", 1],
+    ["Post-session survey", "After a session ends, once its service's survey delay passes.", "One email per attendee, when the service or department has a survey and a delay set. It isn't sent again if it fails."],
+    ["Appointment marked no-show", "Staff mark the student a no-show.", "Says who marked it, when, and the reason. Add your no-show policy here if you want students to read it."],
+    ["Appointment summary added", "The appointment's summary is first written.", "The summary itself is not emailed; the student signs in to read it."],
+    ["Appointment summary updated", "The appointment's summary text is changed.", "Saving topics or attachments alone sends nothing."]]],
+  ["Attendee", ["Email", "Text"], [["Session reminder", "Before the session, at its service's reminder times.", "Uses the reminder times on this page, or the service's own, and waits out quiet hours. Texts go out only while appointment texts are on.", 1]]],
+  ["System", ["Calendar"], [["Calendar invite", "A session is created or rescheduled.", "The subject and text of the event written to the organizer's Microsoft or Google calendar, not an email. Everyone the event is shared with sees it. A join link is added if your text leaves it out."]]]];
+  var custom = {};
+  function rows() {
+    $("#groups").innerHTML = G.map(function (g, gi) {
+      return '<div class="grp"><h3 id="g' + gi + '">' + g[0] + '</h3></div><div class="tablewrap mcards"><table aria-labelledby="g' + gi + '"><colgroup><col />' + g[1].map(function () { return '<col style="width:208px" />'; }).join("") + "</colgroup><thead><tr><th>Message</th>" + g[1].map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + g[2].map(function (m, mi) {
+        var pid = "m" + gi + "-" + mi;
+        return '<tr><td class="msg"><b>' + esc(m[0]) + '<span class="pos"><button class="infobtn" type="button" aria-label="About ' + esc(m[0]) + '" aria-expanded="false" aria-controls="' + pid + '">' + SM.icon("info") + '</button><span class="popover" id="' + pid + '" style="top:28px;right:-24px;font-weight:400" hidden>' + esc(m[2]) + "</span></span></b><span>" + esc(m[1]) + "</span></td>" + g[1].map(function (c) {
+          if (c === "Text" && !m[3]) return '<td class="nosend none">Not sent</td>';
+          var k = g[0] + "|" + m[0] + "|" + c, cu = custom[k];
+          return '<td data-label="' + c + '"><span class="chan"><span class="st">' + (cu ? '<span class="badge">Customized</span>' : "Built-in") + '</span><button class="btn btn--sm" type="button" data-word="' + esc(k) + '" aria-label="' + (cu ? "Edit " : "Customize ") + esc(m[0]) + ", " + c.toLowerCase() + '">' + (cu ? "Edit" : "Customize") + "</button></span></td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody></table></div>";
+    }).join("");
+  }
+
+  // Wording form
+  var V = [["Advisor first name", "advisor.firstName", 1], ["Advisor full name", "advisor.fullName", 1], ["Student full name", "student.fullName"], ["Student ID", "student.id"], ["Appointment type", "appointment.meetingTypeName"], ["Appointment start, in the reader's time zone", "appointment.startAt"], ["Location", "appointment.location", 1], ["Join link, for virtual sessions", "appointment.meetingUrl", 1], ["Link to the appointment in ARM", "appointment.deepLink", 1], ["Advisor whose appointment this covers", "appointment.onBehalfOf", 1]];
+  $("#vars").innerHTML = V.map(function (v) { return '<button class="mi" role="menuitem" type="button" data-var="{{' + v[1] + '}}"><span>' + v[0] + "</span><code>{{" + v[1] + "}}</code></button>" + (v[2] ? '<button class="mi cond" role="menuitem" type="button" data-var="{{#' + v[1] + "}}{{" + v[1] + "}}{{/" + v[1] + '}}">Insert as a conditional section</button>' : ""); }).join("");
+  var B = { Email: ["Hi {{#advisor.fullName}}{{advisor.fullName}}{{/advisor.fullName}}{{^advisor.fullName}}there{{/advisor.fullName}},", "{{student.fullName}} ({{student.id}}) has a new {{appointment.meetingTypeName}} appointment with you on {{appointment.startAt}}.", "Location: {{#appointment.location}}{{appointment.location}}{{/appointment.location}}{{^appointment.location}}To be confirmed{{/appointment.location}}", "{{#appointment.meetingUrl}}Join online: {{appointment.meetingUrl}}{{/appointment.meetingUrl}}", "The appointment is on your calendar."], Calendar: ["{{session.displayName}}", "{{#session.cohortName}}Cohort: {{session.cohortName}}{{/session.cohortName}}", "{{session.startAt}} – {{session.endAt}}", "{{#session.location}}Location: {{session.location}}{{/session.location}}", "Organizer: {{organizer.fullName}}", "Attendees: {{attendees.formattedList}}"] };
+  var TXT = "You're up for {{dropin.meetingTypeName}}{{#dropin.location}} — {{dropin.location}}{{/dropin.location}}. Please head over now.";
+  var cur, ch, changed, field;
+  function open(k) {
+    cur = k; ch = k.split("|")[2]; changed = false; var t = ch === "Text"; field = t ? $("#w-txt") : $("#w-body");
+    $("#wd-t").textContent = k.split("|")[1] + " · " + (ch === "Calendar" ? "Calendar invite" : ch); if (k.indexOf("Calendar invite|") > 0) $("#wd-t").textContent = "Calendar invite";
+    $("#wd-d").textContent = "Goes to people who read English. Others keep the built-in Spanish.";
+    $("#f-sub").hidden = t; $("#f-rte").hidden = t; $("#f-txt").hidden = !t; $("#sub-h").hidden = ch !== "Calendar"; $("#pv").hidden = true; $("#txt-e").hidden = true; $("#w-txt").parentNode.classList.remove("is-invalid");
+    $("#w-sub").value = ch === "Calendar" ? "{{session.displayName}}" : "New {{appointment.meetingTypeName}} appointment with {{student.fullName}}";
+    if (t) { $("#w-txt").value = TXT; count(); } else $("#w-body").innerHTML = B[ch].map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+    SM.open("word");
+  }
+  function count() { var c = $("#w-txt").value.length; $("#cnt").textContent = c.toLocaleString("en-US") + " / 1,600 characters · " + (c <= 70 ? 1 : Math.ceil(c / 67)) + (c <= 70 ? " segment" : " segments") + " before variables are filled in."; var bad = c > 1600; $("#txt-e").hidden = !bad; $("#w-txt").parentNode.classList.toggle("is-invalid", bad); return !bad; }
+  function save() {
+    if (ch === "Text" && !count()) { SM.close("leave"); return; }
+    if (SM.state === "error-saving") { SM.close("leave"); SM.toast("Couldn't save. Your changes are still here. Try again.", true); return; }
+    custom[cur] = 1; rows(); SM.close("leave"); SM.close("word"); SM.toast("Wording saved");
+  }
+  function preview() {
+    var p = $("#pv"); p.hidden = false;
+    p.innerHTML = "<h3>Preview</h3>" + (ch === "Email" ? "<p><b>Subject: New Academic Advising appointment with Maya Torres</b></p><p>Hi Dana Whitfield,</p><p>Maya Torres (SR1048) has a new Academic Advising appointment with you on Thursday, January 14, 2027, 9:00 AM PST.</p><p>Location: Room 101, Library Building</p><p>The appointment is on your calendar.</p>" : ch === "Text" ? "<p>You're up for Academic Advising — Room 101. Please head over now.</p>" : "<p><b>Subject: Study Skills Workshop</b></p><p>Study Skills Workshop</p><p>Thursday, January 14, 2027, 9:00 AM – 10:00 AM PST</p><p>Location: Room 101, Library Building</p><p>Organizer: Dana Whitfield</p><p>Attendees: Maya Torres, Eli Novak</p>");
+    p.scrollIntoView({ block: "end" });
+  }
+  document.addEventListener("click", function (ev) {
+    var b;
+    if ((b = ev.target.closest("[data-word]"))) open(b.getAttribute("data-word"));
+    if (ev.target.closest("[data-tryclose]")) { if (changed) SM.open("leave"); else SM.close("word"); }
+    if ((b = ev.target.closest("[data-var]"))) { changed = true; var v = b.getAttribute("data-var"); if (field.id === "w-body") field.insertAdjacentHTML("beforeend", "<p>" + esc(v) + "</p>"); else { var at = field.selectionStart; field.value = field.value.slice(0, at) + v + field.value.slice(at); if (field.id === "w-txt") count(); } }
+  });
+  document.addEventListener("focusin", function (ev) { if (/^w-(sub|body|txt)$/.test(ev.target.id)) field = ev.target; });
+  $("#word").addEventListener("input", function (ev) { changed = true; if (ev.target.id === "w-txt") count(); });
+  $("#do-pv").addEventListener("click", preview); $("#w-save").addEventListener("click", save); $("#lv-yes").addEventListener("click", save);
+  $("#lv-no").addEventListener("click", function () { SM.close("leave"); SM.close("word"); });
+
+  SM.onState(function (k) {
+    var R = $$("#reminders [data-rems]");
+    R[0].innerHTML = rem("Email", k === "invalid" ? 0 : 1, "days", k === "invalid") + rem("Email", 1, "hours"); R[1].innerHTML = none("Text");
+    $("#choose").setAttribute("aria-checked", String(k === "advisors-choose")); every();
+    SM.snap($("#reminders")); SM.snap($("#advisor-emails"));
+    custom = k === "customized" ? { "Advisor|New appointment booked|Email": 1, "Student|Appointment confirmed|Email": 1, "Student|Drop-in check-in|Text": 1 } : {}; rows();
+    if (k === "unsaved" || k === "error-saving") $("#resched").click();
+    if (k === "invalid") SM.dirty($("#reminders"), true);
+    var E = "Advisor|New appointment booked|Email", T = "Student|Drop-in check-in|Text";
+    if (k === "edit-email" || k === "preview" || k === "close-unsaved") open(E);
+    if (k === "preview") preview();
+    if (k === "close-unsaved") { changed = true; SM.open("leave"); }
+    if (k === "edit-text" || k === "text-too-long") open(T);
+    if (k === "text-too-long") { $("#w-txt").value = new Array(16).join(TXT + " "); count(); changed = true; }
+    if (k === "edit-calendar") open("System|Calendar invite|Calendar");
+  });
+})();

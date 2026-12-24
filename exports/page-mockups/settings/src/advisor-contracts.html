@@ -1,0 +1,295 @@
+@@meta
+{ "states": [["default","Default"],["loading","Loading"],["empty","Empty"],["no-results","No search results"],["error-loading","Error loading"],["many","Many rows"],["all","All statuses"],["past-week","Past week"],["add","Add contract"],["add-errors","Form errors"],["edit","Edit contract"],["unsaved","Unsaved"],["deactivate","Deactivate"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Advisor Contracts
+FOR: staff who set and follow advisors' weekly hours (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Records how many hours a week each advisor must work, and shows every week who is below that number.
+LOOKS LIKE: the current live page (same two lists, columns, form and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/advisor-contracts. Week, search, filter and sorting are not kept in the address on the live page.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+SHOWN: only while "Advisor contracts" is on in Scheduling Features, Optional tools; otherwise the page is not in the menu (OPEN QUESTIONS 2).
+DATA (the two lists load on their own; seen on the live page):
+  - Contracts: GET /scheduling/advisor-contracts
+  - Weekly coverage of the chosen week: GET /scheduling/advisor-contracts/coverage
+  - Advisors in the form's search: not seen (OPEN QUESTIONS 5)
+ACTIONS: search and filter contracts; add, edit and deactivate a contract; change the week; search, filter and sort weekly coverage; read more about each list; open About this section.
+ITEMS:
+  - Contract row: advisor, required, target and maximum hours a week, dates, status, row menu. An advisor can have several contracts, one after another.
+  - Hours: "40 h", "5.5 h"; "—" when not set. A maximum that stops scheduling reads "44 h", with "Stops booking" under it.
+  - Dates: "Sep 21, 2026 – Dec 18, 2026", or "From Sep 21, 2026" with no end date.
+  - Coverage row: advisor, required, committed, booked and held hours of that week, status.
+  - Coverage status, a Badge: "Below required" (amber), "Met" (green), "No contract" (grey).
+RULES: weeks run Monday to Sunday in the institution's time zone. A week counts toward a contract when its Monday falls between the contract's dates.
+OPEN QUESTIONS:
+  1. Which roles can change contracts, and does anyone see them read-only?
+  2. What someone sees who opens the address while "Advisor contracts" is off, and what happens to existing contracts then.
+  3. No active contract exists on the live system, so the row menu (Edit, Deactivate) and the Edit form follow the page's own text ("edit it and set an end date", "a deactivated contract cannot be reactivated") and the Add form. To confirm.
+  4. Limits the server checks: step and range of hours, target not below required, maximum not below required, two contracts of one advisor with overlapping dates. The messages here are a proposal.
+  5. Who can be chosen as "Advisor" (the live field says "Please search for a student.", which looks like a mistake).
+  6. The badge colours of "Below required" and "Met": only "No contract", in plain grey text, was seen.
+-->
+
+@@style
+.hrow { position: relative; display: flex; align-items: center; gap: 4px; } .hrow > .pos { position: static; } .hrow .popover { top: calc(100% + 4px); left: 0; font-weight: 400; } .popover p { color: var(--text); }
+.scard__head h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.scard__tools .toolbar { justify-content: flex-start; } .scard__tools .search { width: 320px; }
+.rowmenu { align-items: flex-end; } .rowmenu .menu { min-width: 160px; }
+.is-off td:not(:last-child) { color: var(--text-2); }
+.rpp .listbox { min-width: 72px; top: auto; bottom: calc(100% + 4px); } .rpp .opt { justify-content: center; }
+.foot .range { color: var(--text-2); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.sheet__head > div { flex: 1; min-width: 0; } .sheet__foot { justify-content: flex-end; }
+.select.is-invalid, .tf.is-invalid { border-color: var(--danger-text); }
+.crow span b { font-weight: 600; } .crow small { font-size: 12px; color: var(--text-2); } .crow:has(input:disabled) { color: var(--text-disabled); cursor: not-allowed; } .crow input:disabled { background: var(--sunken); cursor: not-allowed; }
+@media (max-width: 767px) {
+  .scard__tools .search, .scard__tools .seg { width: 100%; } .scard__tools .seg .tab { flex: 1; justify-content: center; }
+  .sheet__body { padding: 24px 16px; } .sheet__head, .sheet__foot { padding: 16px; } .sheet__foot .btn, .dlg__foot .btn { flex: 1; } .card > .foot { padding: 12px 16px; }
+}
+[id^="list-"] > .tablewrap, [id^="list-"] > .empty, [id^="list-"] > .errst, [id^="list-"] > .skel, [id^="list-"] > .foot { border-top: 1px solid var(--border); } [id^="list-"] > .foot { padding: 12px 24px; } [id^="list-"] > .skel { padding: 8px 24px; }
+@media (min-width: 1024px) { [id^="list-"] th:first-child, [id^="list-"] td:first-child { padding-left: 24px; } [id^="list-"] th:last-child, [id^="list-"] td:last-child { padding-right: 24px; } .rowmenu { margin-right: -6px; } }
+@media (max-width: 1023px) { .mcards td.mc-top .iconbtn { margin: -6px -6px -6px 0; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 767px) { [id^="list-"] > .foot { padding: 12px 16px; } }
+.weekbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; padding: 0 24px 16px; } .weekbar__nav { display: flex; align-items: center; gap: 8px; } .weekbar__nav b { min-width: 176px; text-align: center; font-weight: 600; }
+.weekbar .field { flex-direction: row; align-items: center; gap: 12px; } .weekbar .field > label { font-weight: 400; color: var(--text-2); white-space: nowrap; } .weekbar .tf { width: 184px; }
+.scard__tools .stsel { width: 180px; } .stsel .select { min-width: 0; }
+.sortb { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; } .sortb svg { width: 16px; height: 16px; color: var(--border-strong); } .sortb[data-dir] svg { color: var(--icon); } .sortb[data-dir="asc"] svg { transform: rotate(180deg); }
+.cardnote { padding: 12px 24px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-2); }
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td.mc-top { min-width: 130px; text-align: right; } .mcards td[data-label] .capn .t2 { font-size: 12px; } }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.capn { display: flex; flex-direction: column; align-items: flex-end; } .mcards td .capn { min-width: 0; }
+@media (min-width: 560px) and (max-width: 1023px) { .capn { align-items: flex-start; } .mcards td[data-label] { min-width: 100px; } }
+@media (max-width: 767px) { .weekbar { padding: 0 16px 16px; } .weekbar__nav { width: 100%; flex-wrap: wrap; } .weekbar__nav b { order: -1; flex: 1 0 100%; text-align: left; } .weekbar__nav .btn { flex: 1; } .weekbar .field { width: 100%; flex-direction: column; align-items: stretch; gap: 8px; } .weekbar .field > label { font-weight: 600; color: var(--text); } .weekbar .tf, .scard__tools .stsel { width: 100%; } .cardnote { padding: 12px 16px; } .three { grid-template-columns: 1fr; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Advisor Contracts</h1><p>Each advisor's required, target and maximum weekly hours.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed; pressing it again hides it -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Set how many hours a week each advisor must work, with an optional target and maximum. Advisors see their progress on their availability calendar and dashboard.</p></div></div>
+
+    <div class="stack">
+      <!-- ui-next: Card -->
+      <!-- data: the institution's contracts, GET /scheduling/advisor-contracts -->
+      <section class="card" id="contracts" aria-labelledby="ct-h">
+        <div class="scard__head"><div>
+            <!-- ui-next: InfoButton | aria-label "About contracts"; opens a Popover -->
+            <div class="hrow"><h2 id="ct-h">Contracts</h2><span class="pos"><button class="infobtn" type="button" aria-label="About contracts" aria-expanded="false" aria-controls="pop-c"><i data-ic="info"></i></button><span class="popover" id="pop-c" hidden><p>Weeks run Monday to Sunday in the institution's time zone. A maximum set to stop booking takes the advisor out of student booking once their week is full.</p></span></span></div>
+            <p class="t2">A contract stays with its advisor. To cover someone else, add a new one. To end a contract, edit it and set an end date.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the "Add contract" Sheet with empty fields -->
+          <button class="btn btn--sm" type="button" data-add><i data-ic="plus"></i>Add contract</button></div>
+        <div class="scard__tools"><div class="toolbar">
+          <!-- ui-next: SearchField | placeholder "Search advisors", a clear button once there is text -->
+          <!-- rule: no visible label on purpose; it has a screen-reader label. Filters this list by name as you type and goes back to page 1 -->
+          <!-- phone: full width, above the status filter -->
+          <label class="search"><i data-ic="search"></i><span class="vh">Search contracts by advisor</span><input type="search" placeholder="Search advisors" id="cq" /></label>
+          <!-- ui-next: SegmentedTabs | Active, Inactive, All; Active is chosen at first -->
+          <!-- action: filters this list only. "All" adds the Status column -->
+          <!-- phone: full width, three equal parts -->
+          <div class="seg" role="tablist" aria-label="Contract status"><button class="tab" type="button" role="tab" data-tab="active" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" aria-selected="false">All</button></div></div></div>
+        <!-- ui-next: Table | columns Advisor, Required, Target, Maximum (hours, right-aligned), Dates, Status (only with "All"), row menu (header "Actions" for screen readers); headers don't sort -->
+        <!-- data: one row per contract; hours are per week -->
+        <!-- ui-next: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the advisor and dates: Edit, Deactivate (red) -->
+        <!-- rule: an inactive contract has no menu: it is kept as history and can't be reactivated -->
+        <!-- phone: below 1024px each row is a card: advisor and menu on top; tablet: the facts in columns, label above value; phone: label left, value right -->
+        <!-- state: "Loading": SkeletonLine rows in the list only -->
+        <!-- state: "Error loading": ErrorState in place of the list; the other list still works. Title "Couldn't load contracts", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the contracts again -->
+        <!-- state: "Empty": EmptyState "No contracts yet"; "No search results" and an empty filter: EmptyState "No contracts match" -->
+        <!-- ui-next: TablePaginationControl | "Rows per page" 10, 25 or 50 on the left, "1–10 of 54" and page buttons on the right; only with more than 10 rows -->
+        <div id="list-c"></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: one week, GET /scheduling/advisor-contracts/coverage: every advisor with a contract that week, plus anyone who published hours or had sessions without one -->
+      <section class="card" id="coverage" aria-labelledby="wc-h">
+        <div class="scard__head"><div>
+            <div class="hrow"><h2 id="wc-h">Weekly coverage</h2><span class="pos"><button class="infobtn" type="button" aria-label="About weekly coverage" aria-expanded="false" aria-controls="pop-w"><i data-ic="info"></i></button><span class="popover" id="pop-w" hidden><b>What the hours mean</b><p>Committed: availability the advisor has published. Booked: what students have taken. Held: sessions someone attended, so a no-show counts as booked but not held.</p></span></span></div>
+            <p class="t2">Each advisor's week against their contract. Advisors who worked without a contract are listed too.</p></div></div>
+        <div class="weekbar">
+          <!-- ui-next: IconButton | variant="outline", size="sm", icons chevron left and right, aria-label "Previous week" and "Next week", around the week's dates (Text) -->
+          <!-- action: loads that week into the table below; search, filter and sorting stay -->
+          <!-- phone: the dates go on top, the three buttons share the next row -->
+          <div class="weekbar__nav"><button class="btn btn--sm" type="button" data-week="-1" aria-label="Previous week"><i data-ic="chevL"></i></button><b id="wk" aria-live="polite">Dec 21 – Dec 27, 2026</b><button class="btn btn--sm" type="button" data-week="1" aria-label="Next week"><i data-ic="chev"></i></button>
+            <!-- ui-next: Button | variant="outline", size="sm" -->
+            <!-- rule: disabled while the current week is shown -->
+            <button class="btn btn--sm" type="button" data-week="0" id="this-wk">This week</button></div>
+          <!-- ui-next: DateField | label "Go to the week of" -->
+          <!-- action: choosing a date loads the week it falls in; the field then shows that week's Monday -->
+          <!-- phone: full width, label above -->
+          <div class="field"><label for="goto">Go to the week of</label><div class="tf tf--icon"><i data-ic="cal"></i><input id="goto" placeholder="MM/DD/YYYY" autocomplete="off" /></div></div></div>
+        <div class="scard__tools"><div class="toolbar">
+          <!-- ui-next: SearchField | placeholder "Search by name or ID"; no visible label on purpose, it has a screen-reader label -->
+          <label class="search"><i data-ic="search"></i><span class="vh">Search weekly coverage by advisor name or ID</span><input type="search" placeholder="Search by name or ID" id="wq" /></label>
+          <!-- ui-next: SelectField | options Everyone, Below required, Met, No contract; Everyone is chosen at first -->
+          <!-- rule: no visible label, as other filters in a toolbar; it has the accessible label "Status". The live page shows the label -->
+          <!-- phone: full width, under the search -->
+          <span class="pos stsel"><button class="select" type="button" aria-label="Status" aria-haspopup="listbox" aria-expanded="false" aria-controls="wst"><span>Everyone</span><i data-ic="chevD"></i></button><span class="listbox" id="wst" role="listbox" hidden></span></span></div></div>
+        <!-- ui-next: Table + SortHeader | columns Advisor, Required, Committed, Booked, Held (hours, right-aligned), Status; every column sorts; by advisor A to Z at first -->
+        <!-- data: "—" in Required when the advisor has no contract that week -->
+        <!-- ui-next: Badge | tone="warning" "Below required", tone="success" "Met", tone="neutral" "No contract" -->
+        <!-- rule: Below required: committed hours are under the required hours (to confirm with OPEN QUESTIONS 4) -->
+        <!-- phone: cards as in Contracts, without a menu; the status Badge is at the top right. Sorting isn't available there: A to Z -->
+        <!-- state: "Loading", also while another week loads: SkeletonLine rows in place of the table. "Error loading": ErrorState title "Couldn't load weekly coverage" -->
+        <!-- state: EmptyState "No advisors match this week" when search or filter leaves nothing; "No contracts or sessions this week" when the week has nobody -->
+        <!-- ui-next: TablePaginationControl | as above; the live page starts with 25 rows, so does this one. Always shown when there are more than 10 rows -->
+        <div id="list-w"></div>
+        <!-- rule: always under the table -->
+        <p class="cardnote">Committed hours come from availability as it is now, so a past week changes when a recurring schedule is edited later.</p>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | title "Add contract", or "Edit contract" with the advisor's name under it -->
+    <!-- state: after "Add contract", or Edit in a row menu -->
+    <!-- phone: the panel takes the full width; fields go under each other; the two buttons share the bottom row -->
+    <div class="sheet" id="c-sheet" role="dialog" aria-modal="true" aria-labelledby="cs-h" hidden><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="cs-h">Add contract</h2><p class="t2" id="cs-p"></p></div><button class="iconbtn" type="button" aria-label="Close" data-close><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: SelectField | label "Advisor", required, placeholder "Search for an advisor"; type to search by name or ID -->
+        <!-- rule: only when adding: a contract stays with its advisor. Error on save: "Choose an advisor." -->
+        <div class="field" id="f-adv-f"><span class="lbl" id="fal">Advisor<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="f-adv" aria-labelledby="fal" aria-haspopup="listbox" aria-expanded="false" aria-controls="f-adv-l"><span class="ph">Search for an advisor</span><i data-ic="chevD"></i></button><div class="listbox" id="f-adv-l" role="listbox" hidden></div></div></div>
+        <div class="field"><div class="fgrid">
+          <!-- ui-next: DateField | label "Starts", required (live: "Effective from"). Error: "Enter a start date." -->
+          <div class="field"><label for="f-from">Starts<span class="req" aria-hidden="true">*</span></label><div class="tf tf--icon"><i data-ic="cal"></i><input id="f-from" placeholder="MM/DD/YYYY" autocomplete="off" aria-required="true" /></div></div>
+          <!-- ui-next: DateField | label "Ends", optional (live: "Effective until"). Error: "The end date must be after the start date." -->
+          <div class="field"><label for="f-to">Ends <span class="t2" style="font-weight:400">(optional)</span></label><div class="tf tf--icon"><i data-ic="cal"></i><input id="f-to" placeholder="MM/DD/YYYY" autocomplete="off" /></div></div></div>
+          <span class="hint">A week counts when its Monday falls between these dates. With no end date the contract stays open.</span></div>
+        <fieldset style="border:0;margin:0;padding:0;min-width:0"><legend style="padding:0;margin-bottom:12px;font-weight:600">Hours per week</legend><div class="three">
+          <!-- ui-next: NumberField | labels "Required" (required), "Target" and "Maximum" (optional), unit "h" -->
+          <!-- rule: half hours allowed. Errors: "Enter the required hours."; "Enter a number."; "Can't be less than required." -->
+          <div class="field"><label for="f-req">Required<span class="req" aria-hidden="true">*</span></label><div class="tf tf--unit"><input id="f-req" type="number" min="0" step="0.5" inputmode="decimal" aria-required="true" /><span>h</span></div></div>
+          <div class="field"><label for="f-tar">Target <span class="t2" style="font-weight:400">(optional)</span></label><div class="tf tf--unit"><input id="f-tar" type="number" min="0" step="0.5" inputmode="decimal" /><span>h</span></div></div>
+          <div class="field"><label for="f-max">Maximum <span class="t2" style="font-weight:400">(optional)</span></label><div class="tf tf--unit"><input id="f-max" type="number" min="0" step="0.5" inputmode="decimal" /><span>h</span></div></div></div></fieldset>
+        <!-- ui-next: CheckboxRow | label and one line of help; off for a new contract -->
+        <!-- rule: disabled, with the help "Set a maximum to use this.", while Maximum is empty; clearing Maximum also unchecks it -->
+        <label class="crow"><input type="checkbox" id="f-stop" disabled /><span><b>Stop booking at the maximum</b><small id="f-stop-t">Set a maximum to use this.</small></span></label>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the panel; with changes it asks first (Discard changes) -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; "Add contract" when adding, "Save changes" when editing -->
+        <!-- action: checks the fields, then saves. Worked: the panel closes, both lists load again, toast variant="success" "Contract added" or "Contract saved". Failed: the panel stays open with everything entered, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
+        <button class="btn btn--primary" type="button" id="cs-save">Add contract</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Deactivate [advisor]'s contract?", buttons "Cancel" (variant="outline") and "Deactivate" (variant="danger") -->
+    <!-- state: Deactivate in a row menu -->
+    <!-- rule: the message: "The contract [dates] stops counting and stays under Inactive as history. It can't be reactivated. To end it on a date, edit it instead." -->
+    <!-- action: Deactivate saves at once: the row leaves the Active list, weekly coverage loads again, toast variant="success" "Contract deactivated". Failed: the window stays open, toast variant="destructive" "Couldn't deactivate the contract. Try again." -->
+    <!-- phone: the two buttons share the full width -->
+    <div class="dlg" id="off-dlg" role="alertdialog" aria-modal="true" aria-labelledby="od-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="od-h"></h2><p id="od-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="od-yes">Deactivate</button></div></div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Discard changes?", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger") -->
+    <!-- state: Cancel, the X, Escape or a click outside a side panel in which something was changed. With no changes the panel just closes -->
+    <!-- action: "Discard changes" closes the panel, nothing is saved; "Keep editing" goes back to it -->
+    <!-- phone: the two buttons share the full width -->
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="dc-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="dc-h">Discard changes?</h2><p>What you entered here won't be saved.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard changes</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, uid = 0;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  // row "more" menu: items = [[action, label, danger?]]
+  function rowMenu(name, key, items) { var id = "row-menu-" + (++uid); return '<span class="pos rowmenu"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden>' + items.map(function (i) { return '<button class="mi' + (i[2] ? " mi--danger" : "") + '" type="button" role="menuitem" data-act="' + i[0] + '" data-key="' + key + '">' + i[1] + "</button>"; }).join("") + "</span></span>"; }
+  // pagination under a list: only when it has more than 10 rows
+  function foot(L, total, key) {
+    if (total <= 10) return "";
+    var pages = Math.ceil(total / L.rpp), p = "", id = "rows-" + (++uid), start = (L.page - 1) * L.rpp;
+    for (var i = 1; i <= pages; i++) {
+      if (pages <= 5 || i === 1 || i === pages || Math.abs(i - L.page) < 2) p += '<button type="button" data-page="' + i + '" data-key="' + key + '" aria-label="Page ' + i + '"' + (i === L.page ? ' aria-current="page"' : "") + ">" + i + "</button>";
+      else if (Math.abs(i - L.page) === 2) p += "<span>…</span>";
+    }
+    function nav(d, name, icon) { var to = L.page + d; return '<button type="button" data-page="' + to + '" data-key="' + key + '" aria-label="' + name + '"' + (to < 1 || to > pages ? " disabled" : "") + ">" + ic(icon) + "</button>"; }
+    return '<div class="foot"><div class="rpp"><span id="' + id + 'l">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="' + id + 'l" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span>' + L.rpp + "</span>" + ic("chevD") + '</button><span class="listbox" id="' + id + '" role="listbox" data-rppkey="' + key + '" hidden>' + [10, 25, 50].map(function (v) { return '<button class="opt" type="button" role="option" aria-selected="' + (v === L.rpp) + '">' + v + "</button>"; }).join("") + '</span></span></div><div class="pager"><span class="range">' + (start + 1) + "–" + Math.min(start + L.rpp, total) + " of " + total + '</span><nav class="pages" aria-label="Pages">' + nav(-1, "Previous page", "chevL") + p + nav(1, "Next page", "chev") + "</nav></div></div>";
+  }
+  function skel(k) { var r = ""; for (var i = 0; i < (k || 4); i++) r += '<div class="skel__row"><span style="width:14%"></span><span style="width:' + (28 + i * 5 % 13) + '%"></span><span style="width:12%"></span></div>'; return '<div class="skel" aria-busy="true" aria-label="Loading">' + r + "</div>"; }
+  function errBox(t) { return '<div class="errst"><p class="errst__t">' + t + '</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>'; }
+  function empty(t) { return '<div class="empty"><span>' + t + "</span></div>"; }
+  // side panels: field errors, unsaved check, fake save
+  function clearErr(f) { $$(".err", f).forEach(function (e) { e.parentNode.removeChild(e); }); $$(".is-invalid", f).forEach(function (e) { e.classList.remove("is-invalid"); }); $$("[aria-invalid]", f).forEach(function (e) { e.removeAttribute("aria-invalid"); }); }
+  function bad(id, msg) { var i = document.getElementById(id), f = i.closest(".field"); clearErr(f); if (msg) { (i.closest(".tf") || i).classList.add("is-invalid"); i.setAttribute("aria-invalid", "true"); f.insertAdjacentHTML("beforeend", '<span class="err">' + ic("err") + "<span>" + msg + "</span></span>"); } return !!msg; }
+  function openSheet(id) { var s = document.getElementById(id); clearErr(s); s._dirty = false; SM.open(id); $(".sheet__body", s).scrollTop = 0; }
+  function done(s, msg) { if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return false; } s._dirty = false; SM.close(s); SM.toast(msg); return true; }
+  function topSheet() { return $$(".sheet").filter(function (s) { return !s.hidden; })[0]; }
+  ["input", "pick"].forEach(function (e) { document.addEventListener(e, function (ev) { var s = ev.target.closest(".sheet"); if (s && !ev.target.closest("[data-nodirty]")) { s._dirty = true; var f = ev.target.closest(".field"); if (f) clearErr(f); } }); });
+  document.addEventListener("click", function (ev) { var c = ev.target.closest(".sheet [data-close]"), s = c && c.closest(".sheet"); if (s && s._dirty) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  window.addEventListener("keydown", function (ev) { var s = topSheet(); if (ev.key === "Escape" && s && s._dirty && $("#discard").hidden && !$$(".listbox, .popover").some(function (m) { return !m.hidden; })) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  $("#discard-yes").addEventListener("click", function () { var s = topSheet(); SM.close("discard"); if (s) { s._dirty = false; SM.close(s); } });
+  var MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), NOW = new Date(2026, 11, 21), ADV = ["Dana Whitfield", "Marcus Oyelaran", "Priya Raman", "Elena Castellano", "Jonah Feldt", "Naomi Brandt", "Samuel Ortega", "Ines Duarte", "Wei Tanaka", "Holly Marsh", "Rafael Quintero", "Greta Solberg"];
+  function dt(s) { var p = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s.trim()); if (!p) return null; var d = new Date(+p[3], p[1] - 1, +p[2]); return d.getMonth() === p[1] - 1 ? d : null; }
+  function day(d) { return MON[d.getMonth()] + " " + d.getDate(); }
+  function mdy(d) { return ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2) + "/" + d.getFullYear(); }
+  function dates(c) { var a = dt(c.from), b = c.to && dt(c.to); return b ? day(a) + ", " + a.getFullYear() + " – " + day(b) + ", " + b.getFullYear() : "From " + day(a) + ", " + a.getFullYear(); }
+  function h(x) { return x === "" || x == null ? "—" : x + " h"; }
+  function c(n, from, to, req, tar, max, stop, off) { return { n: n, from: from, to: to, req: req, tar: tar, max: max, stop: !!stop, off: !!off }; }
+  var C, W, L, V, week, edit;
+  function seed() {
+    C = [c(ADV[0], "08/17/2026", "", 30, 35, 40, 1), c(ADV[1], "08/17/2026", "", 40, "", ""), c(ADV[2], "09/21/2026", "05/28/2027", 20, 24, 28, 1), c(ADV[3], "08/17/2026", "", 35, 38, 40), c(ADV[4], "10/05/2026", "", 5, "", 5.5, 1), c(ADV[5], "08/17/2026", "", 30, "", ""), c(ADV[0], "01/12/2026", "05/29/2026", 25, "", "", 0, 1), c(ADV[6], "09/21/2026", "", 40, 45, "", 0, 1)];
+    W = [[0, 32, 21, 18.5], [1, 28, 12, 10], [2, 24, 16, 16], [3, 36, 30, 27.5], [4, 3, 2, 2], [5, 30, 19, 17], [6, 36, 1, 0], [7, 12, 4, 3.5]].map(function (r) { return { n: ADV[r[0]], com: r[1], bk: r[2], held: r[3] }; });
+    L = { q: "", tab: "active", page: 1, rpp: 10, mode: "" }; V = { q: "", st: "Everyone", page: 1, rpp: 25, mode: "", by: "n", dir: "asc" }; week = 0;
+  }
+  function drawC() {
+    var el = $("#list-c"), all = L.tab === "all"; if (L.mode === "loading") { el.innerHTML = skel(5); return; } if (L.mode === "error") { el.innerHTML = errBox("Couldn't load contracts"); return; }
+    var q = L.q.trim().toLowerCase(), rows = C.map(function (r, i) { return { r: r, i: i }; }).filter(function (o) { return (all || o.r.off === (L.tab === "inactive")) && o.r.n.toLowerCase().indexOf(q) >= 0; }), total = rows.length;
+    if (!total) { el.innerHTML = empty(!q && (L.tab === "active" || !C.length) ? "No contracts yet" : "No contracts match"); return; }
+    L.page = Math.min(L.page, Math.ceil(total / L.rpp)); rows = rows.slice((L.page - 1) * L.rpp, L.page * L.rpp);
+    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup><col><col style="width:100px"><col style="width:90px"><col style="width:140px"><col style="width:' + (all ? 230 : 260) + 'px">' + (all ? '<col style="width:110px">' : "") + '<col style="width:72px"></colgroup><thead><tr><th scope="col">Advisor</th><th scope="col" class="right">Required</th><th scope="col" class="right">Target</th><th scope="col" class="right">Maximum</th><th scope="col">Dates</th>' + (all ? '<th scope="col">Status</th>' : "") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (o) {
+      var r = o.r; return "<tr" + (r.off ? ' class="is-off"' : "") + '><td><b class="t1">' + esc(r.n) + '</b></td><td class="right num" data-label="Required">' + h(r.req) + '</td><td class="right num" data-label="Target">' + h(r.tar) + '</td><td class="right num" data-label="Maximum"><span class="capn">' + h(r.max) + (r.stop ? '<span class="t2">Stops booking</span>' : "") + '</span></td><td data-label="Dates">' + dates(r) + "</td>" + (all ? '<td data-label="Status"><span class="badge ' + (r.off ? 'b-neutral">Inactive' : 'b-success">Active') + "</span></td>" : "") + '<td class="mc-top right">' + (r.off ? "" : rowMenu(r.n + ", " + dates(r), o.i, [["edit", "Edit"], ["off", "Deactivate", 1]])) + "</td></tr>";
+    }).join("") + "</tbody></table></div>" + foot(L, total, "c");
+  }
+  function mon() { return new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + week * 7); }
+  function drawW() {
+    var m = mon(), e = new Date(m.getFullYear(), m.getMonth(), m.getDate() + 6), el = $("#list-w"); $("#wk").textContent = day(m) + (m.getFullYear() !== e.getFullYear() ? ", " + m.getFullYear() : "") + " – " + day(e) + ", " + e.getFullYear(); $("#this-wk").disabled = week === 0; $("#this-wk").setAttribute("aria-disabled", String(week === 0)); $("#goto").value = week ? mdy(m) : "";
+    $("#wst").innerHTML = ["Everyone", "Below required", "Met", "No contract"].map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === V.st) + '">' + o + "</button>"; }).join(""); $('[aria-controls="wst"] > span').textContent = V.st;
+    if (V.mode === "loading") { el.innerHTML = skel(5); return; } if (V.mode === "error") { el.innerHTML = errBox("Couldn't load weekly coverage"); return; } if (!W.length) { el.innerHTML = empty("No contracts or sessions this week"); return; }
+    var q = V.q.trim().toLowerCase(), rows = W.map(function (r) { var k = C.filter(function (x) { return !x.off && x.n === r.n && dt(x.from) <= m && (!x.to || dt(x.to) >= m); })[0]; return { n: r.n, req: k ? +k.req : null, com: r.com, bk: r.bk, held: r.held, st: !k ? "No contract" : r.com < k.req ? "Below required" : "Met" }; }).filter(function (r) { return (V.st === "Everyone" || r.st === V.st) && r.n.toLowerCase().indexOf(q) >= 0; }), total = rows.length;
+    if (!total) { el.innerHTML = empty("No advisors match this week"); return; }
+    rows.sort(function (a, b) { var x = a[V.by], y = b[V.by], z = typeof x === "string" ? x.localeCompare(y) : (x == null ? -1 : x) - (y == null ? -1 : y); return V.dir === "asc" ? z : -z; });
+    V.page = Math.min(V.page, Math.ceil(total / V.rpp)); rows = rows.slice((V.page - 1) * V.rpp, V.page * V.rpp);
+    var th = function (k, t, r) { return '<th scope="col"' + (r ? ' class="right"' : "") + (V.by === k ? ' aria-sort="' + (V.dir === "asc" ? "ascending" : "descending") + '"' : "") + '><button class="sortb" type="button" data-sort="' + k + '"' + (V.by === k ? ' data-dir="' + V.dir + '"' : "") + ">" + t + ic("chevD") + "</button></th>"; };
+    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup><col><col style="width:130px"><col style="width:140px"><col style="width:120px"><col style="width:110px"><col style="width:180px"></colgroup><thead><tr>' + th("n", "Advisor") + th("req", "Required", 1) + th("com", "Committed", 1) + th("bk", "Booked", 1) + th("held", "Held", 1) + th("st", "Status") + "</tr></thead><tbody>" + rows.map(function (r) { return '<tr><td><b class="t1">' + esc(r.n) + '</b></td><td class="right num" data-label="Required">' + h(r.req) + '</td><td class="right num" data-label="Committed">' + h(r.com) + '</td><td class="right num" data-label="Booked">' + h(r.bk) + '</td><td class="right num" data-label="Held">' + h(r.held) + '</td><td class="mc-top"><span class="badge ' + ({ Met: "b-success", "Below required": "b-amber" }[r.st] || "b-neutral") + '">' + r.st + "</span></td></tr>"; }).join("") + "</tbody></table></div>" + foot(V, total, "w");
+  }
+  function draw() { $("#cq").value = L.q; $("#wq").value = V.q; $$("#contracts [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === L.tab)); }); drawC(); drawW(); }
+  function stop() { var on = $("#f-max").value !== "", s = $("#f-stop"); s.disabled = !on; if (!on) s.checked = false; $("#f-stop-t").textContent = on ? "Students can't book this advisor for the rest of a week that is full." : "Set a maximum to use this."; }
+  function form(i) {
+    var r = i == null ? null : C[i]; edit = i; $("#cs-h").textContent = r ? "Edit contract" : "Add contract"; $("#cs-p").textContent = r ? r.n : ""; $("#cs-p").hidden = !r; $("#cs-save").textContent = r ? "Save changes" : "Add contract"; $("#f-adv-f").hidden = !!r;
+    $("#f-adv-l").innerHTML = ADV.map(function (n) { return '<button class="opt" type="button" role="option" aria-selected="false">' + n + "</button>"; }).join(""); var s = $("#f-adv > span"); s.textContent = "Search for an advisor"; s.className = "ph";
+    [["from", "from"], ["to", "to"], ["req", "req"], ["tar", "tar"], ["max", "max"]].forEach(function (p) { $("#f-" + p[0]).value = r ? r[p[1]] : ""; }); $("#f-stop").checked = !!(r && r.stop); stop(); openSheet("c-sheet");
+  }
+  $("#cs-save").addEventListener("click", function () {
+    var a = $("#f-adv > span"), f = $("#f-from").value, t = $("#f-to").value, r = $("#f-req").value, n = [];
+    if (edit == null) n.push(bad("f-adv", a.classList.contains("ph") ? "Choose an advisor." : "")); n.push(bad("f-from", dt(f) ? "" : "Enter a start date.")); n.push(bad("f-to", t && (!dt(t) || (dt(f) && dt(t) <= dt(f))) ? "The end date must be after the start date." : "")); n.push(bad("f-req", r === "" ? "Enter the required hours." : ""));
+    ["f-tar", "f-max"].forEach(function (id) { var v = $("#" + id).value; n.push(bad(id, v !== "" && r !== "" && +v < +r ? "Can't be less than required." : "")); });
+    if (n.some(Boolean)) { var x = $("#c-sheet .is-invalid"); (x.querySelector("input") || x).focus(); return; }
+    var row = c(edit == null ? a.textContent : C[edit].n, f, t, +r, $("#f-tar").value, $("#f-max").value, $("#f-stop").checked); if (!done($("#c-sheet"), edit == null ? "Contract added" : "Contract saved")) return; if (edit == null) C.unshift(row); else C[edit] = row; draw();
+  });
+  function askOff(i) { edit = i; $("#od-h").textContent = "Deactivate " + C[i].n + "'s contract?"; $("#od-p").textContent = "The contract " + dates(C[i]).replace("From", "from") + " stops counting and stays under Inactive as history. It can't be reactivated. To end it on a date, edit it instead."; SM.open("off-dlg"); }
+  $("#od-yes").addEventListener("click", function () { if (SM.state === "error-saving") { SM.toast("Couldn't deactivate the contract. Try again.", true); return; } C[edit].off = true; SM.close("off-dlg"); draw(); SM.toast("Contract deactivated"); });
+  document.addEventListener("input", function (ev) { if (ev.target.id === "cq") { L.q = ev.target.value; L.page = 1; drawC(); } if (ev.target.id === "wq") { V.q = ev.target.value; V.page = 1; drawW(); } if (ev.target.id === "f-max") stop(); });
+  $("#goto").addEventListener("change", function () { var d = dt(this.value); if (d) { week = Math.floor(Math.round((d - NOW) / 864e5) / 7); drawW(); } });
+  document.addEventListener("tab", function (ev) { L.tab = ev.detail; L.page = 1; drawC(); });
+  document.addEventListener("pick", function (ev) { var k = ev.target.getAttribute("data-rppkey"), v = ev.detail.textContent; if (k) { var l = k === "c" ? L : V; l.rpp = +v; l.page = 1; draw(); } else if (ev.target.id === "wst") { V.st = v; V.page = 1; drawW(); } });
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-add]"); if (b) { form(null); return; }
+    if ((b = ev.target.closest("[data-act]"))) { if (b.getAttribute("data-act") === "edit") form(+b.getAttribute("data-key")); else askOff(+b.getAttribute("data-key")); return; }
+    if ((b = ev.target.closest("[data-week]")) && !b.disabled) { var w = +b.getAttribute("data-week"); week = w ? week + w : 0; drawW(); return; }
+    if ((b = ev.target.closest("[data-sort]"))) { var k = b.getAttribute("data-sort"); V.dir = V.by === k && V.dir === "asc" ? "desc" : "asc"; V.by = k; V.page = 1; drawW(); $('[data-sort="' + k + '"]').focus(); return; }
+    if ((b = ev.target.closest("[data-page]")) && !b.disabled) { (b.getAttribute("data-key") === "c" ? L : V).page = +b.getAttribute("data-page"); draw(); }
+  });
+  function fill(o) { Object.keys(o).forEach(function (k) { $("#f-" + k).value = o[k]; }); stop(); $("#c-sheet")._dirty = true; }
+  SM.onState(function (st) {
+    seed();
+    if (st === "loading") L.mode = V.mode = "loading"; if (st === "error-loading") L.mode = V.mode = "error"; if (st === "empty") { C = []; W = []; } if (st === "no-results") L.q = V.q = "zimmer"; if (st === "all") L.tab = "all"; if (st === "past-week") week = -2;
+    if (st === "many") for (var i = 1; i <= 54; i++) { var n = i % 8 ? ADV[i % 12].split(" ")[0] + " " + ADV[(i * 5) % 12].split(" ")[1] + " " + i : "Alexandria Montgomery-Featherstonehaugh de la Fuente " + i; C.push(c(n, "08/17/2026", i % 3 ? "" : "05/28/2027", 20 + i % 5 * 5, "", i % 4 ? "" : 48, i % 4 === 0)); W.push({ n: n, com: 18 + i % 6 * 5, bk: i % 18, held: i % 17 }); }
+    draw();
+    if (st === "add" || st === "add-errors") form(null); if (st === "add") fill({ from: "01/04/2027", req: 30, tar: 32, max: 38 }); if (st === "add-errors") { fill({ from: "01/04/2027", to: "12/18/2026", max: 20 }); $("#f-req").value = 30; $("#cs-save").click(); }
+    if (st === "edit") form(2); if (st === "unsaved") { form(2); fill({ req: 22 }); SM.open("discard"); } if (st === "deactivate") askOff(0); if (st === "error-saving") { form(2); fill({ req: 22 }); $("#cs-save").click(); }
+  });
+})();

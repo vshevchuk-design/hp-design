@@ -1,0 +1,257 @@
+@@meta
+{ "states": [["default","Default"],["menu","Row menu"],["departments","Department list"],["inactive","Inactive"],["no-results","No results"],["many","Many rows"],["add","Add category"],["add-errors","Add category, errors"],["edit","Edit category"],["deactivate","Deactivate"],["loading","Loading"],["empty","Empty"],["no-departments","No departments"],["error-loading","Error loading"],["error-saving","Error saving"],["conflict","Changed by someone else"],["read-only","Can't edit"]] }
+
+@@note
+<!--
+PAGE: Settings — Note Categories
+FOR: administrators of a department (its own categories) or of the whole institution
+PURPOSE: Sets up the categories and topics staff choose from when they write an advising note, one department at a time.
+LOOKS LIKE: the current live page (same card, fields and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/note-categories. The chosen department is probably kept as ?dept=, as on Members and Messaging (not checked). Search, status and an open form are not kept.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Departments this user may open, and in which of them they may edit: GET /arm/api/settings/advising-notes (seen on the live page).
+  - The chosen department's categories with their topics, note template, whether they are shared, and whether they are active: GET /arm/api/settings/advising-notes/categories (seen on the live page). Fetched again when the department changes.
+ACTIONS (paths from the live page's code; none was called while studying it):
+  - Choose a department; search; show active, inactive or all.
+  - Add a category (POST …/categories), edit one (PUT …/categories/{id}), deactivate or reactivate one (POST …/categories/{id}/deactivate, /activate). Categories can't be deleted.
+  - Nothing saves by itself.
+ITEMS:
+  - Category row: name (Badge "Deactivated" when off), its topics in the order saved, separated by dots ("–" on a wide screen when there are none; the line is left out on a card), Badge "All departments" when shared, a menu.
+  - Topic (in the form): a chip with an X; written by the user, not chosen from a fixed list.
+OPEN QUESTIONS:
+  1. Closing a form with changes throws them away without asking, as on the live page. Should it ask first?
+  2. A category shared with all departments: which department owns it, and may an administrator of another department edit or deactivate it? On the live page it appears in the list with the same menu.
+  3. What staff see in an existing note when its category is deactivated. The live page only says that a removed topic stays on the notes filed under it.
+  4. The live page confirms Deactivate with a second click in the menu ("Confirm: Deactivate?"). The mockup uses a ConfirmDialog that names the category. Confirm the change.
+  5. What the envelope button in the note template's toolbar does (it wasn't tried).
+  6. More than 25 rows: the live list here has no pages. The mockup adds the same pagination as Members.
+-->
+
+@@style
+/* small things base.css doesn't have */
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.seg--sm .tab { height: 32px; }
+.toolbar { justify-content: flex-start; } .toolbar .search { width: 320px; }
+.scope { display: flex; align-items: center; gap: 8px; min-width: 0; } .scope > .lbl { font-size: 12px; font-weight: 600; } .scope .pos { width: 240px; } .scope .listbox { min-width: 320px; }
+.sorth { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; color: inherit; text-transform: inherit; cursor: pointer; }
+.sorth svg { width: 16px; height: 16px; color: var(--border-strong); } th[aria-sort] .sorth svg { color: var(--icon); } th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
+.nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .nm b { font-weight: 600; overflow-wrap: anywhere; } .is-off td, .is-off b { color: var(--text-2); }
+td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu { min-width: 200px; } .menu a.mi { color: inherit; } .menu a.mi:hover { text-decoration: none; }
+.wrap-any { overflow-wrap: anywhere; }
+.err[hidden] { display: none; } .sheet__foot { justify-content: flex-end; } .sheet__head > div { flex: 1; min-width: 0; } .sheet__head p { margin-top: 4px; }
+.sheet__body h3 { font-size: 14px; font-weight: 600; } .sheet__body .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
+.field .opt-t { font-weight: 400; color: var(--text-2); } fieldset.field { margin: 0; padding: 0; border: 0; } fieldset.field legend { padding: 0; margin-bottom: 8px; font-weight: 600; } .field .crow + .crow { margin-top: 4px; }
+.pair { display: grid; grid-template-columns: 176px 144px; gap: 8px; align-items: start; } .pair .select { min-width: 0; }
+.swrow { display: flex; align-items: flex-start; gap: 12px; } .swrow > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .swrow b { font-weight: 600; } .swrow.is-disabled b, .swrow.is-disabled span { color: var(--text-muted); }
+.listbox .lb-q { width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-dim); font-size: 16px; outline-offset: -2px; } .lb-none { padding: 8px; color: var(--text-2); }
+.count2 { flex: none !important; padding: 2px 6px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 12px; font-weight: 600; }
+.ed { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .ed:focus-within { border-color: var(--focus); } .ed.is-invalid { border-color: var(--danger-text); }
+.ed__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .ed__bar .iconbtn svg { width: 18px; height: 18px; } .ed__bar .btn { padding: 0 8px; font-weight: 400; } .ed__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
+.ed__txt { min-height: 120px; padding: 12px; font-size: 16px; line-height: 1.6; outline: none; overflow-wrap: anywhere; } .ed__txt:empty::before { content: attr(data-ph); color: var(--text-muted); }
+.pager .rg { white-space: nowrap; } .listbox--up { top: auto; bottom: calc(100% + 4px); min-width: 72px; }
+@media (max-width: 1023px) {
+  .mcards td.act { display: block; } .mcards td.wide[data-label] { display: block; text-align: left; } .mcards td.wide[data-label]::before { display: block; margin: 0 0 4px; }
+  .mcards td.mc-none { display: none; }
+}
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td.wide[data-label] { flex: 2 1 280px; } }
+@media (max-width: 767px) {
+  .toolbar .scope { width: 100%; flex-direction: column; align-items: stretch; } .toolbar .scope .pos, .toolbar .search { width: 100%; } .toolbar .seg { width: 100%; } .seg--sm .tab { flex: 1; justify-content: center; }
+  .sheet__head, .sheet__foot { padding: 16px; } .sheet__body { padding: 16px; } .sheet__foot .btn { flex: 1; } .scope .listbox { min-width: 0; }
+  .card > .foot { padding: 12px 16px; }
+}
+@media (max-width: 559px) { .pair { grid-template-columns: 1fr 1fr; } }
+.field > label.crow { font-weight: 400; }
+@media (min-width: 1024px) { .tablewrap th:first-child, .tablewrap td:first-child { padding-left: 24px; } .tablewrap td.act { padding-right: 20px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 1023px) { .mcards td.act .iconbtn { margin: -6px -6px -6px 0; } }
+@media (min-width: 1024px) { .tablewrap td.mc-none:not(.act):empty::before { content: "–"; color: var(--text-2); } .tablewrap td.act { height: 56px; } }
+@media (max-width: 1023px) { .mcards tr td.mc-none.mc-none, .mcards tr td.act.mc-none { display: none; } }
+.topics { flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; } .tf.topics input { flex: 1 1 96px; min-width: 0; height: 28px; padding: 0 4px; } .topics .chip { background: var(--surface); border: 1px solid var(--border); max-width: 100%; white-space: normal; height: auto; min-height: 24px; }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Note Categories</h1><p>The categories staff pick for every advising note.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Each department keeps its own note categories, and a category can be shared with every department.</p></div></div>
+
+    <!-- state: "Loading", while the list is being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the card; no spinner -->
+    <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading note categories"><span class="sk" style="width:20%"></span><span class="sk" style="width:45%"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk" style="width:80%"></span></section>
+
+    <!-- state: "Error loading", when the list couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load note categories", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load note categories</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <section class="card" id="note-categories" aria-labelledby="c-h">
+        <div class="scard__head"><div><h2 id="c-h">Categories</h2><p class="t2">A category belongs to one department unless it's shared with all of them.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", add icon -->
+          <!-- action: opens the empty "Add note category" Sheet; the category is added to the department chosen below -->
+          <!-- rule: only for users who may edit this department's categories (State "Can't edit" is without it) -->
+          <button class="btn btn--sm" type="button" id="add" data-hide="read-only no-departments"><i data-ic="plus"></i>Add category</button></div>
+        <!-- ui-next: Toolbar | department, search and status on one row -->
+        <!-- phone: the three stack, each full width, the Department label above its field -->
+        <div class="scard__tools" data-hide="no-departments"><div class="toolbar">
+          <!-- ui-next: Field + SelectField | label "Department", on the left of the field -->
+          <!-- data: the departments this user may open, A to Z; a deactivated one ends with "(deactivated)". The first is chosen when the address names none -->
+          <!-- action: loads that department's categories; search and status stay. While loading, SkeletonLine rows replace the table -->
+          <!-- rule: only one department: its name as plain text instead of the field -->
+          <div class="scope"><span class="lbl" id="dep-l">Department</span><div class="pos"><button class="select" type="button" id="dep-b" aria-labelledby="dep-l dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="dep-lb" role="listbox" aria-labelledby="dep-l" hidden></div></div></div>
+          <!-- ui-next: SearchField | placeholder "Filter categories" -->
+          <!-- action: filters the rows as you type, by category name and topic; the X clears it -->
+          <!-- rule: no visible label on purpose (agreed exception for search); accessible label "Filter categories" -->
+          <div class="search"><i data-ic="search"></i><label class="vh" for="cats-q">Filter categories</label><input type="search" id="cats-q" data-q="cats" placeholder="Filter categories" autocomplete="off" /></div>
+          <!-- ui-next: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status" -->
+          <!-- action: changes which rows are listed, at once. Not kept in the address -->
+          <div class="seg seg--sm" id="cats-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="cats" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="cats" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="cats" aria-selected="false">All</button></div>
+        </div></div>
+        <!-- ui-next: Table | columns Name, Topics, Shared, and a last column with only a screen-reader heading "Actions". Not sortable; in the server's order (A to Z) -->
+        <!-- ui-next: Badge | tone="neutral", appearance="tint", "Deactivated", after the name of a category that is off; that row's text is grey. Badge tone="primary", appearance="tint", "All departments" in Shared; "–" for a category of one department -->
+        <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for <category name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a category that is off -->
+        <!-- rule: no menu button for users who may not edit this department's categories -->
+        <!-- action: Edit opens the Sheet with this category. Deactivate asks first (ConfirmDialog note). Reactivate works at once: toast variant="success" "<Category name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+        <!-- ui-next: EmptyState | the department has none: "There are no note categories for <department> yet. Add one so staff can file notes under it."; for a user who can't add: "<Department> has no note categories yet." Search or status finds nothing: "No note categories match these filters" -->
+        <!-- ui-next: TablePaginationControl | only when there are more than 25 rows: "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and the page buttons on the right -->
+        <!-- phone: below 1024px every row is a card. Tablet: the name, then Topics and Shared side by side, label above value. Phone: the name, then Topics under its label, full width, and Shared as label and value on one line. Facts that are empty are left out. The menu button stays top right -->
+        <div id="cats-list" data-hide="no-departments"></div>
+        <!-- ui-next: EmptyState -->
+        <!-- state: State "No departments": there are no departments this user may open; the button and the toolbar are hidden. "There are no departments you can open yet". If the institution has no departments at all and the user may add them: "No department has been added yet", with an AnchorButton variant="link" "Open Departments" under it -->
+        <div data-show="no-departments"><div class="empty" style="border-top:1px solid var(--border)"><span>There are no departments you can open yet</span></div></div>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | side panel from the right; title Text as="h2": "Add note category" or "Edit <category name>"; Cancel and Save at the bottom -->
+    <!-- state: after "Add category" (empty) or Edit in a row's menu (filled) -->
+    <!-- action: X, Cancel, Esc or a click outside closes it and drops the changes, as on the live page (OPEN QUESTIONS 1) -->
+    <!-- phone: the panel covers the whole width; the two buttons share the row -->
+    <div class="sheet" id="cat-sheet" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="cat-sheet-t">
+      <div class="sheet__head"><div><h2 id="cat-sheet-t">Add note category</h2><p class="t2">Staff choose the category, then a topic, when they write a note.</p></div>
+        <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+        <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: Alert | tone="danger" -->
+        <!-- state: after a failed save. State "Error saving": "These settings couldn't be saved. Please try again." State "Changed by someone else": "Someone else changed this category while you were editing. Close it and open it again." No permission: "You don't have permission to change these settings." If the server names a field, its message goes under that field instead -->
+        <div class="alert alert--danger" data-alert role="alert" hidden></div>
+        <!-- ui-next: Field + TextInput | label "Name", required -->
+        <!-- rule: empty: "Enter a name." Over 50 characters: "Use 50 characters or fewer." Errors show after Save is pressed and go away as the user types -->
+        <div class="field" data-f="c-name"><label for="c-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="c-name" type="text" /></div><p class="err" hidden></p></div>
+        <!-- ui-next: SwitchRow | "Offer to all departments", help "Staff in every department can file notes under it, not only this one."; off for a new category -->
+        <div class="swrow"><button class="sw" id="c-all" role="switch" type="button" aria-checked="false" aria-labelledby="c-all-l"></button><div><b id="c-all-l">Offer to all departments</b><span class="hint">Staff in every department can file notes under it, not only this one.</span></div></div>
+        <!-- ui-next: Field + MultiSelectCombobox | label "Topics", optional; free entries: each one becomes a chip with an X; placeholder "Add topics"; hint "Type a topic and press Enter. A topic removed here stays on the notes filed under it." -->
+        <!-- rule: Enter adds the typed topic; an empty or repeated one is ignored. Text typed but not entered is not saved. A message from the server shows under the field -->
+        <!-- phone: chips wrap onto more lines -->
+        <div class="field" data-f="c-top"><label for="c-top">Topics <span class="opt-t">(optional)</span></label><div class="tf topics" id="c-chips"><input id="c-top" type="text" placeholder="Add topics" /></div><p class="hint">Type a topic and press Enter. A topic removed here stays on the notes filed under it.</p><p class="err" hidden></p></div>
+        <!-- ui-next: none | needs a new component: rich text editor — label "Note template", toolbar: undo, redo, paragraph style, bold, italic, underline, strikethrough, code, align, link, envelope (OPEN QUESTIONS 5); placeholder "Starts every note in this category." -->
+        <!-- rule: optional. The live page shows no visible label here; it needs one -->
+        <!-- phone: the toolbar wraps onto two lines -->
+        <div class="field"><span class="lbl" id="c-tpl-l">Note template <span class="opt-t">(optional)</span></span><div id="c-tpl"></div></div>
+        <!-- state: only in "Add note category" -->
+        <p class="hint" id="c-new">New categories start active.</p>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the panel without saving -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Saving…" -->
+        <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Then saves the category. Worked: the panel closes, the row appears or changes, toast variant="success" "<Category name> added" or "<Category name> saved". Failed: the panel stays open with the entries and shows the Alert at its top -->
+        <button class="btn btn--primary" type="button" id="cat-save">Save</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | "Cancel" (variant="outline") and the action (variant="danger") -->
+    <!-- state: after Deactivate in a row's menu -->
+    <!-- data: texts: title "Deactivate <name>?"; text "Staff can no longer choose it for new notes. You can reactivate it later."; for a shared category "Staff in every department can no longer choose it for new notes. You can reactivate it later."; button "Deactivate" -->
+    <!-- action: Cancel changes nothing. The red button does it: the row leaves Active and is listed under Inactive, toast variant="success" "<Name> deactivated". Failed: the window closes, nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="confirm" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-p"><h2 id="cf-t"></h2><p id="cf-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="cf-y"></button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  // a list: search, status, sorting, rows per page
+  var LISTS = {};
+  function List(o) { o.reset = function () { o.q = ""; o.st = "active"; o.sort = o.sort0 ? o.sort0.slice() : null; o.page = 1; o.size = 25; var i = $("#" + o.id + "-q"); if (i) i.value = ""; $$("#" + o.id + "-st [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === "active")); }); }; LISTS[o.id] = o; o.reset(); return o; }
+  function draw(o) {
+    var rows = o.rows().filter(function (r) { return (!o.status || o.st === "all" || (o.st === "active") === !r.off) && (!o.q || o.match(r, o.q.trim().toLowerCase())); });
+    var c = o.sort && o.cols.filter(function (x) { return x.sort && x.h === o.sort[0]; })[0];
+    if (c) rows.sort(function (a, b) { return String(c.sort(a)).localeCompare(String(c.sort(b))) * o.sort[1]; });
+    var el = $("#" + o.id + "-list"), total = rows.length, pages = Math.max(1, Math.ceil(total / o.size)); o.page = Math.min(o.page, pages);
+    if (!total) { el.innerHTML = '<div class="empty" style="border-top:1px solid var(--border)"><span>' + esc(o.q || o.st !== "active" ? o.none : o.empty()) + "</span></div>"; return; }
+    var at = (o.page - 1) * o.size, show = rows.slice(at, at + o.size), can = o.can();
+    var cols = o.cols.filter(function (x) { return !x.when || x.when(); });
+    el.innerHTML = '<div class="tablewrap mcards" style="border-top:1px solid var(--border)"><table><colgroup>' + cols.map(function (x) { return "<col" + (x.w ? ' style="width:' + x.w + '"' : "") + ">"; }).join("") + (can ? '<col style="width:64px">' : "") + "</colgroup><thead><tr>" +
+      cols.map(function (x) { var on = o.sort && x.h === o.sort[0]; return "<th" + (on ? ' aria-sort="' + (o.sort[1] > 0 ? "ascending" : "descending") + '"' : "") + ">" + (x.sort ? '<button class="sorth" type="button" data-sort="' + x.h + '" data-l="' + o.id + '">' + x.h + ic("chevD") + "</button>" : x.h) + "</th>"; }).join("") + (can ? '<th><span class="vh">Actions</span></th>' : "") + "</tr></thead><tbody>" +
+      show.map(function (r, i) { var id = o.id + "-m" + i; return '<tr class="' + (r.off ? "is-off" : "") + '">' + cols.map(function (x, n) { var v = x.cell(r); return "<td" + (n ? ' data-label="' + x.h + '"' : "") + (x.cls ? ' class="' + x.cls + (v ? "" : " mc-none") + '"' : v ? "" : ' class="mc-none"') + ">" + v + "</td>"; }).join("") +
+        (can ? !o.menu(r) ? '<td class="act mc-none"></td>' : '<td class="act mc-top"><span class="pos"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(r.name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><div class="menu" role="menu" id="' + id + '" hidden>' + o.menu(r).map(function (m) { return m === "-" ? '<div class="mi-sep"></div>' : m.href ? '<a class="mi" role="menuitem" href="' + m.href + '"' + (m.nogo ? ' data-nogo="' + esc(m.nogo) + '"' : "") + ">" + ic(m.i) + m.l + "</a>" : '<button class="mi' + (m.d ? " mi--danger" : "") + '" role="menuitem" type="button" data-act="' + m.k + '" data-l="' + o.id + '" data-id="' + r.id + '">' + ic(m.i) + m.l + "</button>"; }).join("") + "</div></span></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      (total > 25 ? '<div class="foot"><span class="rpp"><span id="' + o.id + '-rl">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="' + o.id + '-rl" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + o.id + '-rpp"><span>' + o.size + "</span>" + ic("chevD") + '</button><div class="listbox listbox--up" role="listbox" id="' + o.id + '-rpp" data-l="' + o.id + '" hidden>' + [25, 50, 100].map(function (n) { return '<button class="opt" type="button" role="option" aria-selected="' + (n === o.size) + '">' + n + "</button>"; }).join("") + '</div></span></span><span class="pager"><span class="rg">' + (at + 1) + "–" + (at + show.length) + " of " + total + '</span><span class="pages"><button type="button" aria-label="Previous page" data-l="' + o.id + '" data-pg="' + (o.page - 1) + '"' + (o.page < 2 ? " disabled" : "") + ">" + ic("chevL") + "</button>" + Array.apply(null, Array(pages)).map(function (_, i) { return '<button type="button" data-l="' + o.id + '" data-pg="' + (i + 1) + '"' + (i + 1 === o.page ? ' aria-current="page"' : "") + ">" + (i + 1) + "</button>"; }).join("") + '<button type="button" aria-label="Next page" data-l="' + o.id + '" data-pg="' + (o.page + 1) + '"' + (o.page >= pages ? " disabled" : "") + ">" + ic("chev") + "</button></span></span></div>" : "");
+  }
+  document.addEventListener("input", function (e) { var l = e.target.getAttribute("data-q"); if (l) { LISTS[l].q = e.target.value; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("tab", function (e) { var l = e.target.getAttribute("data-l"); if (l) { LISTS[l].st = e.detail; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("pick", function (e) { if (/-rpp$/.test(e.target.id)) { var o = LISTS[e.target.getAttribute("data-l")]; o.size = +e.detail.textContent; o.page = 1; draw(o); } });
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-sort]"))) { var o = LISTS[b.getAttribute("data-l")], h = b.getAttribute("data-sort"); o.sort = [h, o.sort && o.sort[0] === h ? -o.sort[1] : 1]; o.page = 1; draw(o); $('[data-sort="' + h + '"]').focus(); }
+    else if ((b = e.target.closest("[data-pg]"))) { LISTS[b.getAttribute("data-l")].page = +b.getAttribute("data-pg"); draw(LISTS[b.getAttribute("data-l")]); }
+    else if ((b = e.target.closest("[data-nogo]"))) { e.preventDefault(); SM.toast(b.getAttribute("data-nogo")); }
+    else if ((b = e.target.closest("[data-act]"))) { var L = LISTS[b.getAttribute("data-l")], r = L.rows().filter(function (x) { return String(x.id) === b.getAttribute("data-id"); })[0]; L.act(b.getAttribute("data-act"), r); }
+  });
+  // form helpers
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(":scope > .err", w); $$(".tf, .select, .ed", w).forEach(function (x) { x.classList.toggle("is-invalid", !!m); }); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + esc(m) + "</span>" : ""; return !!m; }
+  function clearErrs(id) { $$("#" + id + " [data-f]").forEach(function (w) { if ($(":scope > .err", w)) err(w.getAttribute("data-f"), ""); }); alertIn(id, ""); }
+  function alertIn(id, m) { var a = $("#" + id + " [data-alert]"); a.hidden = !m; a.innerHTML = m ? ic("err") + "<div><p>" + esc(m) + "</p></div>" : ""; if (m) $("#" + id + " .sheet__body").scrollTop = 0; }
+  function pick(id, opts, val, o) { // fill a SelectField
+    o = o || {}; var lb = $("#" + id + "-lb"), tr = $('[aria-controls="' + id + '-lb"] > span'), cur = opts.filter(function (x) { return x === val; })[0];
+    lb.innerHTML = (o.search ? '<input class="lb-q" type="text" placeholder="' + (o.ph2 || "Search") + '" aria-label="Search" data-lbq>' : "") + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '"' + (o.ask ? " hidden" : "") + "><span>" + esc(x) + "</span>" + '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SM_ICONS.check + '"/></svg></button>'; }).join("") + '<p class="lb-none"' + (o.ask ? "" : " hidden") + ">" + (o.ask || "No matches") + "</p>";
+    lb._ask = o.ask; tr.textContent = cur || o.ph || ""; tr.classList.toggle("ph", !cur);
+  }
+  function picked(id) { var s = $("#" + id + '-lb [aria-selected="true"]'); return s ? s.textContent.trim() : ""; }
+  document.addEventListener("input", function (e) { if (!e.target.hasAttribute("data-lbq")) return; var lb = e.target.parentNode, q = e.target.value.trim().toLowerCase(), n = 0; $$(".opt", lb).forEach(function (x) { var on = x.textContent.toLowerCase().indexOf(q) >= 0 && !(lb._ask && !q); x.hidden = !on; n += on; }); var p = $(".lb-none", lb); p.hidden = n > 0; p.textContent = lb._ask && !q ? lb._ask : "No matches"; });
+  function sw(id, on) { $("#" + id).setAttribute("aria-checked", String(!!on)); }
+  function isOn(id) { return $("#" + id).getAttribute("aria-checked") === "true"; }
+  function busy() { return /error-saving/.test(SM.state); }
+  var FAIL = "These settings couldn't be saved. Please try again.";
+  function saved(id, msg) { SM.close(id); SM.toast(msg); }
+  function confirm(title, text, btn, yes) { $("#cf-t").textContent = title; $("#cf-p").textContent = text; $("#cf-y").textContent = btn; confirm.yes = yes; SM.open("confirm"); }
+  $("#cf-y").addEventListener("click", function () { SM.close("confirm"); if (busy()) return SM.toast("Couldn't save. Nothing has changed. Try again.", true); confirm.yes(); });
+  function menuOpen(l, i) { var b = $$("#" + l + "-list td.act .iconbtn")[i || 0]; if (b) b.click(); }
+  SM.onState(function () { $("#about").hidden = true; $("#about-btn").setAttribute("aria-expanded", "false"); });
+  function EDITOR(lid, txt, ph) { var P = { undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z", redo: "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z", bold: "M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z", italic: "M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z", under: "M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z", strike: "M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z", code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z", align: "M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z", link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" };
+    function b(k, l) { return '<button class="iconbtn" type="button" aria-label="' + l + '">' + (k === "mail" ? ic("mail") : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + P[k] + '"/></svg>') + "</button>"; }
+    return '<div class="ed"><div class="ed__bar">' + b("undo", "Undo") + b("redo", "Redo") + '<i class="ed__sep"></i><button class="btn btn--sm btn--ghost" type="button">Normal' + ic("chevD") + '</button><i class="ed__sep"></i>' + b("bold", "Bold") + b("italic", "Italic") + b("under", "Underline") + b("strike", "Strikethrough") + b("code", "Code") + b("align", "Align") + b("link", "Link") + b("mail", "Email link") + '</div><div class="ed__txt" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="' + lid + '" data-ph="' + esc(ph || "") + '">' + esc(txt).replace(/\n/g, "<br>") + "</div></div>"; }
+  var DEPTS = ["Academic Advising", "Admissions & Records", "CalWORKs", "Career and Talent Development", "Center for First-Year Advising, Transfer Student Support, and Academic Recovery Services", "Counseling", "Disability Resource Center", "Grad - Admissions", "Health Careers", "Office of the Registrar", "Student Mentoring", "Transfer Center", "Tutoring Center", "Veterans Resource Center"];
+  function can() { return SM.state !== "read-only"; }
+  function nm(r) { return '<span class="nm"><b>' + esc(r.name) + "</b>" + (r.off ? '<span class="badge b-neutral">Deactivated</span>' : "") + "</span>"; }
+  function byName(a, b) { return a.name.localeCompare(b.name); }
+  document.addEventListener("input", function (e) { var w = e.target.closest(".sheet [data-f]"); if (w && $(":scope > .err", w)) err(w.getAttribute("data-f"), ""); });
+  var editing, FAILROW = "Couldn't save. Nothing has changed. Try again.", CONFLICT = function (n) { return "Someone else changed this " + n + " while you were editing. Close it and open it again."; };
+  var cats, dept, topics;
+  function base() { return [{ name: "Advisor Outreach", topics: [] }, { name: "Degree Planning", topics: ["Four-year plan", "Remaining requirements", "Change of catalog"], tpl: "Goals for this term:\n\nCourses discussed:\n\nNext steps:" }, { name: "General", topics: ["15-Unit Schedule", "Declare Major", "Major-Specific Courses"], all: 1 }, { name: "Transfer Evaluation", topics: [], all: 1 }, { name: "Orientation Check-In", topics: ["First week"], off: true }]; }
+  function fresh(k) { cats = k === "empty" ? [] : base(); if (k === "many") for (var i = 1; i <= 57; i++) cats.push({ name: ["Follow-Up After Academic Recovery Workshop, Group ", "Program Review ", "Coordination with the Disability Resource Center on Testing Accommodations "][i % 3] + i, topics: ["Attendance", "Study skills", "Repeat courses", "Financial aid"].slice(0, i % 5), all: i % 4 === 0 }); cats.sort(byName).forEach(function (c, i) { c.id = i + 1; }); }
+  List({ id: "cats", rows: function () { return cats.slice(); }, can: can, status: true, none: "No note categories match these filters", empty: function () { return can() ? "There are no note categories for " + dept + " yet. Add one so staff can file notes under it." : dept + " has no note categories yet."; },
+    match: function (r, q) { return (r.name + " " + r.topics.join(" ")).toLowerCase().indexOf(q) >= 0; },
+    menu: function (r) { return [{ k: "edit", l: "Edit", i: "edit" }, r.off ? { k: "on", l: "Reactivate", i: "ok" } : { k: "off", l: "Deactivate", i: "stop", d: 1 }]; },
+    act: function (k, r) { if (k === "edit") openCat(r); if (k === "on") { if (busy()) return SM.toast(FAILROW, true); r.off = false; draw(LISTS.cats); SM.toast(r.name + " reactivated"); } if (k === "off") confirm("Deactivate " + r.name + "?", (r.all ? "Staff in every department" : "Staff") + " can no longer choose it for new notes. You can reactivate it later.", "Deactivate", function () { r.off = true; draw(LISTS.cats); SM.toast(r.name + " deactivated"); }); },
+    cols: [{ h: "Name", w: "30%", cell: nm }, { h: "Topics", cls: "wide", cell: function (r) { return r.topics.length ? esc(r.topics.join(" · ")) : ""; } }, { h: "Shared", w: "172px", cell: function (r) { return r.all ? '<span class="badge">All departments</span>' : ""; } }] });
+  function chips() { $$("#c-chips .chip").forEach(function (c) { c.remove(); }); topics.forEach(function (t, i) { var s = document.createElement("span"); s.className = "chip"; s.innerHTML = esc(t) + '<button type="button" data-rmtopic="' + i + '" aria-label="Remove ' + esc(t) + '">' + ic("x") + "</button>"; $("#c-chips").insertBefore(s, $("#c-top")); }); $("#c-top").placeholder = topics.length ? "" : "Add topics"; }
+  function openCat(r) { editing = r; clearErrs("cat-sheet"); $("#cat-sheet-t").textContent = r ? "Edit " + r.name : "Add note category"; $("#c-name").value = r ? r.name : ""; sw("c-all", r && r.all); topics = r ? r.topics.slice() : []; $("#c-top").value = ""; chips(); $("#c-tpl").innerHTML = EDITOR("c-tpl-l", r && r.tpl || "", "Starts every note in this category."); $("#c-new").hidden = !!r; SM.open("cat-sheet"); }
+  function check() { var n = $("#c-name").value.trim(); if (!err("c-name", !n ? "Enter a name." : n.length > 50 ? "Use 50 characters or fewer." : "")) return true; $("#c-name").focus(); }
+  $("#cat-save").addEventListener("click", function () { if (!check()) return; if (busy()) return alertIn("cat-sheet", FAIL); var r = editing || { id: Date.now() }; r.name = $("#c-name").value.trim(); r.all = isOn("c-all"); r.topics = topics; r.tpl = $("#c-tpl .ed__txt").innerText.trim(); if (!editing) cats.push(r); cats.sort(byName); draw(LISTS.cats); saved("cat-sheet", r.name + (editing ? " saved" : " added")); });
+  $("#c-top").addEventListener("keydown", function (e) { if (e.key !== "Enter") return; e.preventDefault(); var v = this.value.trim(); if (v && topics.indexOf(v) < 0) topics.push(v); this.value = ""; chips(); });
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-rmtopic]"); if (b) { topics.splice(+b.getAttribute("data-rmtopic"), 1); chips(); $("#c-top").focus(); } });
+  $("#add").addEventListener("click", function () { openCat(null); });
+  document.addEventListener("pick", function (e) { if (e.target.id === "dep-lb") { dept = picked("dep"); cats = dept === "Academic Advising" ? base() : base().filter(function (c) { return c.all; }).concat([{ name: "Intake", topics: ["First visit", "Paperwork"] }]); cats.sort(byName).forEach(function (c, i) { c.id = i + 1; }); draw(LISTS.cats); } });
+  SM.onState(function (k) {
+    dept = "Academic Advising"; pick("dep", DEPTS, dept); fresh(k); var L = LISTS.cats; L.reset(); var by = function (n) { return cats.filter(function (c) { return c.name === n; })[0]; };
+    if (k === "no-results") L.q = $("#cats-q").value = "housing"; draw(L); if (k === "inactive") $('[data-tab="inactive"]').click();
+    if (k === "menu") setTimeout(function () { menuOpen("cats", 1); }); if (k === "departments") setTimeout(function () { $("#dep-b").click(); });
+    if (/^add/.test(k)) openCat(null); if (k === "add-errors") check(); if (k === "edit" || k === "error-saving" || k === "conflict") openCat(by("Degree Planning"));
+    if (k === "error-saving") alertIn("cat-sheet", FAIL); if (k === "conflict") alertIn("cat-sheet", CONFLICT("category")); if (k === "deactivate") L.act("off", by("Degree Planning"));
+  });
+})();

@@ -333,8 +333,9 @@ body { min-height: 100vh; }
   .mk { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .mk > * { flex: none; }
   .phead .btn--ghost { margin-left: -12px; } .scard__head { flex-wrap: nowrap; } .scard__head:has(.scard__acts) { flex-wrap: wrap; }
   .dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; } .dl dd { text-align: right; } .dl dd + dt { margin-top: 0; }
-  .scard__foot > .badge { flex: 0 0 auto; margin-right: calc(100% - 140px); }
+  .scard__foot { justify-content: flex-start; } .scard__foot > .badge { flex: 0 0 auto; margin-right: calc(100% - 140px); }
 }
+.toast { width: max-content; max-width: min(480px, calc(100vw - 32px)); }
 
 
 </style>
@@ -496,6 +497,8 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   function lock() { document.documentElement.style.overflow = $$(".sheet, .dlg").some(function (x) { return !x.hidden; }) ? "hidden" : ""; }
   var last; SM.open = function (id) { var e = document.getElementById(id); if (!e) return; last = document.activeElement; e.hidden = false; lock(); var f = $("input, select, textarea, button", $(".sheet__body, .dlg__win", e) || e); if (f) f.focus({ preventScroll: true }); };
   SM.close = function (e) { e = typeof e === "string" ? document.getElementById(e) : e; if (!e) return; e.hidden = true; lock(); if (last && last.focus) last.focus({ preventScroll: true }); };
+  // keeps an opened popover or menu inside the screen
+  SM.fit = function (m) { m.style.translate = ""; var r = m.getBoundingClientRect(), w = document.documentElement.clientWidth, d = r.right > w - 8 ? w - 8 - r.right : 0; if (r.left + d < 8) d = 8 - r.left; if (d) m.style.translate = d + "px 0"; };
   // unsaved: a card with data-save shows its footer when something in it changes
   SM.dirty = function (card, on) { if (!card) return; card.classList.toggle("is-dirty", on); var f = $("[data-savefoot]", card); if (f) f.hidden = !on; var n = $$(".card.is-dirty").length > 0; $$("[data-unsaved]").forEach(function (b) { b.hidden = !n; }); };
   // Cancel puts the card back as it was; Save keeps what is there now
@@ -515,7 +518,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   document.addEventListener("click", function (ev) {
     var t = ev.target, b;
     if ((b = t.closest("[data-go]"))) { SM.set(b.getAttribute("data-go")); return; }
-    if ((b = t.closest("[aria-controls]")) && document.getElementById(b.getAttribute("aria-controls")) && /menu|listbox|popover/.test(document.getElementById(b.getAttribute("aria-controls")).className)) { var m = document.getElementById(b.getAttribute("aria-controls")), was = m.hidden; closeFloat(); m.hidden = !was; b.setAttribute("aria-expanded", String(was)); return; }
+    if ((b = t.closest("[aria-controls]")) && document.getElementById(b.getAttribute("aria-controls")) && /menu|listbox|popover/.test(document.getElementById(b.getAttribute("aria-controls")).className)) { var m = document.getElementById(b.getAttribute("aria-controls")), was = m.hidden; closeFloat(); m.hidden = !was; b.setAttribute("aria-expanded", String(was)); if (was) SM.fit(m); return; }
     if ((b = t.closest('.sw[role="switch"]')) && !b.disabled) { b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); SM.dirty(b.closest("[data-save]"), true); b.dispatchEvent(new CustomEvent("sw", { bubbles: true })); return; }
     if ((b = t.closest(".listbox [role=option]"))) { var lb = b.closest(".listbox"); if (!lb.hasAttribute("aria-multiselectable")) { $$("[role=option]", lb).forEach(function (o) { o.setAttribute("aria-selected", String(o === b)); }); var tr = $('[aria-controls="' + lb.id + '"] > span'); if (tr) { tr.textContent = b.getAttribute("data-label") || b.textContent.trim(); tr.classList.remove("ph"); } closeFloat(); } else b.setAttribute("aria-selected", String(b.getAttribute("aria-selected") !== "true")); SM.dirty(b.closest("[data-save]"), true); lb.dispatchEvent(new CustomEvent("pick", { bubbles: true, detail: b })); return; }
     if ((b = t.closest("[data-tab]"))) { $$("[data-tab]", b.parentNode).forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); }); b.dispatchEvent(new CustomEvent("tab", { bubbles: true, detail: b.getAttribute("data-tab") })); }

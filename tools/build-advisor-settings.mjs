@@ -86,6 +86,23 @@ ${js}
   fs.writeFileSync(path.join(out, slug + ".html"), html);
   return slug;
 }
+// index.html: every page with who it is for, what it does, its data calls and states — read from the page notes
+function index() {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const field = (n, k) => { const m = n.match(new RegExp(`^${k}:\\s*([\\s\\S]*?)(?=\\n[A-Z][A-Z ]+[:(]|\\n[A-Z ]+ \\(|-->)`, "m")); return m ? m[1].replace(/\s+/g, " ").replace(/\s*\((?:which permission|OPEN QUESTIONS)[^)]*\)/g, "").trim() : ""; };
+  const row = ([s, l]) => { const t = read(s + ".html"), n = part(t, "note"), st = JSON.parse(part(t, "meta")).states; const q = (n.split(/OPEN QUESTIONS/).pop().match(/^\s*\d+\./gm) || []).length;
+    return `<tr><td><a href="${s}.html"><b>${l}</b></a><br><span>${st.length} states · ${q} open questions</span></td><td>${esc(field(n, "PURPOSE"))}</td><td>${esc(field(n, "FOR"))}</td></tr>`; };
+  fs.writeFileSync(path.join(out, "index.html"), `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Settings mockups</title><style>
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 200 800; src: url("data:font/woff2;base64,${font}") format("woff2"); }
+${read("base.css")}
+.ix { max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 24px; } .ix table { table-layout: fixed; } .ix td { vertical-align: top; } .ix td:first-child { padding-left: 24px; } .ix td span, .ix td + td { color: var(--text-2); font-size: 12px; } .ix td:first-child { width: 28%; } .ix td:last-child { width: 32%; }
+@media (max-width: 767px) { .ix { padding: 24px 16px; } .ix tr { display: block; padding: 12px 16px; border-top: 1px solid var(--border); } .ix td, .ix td:first-child, .ix td:last-child { display: block; width: auto; padding: 2px 0; border: 0; } }
+</style></head><body><main class="ix"><div class="phead"><div><h1>Settings mockups</h1><p>${all.length} pages of advisor Settings. Each file opens on its own, with developer notes inside and its states in the dark bar.</p></div></div>
+${nav.map(([g, items]) => `<section class="card panel"><div class="scard__head"><div><h2>${g || items[0][1]}</h2></div></div><table><tbody>${items.map(row).join("")}</tbody></table></section>`).join("\n")}
+</main></body></html>`);
+}
 const want = process.argv.slice(2);
 const done = all.filter(([s]) => (!want.length || want.includes(s)) && fs.existsSync(path.join(src, s + ".html"))).map(([s, l]) => build(s, l));
 console.log("built", done.length, "of", all.length, done.join(", "));
+if (!want.length && done.length === all.length) index();

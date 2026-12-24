@@ -1,0 +1,132 @@
+@@meta
+{ "states": [["default","Default"],["unsaved","Unsaved"],["invalid","Invalid value"],["differ","Some services differ"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Drop-Ins
+FOR: staff who manage scheduling settings for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Sets the default rules for drop-in queues: when students can join, and when waiting students are taken out.
+LOOKS LIKE: the current live page (same cards, fields, order and limits), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/drop-ins
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (paths seen on the live page; which field fills what is read from the names, not from the responses):
+  - The five times and the switch: the institution's scheduling settings, GET /scheduling/institution-settings.
+  - How many services use these defaults: most likely GET /scheduling/lookups/service-defaults (OPEN QUESTIONS 2).
+  - Which services or departments use their own value: most likely GET /scheduling/services/setting-differences (OPEN QUESTIONS 2).
+  - Whether this user may open the page: GET /arm/api/settings/access.
+ACTIONS: change a time; turn a rule on or off; save or cancel each card on its own; read more about a setting; see which services use their own value; open About this section.
+ITEMS:
+  - Time setting: NumberField with the setting's name, one line of help and "minutes" after the number. Required, a whole number from 0 to 1440 (24 hours). Message for any of them: "Enter a whole number from 0 to 1440." An InfoButton only where there is more to say.
+  - Rule: SwitchRow with its name, one line of help and an InfoButton. No validation.
+  - Difference line (any setting): how many services or departments use their own value, with "See which".
+OPEN QUESTIONS:
+  1. Which roles can change these settings, and does anyone see them read-only?
+  2. Which call gives the number of services, and which one the differences?
+  3. No service used its own value when the live page was studied, so the difference line and its list are proposed. How does the live page show them, and do they link to the service?
+  4. What 0 means for "Longest pause" and "Ask students to confirm every" (turned off, or straight away?). The live page explains 0 only for the first two times.
+  5. The live page repeats "These defaults apply to all 18 services" in both cards. Here it is said once, above them. Can the two numbers ever differ?
+  6. What should the page say when Drop-ins is off in Scheduling Features?
+  7. What the live API answers when a save fails, and whether another admin's change in the meantime is detected.
+-->
+
+@@style
+.applies { color: var(--text-2); }
+.srow > .tf--unit { width: 160px; } .srow .err { margin-top: 4px; grid-column: 1 / -1; justify-self: end; }
+.differ { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; } .differ .linkbtn { font-size: 12px; } .differ ul { margin: 4px 0 0; padding: 0; list-style: none; } .differ li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--border); } .differ li:first-child { border-top: 0; }
+.differ .popover { top: 24px; left: 0; font-size: 14px; }
+.lblrow { display: inline-flex; align-items: center; gap: 4px; } .lblrow label { font-weight: 600; }
+.lblrow .popover { top: 28px; left: -120px; font-weight: 400; }
+@media (max-width: 767px) { .differ { position: relative; } .differ .pos { position: static; } .differ .popover { width: 100%; } .srow > .tf--unit { width: 100%; } .srow .err { justify-self: start; } .lblrow .popover { left: auto; right: -40px; width: 280px; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Drop-Ins</h1><p>When students can join a drop-in queue, and when waiting students are taken out of it.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>These rules decide how drop-in queues behave across services. A service or department can set its own values, which are used instead.</p></div></div>
+
+    <!-- state: "Loading", while the settings are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:50%"></span></section><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:50%"></span></section></div>
+
+    <!-- state: "Error loading", when the settings couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load drop-in settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the settings again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load drop-in settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Text | as="p", grey -->
+      <!-- data: the number of services these defaults cover -->
+      <!-- rule: with one service, "This default applies to 1 service, unless it sets its own." -->
+      <p class="applies">These defaults apply to all 18 services, unless a service or department sets its own.</p>
+
+      <!-- ui-next: Card -->
+      <!-- data: two times and one rule about joining -->
+      <!-- rule: the fields are always open, as on the live page; there is no Edit button -->
+      <section class="card" id="joining" data-save aria-labelledby="j-h">
+        <div class="scard__head"><div><h2 id="j-h">Joining hours</h2><p class="t2">When students can join. This doesn't change when advisors serve them.</p></div></div>
+        <!-- ui-next: NumberField | label "Join before opening", hint under the label, "minutes" after the number, InfoButton after the label -->
+        <!-- action: marks the card as changed; saved with "Save joining hours". The InfoButton opens a Popover with one or two more sentences -->
+        <!-- rule: required, a whole number from 0 to 1440. Anything else: InlineAlert tone="error" under the field, "Enter a whole number from 0 to 1440." (State "Invalid value"), shown on leaving the field and on Save; Save doesn't send anything until it is fixed. The same for every time on this page -->
+        <!-- phone: the field goes under its label, full width -->
+        <div class="srow"><div class="srow__text"><div class="lblrow"><label for="f1">Join before opening</label><span class="pos"><button class="infobtn" type="button" aria-label="About Join before opening" aria-expanded="false" aria-controls="p1"><i data-ic="info"></i></button><span class="popover" id="p1" hidden>Students who join early keep their place in line, first come, first served. With 0, joining opens when the hours start.</span></span></div><span id="h1">How long before drop-in hours start students can join the queue.</span></div><div class="tf tf--unit"><input id="f1" type="number" min="0" max="1440" value="0" aria-describedby="h1" /><span>minutes</span></div></div>
+        <div class="srow"><div class="srow__text"><div class="lblrow"><label for="f2">Stop new joins before closing</label><span class="pos"><button class="infobtn" type="button" aria-label="About Stop new joins before closing" aria-expanded="false" aria-controls="p2"><i data-ic="info"></i></button><span class="popover" id="p2" hidden>Gives advisors time to see everyone already in line. With 0, students can join until closing.</span></span></div><span id="h2">How long before drop-in hours end the queue stops taking new students.</span></div><div class="tf tf--unit"><input id="f2" type="number" min="0" max="1440" value="15" aria-describedby="h2" /><span>minutes</span></div>
+          <!-- ui-next: Text | small, followed by a Button variant="link" "See which" -->
+          <!-- data: how many services or departments use their own value for this setting -->
+          <!-- state: only while at least one of them does (State "Some services differ") -->
+          <!-- action: "See which" opens a Popover listing each service or department and its value. Read only -->
+          <div class="differ" data-show="differ"><span class="t2">2 services set their own.</span><span class="pos"><button class="linkbtn" type="button" aria-expanded="false" aria-controls="dl" aria-label="See which services set their own time to stop new joins">See which</button><div class="popover" id="dl" hidden><b>Stop new joins before closing</b><ul><li><span>Quick Question</span><span>5 minutes</span></li><li><span>Registration Help</span><span>30 minutes</span></li></ul></div></span></div></div>
+        <!-- ui-next: SwitchRow | name with an InfoButton after it, one line of help, the switch on the right -->
+        <!-- action: marks the card as changed; saved with "Save joining hours" -->
+        <div class="srow"><div class="srow__text"><b><span id="sw1">Stop joins when the wait outlasts the day</span><span class="pos lblrow"><button class="infobtn" type="button" aria-label="About Stop joins when the wait outlasts the day" aria-expanded="false" aria-controls="p3"><i data-ic="info"></i></button><span class="popover" id="p3" hidden>The expected wait is worked out from staffing, booked appointments and how long visits usually take. Useful together with Join before opening, so an early line can't outgrow the day.</span></span></b><span>Turns new students away once the expected wait runs past the end of drop-in hours.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="sw1"></button></div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save; the same row on every settings card -->
+        <!-- state: only once something in the card has changed (State "Unsaved") -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts every value back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves only this card. Worked: toast variant="success" "Joining hours saved" and the row disappears. Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" data-dosave="Joining hours saved">Save joining hours</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: three times about taking students out of the queue -->
+      <section class="card" id="clearing" data-save aria-labelledby="c-h">
+        <div class="scard__head"><div><h2 id="c-h">Clearing the queue</h2><p class="t2">When students who aren't being served are taken out.</p></div></div>
+        <!-- ui-next: NumberField | as in Joining hours: label, hint, "minutes", and an InfoButton where there is more to say -->
+        <!-- action: marks the card as changed; saved with "Save clearing the queue" -->
+        <!-- rule: as in Joining hours -->
+        <!-- phone: the field goes under its label, full width -->
+        <div class="srow"><div class="srow__text"><label for="f3">Keep the queue after closing</label><span id="h3">How long students stay in the queue after it closes, so advisors can finish.</span></div><div class="tf tf--unit"><input id="f3" type="number" min="0" max="1440" value="20" aria-describedby="h3" /><span>minutes</span></div></div>
+        <div class="srow"><div class="srow__text"><div class="lblrow"><label for="f4">Longest pause</label><span class="pos"><button class="infobtn" type="button" aria-label="About Longest pause" aria-expanded="false" aria-controls="p4"><i data-ic="info"></i></button><span class="popover" id="p4" hidden>A student can step away once per visit and keep their place.</span></span></div><span id="h4">How long a student can stay paused before they're taken out.</span></div><div class="tf tf--unit"><input id="f4" type="number" min="0" max="1440" value="60" aria-describedby="h4" /><span>minutes</span></div></div>
+        <div class="srow"><div class="srow__text"><div class="lblrow"><label for="f5">Ask students to confirm every</label><span class="pos"><button class="infobtn" type="button" aria-label="About Ask students to confirm every" aria-expanded="false" aria-controls="p5"><i data-ic="info"></i></button><span class="popover" id="p5" hidden>A student who doesn't answer is taken out after twice this long.</span></span></div><span id="h5">How often waiting students must confirm they're still there.</span></div><div class="tf tf--unit"><input id="f5" type="number" min="0" max="1440" value="120" aria-describedby="h5" /><span>minutes</span></div></div>
+        <!-- card save row, as in Joining hours. Success toast "Clearing the queue saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Clearing the queue saved">Save clearing the queue</button></div>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  function check(i) {
+    var bad = !/^\d+$/.test(i.value) || +i.value > 1440, row = i.closest(".srow"), e = $(".err", row);
+    i.closest(".tf").classList.toggle("is-invalid", bad); i.setAttribute("aria-invalid", String(bad));
+    if (bad && !e) row.insertAdjacentHTML("beforeend", '<p class="err" role="alert">' + SM.icon("err") + "Enter a whole number from 0 to 1440.</p>"); else if (!bad && e) e.remove();
+    return !bad;
+  }
+  document.addEventListener("focusout", function (ev) { if (ev.target.matches && ev.target.matches('.srow input[type="number"]')) check(ev.target); });
+  // capture: an invalid card never reaches the shared fake save
+  document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-dosave]"); if (!b) return; var bad = $$('input[type="number"]', b.closest(".card")).filter(function (i) { return !check(i); }); if (bad.length) { ev.stopPropagation(); bad[0].focus(); } }, true);
+  function put(id, v) { var i = document.getElementById(id); i.value = v; i.dispatchEvent(new Event("input", { bubbles: true })); return i; }
+  SM.onState(function (k) {
+    if (k === "unsaved" || k === "error-saving") put("f1", 10);
+    if (k === "invalid") check(put("f4", 2000));
+  });
+})();

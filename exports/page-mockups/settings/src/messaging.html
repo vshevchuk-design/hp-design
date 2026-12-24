@@ -1,0 +1,159 @@
+@@meta
+{ "states": [["default","Default"],["dept-off","Messaging off"],["unsaved","Unsaved"],["switch-dept","Switching with changes"],["dept-loading","Loading department"],["dept-error","Department failed"],["many","Many departments"],["empty","Empty"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Messaging
+FOR: staff who set up student messaging for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Sets which departments students can message and who in them they can reach, and whether staff must confirm a bulk message.
+LOOKS LIKE: the current live page (same cards, fields and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/messaging; #bulk-messages and #by-department open the page at that card. The chosen department is not in the address on the live page, so a reload goes back to the first one.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (seen on the live page):
+  - The bulk message switch and the two lists (departments, Message Center departments): GET /arm/api/settings/messaging. That this one call fills all three follows from the page making no other call for them.
+  - The chosen department's settings: GET /arm/api/settings/messaging/departments/{department id}, called for the first department when the page opens and again each time another one is chosen.
+  - Whether this user may open the page: GET /arm/api/settings/access.
+ACTIONS: turn the bulk message confirmation on or off; choose a department; choose its Message Center department; turn student messaging and "Assigned members only" on or off; save or cancel each card on its own; open About this section.
+ITEMS:
+  - Department (in the Department list): its name; a department that was deactivated has "(deactivated)" after the name. In name order. Long names are cut with "…" in the closed field and wrap in the open list.
+  - Message Center department: its name, with "None" first.
+  - Switch: SwitchRow with a name and one line saying what it does.
+OPEN QUESTIONS:
+  1. Which roles can change these settings, and does anyone see them read-only? Can a department's own staff change only their department?
+  2. Can student messaging be on while the Message Center department is "None"? If not, which message should be shown? No rule is drawn.
+  3. Should deactivated departments be in the list at all? The live page lists them.
+  4. What the live page does when another department is chosen while there are unsaved changes (not tried). The question in State "Switching with changes" is this design's proposal.
+  5. How many recipients count as "many students" for the bulk message confirmation.
+  6. What the live API answers when a save fails, and whether a second admin's change in the meantime is detected.
+-->
+
+@@style
+.fbody { padding: 20px 24px; border-top: 1px solid var(--border); } .fbody .field { max-width: 480px; }
+.dept { background: var(--surface-dim); } .dept .select { background: var(--surface); }
+.listbox .opt { overflow-wrap: anywhere; } .opt .deact { color: var(--text-muted); }
+.srow.is-off .srow__text > b, .srow.is-off .srow__text > span { color: var(--text-disabled); }
+.srow > .pos { align-self: center; } .srow > .pos.w320 { width: 320px; }
+.card > .errst { border-top: 1px solid var(--border); }
+@media (max-width: 767px) { .fbody { padding: 16px; } .srow > .pos.w320 { width: 100%; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Messaging</h1><p>Which departments students can message, and the bulk message warning.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Student messaging through Message Center: which departments students can message, who in a department they can reach, and the warning staff confirm before a bulk message goes out.</p></div></div>
+
+    <!-- state: "Loading", while the settings are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:50%"></span></section><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:50%;height:40px"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:60%"></span></section></div>
+
+    <!-- state: "Error loading", when the settings couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load messaging settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the settings again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load messaging settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: whether staff must confirm a bulk message -->
+      <section class="card" id="bulk-messages" data-save aria-labelledby="b-h">
+        <div class="scard__head"><div><h2 id="b-h">Bulk messages</h2><p class="t2">A check before one message goes to many students.</p></div></div>
+        <!-- ui-next: SwitchRow | name, one line of help, the switch on the right -->
+        <!-- action: marks the card as changed; saved with "Save bulk messages" -->
+        <div class="srow"><div class="srow__text"><b id="sw1">Bulk message confirmation</b><span>Staff must confirm a warning before the message is sent.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="sw1" id="bulk"></button></div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only while the card has changes that aren't saved. The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts every value in this card back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves only this card. Worked: the row goes away, toast variant="success" "Bulk messages saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" data-dosave="Bulk messages saved">Save bulk messages</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: one department at a time: which Message Center department gets its messages, whether students can message it, and whom they can reach -->
+      <section class="card" id="by-department" data-save aria-labelledby="d-h">
+        <div class="scard__head"><div><h2 id="d-h">Messaging by department</h2><p class="t2">Pick a department to set how students can message it.</p></div></div>
+        <!-- ui-next: Field + SelectField | label "Department"; the row has a light grey fill, to set it apart from the settings below, which belong to the chosen department -->
+        <!-- action: fetches and shows that department's settings. It is not a setting: choosing one saves nothing and doesn't mark the card as changed. With unsaved changes it opens the ConfirmDialog below first -->
+        <!-- rule: starts on the first department in the list -->
+        <!-- phone: full width -->
+        <div class="fbody dept" data-hide="empty"><div class="field"><span class="lbl" id="dep-l">Department</span><div class="pos"><button class="select" type="button" id="dep-btn" aria-labelledby="dep-l dep-v" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep-lb"><span id="dep-v"></span><i data-ic="chevD"></i></button><div class="listbox" id="dep-lb" role="listbox" aria-labelledby="dep-l" hidden></div></div></div></div>
+        <!-- state: "Empty", when the institution has no departments -->
+        <!-- ui-next: EmptyState | "No departments" -->
+        <div class="empty" data-show="empty"><span>No departments</span></div>
+        <!-- state: "Loading department", after another department is chosen; the Department field stays usable -->
+        <!-- ui-next: SkeletonLine | in place of the three settings -->
+        <div data-show="dept-loading" aria-busy="true" aria-label="Loading department settings"><div class="srow srow--stack"><span class="sk" style="width:30%"></span><span class="sk" style="width:50%"></span></div><div class="srow srow--stack"><span class="sk" style="width:25%"></span><span class="sk" style="width:35%"></span></div><div class="srow srow--stack"><span class="sk" style="width:30%"></span><span class="sk" style="width:55%"></span></div></div>
+        <!-- state: "Department failed", when that department's settings couldn't be fetched; another department can still be chosen -->
+        <!-- ui-next: ErrorState | title "Couldn't load this department's settings", message "Try again, or pick another department.", onRetry: fetches this department again -->
+        <div class="errst" data-show="dept-error"><p class="errst__t">Couldn't load this department's settings</p><p class="errst__m">Try again, or pick another department.</p><button class="btn" type="button" data-go="default">Try again</button></div>
+        <div data-hide="empty dept-loading dept-error">
+          <!-- ui-next: SelectField | label "Message Center department", help line under the label, the field on the right -->
+          <!-- action: marks the card as changed; saved with "Save department" -->
+          <!-- rule: "None" is the first choice and is shown when nothing is set (the live field is blank then) -->
+          <!-- phone: the field goes under its label, full width -->
+          <div class="srow"><div class="srow__text"><b id="mc-l">Message Center department</b><span>Receives the messages students send to this department.</span></div><div class="pos w320"><button class="select" type="button" aria-labelledby="mc-l mc-v" aria-haspopup="listbox" aria-expanded="false" aria-controls="mc-lb"><span id="mc-v"></span><i data-ic="chevD"></i></button><div class="listbox" id="mc-lb" role="listbox" aria-labelledby="mc-l" hidden></div></div></div>
+          <!-- ui-next: SwitchRow -->
+          <!-- action: marks the card as changed; saved with "Save department" -->
+          <div class="srow"><div class="srow__text"><b id="sw2">Student messaging</b><span>Lets students message this department.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw2" id="sm"></button></div>
+          <!-- ui-next: SwitchRow -->
+          <!-- action: marks the card as changed; saved with "Save department" -->
+          <!-- rule: disabled and greyed out while "Student messaging" is off, as on the live page; it keeps its own value (State "Messaging off") -->
+          <div class="srow" id="ao-row"><div class="srow__text"><b id="sw3">Assigned members only</b><span>Students can message only the members assigned to them, not everyone in the department.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="sw3" id="ao"></button></div>
+        </div>
+        <!-- card save row, as in Bulk messages. Saves only the chosen department. Success toast "{Department} saved"; the button always says "Save department" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" id="dep-save" data-dosave="Department saved">Save department</button></div>
+      </section>
+    </div>
+
+    <!-- ui-next: ConfirmDialog | title "Leave {department} without saving?", confirm "Leave", "Keep editing" -->
+    <!-- state: State "Switching with changes", when another department is chosen while this one has unsaved changes. Proposed: OPEN QUESTIONS 4 -->
+    <!-- action: "Leave" drops the changes and shows the newly chosen department. "Keep editing", Escape or a click outside closes the dialog; the department and the changes stay -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="sw-dlg" role="dialog" aria-modal="true" aria-labelledby="swd-t" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="swd-t"></h2><p id="swd-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--primary" type="button" id="swd-yes">Leave</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, card = $("#by-department");
+  // name, Message Center department, student messaging, assigned members only
+  var D = [["Academic Advising", "Academic Advising", 1, 0], ["Admissions & Records", "", 0, 0], ["CARE", "", 0, 0], ["CalWORKs", "", 0, 0], ["Career and Talent Development", "Career and Talent Development", 1, 0], ["Center for First-Year Advising, Transfer Student Support, and Academic Recovery Services - Northwest", "Academic Advising", 1, 1], ["Counseling", "", 0, 0], ["Disability Resource Center", "", 0, 0], ["EOPS", "", 0, 0], ["English Dept", "English Dept", 1, 0], ["Financial Aid (deactivated)", "Financial Aid", 0, 0], ["Fine Arts", "Fine Arts", 1, 0], ["Grad - Admissions", "Grad - Admissions", 1, 1], ["Health Careers", "Health Careers", 1, 0], ["Liberal Arts", "Liberal Arts", 1, 0], ["Mobile Notifications (deactivated)", "Mobile Notifications", 0, 0], ["NextUp", "", 0, 0], ["Office of the Registrar", "Office of the Registrar", 1, 0], ["Psychology Dept", "Psychology Dept", 1, 0], ["Student Financials", "Student Financials", 1, 0], ["Student Mentoring", "Student Mentoring", 1, 1], ["Transfer Center", "", 0, 0], ["Tutoring Center", "Tutoring Center", 1, 0], ["Veterans Resource Center", "", 0, 0]];
+  var MC = ["None", "Academic Advising", "Accounting Dept", "Career and Talent Development", "English Dept", "Financial Aid", "Fine Arts", "Grad - Admissions", "Health Careers", "Humanities", "Liberal Arts", "Mobile Notifications", "Office of the Registrar", "Psychology Dept", "Student Financials", "Student Mentoring", "Tutoring Center"];
+  var list = [], cur = 0, next = 0;
+  function many() { var a = D.slice(); ["Biology", "Chemistry", "Economics", "History", "Mathematics", "Music", "Nursing", "Philosophy", "Physics", "Sociology", "World Languages"].forEach(function (x) { a.push([x + " Dept", "", 0, 0], [x + " Student Success and Peer Mentoring Center - Riverside Campus and Online", "Student Mentoring", 1, 1], [x + " Graduate Advising", "", 0, 0]); }); return a.sort(function (x, y) { return x[0].localeCompare(y[0]); }); }
+  function name(n) { return esc(n).replace(/ \(deactivated\)$/, ' <span class="deact">(deactivated)</span>'); }
+  function opts(a, sel, attr) { return a.map(function (n, i) { return '<button class="opt" type="button" role="option"' + (attr ? " " + attr + '="' + i + '"' : "") + ' data-label="' + esc(n) + '" aria-selected="' + (n === sel) + '"><span>' + name(n) + '</span><span class="tick">' + SM.icon("check") + "</span></button>"; }).join(""); }
+  function lock() { var off = $("#sm").getAttribute("aria-checked") !== "true"; $("#ao").disabled = off; $("#ao-row").classList.toggle("is-off", off); }
+  function show(i) {
+    var d = list[i]; cur = i; SM.dirty(card, false); if (!d) return;
+    $("#dep-v").innerHTML = name(d[0]); $("#dep-lb").innerHTML = opts(list.map(function (x) { return x[0]; }), d[0], "data-dep");
+    $("#mc-v").textContent = d[1] || "None"; $("#mc-lb").innerHTML = opts(MC, d[1] || "None");
+    $("#sm").setAttribute("aria-checked", String(!!d[2])); $("#ao").setAttribute("aria-checked", String(!!d[3])); lock();
+    $("#dep-save").setAttribute("data-dosave", d[0].replace(" (deactivated)", "") + " saved"); SM.snap(card);
+  }
+  function ask(i) { next = i; $("#swd-t").textContent = "Leave " + list[cur][0] + " without saving?"; $("#swd-p").textContent = "Your changes to this department will be lost."; SM.open("sw-dlg"); }
+  // choosing a department is not a change, so it is handled before the shared "unsaved" script
+  window.addEventListener("click", function (ev) { var b = ev.target.closest("[data-dep]"); if (!b) return; ev.stopPropagation(); SM.closeFloat(); var i = +b.dataset.dep; if (i === cur) return; if (card.classList.contains("is-dirty")) ask(i); else if (SM.state === "dept-error" || SM.state === "dept-loading") { SM.set("default"); show(i); } else show(i); }, true);
+  document.addEventListener("click", function (ev) { if (ev.target.closest("#swd-yes")) { SM.close("sw-dlg"); show(next); } if (ev.target.closest("#about-btn")) { var a = $("#about"); a.hidden = !a.hidden; $("#about-btn").setAttribute("aria-expanded", String(!a.hidden)); } });
+  document.addEventListener("sw", function (ev) { if (ev.target.id === "sm") lock(); });
+  document.addEventListener("saved", function (ev) { if (ev.target === card) { var d = list[cur], m = $("#mc-v").textContent; d[1] = m === "None" ? "" : m; d[2] = +($("#sm").getAttribute("aria-checked") === "true"); d[3] = +($("#ao").getAttribute("aria-checked") === "true"); } });
+  // every state starts from the untouched cards, also after a fake save
+  var fresh = {}; function clean0(ids) { ids.forEach(function (id) { var c = document.getElementById(id); if (!fresh[id]) fresh[id] = c._snap; else { c.innerHTML = c._snap = fresh[id]; } }); }
+  SM.onState(function (k) {
+    clean0(["bulk-messages"]);
+    list = (k === "many" ? many() : k === "empty" ? [] : D).map(function (x) { return x.slice(); });
+    show(k === "dept-off" || k === "dept-loading" || k === "dept-error" ? 2 : 0);
+    if (k === "unsaved") $("#bulk").click();
+    if (k === "unsaved" || k === "switch-dept" || k === "error-saving") $("#ao").click();
+    if (k === "switch-dept") ask(4);
+    if (k === "many") $("#dep-btn").click();
+    if (k === "error-saving") $("#dep-save").click();
+    window.scrollTo(0, 0);
+  });
+})();

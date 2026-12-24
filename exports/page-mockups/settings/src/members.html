@@ -1,0 +1,267 @@
+@@meta
+{ "states": [["default","Default"],["menu","Row menu"],["departments","Department list"],["no-results","No results"],["many","Many rows"],["add","Add member"],["person-search","Add member, finding a person"],["add-errors","Add member, errors"],["edit","Edit member"],["edit-guest","Edit guest"],["remove","Remove"],["loading","Loading"],["empty","Empty"],["no-departments","No departments"],["error-loading","Error loading"],["error-saving","Error saving"],["conflict","Changed by someone else"],["read-only","Can't edit"]] }
+
+@@note
+<!--
+PAGE: Settings — Members
+FOR: administrators of a department (its members) or of the whole institution
+PURPOSE: Decides who belongs to a department and what they may do there.
+LOOKS LIKE: the current live page (same card, columns, fields and order), drawn like the HighPoint design pages. Every person in the sample is invented.
+URL: /arm/ui/settings/members?dept=<id>&q=<search>&sort=name|employeeId|role|membership&dir=asc|desc&page=<from 0>&size=25|50|100. Values that are the default are left out. A form that is open is not kept.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Departments this user may open, and whether they may open role pages and other people's away messages: GET /arm/api/settings/members (seen on the live page).
+  - The members of the chosen department, one page at a time, already searched and sorted, with the roles that can be given and whether this user may edit: the same settings API, under /members/departments/{id}. Not seen as a separate call on the first load; from the live page's code it comes with the call above.
+  - Calendar sync status per person: a separate call for the people on the page (OPEN QUESTIONS 2).
+  - People for "Add member": searched by ID or name as the user types.
+ACTIONS (paths from the live page's code; none was called while studying it):
+  - Choose a department; search; sort by Name, ID, Role or Membership; change page and rows per page.
+  - Add a member (POST …/members/departments/{id}), edit role and membership (PUT …/{id}/{employeeId}), remove (DELETE …/{id}/{employeeId}).
+  - Open the role's permissions, or a member's calendar sync, away message or original scheduling settings; these are other pages.
+  - Nothing saves by itself.
+ITEMS:
+  - Member row: name (the ID if there is no name); ID; role: its name, with the PeopleSoft role ID under it, and a warning line when the role has no effect; "Member" or Badge "Guest"; Badge for calendar sync; a menu.
+  - Role warnings, any number per row: the person's PeopleSoft profile lacks the role: "The member's PeopleSoft profile doesn't hold this role, so it grants nothing until it does." The role has no ARM permissions: "<role ID> grants no ARM permissions." A member (not a guest) without a role: "No role, so this membership grants no permissions here."
+OPEN QUESTIONS:
+  1. Closing a form with changes throws them away without asking, as on the live page. Should it ask first?
+  2. Which call fills Calendar sync: it runs separately from the member list, but the exact path wasn't identified.
+  3. What happens to a removed member's open appointments and action items. The confirm window says only that they lose the role's permissions in this department.
+  4. The live page confirms Remove with a second click in the menu ("Confirm: Remove?"). The mockup uses a ConfirmDialog that names the person and the department. Confirm the change.
+  5. "Original scheduling" opens a page of its own (/settings/members/old-scheduling), which is not designed here.
+-->
+
+@@style
+/* small things base.css doesn't have */
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.seg--sm .tab { height: 32px; }
+.toolbar { justify-content: flex-start; } .toolbar .search { width: 320px; }
+.scope { display: flex; align-items: center; gap: 8px; min-width: 0; } .scope > .lbl { font-size: 12px; font-weight: 600; } .scope .pos { width: 240px; } .scope .listbox { min-width: 320px; }
+.sorth { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; color: inherit; text-transform: inherit; cursor: pointer; }
+.sorth svg { width: 16px; height: 16px; color: var(--border-strong); } th[aria-sort] .sorth svg { color: var(--icon); } th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
+.nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .nm b { font-weight: 600; overflow-wrap: anywhere; } .is-off td, .is-off b { color: var(--text-2); }
+td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu { min-width: 200px; } .menu a.mi { color: inherit; } .menu a.mi:hover { text-decoration: none; }
+.wrap-any { overflow-wrap: anywhere; }
+.err[hidden] { display: none; } .sheet__foot { justify-content: flex-end; } .sheet__head > div { flex: 1; min-width: 0; } .sheet__head p { margin-top: 4px; }
+.sheet__body h3 { font-size: 14px; font-weight: 600; } .sheet__body .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
+.field .opt-t { font-weight: 400; color: var(--text-2); } fieldset.field { margin: 0; padding: 0; border: 0; } fieldset.field legend { padding: 0; margin-bottom: 8px; font-weight: 600; } .field .crow + .crow { margin-top: 4px; }
+.pair { display: grid; grid-template-columns: 176px 144px; gap: 8px; align-items: start; } .pair .select { min-width: 0; }
+.swrow { display: flex; align-items: flex-start; gap: 12px; } .swrow > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .swrow b { font-weight: 600; } .swrow.is-disabled b, .swrow.is-disabled span { color: var(--text-muted); }
+.listbox .lb-q { width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-dim); font-size: 16px; outline-offset: -2px; } .lb-none { padding: 8px; color: var(--text-2); }
+.count2 { flex: none !important; padding: 2px 6px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 12px; font-weight: 600; }
+.ed { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .ed:focus-within { border-color: var(--focus); } .ed.is-invalid { border-color: var(--danger-text); }
+.ed__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .ed__bar .iconbtn svg { width: 18px; height: 18px; } .ed__bar .btn { padding: 0 8px; font-weight: 400; } .ed__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
+.ed__txt { min-height: 120px; padding: 12px; font-size: 16px; line-height: 1.6; outline: none; overflow-wrap: anywhere; } .ed__txt:empty::before { content: attr(data-ph); color: var(--text-muted); }
+.pager .rg { white-space: nowrap; } .listbox--up { top: auto; bottom: calc(100% + 4px); min-width: 72px; }
+@media (max-width: 1023px) {
+  .mcards td.act { display: block; } .mcards td.wide[data-label] { display: block; text-align: left; } .mcards td.wide[data-label]::before { display: block; margin: 0 0 4px; }
+  .mcards td.mc-none { display: none; }
+}
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td.wide[data-label] { flex: 2 1 280px; } }
+@media (max-width: 767px) {
+  .toolbar .scope { width: 100%; flex-direction: column; align-items: stretch; } .toolbar .scope .pos, .toolbar .search { width: 100%; } .toolbar .seg { width: 100%; } .seg--sm .tab { flex: 1; justify-content: center; }
+  .sheet__head, .sheet__foot { padding: 16px; } .sheet__body { padding: 16px; } .sheet__foot .btn { flex: 1; } .scope .listbox { min-width: 0; }
+  .card > .foot { padding: 12px 16px; }
+}
+@media (max-width: 559px) { .pair { grid-template-columns: 1fr 1fr; } }
+.field > label.crow { font-weight: 400; }
+@media (min-width: 1024px) { .tablewrap th:first-child, .tablewrap td:first-child { padding-left: 24px; } .tablewrap td.act { padding-right: 20px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 1023px) { .mcards td.act .iconbtn { margin: -6px -6px -6px 0; } }
+@media (min-width: 1024px) { .tablewrap td.mc-none:not(.act):empty::before { content: "–"; color: var(--text-2); } .tablewrap td.act { height: 56px; } }
+@media (max-width: 1023px) { .mcards tr td.mc-none.mc-none, .mcards tr td.act.mc-none { display: none; } }
+.warnl { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--amber-text); text-align: left; } .warnl svg { width: 16px; height: 16px; color: var(--warn-icon); }
+.role { display: block; overflow-wrap: anywhere; } .role > * { display: block; } .role .t2 { font-size: 12px; } .role .warnl { display: flex; }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards td[data-label] { flex: 1 1 88px; min-width: 88px; } .mcards tr td:first-child:not([data-label]):not(.mc-hide) { flex-basis: calc(100% - 72px); } .mcards td.wide[data-label] { flex: 2 1 220px; } }
+@media (max-width: 559px) { .mcards td.wide[data-label] a, .mcards td.wide[data-label] .rn { font-size: 14px; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Members</h1><p>Who belongs to each department and their role.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>A member's role decides what they can do in that department. A guest keeps the role's permissions but isn't listed among the department's advisors.</p></div></div>
+
+    <!-- state: "Loading", while the list is being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the card; no spinner -->
+    <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading members"><span class="sk" style="width:20%"></span><span class="sk" style="width:45%"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk" style="width:80%"></span></section>
+
+    <!-- state: "Error loading", when the list couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load members", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load members</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <section class="card" id="members" aria-labelledby="m-h">
+        <div class="scard__head"><div><h2 id="m-h">Department members</h2><p class="t2">Search by name, or enter an employee ID for an exact match.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", add icon -->
+          <!-- action: opens the empty "Add member" Sheet; the person is added to the department chosen below -->
+          <!-- rule: only for users who may edit this department's members (State "Can't edit" is without it) -->
+          <button class="btn btn--sm" type="button" id="add" data-hide="read-only no-departments"><i data-ic="plus"></i>Add member</button></div>
+        <!-- ui-next: Toolbar | department and search on one row -->
+        <!-- phone: the two stack, each full width, the Department label above its field -->
+        <div class="scard__tools" data-hide="no-departments"><div class="toolbar">
+          <!-- ui-next: Field + SelectField | label "Department", on the left of the field -->
+          <!-- data: the departments this user may open, A to Z; a deactivated one ends with "(deactivated)". Kept in ?dept=; the first is chosen when the address names none -->
+          <!-- action: loads that department's members from page 1; search and sorting stay. While loading, SkeletonLine rows replace the table -->
+          <!-- rule: only one department: its name as plain text instead of the field -->
+          <div class="scope"><span class="lbl" id="dep-l">Department</span><div class="pos"><button class="select" type="button" id="dep-b" aria-labelledby="dep-l dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="dep-lb" role="listbox" aria-labelledby="dep-l" hidden></div></div></div>
+          <!-- ui-next: SearchField | placeholder "Filter members" -->
+          <!-- action: searches the whole department, not only this page, 0.3 seconds after typing stops; goes back to page 1; kept in ?q=. The X clears it. While searching, the old rows stay -->
+          <!-- rule: matches part of a name, or a whole employee ID. No visible label on purpose (agreed exception for search); accessible label "Filter members" -->
+          <div class="search"><i data-ic="search"></i><label class="vh" for="mem-q">Filter members</label><input type="search" id="mem-q" data-q="mem" placeholder="Filter members" autocomplete="off" /></div>
+        </div></div>
+        <!-- ui-next: Table | columns Name, ID, Role, Membership, Calendar sync, and a last column with only a screen-reader heading "Actions" -->
+        <!-- ui-next: SortHeader | on Name (default, A to Z), ID, Role, Membership; the header text stays grey, only the arrow of the sorted column is darker -->
+        <!-- action: a first click sorts A to Z, a second Z to A; page 1; kept in the address -->
+        <!-- ui-next: Text | the role's name is a link to /roles/<role ID>/permissions, only for users who may open role pages; otherwise plain text. No role: "–" -->
+        <!-- ui-next: none | needs a new component: warning line — small amber text with a warning icon, under the role. Texts in ITEMS -->
+        <!-- ui-next: Badge | "Guest" tone="neutral"; calendar sync "Active" tone="success", "Inactive" tone="neutral"; all appearance="tint" -->
+        <!-- rule: the Calendar sync column is there only for an institution that uses the new scheduling. While its status loads: "Loading…" in the cell; a person with no status: "–" -->
+        <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for <name>", with a DropdownMenu: "Edit", "Calendar sync", "Away message", "Original scheduling", a line, "Remove" (red) -->
+        <!-- rule: Edit and Remove only for users who may edit members. Calendar sync only when the person has a status; Away message only for users who may manage other people's; Original scheduling only until the institution retires the original screens. With no items there is no menu button -->
+        <!-- action: Edit opens the Sheet. The next three are links: /settings/calendar-sync?advisorId=<ID>, /settings/out-of-office?employee=<ID>, /settings/members/old-scheduling?dept=<id>&member=<ID>&name=<name>. Remove asks first (ConfirmDialog note) -->
+        <!-- ui-next: EmptyState | the department has nobody: "There are no members yet. Add the people who work in this department."; without the second sentence for a user who can't add. Search finds nobody: "No members match these filters" -->
+        <!-- ui-next: TablePaginationControl | only when there are more than 25 members: "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and the page buttons on the right; kept in the address -->
+        <!-- phone: below 1024px every row is a card and the sort headers are gone (A to Z by name unless the address says otherwise). Tablet: the name, then ID, Role, Membership and Calendar sync side by side, label above value. Phone: the name, ID as label and value on one line, Role with its warnings under its label, then Membership and Calendar sync as label and value. The menu button stays top right -->
+        <div id="mem-list" data-hide="no-departments"></div>
+        <!-- ui-next: EmptyState -->
+        <!-- state: State "No departments": there are no departments this user may open; the button and the toolbar are hidden. "There are no departments you can open yet". If the institution has no departments at all and the user may add them: "No department has been added yet", with an AnchorButton variant="link" "Open Departments" under it -->
+        <div data-show="no-departments"><div class="empty" style="border-top:1px solid var(--border)"><span>There are no departments you can open yet</span></div></div>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | side panel from the right; title Text as="h2": "Add member" or "Edit <name>"; Cancel and Save at the bottom -->
+    <!-- state: after "Add member" (empty) or Edit in a row's menu (filled, without the Person field) -->
+    <!-- action: X, Cancel, Esc or a click outside closes it and drops the changes, as on the live page (OPEN QUESTIONS 1) -->
+    <!-- phone: the panel covers the whole width; the two buttons share the row -->
+    <div class="sheet" id="mem-sheet" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="mem-sheet-t">
+      <div class="sheet__head"><div><h2 id="mem-sheet-t">Add member</h2><p class="t2">A member's role grants their permissions in this department.</p></div>
+        <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+        <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: Alert | tone="danger" -->
+        <!-- state: after a failed save. State "Error saving": "These settings couldn't be saved. Please try again." State "Changed by someone else": "Someone else changed this member while you were editing. Close it and open it again." No permission: "You don't have permission to change these settings." If the server names a field, its message goes under that field instead -->
+        <div class="alert alert--danger" data-alert role="alert" hidden></div>
+        <!-- ui-next: Field + SelectField | label "Person", required, placeholder "Search by ID or name", with search inside the list -->
+        <!-- data: the server searches as the user types; each result is "<name> (<ID>)". Before typing: "Type a name or ID"; nothing found: "No matches" -->
+        <!-- rule: nobody chosen: "Select the person to add." Already a member, or another message from the server: shown under this field -->
+        <!-- state: only in "Add member"; the person can't be changed later -->
+        <div class="field" data-f="m-who" id="w-who"><span class="lbl" id="m-who-l">Person<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="m-who-b" aria-labelledby="m-who-l m-who-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="m-who-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="m-who-lb" role="listbox" aria-labelledby="m-who-l" hidden></div></div><p class="err" hidden></p></div>
+        <!-- ui-next: Field + SelectField | label "Role", placeholder "Select a role" -->
+        <!-- data: the institution's ARM roles, each "<role ID>: <role name>", or only the ID if it has no name. For a guest the list starts with "No role" -->
+        <!-- rule: required for a member: "Select a role. A member's role is what grants their permissions here." Not required for a guest, and the red * goes away -->
+        <div class="field" data-f="m-role"><span class="lbl" id="m-role-l">Role<span class="req" id="m-role-req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="m-role-b" aria-labelledby="m-role-l m-role-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="m-role-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="m-role-lb" role="listbox" aria-labelledby="m-role-l" hidden></div></div><p class="err" hidden></p></div>
+        <!-- ui-next: SwitchRow | "Department member", on for a new person; help "Turn this off to make them a guest: left out of this department's pickers. Their role, if any, still grants its permissions." -->
+        <!-- action: turning it off makes Role optional (State "Edit guest") -->
+        <div class="swrow"><button class="sw" id="m-full" role="switch" type="button" aria-checked="true" aria-labelledby="m-full-l"></button><div><b id="m-full-l">Department member</b><span class="hint">Turn this off to make them a guest: left out of this department's pickers. Their role, if any, still grants its permissions.</span></div></div>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the panel without saving -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Saving…" -->
+        <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Then saves the member. Worked: the panel closes, the row appears in its place in the sorted list or changes, toast variant="success" "<Name> added" or "<Name> saved". Failed: the panel stays open with the entries and shows the Alert at its top -->
+        <button class="btn btn--primary" type="button" id="mem-save">Save</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | "Cancel" (variant="outline") and the action (variant="danger") -->
+    <!-- state: after Remove in a row's menu -->
+    <!-- data: texts: title "Remove <name>?"; text "They leave <department> and lose the permissions their role gives them there. You can add them again later."; button "Remove" -->
+    <!-- action: Cancel changes nothing. The red button does it: the row goes away, toast variant="success" "<Name> removed from <department>". Failed: the window closes, nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="confirm" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-p"><h2 id="cf-t"></h2><p id="cf-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="cf-y"></button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  // a list: search, status, sorting, rows per page
+  var LISTS = {};
+  function List(o) { o.reset = function () { o.q = ""; o.st = "active"; o.sort = o.sort0 ? o.sort0.slice() : null; o.page = 1; o.size = 25; var i = $("#" + o.id + "-q"); if (i) i.value = ""; $$("#" + o.id + "-st [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === "active")); }); }; LISTS[o.id] = o; o.reset(); return o; }
+  function draw(o) {
+    var rows = o.rows().filter(function (r) { return (!o.status || o.st === "all" || (o.st === "active") === !r.off) && (!o.q || o.match(r, o.q.trim().toLowerCase())); });
+    var c = o.sort && o.cols.filter(function (x) { return x.sort && x.h === o.sort[0]; })[0];
+    if (c) rows.sort(function (a, b) { return String(c.sort(a)).localeCompare(String(c.sort(b))) * o.sort[1]; });
+    var el = $("#" + o.id + "-list"), total = rows.length, pages = Math.max(1, Math.ceil(total / o.size)); o.page = Math.min(o.page, pages);
+    if (!total) { el.innerHTML = '<div class="empty" style="border-top:1px solid var(--border)"><span>' + esc(o.q || o.st !== "active" ? o.none : o.empty()) + "</span></div>"; return; }
+    var at = (o.page - 1) * o.size, show = rows.slice(at, at + o.size), can = o.can();
+    var cols = o.cols.filter(function (x) { return !x.when || x.when(); });
+    el.innerHTML = '<div class="tablewrap mcards" style="border-top:1px solid var(--border)"><table><colgroup>' + cols.map(function (x) { return "<col" + (x.w ? ' style="width:' + x.w + '"' : "") + ">"; }).join("") + (can ? '<col style="width:64px">' : "") + "</colgroup><thead><tr>" +
+      cols.map(function (x) { var on = o.sort && x.h === o.sort[0]; return "<th" + (on ? ' aria-sort="' + (o.sort[1] > 0 ? "ascending" : "descending") + '"' : "") + ">" + (x.sort ? '<button class="sorth" type="button" data-sort="' + x.h + '" data-l="' + o.id + '">' + x.h + ic("chevD") + "</button>" : x.h) + "</th>"; }).join("") + (can ? '<th><span class="vh">Actions</span></th>' : "") + "</tr></thead><tbody>" +
+      show.map(function (r, i) { var id = o.id + "-m" + i; return '<tr class="' + (r.off ? "is-off" : "") + '">' + cols.map(function (x, n) { var v = x.cell(r); return "<td" + (n ? ' data-label="' + x.h + '"' : "") + (x.cls ? ' class="' + x.cls + (v ? "" : " mc-none") + '"' : v ? "" : ' class="mc-none"') + ">" + v + "</td>"; }).join("") +
+        (can ? !o.menu(r) ? '<td class="act mc-none"></td>' : '<td class="act mc-top"><span class="pos"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(r.name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><div class="menu" role="menu" id="' + id + '" hidden>' + o.menu(r).map(function (m) { return m === "-" ? '<div class="mi-sep"></div>' : m.href ? '<a class="mi" role="menuitem" href="' + m.href + '"' + (m.nogo ? ' data-nogo="' + esc(m.nogo) + '"' : "") + ">" + ic(m.i) + m.l + "</a>" : '<button class="mi' + (m.d ? " mi--danger" : "") + '" role="menuitem" type="button" data-act="' + m.k + '" data-l="' + o.id + '" data-id="' + r.id + '">' + ic(m.i) + m.l + "</button>"; }).join("") + "</div></span></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      (total > 25 ? '<div class="foot"><span class="rpp"><span id="' + o.id + '-rl">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="' + o.id + '-rl" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + o.id + '-rpp"><span>' + o.size + "</span>" + ic("chevD") + '</button><div class="listbox listbox--up" role="listbox" id="' + o.id + '-rpp" data-l="' + o.id + '" hidden>' + [25, 50, 100].map(function (n) { return '<button class="opt" type="button" role="option" aria-selected="' + (n === o.size) + '">' + n + "</button>"; }).join("") + '</div></span></span><span class="pager"><span class="rg">' + (at + 1) + "–" + (at + show.length) + " of " + total + '</span><span class="pages"><button type="button" aria-label="Previous page" data-l="' + o.id + '" data-pg="' + (o.page - 1) + '"' + (o.page < 2 ? " disabled" : "") + ">" + ic("chevL") + "</button>" + Array.apply(null, Array(pages)).map(function (_, i) { return '<button type="button" data-l="' + o.id + '" data-pg="' + (i + 1) + '"' + (i + 1 === o.page ? ' aria-current="page"' : "") + ">" + (i + 1) + "</button>"; }).join("") + '<button type="button" aria-label="Next page" data-l="' + o.id + '" data-pg="' + (o.page + 1) + '"' + (o.page >= pages ? " disabled" : "") + ">" + ic("chev") + "</button></span></span></div>" : "");
+  }
+  document.addEventListener("input", function (e) { var l = e.target.getAttribute("data-q"); if (l) { LISTS[l].q = e.target.value; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("tab", function (e) { var l = e.target.getAttribute("data-l"); if (l) { LISTS[l].st = e.detail; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("pick", function (e) { if (/-rpp$/.test(e.target.id)) { var o = LISTS[e.target.getAttribute("data-l")]; o.size = +e.detail.textContent; o.page = 1; draw(o); } });
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-sort]"))) { var o = LISTS[b.getAttribute("data-l")], h = b.getAttribute("data-sort"); o.sort = [h, o.sort && o.sort[0] === h ? -o.sort[1] : 1]; o.page = 1; draw(o); $('[data-sort="' + h + '"]').focus(); }
+    else if ((b = e.target.closest("[data-pg]"))) { LISTS[b.getAttribute("data-l")].page = +b.getAttribute("data-pg"); draw(LISTS[b.getAttribute("data-l")]); }
+    else if ((b = e.target.closest("[data-nogo]"))) { e.preventDefault(); SM.toast(b.getAttribute("data-nogo")); }
+    else if ((b = e.target.closest("[data-act]"))) { var L = LISTS[b.getAttribute("data-l")], r = L.rows().filter(function (x) { return String(x.id) === b.getAttribute("data-id"); })[0]; L.act(b.getAttribute("data-act"), r); }
+  });
+  // form helpers
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(":scope > .err", w); $$(".tf, .select, .ed", w).forEach(function (x) { x.classList.toggle("is-invalid", !!m); }); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + esc(m) + "</span>" : ""; return !!m; }
+  function clearErrs(id) { $$("#" + id + " [data-f]").forEach(function (w) { if ($(":scope > .err", w)) err(w.getAttribute("data-f"), ""); }); alertIn(id, ""); }
+  function alertIn(id, m) { var a = $("#" + id + " [data-alert]"); a.hidden = !m; a.innerHTML = m ? ic("err") + "<div><p>" + esc(m) + "</p></div>" : ""; if (m) $("#" + id + " .sheet__body").scrollTop = 0; }
+  function pick(id, opts, val, o) { // fill a SelectField
+    o = o || {}; var lb = $("#" + id + "-lb"), tr = $('[aria-controls="' + id + '-lb"] > span'), cur = opts.filter(function (x) { return x === val; })[0];
+    lb.innerHTML = (o.search ? '<input class="lb-q" type="text" placeholder="' + (o.ph2 || "Search") + '" aria-label="Search" data-lbq>' : "") + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '"' + (o.ask ? " hidden" : "") + "><span>" + esc(x) + "</span>" + '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SM_ICONS.check + '"/></svg></button>'; }).join("") + '<p class="lb-none"' + (o.ask ? "" : " hidden") + ">" + (o.ask || "No matches") + "</p>";
+    lb._ask = o.ask; tr.textContent = cur || o.ph || ""; tr.classList.toggle("ph", !cur);
+  }
+  function picked(id) { var s = $("#" + id + '-lb [aria-selected="true"]'); return s ? s.textContent.trim() : ""; }
+  document.addEventListener("input", function (e) { if (!e.target.hasAttribute("data-lbq")) return; var lb = e.target.parentNode, q = e.target.value.trim().toLowerCase(), n = 0; $$(".opt", lb).forEach(function (x) { var on = x.textContent.toLowerCase().indexOf(q) >= 0 && !(lb._ask && !q); x.hidden = !on; n += on; }); var p = $(".lb-none", lb); p.hidden = n > 0; p.textContent = lb._ask && !q ? lb._ask : "No matches"; });
+  function sw(id, on) { $("#" + id).setAttribute("aria-checked", String(!!on)); }
+  function isOn(id) { return $("#" + id).getAttribute("aria-checked") === "true"; }
+  function busy() { return /error-saving/.test(SM.state); }
+  var FAIL = "These settings couldn't be saved. Please try again.";
+  function saved(id, msg) { SM.close(id); SM.toast(msg); }
+  function confirm(title, text, btn, yes) { $("#cf-t").textContent = title; $("#cf-p").textContent = text; $("#cf-y").textContent = btn; confirm.yes = yes; SM.open("confirm"); }
+  $("#cf-y").addEventListener("click", function () { SM.close("confirm"); if (busy()) return SM.toast("Couldn't save. Nothing has changed. Try again.", true); confirm.yes(); });
+  function menuOpen(l, i) { var b = $$("#" + l + "-list td.act .iconbtn")[i || 0]; if (b) b.click(); }
+  SM.onState(function () { $("#about").hidden = true; $("#about-btn").setAttribute("aria-expanded", "false"); });
+  var DEPTS = ["Academic Advising", "Admissions & Records", "CalWORKs", "Career and Talent Development", "Center for First-Year Advising, Transfer Student Support, and Academic Recovery Services", "Counseling", "Disability Resource Center", "Grad - Admissions", "Health Careers", "Office of the Registrar", "Student Mentoring", "Transfer Center", "Tutoring Center", "Veterans Resource Center"];
+  function can() { return SM.state !== "read-only"; }
+  function nm(r) { return '<span class="nm"><b>' + esc(r.name) + "</b>" + (r.off ? '<span class="badge b-neutral">Deactivated</span>' : "") + "</span>"; }
+  function byName(a, b) { return a.name.localeCompare(b.name); }
+  document.addEventListener("input", function (e) { var w = e.target.closest(".sheet [data-f]"); if (w && $(":scope > .err", w)) err(w.getAttribute("data-f"), ""); });
+  var editing, FAILROW = "Couldn't save. Nothing has changed. Try again.", CONFLICT = function (n) { return "Someone else changed this " + n + " while you were editing. Close it and open it again."; };
+  var R = { HPT_AR_ADMINISTRATOR: "ARM Administrator", HPT_AR_ADVISOR: "ARM Advisor", HPT_AR_ADVISOR_LIMITED: "ARM Limited Advisor", HPT_AR_ADV_ASSIGNMENT: "ARM Assignment", HPT_AR_DEPT_ADMIN: "ARM Department Admin", HPT_AR_DEPT_SUPPORT: "ARM Department Support", HPT_AR_FEEDBACK: "ARM Feedback", HPT_AR_INSTRUCTOR: "ARM Instructor", HPT_AR_STUDENT: "ARM Student", Z_PEER_MENTOR: "Peer Mentor" };
+  var A = "HPT_AR_ADVISOR", AD = "HPT_AR_DEPT_ADMIN", LI = "HPT_AR_ADVISOR_LIMITED";
+  var M0 = [["Bianca Oduya", "PS10412", A, 1], ["Dana Whitfield", "PS10087", AD, 1], ["Elias Brandt", "PS10533", LI, 0], ["Hana Kowalczyk", "PS10296", A, 1], ["Imogen Prasad", "PS10618", "HPT_AR_ADMINISTRATOR", 1], ["Joaquin Merrow", "PS10740", "Z_PEER_MENTOR", 0, "hold"], ["Keiko Lund", "PS10355", "HPT_AR_DEPT_SUPPORT", 0], ["Marisol Quintero", "PS10129", A, 1], ["Nadia Ferreira", "PS10874", A, 1, "", 1], ["Percy Aldana", "PS10902", "", 0, "none"], ["Ruth Tamsin", "PS10951", "", 2, "", 1], ["Theo Lindqvist", "PS10203", A, 1], ["Winifred Okoro", "PS10467", "HPT_AR_STUDENT", 0, "perm"]];
+  var mem, dept, FIND = ["Amara Delacroix (PS11020)", "Amir Santoro (PS11034)", "Colette Yun (PS11107)", "Desmond Farah (PS11152)", "Samira Holt (PS11289)", "Tobias Amaro (PS11311)"];
+  function mk(x) { return { id: x[1], name: x[0], role: x[2], sync: x[3], w: x[4], guest: !!x[5] }; }
+  function fresh(k) {
+    mem = k === "empty" ? [] : M0.map(mk);
+    if (k === "many") { var f = ["Alexandria-Josephine", "Bartholomew", "Ciara", "Dmitri", "Esperanza", "Farouk", "Greta", "Hollis", "Ines", "Jasper"], l = ["Montgomery-Featherstonehaugh", "Abara", "Castellanos", "Dufresne", "Eriksen"]; for (var i = 0; i < 50; i++) mem.push(mk([f[i % 10] + " " + l[Math.floor(i / 10)], "PS12" + (100 + i), [A, LI, AD][i % 3], i % 2])); }
+  }
+  function role(r) {
+    var w = r.w === "hold" ? "The member's PeopleSoft profile doesn't hold this role, so it grants nothing until it does." : r.w === "perm" ? r.role + " grants no ARM permissions." : !r.role && !r.guest ? "No role, so this membership grants no permissions here." : "";
+    return '<span class="role">' + (r.role ? '<a href="#role" data-nogo="Role permissions page: not designed here">' + R[r.role] + '</a><span class="t2">' + r.role + "</span>" : '<span class="rn">–</span>') + (w ? '<span class="warnl">' + ic("warn") + "<span>" + esc(w) + "</span></span>" : "") + "</span>";
+  }
+  List({ id: "mem", rows: function () { return mem.slice(); }, can: function () { return true; }, sort0: ["Name", 1], none: "No members match these filters", empty: function () { return can() ? "There are no members yet. Add the people who work in this department." : "There are no members yet."; },
+    match: function (r, q) { return r.name.toLowerCase().indexOf(q) >= 0 || r.id.toLowerCase() === q; },
+    menu: function (r) { var links = (r.sync === 2 ? [] : [{ l: "Calendar sync", i: "cal", href: "calendar-sync.html" }]).concat([{ l: "Away message", i: "chat", href: "out-of-office.html" }, { l: "Original scheduling", i: "clock", href: "#old-scheduling", nogo: "Original scheduling page: not designed here" }]); return can() ? [{ k: "edit", l: "Edit", i: "edit" }].concat(links, ["-", { k: "rm", l: "Remove", i: "trash", d: 1 }]) : links; },
+    act: function (k, r) { if (k === "edit") openMem(r); if (k === "rm") confirm("Remove " + r.name + "?", "They leave " + dept + " and lose the permissions their role gives them there. You can add them again later.", "Remove", function () { mem.splice(mem.indexOf(r), 1); draw(LISTS.mem); SM.toast(r.name + " removed from " + dept); }); },
+    cols: [{ h: "Name", w: "22%", sort: function (r) { return r.name; }, cell: nm }, { h: "ID", w: "12%", sort: function (r) { return r.id; }, cell: function (r) { return '<span class="num" style="color:var(--text-2)">' + r.id + "</span>"; } }, { h: "Role", cls: "wide", sort: function (r) { return R[r.role] || ""; }, cell: role }, { h: "Membership", w: "146px", sort: function (r) { return r.guest ? "Guest" : "Member"; }, cell: function (r) { return r.guest ? '<span class="badge b-neutral">Guest</span>' : "Member"; } }, { h: "Calendar sync", w: "144px", cell: function (r) { return r.sync === 2 ? "–" : r.sync ? '<span class="badge b-success">Active</span>' : '<span class="badge b-neutral">Inactive</span>'; } }] });
+  function roleTxt(x) { return x + ": " + R[x]; }
+  function roles(v) { var full = isOn("m-full"); $("#m-role-req").hidden = full ? false : true; pick("m-role", (full ? [] : ["No role"]).concat(Object.keys(R).map(roleTxt)), v || (full ? "" : "No role"), { ph: "Select a role" }); if (!full) err("m-role", ""); }
+  function openMem(r) { editing = r; clearErrs("mem-sheet"); $("#mem-sheet-t").textContent = r ? "Edit " + r.name : "Add member"; $("#w-who").hidden = !!r; pick("m-who", FIND, "", { search: 1, ph: "Search by ID or name", ph2: "Search by ID or name", ask: "Type a name or ID" }); sw("m-full", !r || !r.guest); roles(r && r.role ? roleTxt(r.role) : ""); SM.open("mem-sheet"); }
+  function check() { var a = !editing && err("m-who", picked("m-who") ? "" : "Select the person to add."), b = err("m-role", isOn("m-full") && !picked("m-role") ? "Select a role. A member's role is what grants their permissions here." : ""); if (a) $("#m-who-b").focus(); else if (b) $("#m-role-b").focus(); return !a && !b; }
+  document.addEventListener("sw", function (e) { if (e.target.id === "m-full") { var v = picked("m-role"); roles(v === "No role" ? "" : v); } });
+  document.addEventListener("pick", function (e) { if (e.target.id === "m-who-lb") err("m-who", ""); if (e.target.id === "m-role-lb") err("m-role", ""); if (e.target.id === "dep-lb") { dept = picked("dep"); fresh("default"); if (dept !== "Academic Advising") mem = mem.filter(function (m, i) { return (i + dept.length) % 3 === 0; }); LISTS.mem.page = 1; draw(LISTS.mem); } });
+  $("#mem-save").addEventListener("click", function () { if (!check()) return; if (busy()) return alertIn("mem-sheet", FAIL); var r = editing, p = !r && picked("m-who").match(/^(.*) \((.*)\)$/); if (!r) mem.push(r = { name: p[1], id: p[2], sync: 0 }); r.guest = !isOn("m-full"); var v = picked("m-role"); v = v === "No role" ? "" : v.split(":")[0]; if (v !== r.role) r.w = ""; r.role = v; draw(LISTS.mem); saved("mem-sheet", r.name + (editing ? " saved" : " added")); });
+  $("#add").addEventListener("click", function () { openMem(null); });
+  SM.onState(function (k) {
+    dept = "Academic Advising"; pick("dep", DEPTS, dept); fresh(k); var L = LISTS.mem; L.reset(); if (k === "no-results") L.q = $("#mem-q").value = "harrison"; draw(L); var by = function (n) { return mem.filter(function (m) { return m.name === n; })[0]; };
+    if (k === "menu") setTimeout(function () { menuOpen("mem", 1); }); if (k === "departments") setTimeout(function () { $("#dep-b").click(); });
+    if (/^add|^person/.test(k)) openMem(null); if (k === "add-errors") check(); if (k === "person-search") setTimeout(function () { $("#m-who-b").click(); var q = $("#m-who-lb .lb-q"); q.value = "am"; q.dispatchEvent(new Event("input", { bubbles: true })); q.focus(); });
+    if (k === "edit" || k === "error-saving" || k === "conflict") openMem(by("Hana Kowalczyk")); if (k === "edit-guest") openMem(by("Ruth Tamsin")); if (k === "error-saving") alertIn("mem-sheet", FAIL); if (k === "conflict") alertIn("mem-sheet", CONFLICT("member")); if (k === "remove") L.act("rm", by("Hana Kowalczyk"));
+  });
+})();

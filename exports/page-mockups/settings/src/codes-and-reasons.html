@@ -1,0 +1,312 @@
+@@meta
+{ "states": [["default","Default"],["loading","Loading"],["empty","Empty"],["no-results","No search results"],["error-loading","Error loading"],["many","Many rows"],["all","All statuses"],["add-reason","Add reason code"],["add-outcome","Add outcome code"],["add-text","Add cancellation reason"],["add-errors","Form errors"],["edit","Edit"],["unsaved","Unsaved"],["deactivate","Deactivate"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Codes and Reasons
+FOR: staff who manage scheduling settings for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Keeps the short lists staff and students pick from: why a meeting is booked, what it achieved, and why it was cancelled or someone was removed.
+LOOKS LIKE: the current live page (same five lists, columns, forms and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/codes-and-reasons; an anchor per list (#reason-codes, #outcome-codes, #student-cancellation, #staff-cancellation, #removal). Search, status filter and page number are not kept in the address on the live page.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (each list loads on its own, so one can fail while the others work; all seen on the live page):
+  - Reason codes: GET /scheduling/reason-codes
+  - Outcome codes: GET /scheduling/outcome-codes
+  - Student and staff cancellation reasons: GET /scheduling/cancel-reasons
+  - Removal reasons: GET /scheduling/removal-reasons
+ACTIONS: search and filter each list; add, edit, deactivate and reactivate an item; read more about a list; open About this section; jump to a list.
+ITEMS:
+  - Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, status, row menu.
+  - Outcome code: code, name, how many services use it, status, row menu.
+  - Cancellation or removal reason: the reason text, status, row menu.
+  - Status is a Badge "Active" / "Inactive" and is shown only while the "All" filter is chosen.
+OPEN QUESTIONS:
+  1. Which roles can change these lists, and does anyone see them read-only?
+  2. The menu of an inactive item: the live system has no inactive items here, so "Reactivate" is taken from the Eligibility page.
+  3. Does the live page ask before deactivating? A confirmation is added here because the item disappears for everyone at once. Also to confirm: past meetings keep the code.
+  4. How long a code, a name and a reason may be, which characters a code may have, and what the server answers when a code already exists.
+  5. The live page lists every row without pages. Pages of 10 are used here because five lists share the page.
+  6. What the live list shows for a code students can't pick (every code was "Anyone"); "Staff only" is used here.
+-->
+
+@@style
+.hrow { position: relative; display: flex; align-items: center; gap: 4px; } .hrow > .pos { position: static; } .hrow .popover { top: calc(100% + 4px); left: 0; font-weight: 400; } .popover p { color: var(--text); }
+.scard__head h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.scard__tools .toolbar { justify-content: flex-start; } .scard__tools .search { width: 320px; }
+.rowmenu { align-items: flex-end; } .rowmenu .menu { min-width: 160px; }
+.is-off td:not(:last-child) { color: var(--text-2); }
+.rpp .listbox { min-width: 72px; top: auto; bottom: calc(100% + 4px); } .rpp .opt { justify-content: center; }
+.foot .range { color: var(--text-2); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.sheet__head > div { flex: 1; min-width: 0; } .sheet__foot { justify-content: flex-end; }
+.select.is-invalid, .tf.is-invalid { border-color: var(--danger-text); }
+.crow span b { font-weight: 600; } .crow small { font-size: 12px; color: var(--text-2); } .crow:has(input:disabled) { color: var(--text-disabled); cursor: not-allowed; } .crow input:disabled { background: var(--sunken); cursor: not-allowed; }
+@media (max-width: 767px) {
+  .scard__tools .search, .scard__tools .seg { width: 100%; } .scard__tools .seg .tab { flex: 1; justify-content: center; }
+  .sheet__body { padding: 24px 16px; } .sheet__head, .sheet__foot { padding: 16px; } .sheet__foot .btn, .dlg__foot .btn { flex: 1; } .card > .foot { padding: 12px 16px; }
+}
+[id^="list-"] > .tablewrap, [id^="list-"] > .empty, [id^="list-"] > .errst, [id^="list-"] > .skel, [id^="list-"] > .foot { border-top: 1px solid var(--border); } [id^="list-"] > .foot { padding: 12px 24px; } [id^="list-"] > .skel { padding: 8px 24px; }
+@media (min-width: 1024px) { [id^="list-"] th:first-child, [id^="list-"] td:first-child { padding-left: 24px; } [id^="list-"] th:last-child, [id^="list-"] td:last-child { padding-right: 24px; } .rowmenu { margin-right: -6px; } }
+@media (max-width: 1023px) { .mcards td.mc-top .iconbtn { margin: -6px -6px -6px 0; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 767px) { [id^="list-"] > .foot { padding: 12px 16px; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Codes and Reasons</h1><p>Reason and outcome codes, and cancellation and removal reasons.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed; pressing it again hides it -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Short lists staff and students pick from. Each service chooses which reason and outcome codes it uses.</p></div></div>
+
+    <!-- ui-next: none | needs a new component: "On this page" links — a small grey label and one text link per card -->
+    <!-- action: scrolls to that card -->
+    <!-- phone: hidden -->
+    <nav class="jump" aria-label="On this page"><span>On this page</span><a href="#reason-codes" data-jump>Reason codes</a><a href="#outcome-codes" data-jump>Outcome codes</a><a href="#student-cancellation" data-jump>Student cancellation reasons</a><a href="#staff-cancellation" data-jump>Staff cancellation reasons</a><a href="#removal" data-jump>Removal reasons</a></nav>
+
+    <div class="stack">
+      <!-- ui-next: Card | the same card for all five lists: title with an InfoButton, one line of help, the add button, search and status filter, the list, pagination -->
+      <!-- data: the institution's reason codes, GET /scheduling/reason-codes -->
+      <section class="card" id="reason-codes" aria-labelledby="rc-h">
+        <div class="scard__head"><div>
+            <!-- ui-next: InfoButton | aria-label "About" plus the list's name; opens a Popover with the longer explanation -->
+            <div class="hrow"><h2 id="rc-h">Reason codes</h2><span class="pos"><button class="infobtn" type="button" aria-label="About reason codes" aria-expanded="false" aria-controls="pop-rc"><i data-ic="info"></i></button><span class="popover" id="pop-rc" hidden><p>The reason recorded when a meeting is scheduled, such as “First Visit” or “Probation Required Visit”. A topic is different: it is the subject the student picks when booking.</p></span></span></div>
+            <p class="t2">Why a meeting is scheduled, picked at booking. Choose which reasons a service offers on its edit page.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the "Add reason code" Sheet with empty fields -->
+          <button class="btn btn--sm" type="button" data-add="rc"><i data-ic="plus"></i>Add reason</button></div>
+        <div class="scard__tools"><div class="toolbar">
+          <!-- ui-next: SearchField | placeholder "Search code or name", a clear button once there is text -->
+          <!-- rule: no visible label on purpose; it has a screen-reader label. Filters this list by code or name as you type, not case-sensitive, and goes back to page 1 -->
+          <!-- phone: full width, above the status filter -->
+          <label class="search"><i data-ic="search"></i><span class="vh">Search reason codes</span><input type="search" placeholder="Search code or name" data-q="rc" /></label>
+          <!-- ui-next: SegmentedTabs | Active, Inactive, All; Active is chosen at first -->
+          <!-- action: filters this list only. "All" adds the Status column -->
+          <!-- phone: full width, three equal parts -->
+          <div class="seg" role="tablist" aria-label="Reason code status"><button class="tab" type="button" role="tab" data-tab="active" data-key="rc" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" data-key="rc" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" data-key="rc" aria-selected="false">All</button></div></div></div>
+        <!-- ui-next: Table | columns Code, Name, Who can pick, Used by, Status (only with "All"), row menu (header "Actions" for screen readers); sorted by code, headers don't sort -->
+        <!-- data: one row per code; "Used by" is the number of services that offer it, "1 service" / "13 services"; "—" when none do -->
+        <!-- ui-next: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the name. Active item: Edit, Deactivate (red). Inactive item: Edit, Reactivate -->
+        <!-- action: Edit opens the item's Sheet filled in; Deactivate opens the ConfirmDialog; Reactivate saves at once: toast variant="success" "[Name] is active again" -->
+        <!-- phone: below 1024px each row is a card: name and menu on top; tablet: the other facts in columns, label above value; phone: label left, value right -->
+        <!-- state: "Loading": SkeletonLine rows in the list only; the title, help and add button are already there -->
+        <!-- state: "Error loading": ErrorState in place of this list; the other lists still work. Title "Couldn't load reason codes" (the list's own name), message "Nothing has changed. Check your connection and try again.", onRetry: fetches this list again -->
+        <!-- state: "Empty": EmptyState "No reason codes yet"; "No search results" and an empty filter: EmptyState "No reason codes match" (the list's own name) -->
+        <!-- ui-next: TablePaginationControl | "Rows per page" 10, 25 or 50 on the left, "1–10 of 24" and page buttons on the right -->
+        <!-- rule: only when the list has more than 10 rows. Phone: centred, in two lines -->
+        <div id="list-rc"></div>
+      </section>
+
+      <!-- ui-next: Card | as Reason codes -->
+      <!-- data: the institution's outcome codes, GET /scheduling/outcome-codes. Columns Code, Name, Used by, Status (only with "All"), row menu -->
+      <section class="card" id="outcome-codes" aria-labelledby="oc-h">
+        <div class="scard__head"><div><div class="hrow"><h2 id="oc-h">Outcome codes</h2><span class="pos"><button class="infobtn" type="button" aria-label="About outcome codes" aria-expanded="false" aria-controls="pop-oc"><i data-ic="info"></i></button><span class="popover" id="pop-oc" hidden><p>The result recorded when a meeting is closed, such as “Ed Plan Filed” or “Referred”. Institutions that submit state reports map outcomes to report codes (for example CCC MIS SS06–SS11) in Report Mapping.</p></span></span></div>
+            <p class="t2">What a meeting achieved, picked when it is closed. Choose which outcomes a service offers on its edit page.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the "Add outcome code" Sheet -->
+          <button class="btn btn--sm" type="button" data-add="oc"><i data-ic="plus"></i>Add outcome</button></div>
+        <!-- search and filter as in Reason codes -->
+        <div class="scard__tools"><div class="toolbar"><label class="search"><i data-ic="search"></i><span class="vh">Search outcome codes</span><input type="search" placeholder="Search code or name" data-q="oc" /></label><div class="seg" role="tablist" aria-label="Outcome code status"><button class="tab" type="button" role="tab" data-tab="active" data-key="oc" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" data-key="oc" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" data-key="oc" aria-selected="false">All</button></div></div></div>
+        <div id="list-oc"></div>
+      </section>
+
+      <!-- ui-next: Card | as Reason codes -->
+      <!-- data: reasons a student can choose from when cancelling, GET /scheduling/cancel-reasons. Columns Reason, Status (only with "All"), row menu -->
+      <!-- state: with nothing in it: EmptyState "No reasons yet. Students cancel without giving one." -->
+      <section class="card" id="student-cancellation" aria-labelledby="sc-h">
+        <div class="scard__head"><div><div class="hrow"><h2 id="sc-h">Student cancellation reasons</h2><span class="pos"><button class="infobtn" type="button" aria-label="About student cancellation reasons" aria-expanded="false" aria-controls="pop-sc"><i data-ic="info"></i></button><span class="popover" id="pop-sc" hidden><p>Late cancellations use this list too. The chosen reason shows on the appointment for the student and for staff.</p></span></span></div>
+            <p class="t2">Offered to students when they cancel their own appointment. Leave the list empty to let them cancel without a reason.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the "Add student cancellation reason" Sheet -->
+          <button class="btn btn--sm" type="button" data-add="sc"><i data-ic="plus"></i>Add reason</button></div>
+        <!-- search (placeholder "Search reasons") and filter as in Reason codes -->
+        <div class="scard__tools"><div class="toolbar"><label class="search"><i data-ic="search"></i><span class="vh">Search student cancellation reasons</span><input type="search" placeholder="Search reasons" data-q="sc" /></label><div class="seg" role="tablist" aria-label="Student cancellation reason status"><button class="tab" type="button" role="tab" data-tab="active" data-key="sc" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" data-key="sc" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" data-key="sc" aria-selected="false">All</button></div></div></div>
+        <div id="list-sc"></div>
+      </section>
+
+      <!-- ui-next: Card | as Student cancellation reasons -->
+      <!-- data: reasons staff can choose from when cancelling, GET /scheduling/cancel-reasons -->
+      <!-- state: with nothing in it: EmptyState "No reasons yet. Staff cancel without giving one." -->
+      <section class="card" id="staff-cancellation" aria-labelledby="fc-h">
+        <div class="scard__head"><div><div class="hrow"><h2 id="fc-h">Staff cancellation reasons</h2><span class="pos"><button class="infobtn" type="button" aria-label="About staff cancellation reasons" aria-expanded="false" aria-controls="pop-fc"><i data-ic="info"></i></button><span class="popover" id="pop-fc" hidden><p>The chosen reason shows on the appointment for the student and for staff.</p></span></span></div>
+            <p class="t2">Offered to advisors and administrators when they cancel a student's appointment, a session or a series. Leave the list empty to let them cancel without a reason.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the "Add staff cancellation reason" Sheet -->
+          <button class="btn btn--sm" type="button" data-add="fc"><i data-ic="plus"></i>Add reason</button></div>
+        <div class="scard__tools"><div class="toolbar"><label class="search"><i data-ic="search"></i><span class="vh">Search staff cancellation reasons</span><input type="search" placeholder="Search reasons" data-q="fc" /></label><div class="seg" role="tablist" aria-label="Staff cancellation reason status"><button class="tab" type="button" role="tab" data-tab="active" data-key="fc" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" data-key="fc" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" data-key="fc" aria-selected="false">All</button></div></div></div>
+        <div id="list-fc"></div>
+      </section>
+
+      <!-- ui-next: Card | as Student cancellation reasons -->
+      <!-- data: GET /scheduling/removal-reasons -->
+      <!-- state: with nothing in it: EmptyState "No reasons yet. Staff remove people without giving one." -->
+      <section class="card" id="removal" aria-labelledby="rr-h">
+        <div class="scard__head"><div><div class="hrow"><h2 id="rr-h">Removal reasons</h2><span class="pos"><button class="infobtn" type="button" aria-label="About removal reasons" aria-expanded="false" aria-controls="pop-rr"><i data-ic="info"></i></button><span class="popover" id="pop-rr" hidden><p>Not the same as outcome codes, which record what a meeting achieved.</p></span></span></div>
+            <p class="t2">Offered to staff when they remove someone from a drop-in queue or cancel a session in progress. Leave the list empty to let them do it without a reason.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the "Add removal reason" Sheet -->
+          <button class="btn btn--sm" type="button" data-add="rr"><i data-ic="plus"></i>Add reason</button></div>
+        <div class="scard__tools"><div class="toolbar"><label class="search"><i data-ic="search"></i><span class="vh">Search removal reasons</span><input type="search" placeholder="Search reasons" data-q="rr" /></label><div class="seg" role="tablist" aria-label="Removal reason status"><button class="tab" type="button" role="tab" data-tab="active" data-key="rr" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" data-key="rr" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" data-key="rr" aria-selected="false">All</button></div></div></div>
+        <div id="list-rr"></div>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | side panel on the right; title "Add reason code" / "Add outcome code", or "Edit reason code" / "Edit outcome code" -->
+    <!-- state: after "Add reason", "Add outcome", or Edit in a code's row menu -->
+    <!-- phone: the panel takes the full width; the two buttons share its bottom row -->
+    <div class="sheet" id="code-sheet" role="dialog" aria-modal="true" aria-labelledby="cs-h" hidden><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="cs-h">Add reason code</h2></div><button class="iconbtn" type="button" aria-label="Close" data-close><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: Field + TextInput | label "Code", required, hint -->
+        <!-- rule: turned into capitals as you type. Checked on save: "Enter a code."; "This code is already used. Enter another one." (OPEN QUESTIONS 4) -->
+        <div class="field"><label for="f-code">Code<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="f-code" autocomplete="off" aria-required="true" style="text-transform:uppercase" /></div><span class="hint">Short, like <span id="ex-code">PROB</span>. Used in reports and audit logs.</span></div>
+        <!-- ui-next: Field + TextInput | label "Name", required, hint: for a reason "What people see when booking a service that offers this reason."; for an outcome "What advisors see when closing a meeting of a service that offers this outcome." -->
+        <!-- rule: checked on save: "Enter a name." -->
+        <div class="field"><label for="f-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="f-name" autocomplete="off" aria-required="true" /></div><span class="hint" id="f-name-hint"></span></div>
+        <!-- ui-next: CheckboxRow | label and one line of help; off for a new code -->
+        <!-- rule: reason codes only, hidden for outcome codes -->
+        <label class="crow" id="f-staff-row"><input type="checkbox" id="f-staff" /><span><b>Staff only</b><small>Students don't see this reason when they book. Advisors, campaigns and hold clearance still use it.</small></span></label>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the panel; with changes it asks first (Discard changes) -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; "Add reason" / "Add outcome" when adding, "Save changes" when editing -->
+        <!-- action: checks the fields, then saves. Worked: the panel closes, the list shows the item, toast variant="success" "[Name] added" or "[Name] saved". Failed: the panel stays open with everything entered, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
+        <button class="btn btn--primary" type="button" id="cs-save">Add reason</button></div>
+    </div></div>
+
+    <!-- ui-next: Sheet | one form for the three reason lists; title "Add" or "Edit" plus "student cancellation reason", "staff cancellation reason" or "removal reason" -->
+    <!-- state: after "Add reason" on one of those lists, or Edit in its row menu -->
+    <div class="sheet" id="text-sheet" role="dialog" aria-modal="true" aria-labelledby="ts-h" hidden><div class="scrim" data-close></div><div class="sheet__panel">
+      <div class="sheet__head"><div><h2 id="ts-h">Add student cancellation reason</h2></div><button class="iconbtn" type="button" aria-label="Close" data-close><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: Field + TextInput | label "Reason", required, hint with an example for that list -->
+        <!-- rule: checked on save: "Enter a reason." -->
+        <div class="field"><label for="f-text">Reason<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="f-text" autocomplete="off" aria-required="true" /></div><span class="hint" id="f-text-hint"></span></div>
+      </div>
+      <!-- the buttons work as in the code form -->
+      <div class="sheet__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="ts-save">Add reason</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Deactivate [name]?", buttons "Cancel" (variant="outline") and "Deactivate" (variant="danger") -->
+    <!-- state: Deactivate in a row menu -->
+    <!-- rule: message by kind. Code used by services: "[N] services offer it now. Nobody will be able to pick it for new meetings."; code no service uses: "No service offers it now. Nobody will be able to pick it."; reason: "Nobody will be able to pick it." Then always: "You can find it again under Inactive." -->
+    <!-- action: Deactivate saves at once: the row leaves the Active list, toast variant="success" "[Name] deactivated". Failed: the window stays open, toast variant="destructive" "Couldn't deactivate [name]. Try again." -->
+    <!-- phone: the two buttons share the full width -->
+    <div class="dlg" id="off-dlg" role="alertdialog" aria-modal="true" aria-labelledby="od-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="od-h"></h2><p id="od-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="od-yes">Deactivate</button></div></div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Discard changes?", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger") -->
+    <!-- state: Cancel, the X, Escape or a click outside a side panel in which something was changed. With no changes the panel just closes -->
+    <!-- action: "Discard changes" closes the panel, nothing is saved; "Keep editing" goes back to it -->
+    <!-- phone: the two buttons share the full width -->
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="dc-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="dc-h">Discard changes?</h2><p>What you entered here won't be saved.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard changes</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, uid = 0;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  // row "more" menu: items = [[action, label, danger?]]
+  function rowMenu(name, key, items) { var id = "row-menu-" + (++uid); return '<span class="pos rowmenu"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden>' + items.map(function (i) { return '<button class="mi' + (i[2] ? " mi--danger" : "") + '" type="button" role="menuitem" data-act="' + i[0] + '" data-key="' + key + '">' + i[1] + "</button>"; }).join("") + "</span></span>"; }
+  // pagination under a list: only when it has more than 10 rows
+  function foot(L, total, key) {
+    if (total <= 10) return "";
+    var pages = Math.ceil(total / L.rpp), p = "", id = "rows-" + (++uid), start = (L.page - 1) * L.rpp;
+    for (var i = 1; i <= pages; i++) {
+      if (pages <= 5 || i === 1 || i === pages || Math.abs(i - L.page) < 2) p += '<button type="button" data-page="' + i + '" data-key="' + key + '" aria-label="Page ' + i + '"' + (i === L.page ? ' aria-current="page"' : "") + ">" + i + "</button>";
+      else if (Math.abs(i - L.page) === 2) p += "<span>…</span>";
+    }
+    function nav(d, name, icon) { var to = L.page + d; return '<button type="button" data-page="' + to + '" data-key="' + key + '" aria-label="' + name + '"' + (to < 1 || to > pages ? " disabled" : "") + ">" + ic(icon) + "</button>"; }
+    return '<div class="foot"><div class="rpp"><span id="' + id + 'l">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="' + id + 'l" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span>' + L.rpp + "</span>" + ic("chevD") + '</button><span class="listbox" id="' + id + '" role="listbox" data-rppkey="' + key + '" hidden>' + [10, 25, 50].map(function (v) { return '<button class="opt" type="button" role="option" aria-selected="' + (v === L.rpp) + '">' + v + "</button>"; }).join("") + '</span></span></div><div class="pager"><span class="range">' + (start + 1) + "–" + Math.min(start + L.rpp, total) + " of " + total + '</span><nav class="pages" aria-label="Pages">' + nav(-1, "Previous page", "chevL") + p + nav(1, "Next page", "chev") + "</nav></div></div>";
+  }
+  function skel(k) { var r = ""; for (var i = 0; i < (k || 4); i++) r += '<div class="skel__row"><span style="width:14%"></span><span style="width:' + (28 + i * 5 % 13) + '%"></span><span style="width:12%"></span></div>'; return '<div class="skel" aria-busy="true" aria-label="Loading">' + r + "</div>"; }
+  function errBox(t) { return '<div class="errst"><p class="errst__t">' + t + '</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div>'; }
+  function empty(t) { return '<div class="empty"><span>' + t + "</span></div>"; }
+  // side panels: field errors, unsaved check, fake save
+  function clearErr(f) { $$(".err", f).forEach(function (e) { e.parentNode.removeChild(e); }); $$(".is-invalid", f).forEach(function (e) { e.classList.remove("is-invalid"); }); $$("[aria-invalid]", f).forEach(function (e) { e.removeAttribute("aria-invalid"); }); }
+  function bad(id, msg) { var i = document.getElementById(id), f = i.closest(".field"); clearErr(f); if (msg) { (i.closest(".tf") || i).classList.add("is-invalid"); i.setAttribute("aria-invalid", "true"); f.insertAdjacentHTML("beforeend", '<span class="err">' + ic("err") + "<span>" + msg + "</span></span>"); } return !!msg; }
+  function openSheet(id) { var s = document.getElementById(id); clearErr(s); s._dirty = false; SM.open(id); $(".sheet__body", s).scrollTop = 0; }
+  function done(s, msg) { if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return false; } s._dirty = false; SM.close(s); SM.toast(msg); return true; }
+  function topSheet() { return $$(".sheet").filter(function (s) { return !s.hidden; })[0]; }
+  ["input", "pick"].forEach(function (e) { document.addEventListener(e, function (ev) { var s = ev.target.closest(".sheet"); if (s && !ev.target.closest("[data-nodirty]")) { s._dirty = true; var f = ev.target.closest(".field"); if (f) clearErr(f); } }); });
+  document.addEventListener("click", function (ev) { var c = ev.target.closest(".sheet [data-close]"), s = c && c.closest(".sheet"); if (s && s._dirty) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  window.addEventListener("keydown", function (ev) { var s = topSheet(); if (ev.key === "Escape" && s && s._dirty && $("#discard").hidden && !$$(".listbox, .popover").some(function (m) { return !m.hidden; })) { ev.stopPropagation(); SM.open("discard"); } }, true);
+  $("#discard-yes").addEventListener("click", function () { var s = topSheet(); SM.close("discard"); if (s) { s._dirty = false; SM.close(s); } });
+  var NAMES = { rc: "reason codes", oc: "outcome codes", sc: "student cancellation reasons", fc: "staff cancellation reasons", rr: "removal reasons" };
+  var ONE = { rc: "reason code", oc: "outcome code", sc: "student cancellation reason", fc: "staff cancellation reason", rr: "removal reason" };
+  var HINT = { sc: "Students see this when they cancel their own appointment. For example: Schedule conflict.", fc: "Staff see this when they cancel an appointment, a session or a series. For example: Advisor unavailable.", rr: "Staff see this when they remove someone from a queue or cancel a session in progress. For example: Student left before being seen." };
+  var NONE = { rc: "No reason codes yet", oc: "No outcome codes yet", sc: "No reasons yet. Students cancel without giving one.", fc: "No reasons yet. Staff cancel without giving one.", rr: "No reasons yet. Staff remove people without giving one." };
+  // sample rows: code, name, services, staff only, inactive
+  function code(s) { return s.trim().split("\n").map(function (l) { var p = l.trim().split("|"); return { code: p[0], name: p[1], used: +p[2], staff: p[3] === "s", off: p[4] === "off" || p[3] === "off" }; }); }
+  function text(a) { return a.map(function (t) { return { name: t.replace("*", ""), off: t[0] === "*" }; }); }
+  function base() {
+    return {
+      rc: code("AADEG|AA Degree Evaluation|13\nCAREER|Career Development|13\nCERTREQ|Certificate Requirements|11\nCHECKIN|Front Desk Check-In|4|s\nDROPCLS|Drop Class|13\nEDPLAN|Education Plan|13\nEDPLANRV|Review Education Plan|9\nEOPS|EOPS Appointment|2\nFAPET|Financial Aid Petition|6\nGEARUP|GEAR UP|1\nGRADPET|Graduation Petition|13\nIGETC|IGETC Evaluation|8\nMAJORCHG|Major Change|13\nMAJORUND|Major Undecided|13\nNEWSTU|New Student|13\nOTHER|Other|13\nPERSCOUN|Personal Counseling|5\nPROBATN|Academic Probation|10|s\nPUENTE|PUENTE Student|2\nQUICKQ|Quick Questions|13\nTRANSCR|Transcripts in System|7\nTRANSFER|Transfer|13\nUMOJA|UMOJA Student|2\nVET|Veteran|3\nWALKIN|Walk-In (old)|0|off"),
+      oc: code("A-SEP|Abbreviated Student Ed Plan (1–2 terms)|13\nADVS|General Counseling / Academic Advising|13\nC-SEP|Comprehensive Student Ed Plan (3+ terms)|13\nCARR|Career Counseling / Assessment|9\nDSMSL|Dismissal / Disqualification Reviewed|6\nEVAL|Transcript Evaluation (External)|13\nPRB-1|First-Level Probation / Contract Signed|10\nTAG|Transfer Admission Guarantee Completed|8\nMISC|Miscellaneous|0|off"),
+      sc: text(["Schedule conflict", "Question already answered", "Feeling unwell", "*Snow day"]), fc: text([]), rr: text(["Student left before session", "Wrong department"])
+    };
+  }
+  var D, L, edit = null;
+  function reset() { D = base(); L = {}; Object.keys(D).forEach(function (k) { L[k] = { q: "", tab: "active", page: 1, rpp: 10, mode: "" }; }); }
+  function services(x) { return x === 0 ? "—" : x + (x === 1 ? " service" : " services"); }
+  function draw(k) {
+    var s = L[k], el = $("#list-" + k), codes = k === "rc" || k === "oc", all = s.tab === "all";
+    if (s.mode === "loading") { el.innerHTML = skel(k === "rc" ? 6 : 3); return; }
+    if (s.mode === "error") { el.innerHTML = errBox("Couldn't load " + NAMES[k]); return; }
+    var q = s.q.trim().toLowerCase(), rows = D[k].map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return (all || x.r.off === (s.tab === "inactive")) && (!q || ((x.r.code || "") + " " + x.r.name).toLowerCase().indexOf(q) >= 0); });
+    if (!rows.length) { el.innerHTML = empty(!D[k].length || (!q && s.tab === "active") ? NONE[k] : "No " + NAMES[k] + " match"); return; }
+    var total = rows.length; s.page = Math.min(s.page, Math.ceil(total / s.rpp)); rows = rows.slice((s.page - 1) * s.rpp, s.page * s.rpp);
+    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup>' + (codes ? '<col style="width:140px">' : "") + "<col>" + (k === "rc" ? '<col style="width:140px">' : "") + (codes ? '<col style="width:130px">' : "") + (all ? '<col style="width:120px">' : "") + '<col style="width:72px"></colgroup><thead><tr>' + (codes ? '<th scope="col">Code</th><th scope="col">Name</th>' : '<th scope="col">Reason</th>') + (k === "rc" ? '<th scope="col">Who can pick</th>' : "") + (codes ? '<th scope="col">Used by</th>' : "") + (all ? '<th scope="col">Status</th>' : "") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (x) {
+      var r = x.r, m = rowMenu(r.name, k + ":" + x.i, r.off ? [["edit", "Edit"], ["on", "Reactivate"]] : [["edit", "Edit"], ["off", "Deactivate", 1]]);
+      return "<tr" + (r.off ? ' class="is-off"' : "") + ">" + (codes ? '<td data-label="Code"><span class="num">' + esc(r.code) + '</span></td><td class="mc-main"><b class="t1">' + esc(r.name) + "</b></td>" : '<td><span class="t1">' + esc(r.name) + "</span></td>") + (k === "rc" ? '<td data-label="Who can pick">' + (r.staff ? "Staff only" : "Anyone") + "</td>" : "") + (codes ? '<td data-label="Used by">' + services(r.used) + "</td>" : "") + (all ? '<td data-label="Status"><span class="badge ' + (r.off ? 'b-neutral">Inactive' : 'b-success">Active') + "</span></td>" : "") + '<td class="mc-top right">' + m + "</td></tr>";
+    }).join("") + "</tbody></table></div>" + foot(s, total, k);
+  }
+  function drawAll() { Object.keys(NAMES).forEach(function (k) { $('[data-q="' + k + '"]').value = L[k].q; $$('[data-tab][data-key="' + k + '"]').forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === L[k].tab)); }); draw(k); }); }
+  function form(k, i) {
+    var codes = k === "rc" || k === "oc", r = i == null ? { code: "", name: "", staff: false } : D[k][i]; edit = { k: k, i: i };
+    var save = i == null ? (k === "oc" ? "Add outcome" : "Add reason") : "Save changes", title = (i == null ? "Add " : "Edit ") + ONE[k];
+    if (codes) {
+      $("#cs-h").textContent = title; $("#cs-save").textContent = save; $("#f-code").value = r.code; $("#f-name").value = r.name; $("#f-staff").checked = !!r.staff; $("#f-staff-row").hidden = k === "oc"; $("#ex-code").textContent = k === "oc" ? "EDPLAN" : "PROB";
+      $("#f-name-hint").textContent = k === "oc" ? "What advisors see when closing a meeting of a service that offers this outcome." : "What people see when booking a service that offers this reason."; openSheet("code-sheet"); $("#f-code").focus();
+    } else { $("#ts-h").textContent = title; $("#ts-save").textContent = save; $("#f-text").value = r.name; $("#f-text-hint").textContent = HINT[k]; openSheet("text-sheet"); $("#f-text").focus(); }
+  }
+  function commit(sheet, r) { var add = edit.i == null; if (!done(sheet, r.name + (add ? " added" : " saved"))) return; if (add) { r.used = 0; r.off = false; D[edit.k].push(r); D[edit.k].sort(function (a, b) { return (a.code || a.name).localeCompare(b.code || b.name); }); } else Object.assign(D[edit.k][edit.i], r); draw(edit.k); }
+  $("#cs-save").addEventListener("click", function () {
+    var c = $("#f-code").value.trim().toUpperCase(), nm = $("#f-name").value.trim(), used = c && D[edit.k].some(function (r, i) { return r.code === c && i !== edit.i; });
+    var e1 = bad("f-code", !c ? "Enter a code." : used ? "This code is already used. Enter another one." : ""), e2 = bad("f-name", nm ? "" : "Enter a name.");
+    if (e1 || e2) { $(e1 ? "#f-code" : "#f-name").focus(); return; } commit($("#code-sheet"), { code: c, name: nm, staff: $("#f-staff").checked });
+  });
+  $("#ts-save").addEventListener("click", function () { var t = $("#f-text").value.trim(); if (bad("f-text", t ? "" : "Enter a reason.")) { $("#f-text").focus(); return; } commit($("#text-sheet"), { name: t }); });
+  function askOff(k, i) { var r = D[k][i]; edit = { k: k, i: i }; $("#od-h").textContent = "Deactivate " + r.name + "?"; $("#od-p").textContent = (r.code ? (r.used ? services(r.used) + (r.used === 1 ? " offers" : " offer") + " it now. Nobody will be able to pick it for new meetings." : "No service offers it now. Nobody will be able to pick it.") : "Nobody will be able to pick it.") + " You can find it again under Inactive."; SM.open("off-dlg"); }
+  $("#od-yes").addEventListener("click", function () { var r = D[edit.k][edit.i]; if (SM.state === "error-saving") { SM.toast("Couldn't deactivate " + r.name + ". Try again.", true); return; } r.off = true; SM.close("off-dlg"); draw(edit.k); SM.toast(r.name + " deactivated"); });
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-add]"), p; if (b) { form(b.getAttribute("data-add")); return; }
+    if ((b = ev.target.closest("[data-act]"))) { p = b.getAttribute("data-key").split(":"); var a = b.getAttribute("data-act"); if (a === "edit") form(p[0], +p[1]); else if (a === "off") askOff(p[0], +p[1]); else { D[p[0]][+p[1]].off = false; SM.toast(D[p[0]][+p[1]].name + " is active again"); draw(p[0]); } return; }
+    if ((b = ev.target.closest("[data-page]")) && !b.disabled) { L[b.getAttribute("data-key")].page = +b.getAttribute("data-page"); draw(b.getAttribute("data-key")); }
+    if ((b = ev.target.closest("[data-jump]"))) { ev.preventDefault(); $(b.getAttribute("href")).scrollIntoView({ behavior: "smooth" }); }
+  });
+  document.addEventListener("tab", function (ev) { var k = ev.target.getAttribute("data-key"); L[k].tab = ev.detail; L[k].page = 1; draw(k); });
+  document.addEventListener("input", function (ev) { var k = ev.target.getAttribute("data-q"); if (k) { L[k].q = ev.target.value; L[k].page = 1; draw(k); } });
+  document.addEventListener("pick", function (ev) { var k = ev.target.getAttribute("data-rppkey"); if (k) { L[k].rpp = +ev.detail.textContent; L[k].page = 1; draw(k); } });
+  SM.onState(function (st) {
+    reset();
+    if (st === "loading") Object.keys(L).forEach(function (k) { L[k].mode = "loading"; });
+    if (st === "error-loading") L.rc.mode = "error";
+    if (st === "empty") Object.keys(D).forEach(function (k) { D[k] = []; });
+    if (st === "no-results") { L.rc.q = "internship"; L.oc.q = "internship"; L.sc.tab = "inactive"; L.sc.q = "travel"; L.rr.tab = "inactive"; }
+    if (st === "all") Object.keys(L).forEach(function (k) { L[k].tab = "all"; L[k].rpp = 25; });
+    if (st === "many") {
+      for (var i = 1; i <= 38; i++) D.rc.push({ code: "PROG" + (100 + i), name: i % 6 ? "Program Requirements Review, Cohort " + i : "Interdisciplinary Studies and Undeclared Majors Requirements Review with Transfer Credit Evaluation, Cohort " + i, used: i % 14, staff: i % 5 === 0, off: false });
+      for (i = 1; i <= 52; i++) D.fc.push({ name: i % 7 ? "Advisor unavailable, reason " + i : "Advisor is covering for a colleague in another department and the student was offered a new time by phone, reason " + i, off: false });
+    }
+    drawAll();
+    if (st === "add-reason" || st === "add-errors") form("rc"); if (st === "add-errors") { $("#f-code").value = "CAREER"; $("#cs-save").click(); }
+    if (st === "add-outcome") form("oc"); if (st === "add-text") form("sc"); if (st === "edit") form("rc", 17);
+    if (st === "unsaved") { form("rc", 1); $("#f-name").value = "Career and Internship Planning"; $("#code-sheet")._dirty = true; SM.open("discard"); }
+    if (st === "deactivate") askOff("rc", 1);
+    if (st === "error-saving") { form("rc", 1); $("#f-name").value = "Career and Internship Planning"; $("#code-sheet")._dirty = true; $("#cs-save").click(); }
+  });
+})();

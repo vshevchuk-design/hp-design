@@ -1,0 +1,234 @@
+@@meta
+{ "states": [["default","Default"],["menu","Row menu"],["inactive","Inactive"],["no-results","No results"],["many","Many rows"],["add","Add department"],["add-errors","Add department, errors"],["edit","Edit department"],["deactivate","Deactivate"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"],["conflict","Changed by someone else"],["dept-admin","Department administrator"]] }
+
+@@note
+<!--
+PAGE: Settings — Departments
+FOR: administrators. Only an administrator of every department can add one; a department administrator sees the departments they may open and edits only those they are allowed to.
+PURPOSE: Keeps the list of departments advising is organized into: their names, descriptions and whether they are in use.
+LOOKS LIKE: the current live page (same card, fields and order), drawn like the HighPoint design pages.
+NOT HERE: a department's own settings don't open from this page. They live on the pages that use them: Note Categories, Messaging and Members, each with its own Department field.
+URL: /arm/ui/settings/departments. Search, status and an open form are not kept. Settings search can open the page at #add-department or #departments-show-inactive.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Departments with their description, whether they are active, whether this user may edit each, and whether they may add one: GET /arm/api/settings/departments (seen on the live page).
+ACTIONS (paths from the live page's code; none was called while studying it):
+  - Search; show active, inactive or all.
+  - Add a department (POST /settings/departments), edit one (PUT …/{id}), deactivate or reactivate one (POST …/{id}/deactivate, /activate). Departments can't be deleted.
+  - Nothing saves by itself.
+ITEMS:
+  - Department row: name (Badge "Deactivated" when off), description ("–" on a wide screen when there is none), a menu if this user may edit it.
+OPEN QUESTIONS:
+  1. Closing a form with changes throws them away without asking, as on the live page. Should it ask first?
+  2. What exactly deactivating stops: members, services, action item types and open appointments of the department. The live page only says "hides it from new work; its history stays", so the confirm window says no more than that.
+  3. The live page confirms Deactivate with a second click in the menu ("Confirm: Deactivate?"). The mockup uses a ConfirmDialog that names the department. Confirm the change.
+  4. More than 25 rows: the live list here has no pages. The mockup adds the same pagination as Members.
+-->
+
+@@style
+/* small things base.css doesn't have */
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.seg--sm .tab { height: 32px; }
+.toolbar { justify-content: flex-start; } .toolbar .search { width: 320px; }
+.scope { display: flex; align-items: center; gap: 8px; min-width: 0; } .scope > .lbl { font-size: 12px; font-weight: 600; } .scope .pos { width: 240px; } .scope .listbox { min-width: 320px; }
+.sorth { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; color: inherit; text-transform: inherit; cursor: pointer; }
+.sorth svg { width: 16px; height: 16px; color: var(--border-strong); } th[aria-sort] .sorth svg { color: var(--icon); } th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
+.nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .nm b { font-weight: 600; overflow-wrap: anywhere; } .is-off td, .is-off b { color: var(--text-2); }
+td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu { min-width: 200px; } .menu a.mi { color: inherit; } .menu a.mi:hover { text-decoration: none; }
+.wrap-any { overflow-wrap: anywhere; }
+.err[hidden] { display: none; } .sheet__foot { justify-content: flex-end; } .sheet__head > div { flex: 1; min-width: 0; } .sheet__head p { margin-top: 4px; }
+.sheet__body h3 { font-size: 14px; font-weight: 600; } .sheet__body .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
+.field .opt-t { font-weight: 400; color: var(--text-2); } fieldset.field { margin: 0; padding: 0; border: 0; } fieldset.field legend { padding: 0; margin-bottom: 8px; font-weight: 600; } .field .crow + .crow { margin-top: 4px; }
+.pair { display: grid; grid-template-columns: 176px 144px; gap: 8px; align-items: start; } .pair .select { min-width: 0; }
+.swrow { display: flex; align-items: flex-start; gap: 12px; } .swrow > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .swrow b { font-weight: 600; } .swrow.is-disabled b, .swrow.is-disabled span { color: var(--text-muted); }
+.listbox .lb-q { width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-dim); font-size: 16px; outline-offset: -2px; } .lb-none { padding: 8px; color: var(--text-2); }
+.count2 { flex: none !important; padding: 2px 6px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 12px; font-weight: 600; }
+.ed { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .ed:focus-within { border-color: var(--focus); } .ed.is-invalid { border-color: var(--danger-text); }
+.ed__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .ed__bar .iconbtn svg { width: 18px; height: 18px; } .ed__bar .btn { padding: 0 8px; font-weight: 400; } .ed__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
+.ed__txt { min-height: 120px; padding: 12px; font-size: 16px; line-height: 1.6; outline: none; overflow-wrap: anywhere; } .ed__txt:empty::before { content: attr(data-ph); color: var(--text-muted); }
+.pager .rg { white-space: nowrap; } .listbox--up { top: auto; bottom: calc(100% + 4px); min-width: 72px; }
+@media (max-width: 1023px) {
+  .mcards td.act { display: block; } .mcards td.wide[data-label] { display: block; text-align: left; } .mcards td.wide[data-label]::before { display: block; margin: 0 0 4px; }
+  .mcards td.mc-none { display: none; }
+}
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td.wide[data-label] { flex: 2 1 280px; } }
+@media (max-width: 767px) {
+  .toolbar .scope { width: 100%; flex-direction: column; align-items: stretch; } .toolbar .scope .pos, .toolbar .search { width: 100%; } .toolbar .seg { width: 100%; } .seg--sm .tab { flex: 1; justify-content: center; }
+  .sheet__head, .sheet__foot { padding: 16px; } .sheet__body { padding: 16px; } .sheet__foot .btn { flex: 1; } .scope .listbox { min-width: 0; }
+  .card > .foot { padding: 12px 16px; }
+}
+@media (max-width: 559px) { .pair { grid-template-columns: 1fr 1fr; } }
+.field > label.crow { font-weight: 400; }
+@media (min-width: 1024px) { .tablewrap th:first-child, .tablewrap td:first-child { padding-left: 24px; } .tablewrap td.act { padding-right: 20px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr { padding: 16px 24px; } }
+@media (max-width: 1023px) { .mcards td.act .iconbtn { margin: -6px -6px -6px 0; } }
+@media (min-width: 1024px) { .tablewrap td.mc-none:not(.act):empty::before { content: "–"; color: var(--text-2); } .tablewrap td.act { height: 56px; } }
+@media (max-width: 1023px) { .mcards tr td.mc-none.mc-none, .mcards tr td.act.mc-none { display: none; } }
+.cnt { display: flex; justify-content: space-between; gap: 8px; } .cnt .num { margin-left: auto; }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Departments</h1><p>The departments advising is organized into.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Only administrators of every department can add one. A department's own settings live in the sections that use them: <a href="note-categories.html">Note Categories</a>, <a href="messaging.html">Messaging</a> and <a href="members.html">Members</a>.</p></div></div>
+
+    <!-- state: "Loading", while the list is being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the card; no spinner -->
+    <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading departments"><span class="sk" style="width:20%"></span><span class="sk" style="width:45%"></span><span class="sk"></span><span class="sk"></span><span class="sk"></span><span class="sk" style="width:80%"></span></section>
+
+    <!-- state: "Error loading", when the list couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load departments", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load departments</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <section class="card" id="departments" aria-labelledby="d-h">
+        <div class="scard__head"><div><h2 id="d-h">All departments</h2><p class="t2">Deactivating a department hides it from new work; its history stays.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", add icon -->
+          <!-- action: opens the empty "Add department" Sheet -->
+          <!-- rule: only for administrators of every department (State "Department administrator" is without it) -->
+          <button class="btn btn--sm" type="button" id="add" data-hide="dept-admin"><i data-ic="plus"></i>Add department</button></div>
+        <!-- ui-next: Toolbar | search and status on one row -->
+        <!-- phone: the two stack, each full width -->
+        <div class="scard__tools"><div class="toolbar">
+          <!-- ui-next: SearchField | placeholder "Filter departments" -->
+          <!-- action: filters the rows as you type, by name and description; the X clears it -->
+          <!-- rule: no visible label on purpose (agreed exception for search); accessible label "Filter departments" -->
+          <div class="search"><i data-ic="search"></i><label class="vh" for="deps-q">Filter departments</label><input type="search" id="deps-q" data-q="deps" placeholder="Filter departments" autocomplete="off" /></div>
+          <!-- ui-next: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status" -->
+          <!-- action: changes which rows are listed, at once. Not kept in the address -->
+          <div class="seg seg--sm" id="deps-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="deps" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="deps" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="deps" aria-selected="false">All</button></div>
+        </div></div>
+        <!-- ui-next: Table | columns Name, Description, and a last column with only a screen-reader heading "Actions". Not sortable; in the server's order (A to Z) -->
+        <!-- ui-next: Badge | tone="neutral", appearance="tint", "Deactivated", after the name of a department that is off; that row's text is grey -->
+        <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for <department name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a department that is off -->
+        <!-- rule: no menu button on departments this user may not edit -->
+        <!-- action: Edit opens the Sheet with this department. Deactivate asks first (ConfirmDialog note). Reactivate works at once: toast variant="success" "<Department name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+        <!-- ui-next: EmptyState | none at all: "There are no departments yet. Add one to start organizing advisors."; for a user who can't add: "There are no departments you can open yet." Search or status finds nothing: "No departments match these filters" -->
+        <!-- ui-next: TablePaginationControl | only when there are more than 25 rows: "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and the page buttons on the right -->
+        <!-- phone: below 1024px every row is a card: the name, then the description under its label, full width; left out when there is none. The menu button stays top right -->
+        <div id="deps-list"></div>
+      </section>
+    </div>
+
+    <!-- ui-next: Sheet | side panel from the right; title Text as="h2": "Add department" or "Edit <department name>"; Cancel and Save at the bottom -->
+    <!-- state: after "Add department" (empty) or Edit in a row's menu (filled) -->
+    <!-- action: X, Cancel, Esc or a click outside closes it and drops the changes, as on the live page (OPEN QUESTIONS 1) -->
+    <!-- phone: the panel covers the whole width; the two buttons share the row -->
+    <div class="sheet" id="dep-sheet" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="dep-sheet-t">
+      <div class="sheet__head"><div><h2 id="dep-sheet-t">Add department</h2><p class="t2">A department groups advisors, with its own note categories, messaging and members.</p></div>
+        <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+        <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: Alert | tone="danger" -->
+        <!-- state: after a failed save. State "Error saving": "These settings couldn't be saved. Please try again." State "Changed by someone else": "Someone else changed this department while you were editing. Close it and open it again." No permission: "You don't have permission to change these settings." If the server names a field, its message goes under that field instead -->
+        <div class="alert alert--danger" data-alert role="alert" hidden></div>
+        <!-- ui-next: Field + TextInput | label "Name", required -->
+        <!-- rule: empty: "Enter a name." Over 100 characters: "Use 100 characters or fewer." Errors show after Save is pressed and go away as the user types -->
+        <div class="field" data-f="d-name"><label for="d-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="d-name" type="text" /></div><p class="err" hidden></p></div>
+        <!-- ui-next: Field + TextArea | label "Description", optional, with a counter "<n>/250" under it on the right -->
+        <!-- rule: typing past 250 is possible; Save then shows "Use 250 characters or fewer." -->
+        <div class="field" data-f="d-desc"><label for="d-desc">Description <span class="opt-t">(optional)</span></label><div class="tf"><textarea id="d-desc"></textarea></div><p class="err" hidden></p><p class="hint cnt"><span class="num" id="d-cnt">0/250</span></p></div>
+      </div>
+      <div class="sheet__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <!-- action: closes the panel without saving -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Saving…" -->
+        <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Then saves the department. Worked: the panel closes, the row appears or changes, toast variant="success" "<Department name> added" or "<Department name> saved". Failed: the panel stays open with the entries and shows the Alert at its top -->
+        <button class="btn btn--primary" type="button" id="dep-save">Save</button></div>
+    </div></div>
+
+    <!-- ui-next: ConfirmDialog | "Cancel" (variant="outline") and the action (variant="danger") -->
+    <!-- state: after Deactivate in a row's menu -->
+    <!-- data: texts: title "Deactivate <name>?"; text "It is hidden from new work. Its history stays, and you can reactivate it later."; button "Deactivate" -->
+    <!-- action: Cancel changes nothing. The red button does it: the row leaves Active and is listed under Inactive, toast variant="success" "<Name> deactivated". Failed: the window closes, nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="confirm" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-p"><h2 id="cf-t"></h2><p id="cf-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="cf-y"></button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  // a list: search, status, sorting, rows per page
+  var LISTS = {};
+  function List(o) { o.reset = function () { o.q = ""; o.st = "active"; o.sort = o.sort0 ? o.sort0.slice() : null; o.page = 1; o.size = 25; var i = $("#" + o.id + "-q"); if (i) i.value = ""; $$("#" + o.id + "-st [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === "active")); }); }; LISTS[o.id] = o; o.reset(); return o; }
+  function draw(o) {
+    var rows = o.rows().filter(function (r) { return (!o.status || o.st === "all" || (o.st === "active") === !r.off) && (!o.q || o.match(r, o.q.trim().toLowerCase())); });
+    var c = o.sort && o.cols.filter(function (x) { return x.sort && x.h === o.sort[0]; })[0];
+    if (c) rows.sort(function (a, b) { return String(c.sort(a)).localeCompare(String(c.sort(b))) * o.sort[1]; });
+    var el = $("#" + o.id + "-list"), total = rows.length, pages = Math.max(1, Math.ceil(total / o.size)); o.page = Math.min(o.page, pages);
+    if (!total) { el.innerHTML = '<div class="empty" style="border-top:1px solid var(--border)"><span>' + esc(o.q || o.st !== "active" ? o.none : o.empty()) + "</span></div>"; return; }
+    var at = (o.page - 1) * o.size, show = rows.slice(at, at + o.size), can = o.can();
+    var cols = o.cols.filter(function (x) { return !x.when || x.when(); });
+    el.innerHTML = '<div class="tablewrap mcards" style="border-top:1px solid var(--border)"><table><colgroup>' + cols.map(function (x) { return "<col" + (x.w ? ' style="width:' + x.w + '"' : "") + ">"; }).join("") + (can ? '<col style="width:64px">' : "") + "</colgroup><thead><tr>" +
+      cols.map(function (x) { var on = o.sort && x.h === o.sort[0]; return "<th" + (on ? ' aria-sort="' + (o.sort[1] > 0 ? "ascending" : "descending") + '"' : "") + ">" + (x.sort ? '<button class="sorth" type="button" data-sort="' + x.h + '" data-l="' + o.id + '">' + x.h + ic("chevD") + "</button>" : x.h) + "</th>"; }).join("") + (can ? '<th><span class="vh">Actions</span></th>' : "") + "</tr></thead><tbody>" +
+      show.map(function (r, i) { var id = o.id + "-m" + i; return '<tr class="' + (r.off ? "is-off" : "") + '">' + cols.map(function (x, n) { var v = x.cell(r); return "<td" + (n ? ' data-label="' + x.h + '"' : "") + (x.cls ? ' class="' + x.cls + (v ? "" : " mc-none") + '"' : v ? "" : ' class="mc-none"') + ">" + v + "</td>"; }).join("") +
+        (can ? !o.menu(r) ? '<td class="act mc-none"></td>' : '<td class="act mc-top"><span class="pos"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(r.name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><div class="menu" role="menu" id="' + id + '" hidden>' + o.menu(r).map(function (m) { return m === "-" ? '<div class="mi-sep"></div>' : m.href ? '<a class="mi" role="menuitem" href="' + m.href + '"' + (m.nogo ? ' data-nogo="' + esc(m.nogo) + '"' : "") + ">" + ic(m.i) + m.l + "</a>" : '<button class="mi' + (m.d ? " mi--danger" : "") + '" role="menuitem" type="button" data-act="' + m.k + '" data-l="' + o.id + '" data-id="' + r.id + '">' + ic(m.i) + m.l + "</button>"; }).join("") + "</div></span></td>" : "") + "</tr>"; }).join("") + "</tbody></table></div>" +
+      (total > 25 ? '<div class="foot"><span class="rpp"><span id="' + o.id + '-rl">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="' + o.id + '-rl" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + o.id + '-rpp"><span>' + o.size + "</span>" + ic("chevD") + '</button><div class="listbox listbox--up" role="listbox" id="' + o.id + '-rpp" data-l="' + o.id + '" hidden>' + [25, 50, 100].map(function (n) { return '<button class="opt" type="button" role="option" aria-selected="' + (n === o.size) + '">' + n + "</button>"; }).join("") + '</div></span></span><span class="pager"><span class="rg">' + (at + 1) + "–" + (at + show.length) + " of " + total + '</span><span class="pages"><button type="button" aria-label="Previous page" data-l="' + o.id + '" data-pg="' + (o.page - 1) + '"' + (o.page < 2 ? " disabled" : "") + ">" + ic("chevL") + "</button>" + Array.apply(null, Array(pages)).map(function (_, i) { return '<button type="button" data-l="' + o.id + '" data-pg="' + (i + 1) + '"' + (i + 1 === o.page ? ' aria-current="page"' : "") + ">" + (i + 1) + "</button>"; }).join("") + '<button type="button" aria-label="Next page" data-l="' + o.id + '" data-pg="' + (o.page + 1) + '"' + (o.page >= pages ? " disabled" : "") + ">" + ic("chev") + "</button></span></span></div>" : "");
+  }
+  document.addEventListener("input", function (e) { var l = e.target.getAttribute("data-q"); if (l) { LISTS[l].q = e.target.value; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("tab", function (e) { var l = e.target.getAttribute("data-l"); if (l) { LISTS[l].st = e.detail; LISTS[l].page = 1; draw(LISTS[l]); } });
+  document.addEventListener("pick", function (e) { if (/-rpp$/.test(e.target.id)) { var o = LISTS[e.target.getAttribute("data-l")]; o.size = +e.detail.textContent; o.page = 1; draw(o); } });
+  document.addEventListener("click", function (e) {
+    var b;
+    if ((b = e.target.closest("[data-sort]"))) { var o = LISTS[b.getAttribute("data-l")], h = b.getAttribute("data-sort"); o.sort = [h, o.sort && o.sort[0] === h ? -o.sort[1] : 1]; o.page = 1; draw(o); $('[data-sort="' + h + '"]').focus(); }
+    else if ((b = e.target.closest("[data-pg]"))) { LISTS[b.getAttribute("data-l")].page = +b.getAttribute("data-pg"); draw(LISTS[b.getAttribute("data-l")]); }
+    else if ((b = e.target.closest("[data-nogo]"))) { e.preventDefault(); SM.toast(b.getAttribute("data-nogo")); }
+    else if ((b = e.target.closest("[data-act]"))) { var L = LISTS[b.getAttribute("data-l")], r = L.rows().filter(function (x) { return String(x.id) === b.getAttribute("data-id"); })[0]; L.act(b.getAttribute("data-act"), r); }
+  });
+  // form helpers
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(":scope > .err", w); $$(".tf, .select, .ed", w).forEach(function (x) { x.classList.toggle("is-invalid", !!m); }); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + esc(m) + "</span>" : ""; return !!m; }
+  function clearErrs(id) { $$("#" + id + " [data-f]").forEach(function (w) { if ($(":scope > .err", w)) err(w.getAttribute("data-f"), ""); }); alertIn(id, ""); }
+  function alertIn(id, m) { var a = $("#" + id + " [data-alert]"); a.hidden = !m; a.innerHTML = m ? ic("err") + "<div><p>" + esc(m) + "</p></div>" : ""; if (m) $("#" + id + " .sheet__body").scrollTop = 0; }
+  function pick(id, opts, val, o) { // fill a SelectField
+    o = o || {}; var lb = $("#" + id + "-lb"), tr = $('[aria-controls="' + id + '-lb"] > span'), cur = opts.filter(function (x) { return x === val; })[0];
+    lb.innerHTML = (o.search ? '<input class="lb-q" type="text" placeholder="' + (o.ph2 || "Search") + '" aria-label="Search" data-lbq>' : "") + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '"' + (o.ask ? " hidden" : "") + "><span>" + esc(x) + "</span>" + '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SM_ICONS.check + '"/></svg></button>'; }).join("") + '<p class="lb-none"' + (o.ask ? "" : " hidden") + ">" + (o.ask || "No matches") + "</p>";
+    lb._ask = o.ask; tr.textContent = cur || o.ph || ""; tr.classList.toggle("ph", !cur);
+  }
+  function picked(id) { var s = $("#" + id + '-lb [aria-selected="true"]'); return s ? s.textContent.trim() : ""; }
+  document.addEventListener("input", function (e) { if (!e.target.hasAttribute("data-lbq")) return; var lb = e.target.parentNode, q = e.target.value.trim().toLowerCase(), n = 0; $$(".opt", lb).forEach(function (x) { var on = x.textContent.toLowerCase().indexOf(q) >= 0 && !(lb._ask && !q); x.hidden = !on; n += on; }); var p = $(".lb-none", lb); p.hidden = n > 0; p.textContent = lb._ask && !q ? lb._ask : "No matches"; });
+  function sw(id, on) { $("#" + id).setAttribute("aria-checked", String(!!on)); }
+  function isOn(id) { return $("#" + id).getAttribute("aria-checked") === "true"; }
+  function busy() { return /error-saving/.test(SM.state); }
+  var FAIL = "These settings couldn't be saved. Please try again.";
+  function saved(id, msg) { SM.close(id); SM.toast(msg); }
+  function confirm(title, text, btn, yes) { $("#cf-t").textContent = title; $("#cf-p").textContent = text; $("#cf-y").textContent = btn; confirm.yes = yes; SM.open("confirm"); }
+  $("#cf-y").addEventListener("click", function () { SM.close("confirm"); if (busy()) return SM.toast("Couldn't save. Nothing has changed. Try again.", true); confirm.yes(); });
+  function menuOpen(l, i) { var b = $$("#" + l + "-list td.act .iconbtn")[i || 0]; if (b) b.click(); }
+  SM.onState(function () { $("#about").hidden = true; $("#about-btn").setAttribute("aria-expanded", "false"); });
+  var DEPTS = ["Academic Advising", "Admissions & Records", "CalWORKs", "Career and Talent Development", "Center for First-Year Advising, Transfer Student Support, and Academic Recovery Services", "Counseling", "Disability Resource Center", "Grad - Admissions", "Health Careers", "Office of the Registrar", "Student Mentoring", "Transfer Center", "Tutoring Center", "Veterans Resource Center"];
+  function can() { return SM.state !== "read-only"; }
+  function nm(r) { return '<span class="nm"><b>' + esc(r.name) + "</b>" + (r.off ? '<span class="badge b-neutral">Deactivated</span>' : "") + "</span>"; }
+  function byName(a, b) { return a.name.localeCompare(b.name); }
+  document.addEventListener("input", function (e) { var w = e.target.closest(".sheet [data-f]"); if (w && $(":scope > .err", w)) err(w.getAttribute("data-f"), ""); });
+  var editing, FAILROW = "Couldn't save. Nothing has changed. Try again.", CONFLICT = function (n) { return "Someone else changed this " + n + " while you were editing. Close it and open it again."; };
+  var deps, DESC = { "Academic Advising": "For help with degree planning and course selection.", "Career and Talent Development": "Career advice, internships and job search for current students and recent graduates.", "Tutoring Center": "Drop-in and scheduled tutoring in math, writing and the sciences." };
+  function fresh(k) {
+    deps = k === "empty" ? [] : DEPTS.concat(["Evening Advising", "Fine Arts", "Liberal Arts", "Student Financials"]).map(function (n) { return { name: n, desc: DESC[n] || "", off: n === "Evening Advising" }; });
+    if (k === "dept-admin") deps = deps.filter(function (d) { return /^(Academic Advising|Counseling|Tutoring Center|Transfer Center)$/.test(d.name); }); deps.forEach(function (d) { d.ro = k === "dept-admin" && !/Advising|Tutoring/.test(d.name); });
+    if (k === "many") for (var i = 1; i <= 45; i++) deps.push({ name: ["College of Arts, Humanities and Social Sciences Student Success Office ", "Regional Campus Advising ", "Program Office "][i % 3] + i, desc: i % 4 ? "" : "Advising for students who take most of their courses at a regional campus or online, including evening and weekend programs." });
+    deps.sort(byName).forEach(function (d, i) { d.id = i + 1; });
+  }
+  List({ id: "deps", rows: function () { return deps.slice(); }, can: function () { return true; }, status: true, none: "No departments match these filters", empty: function () { return "There are no departments yet. Add one to start organizing advisors."; },
+    match: function (r, q) { return (r.name + " " + r.desc).toLowerCase().indexOf(q) >= 0; },
+    menu: function (r) { return r.ro ? null : [{ k: "edit", l: "Edit", i: "edit" }, r.off ? { k: "on", l: "Reactivate", i: "ok" } : { k: "off", l: "Deactivate", i: "stop", d: 1 }]; },
+    act: function (k, r) { if (k === "edit") openDep(r); if (k === "on") { if (busy()) return SM.toast(FAILROW, true); r.off = false; draw(LISTS.deps); SM.toast(r.name + " reactivated"); } if (k === "off") confirm("Deactivate " + r.name + "?", "It is hidden from new work. Its history stays, and you can reactivate it later.", "Deactivate", function () { r.off = true; draw(LISTS.deps); SM.toast(r.name + " deactivated"); }); },
+    cols: [{ h: "Name", w: "42%", cell: nm }, { h: "Description", cls: "wide", cell: function (r) { return esc(r.desc); } }] });
+  function count() { $("#d-cnt").textContent = $("#d-desc").value.length + "/250"; }
+  function openDep(r) { editing = r; clearErrs("dep-sheet"); $("#dep-sheet-t").textContent = r ? "Edit " + r.name : "Add department"; $("#d-name").value = r ? r.name : ""; $("#d-desc").value = r ? r.desc : ""; count(); SM.open("dep-sheet"); }
+  function check() { var n = $("#d-name").value.trim(), a = err("d-name", !n ? "Enter a name." : n.length > 100 ? "Use 100 characters or fewer." : ""), b = err("d-desc", $("#d-desc").value.length > 250 ? "Use 250 characters or fewer." : ""); if (a) $("#d-name").focus(); else if (b) $("#d-desc").focus(); return !a && !b; }
+  $("#d-desc").addEventListener("input", count);
+  $("#dep-save").addEventListener("click", function () { if (!check()) return; if (busy()) return alertIn("dep-sheet", FAIL); var r = editing || { id: Date.now() }; r.name = $("#d-name").value.trim(); r.desc = $("#d-desc").value.trim(); if (!editing) deps.push(r); deps.sort(byName); draw(LISTS.deps); saved("dep-sheet", r.name + (editing ? " saved" : " added")); });
+  $("#add").addEventListener("click", function () { openDep(null); });
+  SM.onState(function (k) {
+    fresh(k); var L = LISTS.deps; L.reset(); if (k === "no-results") L.q = $("#deps-q").value = "housing"; draw(L); if (k === "inactive") $('[data-tab="inactive"]').click();
+    if (k === "menu") setTimeout(function () { menuOpen("deps", 0); }); if (/^add/.test(k)) openDep(null); if (k === "add-errors") { $("#d-desc").value = new Array(4).join("Advising for students who take most of their courses at a regional campus or online, including evening programs. ").trim(); count(); check(); }
+    if (k === "edit" || k === "error-saving" || k === "conflict") openDep(deps[0]); if (k === "error-saving") alertIn("dep-sheet", FAIL); if (k === "conflict") alertIn("dep-sheet", CONFLICT("department")); if (k === "deactivate") L.act("off", deps[0]);
+  });
+})();

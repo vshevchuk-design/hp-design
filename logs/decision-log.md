@@ -2103,3 +2103,6 @@ User: the toolbar looked off, especially Filters (grey fill, weight 400 — it r
 - One row under them: outcome segmented · search (grows) · course Select · Filters, all 40px.
 - Filters is a plain DS secondary Button (white, 600) like Export.
 Wraps on tablet/phone; the outcome tabs scroll inside their row on a phone as before.
+
+## 2026-12-24 — Advisor Settings: 28 pages from one shell
+User asked for all advisor settings pages at once, made by parallel agents with the five guide prompts. One shared shell and builder (settings menu, card with its own Save row, side panels, states) so the pages can't drift apart; each page is a partial. Per-card Save kept as on the live site. Below 1024px the settings menu becomes a "Section" select. Row menus are plain (no outline) everywhere.

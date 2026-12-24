@@ -1,0 +1,290 @@
+@@meta
+{ "states": [["default","Default"],["editing","Editing"],["unsaved","Unsaved"],["message-on","Message on"],["file-types","File types open"],["errors","Field errors"],["switch-off","Switch off ARM"],["none-off","Filter finds nothing"],["many","Many institutions"],["empty","Empty"],["loading","Loading"],["error-loading","Error loading"],["error-part","One card failed"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — General Advising
+FOR: staff who set up ARM for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Sets the words used for advisors and advisees, what students see when they look for an advisor, what files can be attached, how long Student Lookup may run, and which institutions use ARM.
+LOOKS LIKE: the current live page (same cards, fields and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/general; #names, #students-and-advisors, #attachments, #time-limits and #institutions open the page at that card
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (all three seen on the live page; they load separately, so one can fail while the others work):
+  - Names, students and advisors, attachments: GET /arm/api/settings/general. That this one call fills all three cards follows from the page making no other call for them.
+  - Student Lookup time limits: GET /arm/api/settings/student-lookup-limits.
+  - Institutions, whether ARM is on for each, and whether each is in the user's institution security: GET /arm/api/settings/institutions.
+  - Whether this user may open the page: GET /arm/api/settings/access.
+SCOPE: the allowed file types and the time limits are one set for every institution; the live page says so. The institution list covers every institution. Names and the student settings belong to the institution chosen in Preferences ("for this institution" on the live page). The scope of the largest attachment size: OPEN QUESTIONS 5.
+ACTIONS: jump to a card; edit names; edit what students see; change the attachment size, its unit and the file types; change the three time limits; save or cancel each card on its own; filter the institutions; switch ARM on or off for one institution; open About this section.
+ITEMS:
+  - Summary line (Names, Students and advisors when not being edited): the setting's name and its value. A name left blank shows the standard word followed by "(standard)". A switch shows "On" or "Off".
+  - File type: a short extension without the dot, shown as a removable chip in the field and as a checkbox row in its list.
+  - Time limit: NumberField with its unit after the number and its own lowest, highest and standard value in the help line. The error names that field's own range.
+  - Institution row: name, a StatusBadge On or Off, and one Button that does the opposite. An institution outside the user's institution security has no Button; a second line under the name says why.
+OPEN QUESTIONS:
+  1. Which roles can change these settings, and does anyone see them read-only?
+  2. The message for students with no assigned advisor: the live page shows only the switch while it is off. The text box drawn under it (state "Message on") is assumed from the live help text. Is it plain or formatted text, how long may it be, and can it be left empty while the switch is on?
+  3. Switching ARM on or off: does the live page ask first, and what exactly do staff and students of that institution lose? The dialog text here needs checking. Can a user switch off the institution they are working in?
+  4. File types: the live help says "Type each without the dot", so adding one that isn't listed is drawn as an "Add" row. Which types are offered in the list, and are any refused for safety? May the list be empty?
+  5. Largest attachment: is there a highest value the server allows, and is the size one value for every institution, as the file types are?
+  6. The longest advisor and advisee word allowed, and how ARM makes the plural of a custom word.
+  7. What the live API answers when a save fails, and whether a second admin's change in the meantime is detected.
+-->
+
+@@style
+.fbody { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px; border-top: 1px solid var(--border); }
+.fbody .field { max-width: 640px; }
+.fbody .fgrid { max-width: none; }
+.pair { display: grid; grid-template-columns: 160px 112px; gap: 8px 12px; align-items: start; }
+.pair .select, .pair .listbox { min-width: 0; }
+.lblrow { display: flex; align-items: center; gap: 4px; } .lblrow > .lbl { font-weight: 600; }
+.msel { display: flex; align-items: flex-start; gap: 8px; min-height: 40px; padding: 7px 7px 7px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); cursor: pointer; }
+.msel:hover { border-color: var(--border-strong); } .msel:has([aria-expanded="true"]) { border-color: var(--focus); } .msel.is-invalid { border-color: var(--danger-text); }
+.msel__chips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; align-items: center; }
+.msel .chip { background: var(--surface); border: 1px solid var(--border); } .msel .iconbtn { width: 24px; height: 24px; }
+.msel .iconbtn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ftlist { max-height: 320px; padding: 8px; } .ftlist .search { width: 100%; }
+.ftlist__bar { display: flex; justify-content: space-between; padding: 8px 4px; font-size: 12px; color: var(--text-2); } .ftlist__bar .linkbtn { font-size: 12px; }
+.ftlist .opt .cbx svg { display: none; } .ftlist .opt[aria-selected="true"] .cbx { background: var(--primary); border-color: var(--primary); } .ftlist .opt[aria-selected="true"] .cbx svg { display: block; }
+.inst th:first-child, .inst td:first-child { padding-left: 24px; } .inst th:last-child, .inst td:last-child { padding-right: 24px; }
+@media (max-width: 1023px) { .inst td:first-child, .inst td:last-child { padding: 0; } } @media (min-width: 768px) and (max-width: 1023px) { .inst tr { padding: 16px 24px; } }
+.inst col.c2 { width: 120px; } .inst col.c3 { width: 160px; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.srow__text .err { font-size: 12px; color: var(--danger-text); } .srow .tf { justify-self: end; }
+@media (max-width: 767px) { .fbody { padding: 16px; } .pair { grid-template-columns: minmax(0, 1fr) 112px; } .scard__tools .seg { display: flex; } .scard__tools .seg .tab { flex: 1; justify-content: center; } .card > .foot { padding: 12px 16px; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>General Advising</h1><p>What advisors and advisees are called, advisor search, attachments and Student Lookup time limits.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Basic behavior of ARM's advising tools for this institution: the words used for advisors and advisees, what students see when they look for an advisor, what files can be attached, how long Student Lookup searches may run, and which of your institutions have ARM switched on.</p></div></div>
+    <!-- ui-next: none | needs a new component: "On this page" links — a small grey label and one text link per card -->
+    <!-- action: scrolls to that card and puts it in the address; nothing is saved -->
+    <!-- rule: lists every card on the page, in order. Not shown while loading or when the page couldn't load -->
+    <!-- phone: hidden below 768px; the cards follow each other -->
+    <nav class="jump" aria-label="On this page" data-hide="loading error-loading"><span>On this page</span><a href="#names">Names</a><a href="#students-and-advisors">Students and advisors</a><a href="#attachments">Attachments</a><a href="#time-limits">Student Lookup time limits</a><a href="#institutions">Institutions</a></nav>
+
+    <!-- state: "Loading", while the settings are being fetched. Each card can also show its own skeleton if its call is slower -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:15%"></span><span class="sk" style="width:45%"></span><span class="sk" style="width:40%"></span></section><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:50%"></span><span class="sk" style="width:45%"></span></section><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:30%"></span><span class="sk" style="width:70%"></span></section><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:55%"></span></section></div>
+
+    <!-- state: "Error loading", when none of the page's settings could be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load general advising settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches everything again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load general advising settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: the institution's own words for "advisor" and "advisee", if it set any -->
+      <section class="card" id="names" data-save aria-labelledby="n-h">
+        <div class="scard__head"><div><h2 id="n-h">Names</h2><p class="t2">The words ARM uses for the two sides of an advising relationship. Usually set once at go-live.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
+          <!-- action: swaps the summary for the fields, in place. Nothing is saved until "Save names" -->
+          <button class="btn btn--sm" type="button" data-edit aria-label="Edit names"><i data-ic="edit"></i>Edit</button></div>
+        <!-- ui-next: DefinitionList -->
+        <!-- phone: name on the left, value on the right -->
+        <dl class="dl" data-view><dt>Advisor label</dt><dd data-nm="adv">Advisor (standard)</dd><dt>Advisee label</dt><dd data-nm="stu">Advisee (standard)</dd></dl>
+        <!-- state: while the card is being edited (State "Editing") -->
+        <div class="fbody" data-form hidden>
+          <!-- phone: the two fields stack -->
+          <div class="fgrid">
+            <!-- ui-next: Field + TextInput | label, optional, hint under the input, placeholder with the standard word -->
+            <!-- action: marks the card as changed; saved with "Save names" -->
+            <!-- rule: can be left blank, which brings back the standard word. Longest word allowed: OPEN QUESTIONS 6 -->
+            <div class="field"><label for="adv">Advisor label <span class="muted" style="font-weight:400">(optional)</span></label><div class="tf"><input id="adv" type="text" placeholder="Advisor" aria-describedby="adv-h" /></div><p class="hint" id="adv-h">Used for advisors on every page, for example "Counselor" or "Success Coach". Leave blank to keep "Advisor".</p></div>
+            <div class="field"><label for="stu">Advisee label <span class="muted" style="font-weight:400">(optional)</span></label><div class="tf"><input id="stu" type="text" placeholder="Advisee" aria-describedby="stu-h" /></div><p class="hint" id="stu-h">Used for students on every page, for example "Mentee". Leave blank to keep "Advisee".</p></div>
+          </div>
+        </div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: Cancel and Save while the card is being edited or has changes that aren't saved; the Badge only once something has changed. The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts every value back as last saved and closes editing -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves only this card. Worked: editing closes, the summary shows the new words, toast variant="success" "Names saved". Failed: the card stays open with the changes, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" data-dosave="Names saved">Save names</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: whether students can search all advisors, and whether students with no advisor see a message -->
+      <section class="card" id="students-and-advisors" data-save aria-labelledby="s-h">
+        <div class="scard__head"><div><h2 id="s-h">Students and advisors</h2><p class="t2">What students see when they look for an advisor. Usually set once at go-live.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
+          <!-- action: swaps the summary for the switches, in place -->
+          <button class="btn btn--sm" type="button" data-edit aria-label="Edit students and advisors"><i data-ic="edit"></i>Edit</button></div>
+        <!-- ui-next: DefinitionList -->
+        <dl class="dl" data-view><dt>Advisor search</dt><dd data-sv="as">On</dd><dt>No assigned advisor message</dt><dd data-sv="nm">Off</dd></dl>
+        <div data-form hidden>
+          <!-- ui-next: SwitchRow | name, one line of help, the switch on the right -->
+          <!-- action: marks the card as changed; saved with "Save students and advisors" -->
+          <div class="srow"><div class="srow__text"><b id="sw-as">Advisor search</b><span>Lets students find any advisor by department and name, not only the advisors assigned to them.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw-as" id="as"></button></div>
+          <!-- ui-next: SwitchRow -->
+          <!-- action: marks the card as changed; turning it on shows the "Message" box under it, turning it off hides the box and keeps its text until the card is saved or cancelled -->
+          <div class="srow"><div class="srow__text"><b id="sw-nm">No assigned advisor message</b><span>Shown to students who have no assigned advisor, above My Advisor on the Advisors page. Use it to point them to walk-in hours or a contact.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="sw-nm" id="nm"></button></div>
+          <!-- ui-next: Field + TextArea | label "Message" -->
+          <!-- state: State "Message on", only while the switch above is on. Assumed, not seen on the live page: OPEN QUESTIONS 2 -->
+          <div class="srow srow--stack" id="nm-box" hidden><div class="field"><label for="nm-t">Message</label><div class="tf"><textarea id="nm-t" rows="3">You don't have an assigned advisor yet. Come to walk-in hours at the Advising Center, Monday to Friday, 10 AM to 3 PM.</textarea></div></div></div>
+        </div>
+        <!-- card save row, as in Names. Success toast "Students and advisors saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Students and advisors saved">Save students and advisors</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: the largest attachment and its unit, and the list of allowed file types -->
+      <!-- rule: used wherever staff or students attach a file: a larger file is refused with a message saying so, and other file types are refused too -->
+      <section class="card" id="attachments" data-save aria-labelledby="a-h">
+        <div class="scard__head"><div><h2 id="a-h">Attachments</h2><p class="t2">The largest file, and the file types, that staff and students can attach. Anything else is refused.</p></div></div>
+        <div class="fbody">
+          <!-- phone: number and unit stay side by side, across the full width -->
+          <div class="field" data-f="size"><div class="pair">
+            <!-- ui-next: Field + NumberField | label "Largest attachment" -->
+            <!-- action: marks the card as changed; saved with "Save attachments" -->
+            <!-- rule: required, a whole number above 0; error under the pair: "Enter a whole number above 0." Highest value: OPEN QUESTIONS 5 -->
+            <div class="field"><label for="size">Largest attachment</label><div class="tf"><input id="size" type="number" min="1" value="6" /></div></div>
+            <!-- ui-next: SelectField | label "Unit"; options "KB" and "MB" -->
+            <!-- action: marks the card as changed. The number is not converted -->
+            <div class="field"><span class="lbl" id="unit-l">Unit</span><div class="pos"><button class="select" type="button" aria-labelledby="unit-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="unit-lb"><span>MB</span><i data-ic="chevD"></i></button><ul class="listbox" id="unit-lb" role="listbox" aria-labelledby="unit-l" hidden><li class="opt" role="option" aria-selected="false" tabindex="0">KB<span class="tick"><i data-ic="check"></i></span></li><li class="opt" role="option" aria-selected="true" tabindex="0">MB<span class="tick"><i data-ic="check"></i></span></li></ul></div></div>
+          </div><p class="err" data-err hidden><i data-ic="err"></i><span>Enter a whole number above 0.</span></p></div>
+          <!-- ui-next: MultiSelectCombobox | label "Allowed file types" with an InfoButton after it; the chosen types are removable chips; the list has a search box, "11 selected", "Clear all" and one checkbox row per type -->
+          <!-- action: choosing, removing or clearing types marks the card as changed; saved with "Save attachments". The InfoButton opens a Popover -->
+          <!-- state: State "File types open"; nothing found in the list: an "Add" row for the typed extension -->
+          <!-- rule: extensions are stored without the dot, in lower case; a typed dot is dropped; a type already in the list is not added twice. Which types are offered: OPEN QUESTIONS 4 -->
+          <!-- phone: the list is as wide as the field; chips wrap -->
+          <div class="field"><div class="lblrow"><span class="lbl" id="ft-l">Allowed file types</span><span class="pos"><button class="infobtn" type="button" aria-label="About allowed file types" aria-expanded="false" aria-controls="ft-p"><i data-ic="info"></i></button><span class="popover" id="ft-p" style="top:28px;left:-120px" hidden>Type each without the dot, such as pdf. One list serves every institution.</span></span></div>
+            <div class="pos"><div class="msel" id="ft-box"><span class="msel__chips" id="ft-chips"></span><button class="iconbtn" type="button" aria-label="Choose file types" aria-haspopup="listbox" aria-expanded="false" aria-controls="ft-lb"><i data-ic="chevD"></i></button></div>
+              <div class="listbox ftlist" id="ft-lb" role="listbox" aria-multiselectable="true" aria-labelledby="ft-l" hidden><label class="search" data-nodirty><i data-ic="search"></i><span class="vh">Search or add a file type</span><input type="text" id="ft-q" placeholder="Search or add a type" autocomplete="off" /></label><div class="ftlist__bar"><span id="ft-n"></span><button class="linkbtn" type="button" id="ft-clear">Clear all</button></div><div id="ft-opts"></div></div></div>
+            <p class="hint">File extensions that can be attached.</p></div>
+        </div>
+        <!-- card save row, as in Names; appears only after something changes. Success toast "Attachments saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Attachments saved">Save attachments</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: the three time limits. One set for every institution -->
+      <section class="card" id="time-limits" data-save data-hide="loading error-loading error-part" aria-labelledby="t-h">
+        <div class="scard__head"><div><h2 id="t-h">Student Lookup time limits</h2><p class="t2">How long Student Lookup may run before it is stopped. Advisors whose search runs out of time are asked to add a filter. One set serves every institution.</p></div></div>
+        <!-- ui-next: NumberField | label, help line with the range and the standard value, unit after the number -->
+        <!-- action: marks the card as changed; saved with "Save time limits" -->
+        <!-- rule: required, a whole number inside the field's own range. Errors: search and count "Enter a whole number from 5 to 120."; export "Enter a whole number from 1 to 30." Shown under the help line when Save is pressed; cleared when the field changes -->
+        <!-- phone: the field goes under its label, full width -->
+        <div class="srow" data-f="l1"><div class="srow__text"><label for="l1">Search</label><span>How long a search may run for its page of results. 5 to 120 seconds; the standard is 20.</span><p class="err" data-err hidden><i data-ic="err"></i><span>Enter a whole number from 5 to 120.</span></p></div><div class="tf tf--unit"><input id="l1" type="number" min="5" max="120" value="20" /><span>seconds</span></div></div>
+        <div class="srow" data-f="l2"><div class="srow__text"><label for="l2">Total count</label><span>How long counting all the matching students may run. 5 to 120 seconds; the standard is 20.</span><p class="err" data-err hidden><i data-ic="err"></i><span>Enter a whole number from 5 to 120.</span></p></div><div class="tf tf--unit"><input id="l2" type="number" min="5" max="120" value="20" /><span>seconds</span></div></div>
+        <div class="srow" data-f="l3"><div class="srow__text"><label for="l3">CSV export</label><span>How long a whole CSV export may run. 1 to 30 minutes; the standard is 5.</span><p class="err" data-err hidden><i data-ic="err"></i><span>Enter a whole number from 1 to 30.</span></p></div><div class="tf tf--unit"><input id="l3" type="number" min="1" max="30" value="5" /><span>minutes</span></div></div>
+        <!-- card save row, as in Names; appears only after something changes. Success toast "Time limits saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Time limits saved">Save time limits</button></div>
+      </section>
+      <!-- state: "One card failed", when one of the page's calls fails and the others work; drawn here for the time limits. The card keeps its heading and shows the error in place of its fields; the other cards work as usual -->
+      <!-- ui-next: ErrorState | inside the Card. Title: time limits "Couldn't load the time limits", institutions "Couldn't load the institutions"; message "The other settings on this page still work."; onRetry: fetches only this card again -->
+      <section class="card" data-show="error-part"><div class="scard__head"><h2>Student Lookup time limits</h2></div><div class="errst"><p class="errst__t">Couldn't load the time limits</p><p class="errst__m">The other settings on this page still work.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+      <!-- ui-next: Card -->
+      <!-- data: every institution, whether ARM is on for it, and whether it is in the user's institution security -->
+      <section class="card" id="institutions" aria-labelledby="i-h">
+        <div class="scard__head"><div><h2 id="i-h">Institutions</h2><p class="t2">Which institutions have ARM switched on. Switch on each one you run ARM for.</p></div></div>
+        <!-- ui-next: SegmentedTabs | "All", "On", "Off"; starts on "All" -->
+        <!-- action: shows only those institutions, at once and from page 1. Nothing is saved. An institution just switched leaves the list if it no longer fits the filter -->
+        <!-- rule: hidden when there are no institutions at all -->
+        <!-- phone: the three tabs share the full width -->
+        <div class="scard__tools" data-hide="empty"><div class="seg" role="tablist" aria-label="Show institutions"><button class="tab" role="tab" type="button" data-tab="all" aria-selected="true">All</button><button class="tab" role="tab" type="button" data-tab="on" aria-selected="false">On</button><button class="tab" role="tab" type="button" data-tab="off" aria-selected="false">Off</button></div></div>
+        <!-- ui-next: Table | columns Institution, ARM, and an unnamed one for the Button (screen readers hear "Actions"); in name order, no sorting -->
+        <!-- ui-next: StatusBadge | "On" green, "Off" grey -->
+        <!-- ui-next: Button | variant="outline", size="sm"; "Switch on" or "Switch off", with the institution in its aria-label -->
+        <!-- action: "Switch on" saves at once: the badge changes, toast variant="success" "ARM is on for {institution}". "Switch off" opens the ConfirmDialog below first. Failed: nothing changes, toast variant="destructive" "Couldn't switch ARM on for {institution}. Try again." -->
+        <!-- rule: no Button for an institution outside the user's institution security; the line under its name says "Not in your institution security, so you can't switch it." -->
+        <!-- phone: below 1024px (tablet and phone) each row becomes a card: name on the left, badge top right, the Button under them (full width on a phone, its own width on a tablet) -->
+        <div class="tablewrap mcards" id="inst"></div>
+        <!-- ui-next: EmptyState | "No institutions" when there are none (State "Empty"); "No institutions with ARM on" or "No institutions with ARM off" when the filter finds nothing (State "Filter finds nothing") -->
+        <div class="empty" id="inst-empty" hidden><span></span></div>
+        <!-- ui-next: TablePaginationControl | "Rows per page" on the left (20, 50, 100), range and page buttons on the right -->
+        <!-- rule: shown only with more than 20 institutions (State "Many institutions"); the live page has no paging -->
+        <!-- phone: centred, on two lines -->
+        <div class="foot" id="inst-foot" hidden></div>
+      </section>
+    </div>
+
+    <!-- ui-next: ConfirmDialog | title "Switch off ARM for {institution}?", danger confirm "Switch off", "Keep it on" -->
+    <!-- state: State "Switch off ARM", after "Switch off" on a row -->
+    <!-- action: "Switch off" saves at once and closes: the badge changes, toast variant="success" "ARM is off for {institution}". Failed: the dialog closes, nothing changes, toast variant="destructive" "Couldn't switch ARM off for {institution}. Try again." "Keep it on", Escape or a click outside closes it and changes nothing -->
+    <!-- rule: the text needs checking against what really happens: OPEN QUESTIONS 3 -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="off-dlg" role="dialog" aria-modal="true" aria-labelledby="off-t" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="off-t"></h2><p>Staff and students there won't be able to use ARM until it is switched on again.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep it on</button><button class="btn btn--danger" type="button" id="off-yes">Switch off</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc;
+  var TYPES = "bmp csv doc docx gif jpeg jpg ogg pdf png pptx tif tiff txt xlsx zip".split(" "), ON = "bmp doc docx jpeg jpg ogg pdf png tif tiff zip".split(" ");
+  // file types: the options hold the choice, the chips follow
+  function opt(t, on) { return '<button class="opt" type="button" role="option" data-type="' + esc(t) + '" aria-selected="' + on + '"><span class="cbx">' + SM.icon("check") + "</span>" + esc(t) + "</button>"; }
+  $("#ft-opts").innerHTML = TYPES.map(function (t) { return opt(t, ON.indexOf(t) >= 0); }).join("");
+  function chips() { var s = $$('#ft-opts [aria-selected="true"]').map(function (o) { return o.dataset.type; }); $("#ft-chips").innerHTML = s.length ? s.map(function (t) { return '<span class="chip">' + esc(t) + '<button type="button" data-rm="' + esc(t) + '" aria-label="Remove ' + esc(t) + '">' + SM.icon("x") + "</button></span>"; }).join("") : '<span class="muted">Choose file types</span>'; $("#ft-n").textContent = s.length + " selected"; $("#ft-clear").hidden = !s.length; }
+  function clean(v) { return v.trim().toLowerCase().replace(/^\.+/, ""); }
+  function find() { var q = clean($("#ft-q").value), hit = false; $$("#ft-opts [data-type]").forEach(function (o) { o.hidden = o.dataset.type.indexOf(q) < 0; if (o.dataset.type === q) hit = true; }); var a = $("#ft-add"); if (a) a.remove(); if (q && !hit) $("#ft-opts").insertAdjacentHTML("beforeend", '<button class="opt" type="button" id="ft-add" data-add="' + esc(q) + '">' + SM.icon("plus") + 'Add "' + esc(q) + '"</button>'); }
+  chips();
+  function ftDirty() { SM.dirty($("#attachments"), true); }
+  // institutions
+  var NAMES = [["French University", 0, 0], ["Great Lakes University", 1, 1], ["PS Community College System", 1, 1], ["PSU Community Education", 0, 0], ["PeopleSoft Australia Uni", 0, 1], ["PeopleSoft State University", 0, 0], ["PeopleSoft University", 1, 1], ["PeopleSoft University - NLD", 0, 0], ["PeopleSoft University Spain", 0, 0], ["PeopleSoft University UK", 0, 0], ["Peoplesoft University LAD", 0, 0], ["Silver Fern University", 0, 0]];
+  var S = { list: [], f: "all", page: 1, rpp: 20, off: null };
+  function mk(a) { return a.map(function (x) { return { n: x[0], on: !!x[1], ok: !!x[2] }; }); }
+  function many() { var a = NAMES.slice(), t = ["Riverside", "Northfield", "Lakeview", "Summit Valley", "Harbor Point", "Cedar Ridge", "Eastbrook", "Fairmont", "Glenwood", "Westlake", "Pine Hill"], k = ["Community College", "State University", "College of Nursing and Allied Health Professions, Continuing Education Campus", "Technical Institute"]; t.forEach(function (x, i) { k.forEach(function (y, j) { a.push([x + " " + y, (i + j) % 3 === 0 ? 1 : 0, (i + j) % 3 !== 1 ? 1 : 0]); }); }); return a.sort(function (x, y) { return x[0].localeCompare(y[0]); }); }
+  function render() {
+    var r = S.list.filter(function (x) { return S.f === "all" || x.on === (S.f === "on"); }), pages = Math.max(1, Math.ceil(r.length / S.rpp)); S.page = Math.min(S.page, pages);
+    var st = (S.page - 1) * S.rpp, v = r.slice(st, st + S.rpp);
+    $("#inst").hidden = !r.length; $("#inst-empty").hidden = !!r.length; $("#inst-empty span").textContent = S.list.length ? "No institutions with ARM " + S.f : "No institutions";
+    $("#inst").innerHTML = '<table class="inst"><colgroup><col><col class="c2"><col class="c3"></colgroup><thead><tr><th scope="col">Institution</th><th scope="col">ARM</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + v.map(function (x) {
+      return '<tr><td><div class="t1">' + esc(x.n) + "</div>" + (x.ok ? "" : '<div class="t2">Not in your institution security, so you can\'t switch it.</div>') + '</td><td class="mc-top"><span class="badge ' + (x.on ? 'b-success">On' : 'b-neutral">Off') + '</span></td><td class="right mc-full">' + (x.ok ? '<button class="btn btn--sm" type="button" data-inst="' + S.list.indexOf(x) + '" aria-label="Switch ' + (x.on ? "off" : "on") + " ARM for " + esc(x.n) + '">Switch ' + (x.on ? "off" : "on") + "</button>" : "") + "</td></tr>"; }).join("") + "</tbody></table>";
+    var f = $("#inst-foot"); f.hidden = S.list.length <= 20 || !r.length;
+    f.innerHTML = '<div class="rpp"><span id="rpp-l">Rows per page</span><span class="pos"><button class="select" type="button" aria-labelledby="rpp-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="rpp-lb"><span>' + S.rpp + "</span>" + SM.icon("chevD") + '</button><ul class="listbox" id="rpp-lb" role="listbox" style="top:auto;bottom:calc(100% + 4px);min-width:80px" hidden>' + [20, 50, 100].map(function (n) { return '<li class="opt" role="option" tabindex="0" aria-selected="' + (n === S.rpp) + '">' + n + "</li>"; }).join("") + '</ul></span></div><div class="pager"><span class="t2 num">' + (st + 1) + "–" + (st + v.length) + " of " + r.length + '</span><span class="pages"><button type="button" data-pg="' + (S.page - 1) + '" aria-label="Previous page"' + (S.page === 1 ? " disabled" : "") + ">" + SM.icon("chevL") + "</button>" + Array.from({ length: pages }, function (_, i) { return '<button type="button" data-pg="' + (i + 1) + '"' + (i + 1 === S.page ? ' aria-current="page"' : "") + ">" + (i + 1) + "</button>"; }).join("") + '<button type="button" data-pg="' + (S.page + 1) + '" aria-label="Next page"' + (S.page === pages ? " disabled" : "") + ">" + SM.icon("chev") + "</button></span></div>";
+  }
+  function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; render(); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
+  function askOff(x) { S.off = x; $("#off-t").textContent = "Switch off ARM for " + x.n + "?"; SM.open("off-dlg"); }
+  // field errors: checked when Save is pressed
+  function whole(id, lo, hi) { var v = $("#" + id).value.trim(); return /^\d+$/.test(v) && +v >= lo && +v <= hi; }
+  function mark(w, bad) { $("[data-err]", w).hidden = !bad; $$(".tf", w).forEach(function (t) { t.classList.toggle("is-invalid", bad); $("input", t).setAttribute("aria-invalid", String(bad)); }); return bad; }
+  var CHECK = { attachments: [["size", 1, 1e9]], "time-limits": [["l1", 5, 120], ["l2", 5, 120], ["l3", 1, 30]] };
+  function check(card) { var first; (CHECK[card.id] || []).forEach(function (c) { if (mark($('[data-f="' + c[0] + '"]', card), !whole.apply(null, c)) && !first) first = c[0]; }); if (first) $("#" + first).focus(); return !first; }
+  window.addEventListener("click", function (ev) { var b = ev.target.closest("[data-dosave]"); if (b && !check(b.closest(".card"))) { ev.stopPropagation(); return; }
+    if (b && SM.state !== "error-saving") { var c = b.closest(".card"); if (c.id === "names") [["adv", "Advisor"], ["stu", "Advisee"]].forEach(function (x) { $('[data-nm="' + x[0] + '"]').textContent = $("#" + x[0]).value.trim() || x[1] + " (standard)"; }); if (c.id === "students-and-advisors") ["as", "nm"].forEach(function (x) { $('[data-sv="' + x + '"]').textContent = $("#" + x).getAttribute("aria-checked") === "true" ? "On" : "Off"; }); } }, true);
+  document.addEventListener("click", function (ev) {
+    var t = ev.target, b;
+    if ((b = t.closest("[data-rm]"))) { $('#ft-opts [data-type="' + b.dataset.rm + '"]').setAttribute("aria-selected", "false"); chips(); ftDirty(); return; }
+    if (t.closest("#ft-box") && !t.closest("button")) { $('[aria-controls="ft-lb"]').click(); return; }
+    if (t.closest("#ft-clear")) { $$("#ft-opts [data-type]").forEach(function (o) { o.setAttribute("aria-selected", "false"); }); chips(); ftDirty(); return; }
+    if ((b = t.closest("[data-add]"))) { $("#ft-opts").insertAdjacentHTML("beforeend", opt(b.dataset.add, true)); $("#ft-q").value = ""; find(); chips(); ftDirty(); return; }
+    if ((b = t.closest("[data-inst]"))) { var x = S.list[+b.dataset.inst]; if (x.on) askOff(x); else flip(x, true); return; }
+    if (t.closest("#off-yes")) { SM.close("off-dlg"); flip(S.off, false); return; }
+    if ((b = t.closest("[data-pg]"))) { S.page = +b.dataset.pg; render(); return; }
+    if (t.closest("#about-btn")) { var a = $("#about"); a.hidden = !a.hidden; $("#about-btn").setAttribute("aria-expanded", String(!a.hidden)); }
+  });
+  document.addEventListener("pick", function (ev) { if (ev.target.id === "ft-lb") chips(); if (ev.target.id === "rpp-lb") { S.rpp = +ev.detail.textContent; S.page = 1; render(); } });
+  document.addEventListener("tab", function (ev) { S.f = ev.detail; S.page = 1; render(); });
+  document.addEventListener("sw", function (ev) { if (ev.target.id === "nm") $("#nm-box").hidden = ev.target.getAttribute("aria-checked") !== "true"; });
+  document.addEventListener("input", function (ev) { if (ev.target.id === "ft-q") find(); var w = ev.target.closest("[data-f]"); if (w) mark(w, false); });
+  function put(id, v) { var i = $("#" + id); i.value = v; SM.dirty(i.closest("[data-save]"), true); }
+  // every state starts from the untouched cards, also after a fake save
+  var fresh = {}; function clean0(ids) { ids.forEach(function (id) { var c = document.getElementById(id); if (!fresh[id]) fresh[id] = c._snap; else { c.innerHTML = c._snap = fresh[id]; } }); }
+  SM.onState(function (k) {
+    clean0(["names", "students-and-advisors", "attachments", "time-limits"]);
+    S.list = mk(k === "many" ? many() : k === "empty" ? [] : NAMES); S.f = "all"; S.page = 1; S.rpp = 20;
+    if (k === "none-off") { S.list = S.list.filter(function (x) { return x.on; }); S.f = "off"; }
+    $$("#institutions [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === S.f)); }); render();
+    var to = null;
+    if (k === "editing" || k === "error-saving") $("#names [data-edit]").click();
+    if (k === "editing") $("#students-and-advisors [data-edit]").click();
+    if (k === "error-saving") { put("adv", "Success Coach"); $("#names [data-dosave]").click(); }
+    if (k === "unsaved") { put("size", "10"); put("l1", "30"); }
+    if (k === "message-on") { $("#students-and-advisors [data-edit]").click(); $("#nm").click(); }
+    if (k === "file-types") { $('[aria-controls="ft-lb"]').click(); to = "attachments"; }
+    if (k === "errors") { put("size", "0"); put("l1", "300"); put("l3", ""); check($("#attachments")); check($("#time-limits")); to = "attachments"; }
+    if (k === "switch-off") askOff(S.list[1]);
+    if (k === "none-off" || k === "many" || k === "empty" || k === "switch-off") to = "institutions";
+    if (k === "error-part") to = "attachments";
+    if (to) document.getElementById(to).scrollIntoView(); else window.scrollTo(0, 0);
+  });
+})();

@@ -1,0 +1,89 @@
+@@meta
+{ "states": [["default","Default"],["unsaved","Unsaved (turning off)"],["off","Encryption off"],["unsaved-on","Unsaved (turning on)"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Troubleshooting
+FOR: technical staff investigating a problem, usually with HighPoint support (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Holds protections that can be turned off for a short troubleshooting session. Today there is one: advisor ID encryption.
+LOOKS LIKE: the current live page (one card, one switch), with a clear warning before and while the protection is off.
+URL: /arm/ui/settings/troubleshooting; nothing else is kept in the address
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA: whether advisor ID encryption is on: GET /arm/api/settings/troubleshooting (seen on the live page).
+ACTIONS: turn advisor ID encryption on or off; save or cancel; open About this section.
+ITEMS:
+  - Protection switch: SwitchRow with the protection's name and what it does. On is the safe value. Turning it off shows a warning under the row before saving, and a Banner on every settings page after saving.
+OPEN QUESTIONS:
+  1. Which roles can change this setting?
+  2. The live page says "Settings shows a banner until you do", but encryption was on, so the banner's real text, look and place weren't visible. The one here is proposed.
+  3. Should saving with encryption off ask first (ConfirmDialog)? The live page's behavior wasn't tried; the mockup only warns under the switch.
+  4. Is the change recorded (who turned it off and when), and should the banner show that?
+-->
+
+@@body
+    <!-- ui-next: Banner | amber, light fill, warning icon -->
+    <!-- state: State "Encryption off": whenever advisor ID encryption is saved as off. Shown at the top of every settings page, not only this one -->
+    <!-- rule: can't be dismissed; it goes away when encryption is saved as on. On other settings pages it ends with a link "Open Troubleshooting" -->
+    <div class="alert alert--warn" id="banner" role="status" hidden><i data-ic="warn"></i><div><p><b>Advisor ID encryption is off.</b> Students can see advisors' real ID numbers. Turn it back on as soon as you finish troubleshooting.</p></div></div>
+
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Troubleshooting</h1><p>Protections to turn off only for a short troubleshooting session.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>These settings make problems easier to investigate, but weaken a protection while they are off. Turn one off only while you troubleshoot, and turn it back on as soon as you are done. Settings shows a banner until you do.</p></div></div>
+
+    <!-- state: "Loading", while the setting is being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the card; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:45%"></span><span class="sk" style="width:60%"></span></section></div>
+
+    <!-- state: "Error loading", when the setting couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load troubleshooting settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the data again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load troubleshooting settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: whether advisor ID encryption is on -->
+      <section class="card" id="advisor-ids" data-save aria-labelledby="a-h">
+        <div class="scard__head"><div><h2 id="a-h">Advisor IDs</h2><p class="t2">Whether students see scrambled or real advisor ID numbers.</p></div></div>
+        <!-- ui-next: SwitchRow | name, help under it, the switch on the right -->
+        <!-- action: marks the card as changed; saved with "Save advisor IDs", never on its own -->
+        <div class="srow"><div class="srow__text"><b id="enc-l">Advisor ID encryption</b><span>Scrambles advisor ID numbers in page addresses and in data sent to students.</span></div><button class="sw" id="enc" role="switch" type="button" aria-checked="true" aria-labelledby="enc-l"></button></div>
+        <!-- ui-next: Alert | tone="warning" -->
+        <!-- state: State "Unsaved (turning off)": the switch was on when last saved and is now off, before saving -->
+        <div class="srow srow--stack" id="w-off" hidden><div class="alert alert--warn"><i data-ic="warn"></i><div><p><b>Students will see advisors' real ID numbers once you save.</b> Booking links they open while it's off stop working when you turn it back on.</p></div></div></div>
+        <!-- ui-next: Alert | tone="info" -->
+        <!-- state: State "Unsaved (turning on)": the switch was off when last saved and is now on, before saving -->
+        <div class="srow srow--stack" id="w-on" hidden><div class="alert"><i data-ic="info"></i><div><p>Booking links that students opened while encryption was off will stop working once you save.</p></div></div></div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only after the switch changes. The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts the switch back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves this card. Worked: toast variant="success" "Advisor IDs saved", and the Banner appears or goes away. Failed: the change stays on screen, unsaved, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" data-dosave="Advisor IDs saved">Save advisor IDs</button></div>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$, saved = true;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  function isOn() { return $("#enc").getAttribute("aria-checked") === "true"; }
+  function draw() { $("#banner").hidden = saved || /loading/.test(SM.state); $("#w-off").hidden = !(saved && !isOn()); $("#w-on").hidden = !(!saved && isOn()); }
+  document.addEventListener("sw", draw);
+  document.addEventListener("cancelled", draw);
+  document.addEventListener("saved", function () { saved = isOn(); draw(); SM.snap($("#advisor-ids")); });
+  SM.onState(function (k) {
+    saved = !/^(off|unsaved-on)$/.test(k); $("#enc").setAttribute("aria-checked", String(saved)); draw();
+    SM.icons($("#advisor-ids")); SM.snap($("#advisor-ids"));
+    if (/^(unsaved|unsaved-on|error-saving)$/.test(k)) $("#enc").click();
+  });
+})();

@@ -1,0 +1,172 @@
+@@meta
+{ "states": [["default","Default"],["starting","Many to do"],["all-done","All done"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Settings — Setup Checklist
+FOR: staff who set up advising and scheduling for the institution, at go-live and after it (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Shows what is set up and what is left, and takes the user straight to the setting that finishes each item.
+LOOKS LIKE: the current live page (same items, links and progress), with the items split into "To do" and "Done".
+URL: /arm/ui/settings/checklist; nothing else is kept in the address
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Items, whether each is done, and whether it is optional: GET /arm/api/settings/checklist (seen on the live page; every settings page calls it for the menu badge too).
+  - The live detail under "Schedule the background jobs": the same background job status as System Status (GET /scheduling/reminders/heartbeat, /scheduling/dropin-sweep/heartbeat, /scheduling/surveys/heartbeat, /scheduling/campaign-send/heartbeat). Which call produces the sentence itself: OPEN QUESTIONS 2.
+ACTIONS: open the setting behind an item ("Set up" or "Review"); open About this section. Nothing on this page is saved, so there is no Save, Unsaved or Error saving state.
+ITEMS:
+  - Item to do: checklist row with an empty circle, title, one line saying why it matters, an optional live detail, and "Set up".
+  - Item done: checklist row with a green check, title and "Review". No help line.
+  - Optional item: either of the two with an "Optional" Badge. Never counted in the progress.
+  - Order: "To do" lists required items first, then optional ones; within each group, the order the server sends.
+OPEN QUESTIONS:
+  1. Which roles can open this page, and does the list leave out items whose setting the user can't open?
+  2. Does the background job sentence come from the checklist call or from the job calls?
+  3. The help lines: only the one for "Schedule the background jobs" could be read on the live page, because every other item was done. The rest are proposed wording and need checking.
+  4. The menu badge when everything is done: the mockup shows a green "9/9"; the live page's behavior wasn't visible.
+  5. What an item shows when its own check fails (for example, the job status can't be read). Not designed here.
+-->
+
+@@style
+.prog { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+.prog__t { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.prog__bar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; } .prog__bar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.cks { margin: 0; padding: 0; list-style: none; }
+.ck { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 24px; border-top: 1px solid var(--border); }
+.ck.is-todo { align-items: start; padding: 16px 24px; }
+.ck__i { display: inline-flex; } .ck__i svg { width: 24px; height: 24px; color: var(--success-fill); }
+.is-todo .ck__i { width: 20px; height: 20px; margin: 2px; border: 2px solid var(--border-strong); border-radius: 999px; }
+.ck__n { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; line-height: 24px; } .ck__n b { font-weight: 600; }
+.ck__why { color: var(--text-2); max-width: 600px; } .ck:not(.is-todo) .ck__why, .ck:not(.is-todo) .ck__live { display: none; }
+.ck__live { margin-top: 4px; font-size: 12px; font-weight: 600; }
+.ck a.btn:hover { text-decoration: none; }
+.gh { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 767px) { .prog { padding: 16px; } .ck { padding: 12px 16px; } .ck.is-todo { padding: 16px; } .ck.is-todo > .btn { grid-column: 2 / -1; justify-self: stretch; margin-top: 8px; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Setup Checklist</h1><p>What's set up and what's left, checked against your real settings.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Each item turns done on its own once the settings behind it are in place, so this list stays useful after go-live.</p></div></div>
+
+    <!-- state: "Loading", while the checklist is being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the progress card and the list; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading the checklist"><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:100%"></span></section><section class="card card__pad"><span class="sk" style="width:15%"></span><span class="sk" style="width:45%"></span><span class="sk" style="width:60%"></span></section><section class="card card__pad"><span class="sk" style="width:15%"></span><span class="sk" style="width:40%"></span><span class="sk" style="width:35%"></span><span class="sk" style="width:45%"></span><span class="sk" style="width:30%"></span></section></div>
+
+    <!-- state: "Error loading", when the checklist couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load the setup checklist", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the data again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the setup checklist</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: how many required items are done, out of how many; how many items are optional -->
+      <section class="card prog" aria-labelledby="p-h">
+        <div class="prog__t"><h2 id="p-h">8 of 9 required steps done</h2><span class="t2">Plus 2 optional steps</span></div>
+        <!-- ui-next: Progress | label "Setup progress", value = required items done out of all required items; optional items don't move it -->
+        <div class="prog__bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="9" aria-valuenow="8" aria-valuetext="8 of 9 required steps done"><i style="width:88.9%"></i></div>
+      </section>
+
+      <!-- ui-next: Alert | tone="success" -->
+      <!-- state: State "All done", when no item is left, required or optional; it takes the place of the "To do" card. If only optional items are left, "To do" stays and lists them -->
+      <div class="alert alert--success" data-show="all-done"><i data-ic="ok"></i><div><p><b>Everything is set up.</b> If a setting is turned off later, its step comes back here.</p></div></div>
+
+      <!-- ui-next: Card | title Text as="h2" with a CountBadge after it -->
+      <!-- state: hidden when nothing is left to do -->
+      <section class="card" id="todo" aria-labelledby="t-h" data-hide="all-done loading error-loading">
+        <div class="scard__head"><h2 id="t-h" class="gh">To do <span class="count" id="t-n">1</span></h2></div>
+        <ul class="cks" id="t-l">
+          <!-- One item still to do -->
+          <!-- ui-next: none | needs a new component: checklist row — state icon, title, optional Badge, one line of help, a live detail, and a link on the right -->
+          <!-- rule: the icon is an empty grey circle while to do and a green check when done; screen readers hear "To do:" or "Done:" before the title. There is nothing to tick by hand: the item turns done when its setting is in place -->
+          <!-- phone: "Set up" goes under the text, full width; "Review" stays on the right -->
+          <li class="ck is-todo" data-k="jobs"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">To do:</span> <b>Schedule the background jobs</b></p>
+              <p class="ck__why">Reminders, campaigns and surveys go out only while these PeopleSoft processes run on schedule.</p>
+              <!-- ui-next: Text | as="p", small, bold -->
+              <!-- data: the same background job status that System Status shows; other items have no live detail on the live page today -->
+              <p class="ck__live">4 of 4 scheduled jobs haven't run on schedule lately.</p></div>
+            <!-- ui-next: AnchorButton | variant="primary", size="sm", "Set up"; read out as "Set up: " and the item's title -->
+            <!-- action: opens the setting that finishes this item, scrolled to its card. Nothing is saved here -->
+            <a class="btn btn--sm btn--primary" href="system-status.html#background-jobs"><span class="ck__a">Set up</span><span class="vh">: Schedule the background jobs</span></a></li>
+        </ul>
+      </section>
+
+      <!-- ui-next: Card | title Text as="h2" with a CountBadge after it -->
+      <!-- state: hidden while no item is done yet -->
+      <section class="card" id="done" aria-labelledby="d-h">
+        <div class="scard__head"><h2 id="d-h" class="gh">Done <span class="count" id="d-n">10</span></h2></div>
+        <ul class="cks" id="d-l">
+          <!-- One item that is done: the same row without the help line -->
+          <!-- ui-next: Badge | tone="neutral", size="sm", "Optional"; only on items not counted in the progress -->
+          <li class="ck" data-k="start" data-opt><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Start new scheduling</b><span class="badge b-neutral">Optional</span></p>
+              <p class="ck__why">Turn on new scheduling, or move across from the original appointment screens.</p></div>
+            <!-- ui-next: AnchorButton | variant="outline", size="sm", "Review"; read out as "Review: " and the item's title -->
+            <!-- action: opens the same setting, to check or change it -->
+            <a class="btn btn--sm" href="#" data-off="Scheduling Migration: not designed here"><span class="ck__a">Review</span><span class="vh">: Start new scheduling</span></a></li>
+          <li class="ck" data-k="departments"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Add departments and their members</b></p>
+              <p class="ck__why">Services, locations and advisors all belong to a department.</p></div>
+            <a class="btn btn--sm" href="members.html#add-member"><span class="ck__a">Review</span><span class="vh">: Add departments and their members</span></a></li>
+          <li class="ck" data-k="email"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Set up email</b></p>
+              <p class="ck__why">Confirmations and reminders can't be emailed until this is done.</p></div>
+            <a class="btn btn--sm" href="email-and-texting.html#email-enabled"><span class="ck__a">Review</span><span class="vh">: Set up email</span></a></li>
+          <li class="ck" data-k="live"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Turn on live updates (PeopleSoft push)</b></p>
+              <p class="ck__why">Without live updates, staff see changes only after they reload a screen.</p></div>
+            <a class="btn btn--sm" href="scheduling-features.html#live-updates-enabled"><span class="ck__a">Review</span><span class="vh">: Turn on live updates (PeopleSoft push)</span></a></li>
+          <li class="ck" data-k="calendars"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Connect advisors' calendars</b></p>
+              <p class="ck__why">Lets scheduling work with the calendars advisors already use.</p></div>
+            <a class="btn btn--sm" href="integrations.html#online-meetings"><span class="ck__a">Review</span><span class="vh">: Connect advisors' calendars</span></a></li>
+          <li class="ck" data-k="notecats"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Set up note categories</b></p>
+              <p class="ck__why">Advisors file their notes under these categories.</p></div>
+            <a class="btn btn--sm" href="note-categories.html#note-category-department"><span class="ck__a">Review</span><span class="vh">: Set up note categories</span></a></li>
+          <li class="ck" data-k="service"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Create a service</b></p>
+              <p class="ck__why">Students book appointments by choosing a service.</p></div>
+            <a class="btn btn--sm" href="services.html#services"><span class="ck__a">Review</span><span class="vh">: Create a service</span></a></li>
+          <li class="ck" data-k="sender"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Choose the campaign sender</b></p>
+              <p class="ck__why">Campaigns need a sender before they can go out.</p></div>
+            <a class="btn btn--sm" href="services.html#campaign-sender"><span class="ck__a">Review</span><span class="vh">: Choose the campaign sender</span></a></li>
+          <li class="ck" data-k="location"><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Add a location for each department</b></p>
+              <p class="ck__why">Tells students where to go for in-person appointments.</p></div>
+            <a class="btn btn--sm" href="locations-and-hours.html#locations"><span class="ck__a">Review</span><span class="vh">: Add a location for each department</span></a></li>
+          <li class="ck" data-k="texting" data-opt><span class="ck__i"></span>
+            <div class="ck__t"><p class="ck__n"><span class="vh">Done:</span> <b>Connect texting</b><span class="badge b-neutral">Optional</span></p>
+              <p class="ck__why">Adds text messages alongside email.</p></div>
+            <a class="btn btn--sm" href="email-and-texting.html#texting-enabled"><span class="ck__a">Review</span><span class="vh">: Connect texting</span></a></li>
+        </ul>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, all = $$(".ck");
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  document.addEventListener("click", function (e) { var a = e.target.closest("[data-off]"); if (a) { e.preventDefault(); SM.toast(a.getAttribute("data-off")); } });
+  var TODO = { "all-done": [], starting: ["jobs", "email", "calendars", "notecats", "service", "sender", "location", "texting"] };
+  SM.onState(function (k) {
+    var todo = TODO[k] || ["jobs"], done = 0;
+    all.forEach(function (li) {
+      var t = todo.indexOf(li.getAttribute("data-k")) >= 0, a = $("a", li);
+      if (!t && !li.hasAttribute("data-opt")) done++;
+      li.classList.toggle("is-todo", t); $(".ck__i", li).innerHTML = t ? "" : SM.icon("ok");
+      $(".vh", li).textContent = t ? "To do:" : "Done:"; $(".ck__a", li).textContent = t ? "Set up" : "Review";
+      a.classList.toggle("btn--primary", t); $(t ? "#t-l" : "#d-l").appendChild(li);
+    });
+    $("#t-n").textContent = todo.length; $("#d-n").textContent = all.length - todo.length;
+    var s = done + " of 9 required steps done", b = $(".prog__bar"); $("#p-h").textContent = s;
+    b.setAttribute("aria-valuenow", done); b.setAttribute("aria-valuetext", s); b.firstElementChild.style.width = done / 9 * 100 + "%";
+    var nb = $('.snav a[href="checklist.html"] .badge'); nb.textContent = done + "/9"; nb.setAttribute("aria-label", done + " of 9 done"); nb.className = "badge " + (done === 9 ? "b-success" : "b-amber");
+    $('.snav a[href="system-status.html"] .badge').hidden = k === "all-done";
+  });
+})();

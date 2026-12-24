@@ -1,0 +1,155 @@
+@@meta
+{ "states": [["default","Default"],["unsaved","Unsaved"],["tags","Insert tag open"],["errors","Field error"],["email-off","Email off"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Settings — Advising Notes
+FOR: staff who set up advising notes for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Sets whether advisors can share notes with students, and the email a student gets when a note is shared.
+LOOKS LIKE: the current live page (same cards, fields and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/advising-notes; #sharing and #email open the page at that card
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Both cards, and who last changed the email and when: GET /arm/api/settings/advising-notes (seen on the live page; it is the page's only own settings call).
+  - Whether this user may open the page: GET /arm/api/settings/access.
+ACTIONS: turn sharing, sharing by default and the email on or off; change the sender, subject, link text and message; add a tag to the message; save or cancel each card on its own; open About this section.
+ITEMS:
+  - Switch (all three): SwitchRow with a name and one line saying what it does. No validation.
+  - Tag: a code in double curly brackets, such as {{%noteLink%}}, inserted at the cursor in the message and replaced with the real value when the email is sent. The menu shows its plain name: Link to the note, Note subject, Student first name, Student last name. The codes for the note subject and the last name are guessed here from the other two: OPEN QUESTIONS 3.
+  - "Last changed by {name} on {date}, {time}.": shown when the system knows who last saved that card; on the live page only the email card has it.
+OPEN QUESTIONS:
+  1. Which roles can change these settings, and does anyone see them read-only?
+  2. How the switches affect each other: with sharing off, should "Share new notes by default" and the email be greyed out? With the email off, should its fields be greyed out or hidden? Nothing changes in this design, because it wasn't seen on the live page.
+  3. The exact codes for the note subject and the student's last name.
+  4. May the message be saved empty, or without the link to the note? Should the user be warned?
+  5. Do tags also work in Subject and Link text? The live help mentions them only for the message.
+  6. What Align, Insert link and Insert email open (not opened on the live page), and whether Text style has more choices than the seven listed.
+  7. What happens to notes that are already shared when sharing is turned off: hidden until it is on again, or for good? The live text says only that students see no advising notes.
+  8. What the live API answers when a save fails, and whether a second admin's change in the meantime is detected.
+-->
+
+@@style
+.fbody { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px; border-top: 1px solid var(--border); } .fbody .field { max-width: 640px; }
+.opt-t { color: var(--text-muted); font-weight: 400; } .lblrow { display: flex; align-items: center; gap: 4px; } .lblrow > .lbl { font-weight: 600; }
+.ed { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); } .ed:focus-within { border-color: var(--focus); }
+.ed__tb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.ed__tb button:not(.opt):not(.mi) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--icon); font-size: 14px; cursor: pointer; } .ed__tb button:not(.opt):not(.mi):hover, .ed__tb button[aria-expanded="true"] { background: var(--neutral-hover); }
+.ed__tb svg { width: 18px; height: 18px; } .ed__tb .ed__txt svg { width: 16px; height: 16px; } .ed__tb .sep { width: 1px; height: 16px; background: var(--border); } .ed__tb .listbox, .ed__tb .menu { right: auto; min-width: 200px; } .ed__tb .menu { left: auto; right: 0; }
+.ed__txtarea { min-height: 160px; max-height: 300px; overflow-y: auto; padding: 12px; outline: none; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; } .ed__txtarea p + p { margin-top: 8px; }
+.code { padding: 0 4px; border-radius: 4px; background: var(--sunken); font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.lastfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; padding: 12px 24px; border-top: 1px solid var(--border); } .lastfoot > .t2 { margin-right: auto; } .lastfoot > .scard__foot { padding: 0; border: 0; }
+@media (max-width: 767px) { .fbody { padding: 16px; } .lastfoot { padding: 12px 16px; } .lastfoot > .scard__foot { flex: 1 0 100%; } .ed__tb .menu { right: auto; left: 0; } }
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Advising Notes</h1><p>Sharing notes with students and the email they get.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>How advising notes are shared with students and the email students get when one is shared.</p></div></div>
+
+    <!-- state: "Loading", while the settings are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:50%"></span><span class="sk" style="width:45%"></span></section><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:50%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:60%;height:120px"></span></section></div>
+
+    <!-- state: "Error loading", when the settings couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load advising note settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the settings again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load advising note settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: whether notes can be shared, and whether new ones start out shared -->
+      <section class="card" id="sharing" data-save aria-labelledby="s-h">
+        <div class="scard__head"><div><h2 id="s-h">Notes students can see</h2><p class="t2">Whether advisors can share a note with the student it's about.</p></div></div>
+        <!-- ui-next: SwitchRow | name, one line of help, the switch on the right -->
+        <!-- action: marks the card as changed; saved with "Save sharing" -->
+        <div class="srow"><div class="srow__text"><b id="sw1">Let advisors share notes with students</b><span>Staff choose, note by note, whether the student can read it. When off, students see no advising notes.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw1"></button></div>
+        <!-- ui-next: SwitchRow -->
+        <!-- action: marks the card as changed; saved with "Save sharing". Changes only how a new note starts, not notes already written -->
+        <div class="srow"><div class="srow__text"><b id="sw2">Share new notes by default</b><span>A new note starts out shared with the student.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="sw2" id="def"></button></div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only while the card has changes that aren't saved. The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts every value in this card back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves only this card. Worked: the row goes away, toast variant="success" "Sharing saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" data-dosave="Sharing saved">Save sharing</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: whether the email is sent, its sender, subject, link text and message, and who last changed it -->
+      <section class="card" id="email" data-save aria-labelledby="e-h">
+        <div class="scard__head"><div><h2 id="e-h">Email when a note is shared</h2><p class="t2">The email a student gets when an advisor shares a note with them.</p></div></div>
+        <!-- ui-next: SwitchRow -->
+        <!-- action: marks the card as changed; saved with "Save email" -->
+        <!-- state: State "Email off" shows it off; the fields below stay as they are (OPEN QUESTIONS 2) -->
+        <div class="srow"><div class="srow__text"><b id="sw3">Email students when a note is shared</b><span>Sent when an advisor saves a note that is visible to the student.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw3" id="em"></button></div>
+        <div class="fbody">
+          <!-- ui-next: Field + TextInput | label, optional, hint; an email field -->
+          <!-- action: marks the card as changed; saved with "Save email" -->
+          <!-- rule: can be blank; otherwise one full email address, checked when Save is pressed. Error in place of the hint: "Enter a full email address, such as advising@example.edu." It goes away when the field changes (State "Field error") -->
+          <div class="field" id="from-f"><label for="from">From address <span class="opt-t">(optional)</span></label><div class="tf"><input id="from" type="email" placeholder="advising@example.edu" autocomplete="off" /></div><p class="hint">The sender students see. Leave blank to use the system's default sender.</p><p class="err" hidden><i data-ic="err"></i><span>Enter a full email address, such as advising@example.edu.</span></p></div>
+          <!-- ui-next: Field + TextInput | label, optional, hint -->
+          <!-- action: marks the card as changed; saved with "Save email" -->
+          <div class="field"><label for="subj">Subject <span class="opt-t">(optional)</span></label><div class="tf"><input id="subj" type="text" autocomplete="off" /></div><p class="hint">Leave blank to use the note's own subject.</p></div>
+          <!-- ui-next: Field + TextInput | label, optional, hint -->
+          <!-- action: marks the card as changed; saved with "Save email" -->
+          <div class="field"><label for="link">Link text <span class="opt-t">(optional)</span></label><div class="tf"><input id="link" type="text" value="View your advising note" autocomplete="off" /></div><p class="hint">The words of the link that opens the note.</p></div>
+          <!-- ui-next: none | the app's rich text editor (the one in Message Center's New message): label "Message" with an InfoButton, a toolbar on top (Undo, Redo · Text style · Bold, Italic, Underline, Strikethrough, Code, Align, Insert link, Insert email · "Insert tag"), the text under it, growing to about 300px and then scrolling -->
+          <!-- action: typing and formatting mark the card as changed. "Text style" is a DropdownMenu: Normal, Large heading, Medium heading, Small heading, Quote, Bulleted list, Numbered list. "Insert tag" is a DropdownMenu of the tags (ITEMS); choosing one puts its code at the cursor (State "Insert tag open"). The InfoButton opens a Popover -->
+          <!-- rule: the live page has no visible "Message" label; it is added here because every input needs one -->
+          <!-- phone: the toolbar wraps onto more lines; every button stays -->
+          <div class="field"><div class="lblrow"><span class="lbl" id="msg-l">Message</span><span class="pos"><button class="infobtn" type="button" aria-label="About the message" aria-expanded="false" aria-controls="msg-p"><i data-ic="info"></i></button><span class="popover" id="msg-p" style="top:28px;left:-60px" hidden>"Insert tag" adds the note's link, its subject or the student's name. Each shows here as a code, such as <span class="code">{{%noteLink%}}</span> for the link, and is filled in when the email is sent.</span></span></div>
+            <div class="ed">
+              <div class="ed__tb" role="toolbar" aria-label="Formatting"><button type="button" aria-label="Undo" title="Undo" data-cmd="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg></button><button type="button" aria-label="Redo" title="Redo" data-cmd="redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg></button><span class="sep"></span><span class="pos"><button type="button" class="ed__txt" aria-label="Text style" aria-haspopup="listbox" aria-expanded="false" aria-controls="ts-lb"><span>Normal</span><i data-ic="chevD"></i></button><ul class="listbox" id="ts-lb" role="listbox" aria-label="Text style" hidden><li class="opt" role="option" tabindex="0" data-block="p" data-label="Normal" aria-selected="true">Normal<span class="tick"><i data-ic="check"></i></span></li><li class="opt" role="option" tabindex="0" data-block="h1" data-label="Large heading" aria-selected="false">Large heading<span class="tick"><i data-ic="check"></i></span></li><li class="opt" role="option" tabindex="0" data-block="h2" data-label="Medium heading" aria-selected="false">Medium heading<span class="tick"><i data-ic="check"></i></span></li><li class="opt" role="option" tabindex="0" data-block="h3" data-label="Small heading" aria-selected="false">Small heading<span class="tick"><i data-ic="check"></i></span></li><li class="opt" role="option" tabindex="0" data-block="blockquote" data-label="Quote" aria-selected="false">Quote<span class="tick"><i data-ic="check"></i></span></li><li class="opt" role="option" tabindex="0" data-block="ul" data-label="Bulleted list" aria-selected="false">Bulleted list<span class="tick"><i data-ic="check"></i></span></li><li class="opt" role="option" tabindex="0" data-block="ol" data-label="Numbered list" aria-selected="false">Numbered list<span class="tick"><i data-ic="check"></i></span></li></ul></span><span class="sep"></span><button type="button" aria-label="Bold" title="Bold" data-cmd="bold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z"/></svg></button><button type="button" aria-label="Italic" title="Italic" data-cmd="italic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z"/></svg></button><button type="button" aria-label="Underline" title="Underline" data-cmd="underline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z"/></svg></button><button type="button" aria-label="Strikethrough" title="Strikethrough" data-cmd="strikeThrough"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z"/></svg></button><button type="button" aria-label="Code" title="Code" data-toast="Code: not designed here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"/></svg></button><button type="button" aria-label="Align" title="Align" data-toast="Align: not designed here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z"/></svg></button><button type="button" aria-label="Insert link" title="Insert link" data-toast="Insert link: not designed here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg></button><button type="button" aria-label="Insert email" title="Insert email" data-toast="Insert email: not designed here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg></button><span class="sep"></span><span class="pos"><button type="button" class="ed__txt" id="tag-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="tag-m">Insert tag<i data-ic="chevD"></i></button><div class="menu" id="tag-m" role="menu" aria-label="Insert tag" hidden><button class="mi" type="button" role="menuitem" data-tag="noteLink">Link to the note</button><button class="mi" type="button" role="menuitem" data-tag="noteSubject">Note subject</button><button class="mi" type="button" role="menuitem" data-tag="studentFirstName">Student first name</button><button class="mi" type="button" role="menuitem" data-tag="studentLastName">Student last name</button></div></span></div>
+              <div class="ed__txtarea" id="msg" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="msg-l"><p>Hi {{%studentFirstName%}},</p><p>A new note has been added to your profile. You can view it here: {{%noteLink%}}</p></div></div></div>
+        </div>
+        <!-- ui-next: Text | small, grey: "Last changed by {name} on {date}, {time}." -->
+        <!-- state: always there once somebody has saved this card; right after a save it reads "Last changed by you just now." -->
+        <!-- phone: the save buttons go under it, full width -->
+        <div class="lastfoot"><p class="t2" id="last">Last changed by Dana Whitfield on 18 Dec 2026, 21:58.</p>
+          <!-- card save row, as in Notes students can see. Success toast "Email saved" -->
+          <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Email saved">Save email</button></div></div>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$, card = function () { return $("#email"); }, range = null;
+  function bad(on) { var f = $("#from-f"); $(".err", f).hidden = !on; $(".hint", f).hidden = on; $(".tf", f).classList.toggle("is-invalid", on); $("#from").setAttribute("aria-invalid", String(on)); }
+  function check() { var v = $("#from").value.trim(), no = !!v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); bad(no); if (no) $("#from").focus({ preventScroll: true }); return !no; }
+  function ed() { return $("#msg"); }
+  function back() { ed().focus({ preventScroll: true }); var s = getSelection(); if (range && ed().contains(range.startContainer)) { s.removeAllRanges(); s.addRange(range); } else { s.selectAllChildren(ed().lastElementChild || ed()); s.collapseToEnd(); } }
+  document.addEventListener("selectionchange", function () { var s = getSelection(); if (s.rangeCount && ed() && ed().contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); });
+  document.addEventListener("mousedown", function (ev) { if (ev.target.closest(".ed__tb")) ev.preventDefault(); });
+  window.addEventListener("click", function (ev) { var b = ev.target.closest("#email [data-dosave]"); if (b && !check()) ev.stopPropagation(); }, true);
+  document.addEventListener("click", function (ev) {
+    var t = ev.target, b;
+    if ((b = t.closest("[data-cmd]"))) { back(); document.execCommand(b.dataset.cmd); }
+    if ((b = t.closest("[data-tag]"))) { back(); document.execCommand("insertText", false, "{{%" + b.dataset.tag + "%}}"); }
+    if (t.closest("#about-btn")) { var a = $("#about"); a.hidden = !a.hidden; $("#about-btn").setAttribute("aria-expanded", String(!a.hidden)); }
+  });
+  document.addEventListener("pick", function (ev) { var k = ev.detail.dataset.block; if (!k) return; back(); if (k === "ul" || k === "ol") document.execCommand(k === "ul" ? "insertUnorderedList" : "insertOrderedList"); else document.execCommand("formatBlock", false, k); });
+  document.addEventListener("input", function (ev) { if (ev.target.id === "from") bad(false); });
+  document.addEventListener("saved", function (ev) { if (ev.target.id === "email") { $("#last").textContent = "Last changed by you just now."; SM.snap(card()); } });
+  function put(id, v) { $("#" + id).value = v; SM.dirty(card(), true); }
+  // every state starts from the untouched cards, also after a fake save
+  var fresh = {}; function clean0(ids) { ids.forEach(function (id) { var c = document.getElementById(id); if (!fresh[id]) fresh[id] = c._snap; else { c.innerHTML = c._snap = fresh[id]; } }); }
+  SM.onState(function (k) {
+    clean0(["sharing", "email"]);
+    range = null;
+    if (k === "unsaved") { $("#def").click(); put("subj", "Your advisor shared a note with you"); }
+    if (k === "email-off") { $("#em").setAttribute("aria-checked", "false"); SM.dirty(card(), true); }
+    if (k === "tags") $("#tag-btn").click();
+    if (k === "errors") { put("from", "advising@psu"); check(); }
+    if (k === "error-saving") { put("subj", "Your advisor shared a note with you"); $("#email [data-dosave]").click(); }
+    window.scrollTo(0, 0);
+  });
+})();

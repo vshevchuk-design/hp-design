@@ -1,0 +1,182 @@
+@@meta
+{ "states": [["default","Jobs stopped"],["all-running","All running"],["some-stopped","One job stopped"],["open","Job open"],["running","Run in progress"],["run-failed","Run failed"],["partial","One check failed"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Settings — System Status
+FOR: staff who look after scheduling and work with the PeopleSoft administrator (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Shows whether the background jobs that send reminders, campaigns and surveys are running, and lets staff run one by hand when it has stopped.
+LOOKS LIKE: the current live page (same jobs, order, facts and Run now), with one status word per job and the last run written out.
+URL: /arm/ui/settings/system-status; #background-jobs opens the page at the Background jobs card (the Setup Checklist links there)
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA (all seen on the live page; which field fills what is read from the names, not from the responses):
+  - Reminder dispatch: GET /scheduling/reminders/heartbeat
+  - Outbox: GET /scheduling/outbox
+  - Drop-in queue maintenance: GET /scheduling/dropin-sweep/heartbeat
+  - Post-session survey: GET /scheduling/surveys/heartbeat
+  - Campaign send: GET /scheduling/campaign-send/heartbeat
+  - "Not scheduled in PeopleSoft": most likely GET /scheduling/ae-status, which only this page calls (OPEN QUESTIONS 2)
+ACTIONS: open or close a job; run a job now; open About this section. There is nothing to save.
+ITEMS:
+  - Job: Accordion item. Closed: name, "Last ran …" and its Badges. Open: what it does, its totals, Run now, App Engine name, suggested recurrence, and a note if it has one.
+  - Last run: "Last ran" then a relative time ("4 minutes ago", "6 days ago"); "Never run" if it has not run yet; "Last run unknown" if its check failed.
+  - Outbox: its totals line shows messages pending, failed and succeeded instead of messages sent. It is not one of the "scheduled jobs" that the summary counts, as on the live page.
+OPEN QUESTIONS:
+  1. Which roles can open this page, and who may use Run now?
+  2. Which call says a job isn't scheduled in PeopleSoft?
+  3. Run now was not pressed on the live system. Does it ask first? It can send real messages to students, so a ConfirmDialog may be wanted. Its messages here are proposed wording.
+  4. The live page lists 5 jobs but counts "4 of 4 scheduled jobs": the outbox is left out, though it also shows as not scheduled and late. Should it be counted?
+  5. How late a job must be to count as stopped, for each job. The live wording for a job that is on time wasn't visible; "On schedule" is proposed.
+  6. Does the status refresh by itself while the page is open, or only on reload?
+  7. The one-line descriptions of Reminder dispatch and Outbox are proposed; the live page has none for those two.
+-->
+
+@@style
+.jobs { margin: 0; padding: 0; list-style: none; }
+.job { border-top: 1px solid var(--border); } .job h3 { font-size: 14px; font-weight: 400; }
+.job__h { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 24px; border: 0; background: none; text-align: left; cursor: pointer; } .job__h:hover { background: var(--surface-dim); } .job__h:focus-visible { outline-offset: -2px; }
+.job:last-child .job__h { border-radius: 0 0 8px 8px; }
+.job__h > svg { color: var(--icon-2); transition: transform .12s ease; } .job__h[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.job__n { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .job__n b { font-weight: 600; }
+.job__b { display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: flex-end; }
+.job__p { padding: 4px 24px 20px; display: flex; flex-direction: column; gap: 16px; }
+.job__r { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 32px; } .job__r p { max-width: 600px; } .job__r p + p { margin-top: 4px; } .job__r .btn { flex: none; }
+.btn:disabled { background: var(--sunken); border-color: transparent; color: var(--text-muted); cursor: default; }
+.tech { margin: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--surface-dim); display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px 16px; font-size: 12px; } .tech dt { color: var(--text-2); } .tech dd { margin: 0; } .tech code { font-size: 12px; }
+.jsum { padding: 0 24px 20px; display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 767px) {
+  .job__h { flex-wrap: wrap; padding: 16px; gap: 8px 12px; } .job__n { flex: 1 1 calc(100% - 40px); } .job__b { order: 3; flex: 1 0 100%; justify-content: flex-start; }
+  .job__p { padding: 0 16px 16px; } .job__r { flex-direction: column; align-items: stretch; } .jsum { padding: 0 16px 16px; }
+  .tech { grid-template-columns: 1fr; gap: 0; } .tech dd + dt { margin-top: 8px; }
+}
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>System Status</h1><p>Background jobs that send reminders, campaigns and surveys.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>These jobs send reminders, campaigns and surveys, and keep drop-in queues tidy. They run on their own schedules in PeopleSoft. Use Run now only when one has stopped.</p></div></div>
+
+    <!-- state: "Loading", while the job statuses are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the card and its five jobs; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading job status"><section class="card card__pad"><span class="sk" style="width:25%"></span><span class="sk" style="width:50%"></span><span class="sk" style="width:100%"></span><span class="sk" style="width:100%"></span><span class="sk" style="width:100%"></span><span class="sk" style="width:100%"></span><span class="sk" style="width:100%"></span></section></div>
+
+    <!-- state: "Error loading", when none of the job statuses could be fetched. If only some fail, the page loads and those jobs show "Couldn't check" (State "One check failed") -->
+    <!-- ui-next: ErrorState | title "Couldn't load system status", message "This doesn't mean the jobs have stopped. Check your connection and try again.", onRetry: fetches the data again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load system status</p><p class="errst__m">This doesn't mean the jobs have stopped. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <section class="card" id="background-jobs" aria-labelledby="b-h">
+        <div class="scard__head"><div><h2 id="b-h">Background jobs</h2>
+          <!-- ui-next: Text | as="p", small, grey -->
+          <!-- data: jobs on schedule out of the scheduled jobs; messages pending and failed in the outbox -->
+          <p class="t2" id="sum">0 of 4 scheduled jobs on schedule · Outbox: 0 pending, 0 failed</p></div></div>
+        <div class="jsum">
+          <!-- ui-next: Alert | tone="warning" -->
+          <!-- state: while at least one scheduled job has stopped. Counts jobs, for example "1 of 4 scheduled jobs has stopped." or "4 of 4 scheduled jobs have stopped." -->
+          <!-- rule: the second sentence is the same whichever job stopped -->
+          <div class="alert alert--warn" id="al-stop"><i data-ic="warn"></i><div><p><b id="al-n">4 of 4 scheduled jobs have stopped.</b> Reminders, campaigns and surveys may wait until they run again. Ask your PeopleSoft administrator to check their schedule.</p></div></div>
+          <!-- ui-next: Alert | tone="success" -->
+          <!-- state: State "All running", when every scheduled job is on schedule -->
+          <div class="alert alert--success" data-show="all-running"><i data-ic="ok"></i><div><p>All scheduled jobs are running on schedule.</p></div></div>
+          <!-- ui-next: Alert | tone="info" -->
+          <!-- state: State "One check failed", when some job statuses couldn't be fetched. Reload fetches them again -->
+          <div class="alert" data-show="partial"><i data-ic="info"></i><div><p>Couldn't check every job. Reload the page to try again.</p></div></div>
+        </div>
+        <ul class="jobs">
+          <!-- One job; every job uses the same row -->
+          <!-- ui-next: Accordion | one item per job, all closed at first, several can be open; the header is one button holding the name, "Last ran …" and the Badges -->
+          <!-- phone: the Badges go under the name -->
+          <li class="job" data-j="rem">
+            <h3><button class="job__h" type="button" aria-expanded="false" aria-controls="j-rem"><span class="job__n"><b>Reminder dispatch</b><span class="t2" data-last>Last ran 34 days ago</span></span>
+              <span class="job__b">
+                <!-- ui-next: Badge | tone="warning", "Not scheduled in PeopleSoft" -->
+                <!-- state: only while PeopleSoft has no schedule for this job -->
+                <span class="badge b-amber" data-ns>Not scheduled in PeopleSoft</span>
+                <!-- ui-next: Badge | tone="danger" "Stopped", tone="success" "On schedule", tone="neutral" "Couldn't check" -->
+                <!-- rule: "Stopped" when the last run is older than the server allows for this job (the live page says "stale"); "Couldn't check" when this job's own call failed -->
+                <span class="badge b-danger" data-st>Stopped</span></span><i data-ic="chevD"></i></button></h3>
+            <div class="job__p" id="j-rem" hidden>
+              <div class="job__r"><div><p>Sends appointment reminders by email and text.</p><p class="t2" data-tot>1,284 emails and 96 texts sent in total</p></div>
+                <!-- ui-next: Button | variant="outline", size="sm" -->
+                <!-- action: runs this job once, straight away, which can send real emails and texts to students. While it runs the Button is disabled and says "Running…". Worked: toast variant="success", the job's name then "ran", and the row's last run and totals are fetched again. Failed: toast variant="destructive" "Couldn't run", the job's name, then "Try again, or check the job in PeopleSoft." -->
+                <!-- rule: only one run of a job at a time; other jobs can still be run -->
+                <!-- phone: goes under the text, full width -->
+                <button class="btn btn--sm" type="button" data-run aria-label="Run Reminder dispatch now">Run now</button></div>
+              <!-- ui-next: DefinitionList | "App Engine", "Suggested recurrence" and, only when there is one, "Note"; fixed text for each job -->
+              <!-- phone: each label goes above its value -->
+              <dl class="tech"><dt>App Engine</dt><dd><code>H_AR_SCH_REM</code></dd><dt>Suggested recurrence</dt><dd>About every 15 minutes (can be changed per institution)</dd></dl>
+            </div></li>
+          <li class="job" data-j="obx">
+            <h3><button class="job__h" type="button" aria-expanded="false" aria-controls="j-obx"><span class="job__n"><b>Outbox (failed sends retry)</b><span class="t2" data-last>Last ran 34 days ago</span></span>
+              <span class="job__b"><span class="badge b-amber" data-ns>Not scheduled in PeopleSoft</span><span class="badge b-danger" data-st>Stopped</span></span><i data-ic="chevD"></i></button></h3>
+            <div class="job__p" id="j-obx" hidden>
+              <div class="job__r"><div><p>Tries again to send messages that failed.</p><p class="t2" data-tot>0 pending · 0 failed · 212 succeeded in total</p></div>
+                <button class="btn btn--sm" type="button" data-run aria-label="Run Outbox (failed sends retry) now">Run now</button></div>
+              <dl class="tech"><dt>App Engine</dt><dd><code>H_AR_SCH_OBX</code></dd><dt>Suggested recurrence</dt><dd>About every 15 minutes (can be changed)</dd></dl>
+            </div></li>
+          <li class="job" data-j="drp">
+            <h3><button class="job__h" type="button" aria-expanded="false" aria-controls="j-drp"><span class="job__n"><b>Drop-in queue maintenance</b><span class="t2" data-last>Last ran 34 days ago</span></span>
+              <span class="job__b"><span class="badge b-amber" data-ns>Not scheduled in PeopleSoft</span><span class="badge b-danger" data-st>Stopped</span></span><i data-ic="chevD"></i></button></h3>
+            <div class="job__p" id="j-drp" hidden>
+              <div class="job__r"><div><p>Clears stuck drop-in queue entries: students waiting on closed queues, and paused or inactive entries on open ones.</p><p class="t2" data-tot>37 entries cleared in total</p></div>
+                <button class="btn btn--sm" type="button" data-run aria-label="Run Drop-in queue maintenance now">Run now</button></div>
+              <dl class="tech"><dt>App Engine</dt><dd><code>H_AR_SCH_DRP</code></dd><dt>Suggested recurrence</dt><dd>Every 5 to 15 minutes</dd></dl>
+            </div></li>
+          <li class="job" data-j="svy">
+            <h3><button class="job__h" type="button" aria-expanded="false" aria-controls="j-svy"><span class="job__n"><b>Post-session survey</b><span class="t2" data-last>Last ran 34 days ago</span></span>
+              <span class="job__b"><span class="badge b-amber" data-ns>Not scheduled in PeopleSoft</span><span class="badge b-danger" data-st>Stopped</span></span><i data-ic="chevD"></i></button></h3>
+            <div class="job__p" id="j-svy" hidden>
+              <div class="job__r"><div><p>Emails the post-session survey to students once their session has ended and the set delay has passed.</p><p class="t2" data-tot>418 surveys sent in total</p></div>
+                <button class="btn btn--sm" type="button" data-run aria-label="Run Post-session survey now">Run now</button></div>
+              <dl class="tech"><dt>App Engine</dt><dd><code>H_AR_SCH_SVY</code></dd><dt>Suggested recurrence</dt><dd>On the survey schedule, for example hourly</dd></dl>
+            </div></li>
+          <li class="job" data-j="cmp">
+            <h3><button class="job__h" type="button" aria-expanded="false" aria-controls="j-cmp"><span class="job__n"><b>Campaign send</b><span class="t2" data-last>Last ran 34 days ago</span></span>
+              <span class="job__b"><span class="badge b-amber" data-ns>Not scheduled in PeopleSoft</span><span class="badge b-danger" data-st>Stopped</span></span><i data-ic="chevD"></i></button></h3>
+            <div class="job__p" id="j-cmp" hidden>
+              <div class="job__r"><div><p>Sends queued campaign messages through Message Center, and emails reminders to invited students who haven't scheduled.</p><p class="t2" data-tot>2,630 messages and 145 reminders sent in total</p></div>
+                <button class="btn btn--sm" type="button" data-run aria-label="Run Campaign send now">Run now</button></div>
+              <dl class="tech"><dt>App Engine</dt><dd><code>H_AR_SCH_CMP</code></dd><dt>Suggested recurrence</dt><dd>About every 15 minutes (the interval is set in PeopleSoft)</dd><dt>Note</dt><dd>Each run first adds newly eligible students to standing campaigns, then sends waiting messages, then emails the reminders that are due. Failed messages aren't sent again automatically: use Retry Failed on the campaign. A failed reminder waits for the student's next one.</dd></dl>
+            </div></li>
+        </ul>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, timer;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  function openJob(li, on) { $(".job__h", li).setAttribute("aria-expanded", String(on)); $(".job__p", li).hidden = !on; }
+  function busy(b, on) { b.disabled = on; b.textContent = on ? "Running…" : "Run now"; }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".job__h"); if (b) { openJob(b.closest(".job"), b.getAttribute("aria-expanded") !== "true"); return; }
+    if ((b = e.target.closest("[data-run]"))) { var n = $("b", b.closest(".job")).textContent, bad = SM.state === "run-failed"; busy(b, true);
+      timer = setTimeout(function () { busy(b, false); if (bad) fail(n); else { $("[data-last]", b.closest(".job")).textContent = "Last ran just now"; SM.toast(n + " ran"); } }, 1200); }
+  });
+  function fail(n) { SM.toast("Couldn't run " + n + ". Try again, or check the job in PeopleSoft.", true); }
+  var OLD = { rem: "6 days ago", obx: "80 days ago", drp: "80 days ago", svy: "80 days ago", cmp: "34 days ago" }, OK = { rem: "4 minutes ago", obx: "9 minutes ago", drp: "2 minutes ago", svy: "38 minutes ago", cmp: "11 minutes ago" };
+  SM.onState(function (k) {
+    clearTimeout(timer);
+    var good = { "all-running": "rem obx drp svy cmp", "some-stopped": "rem obx drp svy", partial: "rem obx drp svy cmp" }[k] || "", ok = 0;
+    $$(".job").forEach(function (li) {
+      var j = li.getAttribute("data-j"), g = good.indexOf(j) >= 0, un = k === "partial" && j === "svy", st = $("[data-st]", li);
+      if (g && !un && j !== "obx") ok++;
+      $("[data-last]", li).textContent = un ? "Last run unknown" : "Last ran " + (g ? OK : OLD)[j];
+      $("[data-ns]", li).hidden = g; st.className = "badge " + (un ? "b-neutral" : g ? "b-success" : "b-danger"); st.textContent = un ? "Couldn't check" : g ? "On schedule" : "Stopped";
+      busy($("[data-run]", li), k === "running" && j === "rem");
+      openJob(li, j === "rem" && /^(open|running|run-failed)$/.test(k) || j === "cmp" && /^(open|some-stopped)$/.test(k));
+    });
+    var stop = k === "partial" ? 0 : 4 - ok;
+    $("#sum").textContent = ok + " of 4 scheduled jobs on schedule · Outbox: 0 pending, 0 failed";
+    $("#al-stop").hidden = !stop; $("#al-n").textContent = stop + " of 4 scheduled jobs " + (stop === 1 ? "has" : "have") + " stopped.";
+    $('.snav a[href="system-status.html"] .badge').hidden = !stop;
+    var c = $('.snav a[href="checklist.html"] .badge'); c.textContent = stop ? "8/9" : "9/9"; c.className = "badge " + (stop ? "b-amber" : "b-success"); c.setAttribute("aria-label", (stop ? 8 : 9) + " of 9 done");
+    if (k === "run-failed") fail("Reminder dispatch");
+  });
+})();
