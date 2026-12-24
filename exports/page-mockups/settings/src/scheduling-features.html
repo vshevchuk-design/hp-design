@@ -1,0 +1,125 @@
+@@meta
+{ "states": [["default","Default"],["editing","Editing"],["unsaved","Unsaved"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"],["push-off","Live updates off"]] }
+
+@@note
+<!--
+PAGE: Settings — Scheduling Features
+FOR: staff who manage scheduling settings for the institution (which permission exactly: OPEN QUESTIONS 1)
+PURPOSE: Turns whole scheduling tools on or off for the institution, and sets how scheduling screens stay up to date.
+LOOKS LIKE: the current live page (same cards, fields and order), drawn like the HighPoint design pages.
+URL: /arm/ui/settings/scheduling-features; #live-updates-enabled opens the page at the Live updates card (the Setup Checklist links there)
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
+DATA:
+  - Tools, live updates and optional tools: the institution's scheduling settings, GET /scheduling/institution-settings (seen on the live page).
+  - Whether this user may open the page: GET /arm/api/settings/access.
+ACTIONS: open a card for editing; turn a tool on or off; set the refresh time; save or cancel each card on its own; read more about a tool; open About this section.
+ITEMS:
+  - Tool switch (Tools, Optional tools): SwitchRow with the tool's name and one line saying what it shows or does; an InfoButton only where there is more to say. No validation.
+  - Summary line (a card that isn't being edited): the setting's name and its value, "On" / "Off" or the number with its unit.
+OPEN QUESTIONS:
+  1. Which roles can change these settings, and does anyone see them read-only?
+  2. The allowed range of "Refresh every" (the live page shows 10 seconds; its limits weren't visible).
+  3. What the live API answers when a save fails, and whether a second admin's change in the meantime is detected.
+-->
+
+@@body
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- phone: the button moves under the title -->
+    <div class="phead"><div><h1>Scheduling Features</h1><p>Which scheduling tools are on, and behavior shared across them.</p></div>
+      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
+      <!-- action: shows or hides the info Alert below. Nothing is saved -->
+      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+    <!-- ui-next: Alert | tone="info" -->
+    <!-- state: after "About this section" is pressed -->
+    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Which scheduling tools are on for this institution, and behavior that applies across all of them. Turning a tool off hides it from the staff and student apps.</p></div></div>
+
+    <!-- state: "Loading", while the settings are being fetched -->
+    <!-- ui-next: SkeletonLine | grey lines in the shape of the three cards; no spinner -->
+    <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:40%"></span></section><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:50%"></span></section><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:60%"></span><span class="sk" style="width:55%"></span></section></div>
+
+    <!-- state: "Error loading", when the settings couldn't be fetched -->
+    <!-- ui-next: ErrorState | title "Couldn't load scheduling features", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the settings again -->
+    <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load scheduling features</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+    <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card -->
+      <!-- data: the four main scheduling tools and whether each is on -->
+      <section class="card" id="tools" data-save aria-labelledby="t-h">
+        <div class="scard__head"><div><h2 id="t-h">Tools</h2><p class="t2">Each tool is turned on separately. Usually set once at go-live.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
+          <!-- action: swaps the summary for the switches, in place. Nothing is saved until "Save tools" -->
+          <button class="btn btn--sm" type="button" data-edit aria-label="Edit tools"><i data-ic="edit"></i>Edit</button></div>
+        <!-- ui-next: DefinitionList | tool name and "On" / "Off" -->
+        <!-- phone: name on the left, value on the right -->
+        <dl class="dl" data-view><dt>Appointments</dt><dd>On</dd><dt>Drop-ins</dt><dd>On</dd><dt>Workshops</dt><dd>On</dd><dt>Open sessions</dt><dd>On</dd></dl>
+        <!-- state: while the card is being edited (State "Editing") -->
+        <div data-form hidden>
+          <!-- ui-next: SwitchRow | name, one line of help, the switch on the right; one row per tool -->
+          <!-- action: marks the card as changed; saved with "Save tools" -->
+          <div class="srow"><div class="srow__text"><b id="sw1">Appointments</b><span>Shows appointment scheduling in the staff and student apps.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw1"></button></div>
+          <div class="srow"><div class="srow__text"><b id="sw2">Drop-ins</b><span>Shows drop-in queues to students and the drop-in console to advisors.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw2"></button></div>
+          <div class="srow"><div class="srow__text"><b id="sw3">Workshops</b><span>Shows the workshop catalog, registration and attendance.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw3"></button></div>
+          <div class="srow"><div class="srow__text"><b id="sw4">Open sessions</b><span>Shows QR check-in for open sessions, such as drop-in tutoring.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw4"></button></div>
+        </div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: Cancel and Save while the card is being edited or has changes that aren't saved; the "Unsaved changes" Badge only once something has changed. The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts every value back as last saved and closes editing -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: saves only this card. Worked: editing closes, toast variant="success" "Tools saved". Failed: the card stays open with the changes, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" data-dosave="Tools saved">Save tools</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: whether live updates are on, and how often screens refresh -->
+      <section class="card" id="live-updates-enabled" data-save aria-labelledby="l-h">
+        <div class="scard__head"><div><h2 id="l-h">Live updates (PeopleSoft push)</h2><p class="t2">How scheduling screens stay current. Usually set once at go-live.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
+          <!-- action: swaps the summary for the fields, in place -->
+          <button class="btn btn--sm" type="button" data-edit aria-label="Edit live updates"><i data-ic="edit"></i>Edit</button></div>
+        <!-- ui-next: DefinitionList -->
+        <dl class="dl" data-view><dt>Live updates</dt><dd id="lu-v">On</dd><dt>Refresh every</dt><dd>10 seconds</dd></dl>
+        <div data-form hidden>
+          <!-- ui-next: SwitchRow -->
+          <!-- action: marks the card as changed -->
+          <div class="srow"><div class="srow__text"><b id="sw5">Live updates</b><span>Scheduling screens change by themselves when something is booked, moved or cancelled.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw5"></button></div>
+          <!-- ui-next: NumberField | label "Refresh every", unit "seconds" after the number -->
+          <!-- rule: required, a whole number above 0; error under the field: "Enter a whole number of seconds." The upper limit is OPEN QUESTIONS 2 -->
+          <!-- phone: the field goes under its label, full width -->
+          <div class="srow"><div class="srow__text"><label for="ref">Refresh every</label><span>How often screens check for changes.</span></div><div class="tf tf--unit"><input id="ref" type="number" min="1" value="10" /><span>seconds</span></div></div>
+        </div>
+        <!-- card save row, as in Tools. Success toast "Live updates saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Live updates saved">Save live updates</button></div>
+        <!-- ui-next: Alert | tone="warning" -->
+        <!-- state: State "Live updates off", whenever live updates are saved as off -->
+        <div class="srow srow--stack" data-show="push-off"><div class="alert alert--warn"><i data-ic="warn"></i><div><p><b>Live updates are off.</b> Staff see changes only after they reload a screen.</p></div></div></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: three extra tools and whether each is on -->
+      <section class="card" id="optional" data-save aria-labelledby="o-h">
+        <div class="scard__head"><div><h2 id="o-h">Optional tools</h2><p class="t2">Tools most institutions leave off until they need them.</p></div></div>
+        <!-- ui-next: SwitchRow | name with an InfoButton after it, one line of help, the switch on the right -->
+        <!-- action: marks the card as changed; saved with "Save optional tools". The InfoButton opens a Popover with a longer explanation -->
+        <div class="srow"><div class="srow__text"><b><span id="sw6">Advisor contracts</span><span class="pos"><button class="infobtn" type="button" aria-label="About advisor contracts" aria-expanded="false" aria-controls="p1"><i data-ic="info"></i></button><span class="popover"  id="p1" style="top:28px;left:-120px;font-weight:400" hidden>Advisors see their committed hours against their requirement on their availability calendar and dashboard. A maximum set to stop scheduling withdraws an advisor from student booking once their week is full.</span></span></b><span>Lets you set each advisor's required, target and maximum weekly hours.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw6"></button></div>
+        <div class="srow"><div class="srow__text"><b id="sw7">Campaign reminders</b><span>Lets each campaign email invited students who haven't scheduled, until they do.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw7" id="cr"></button></div>
+        <div class="srow"><div class="srow__text"><b id="sw8">Compliance reporting</b><span>Shows the Compliance section, for institutions that report to the state.</span></div><button class="sw" role="switch" type="button" aria-checked="true" aria-labelledby="sw8"></button></div>
+        <!-- card save row, as in Tools; appears only after a switch changes (State "Unsaved"). Success toast "Optional tools saved" -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Optional tools saved">Save optional tools</button></div>
+      </section>
+    </div>
+
+@@script
+(function () {
+  var $ = SM.$;
+  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
+  SM.onState(function (k) {
+    $("#lu-v").textContent = k === "push-off" ? "Off" : "On";
+    if (k === "editing" || k === "error-saving") $("#tools [data-edit]").click();
+    if (k === "unsaved") $("#cr").click();
+  });
+})();
