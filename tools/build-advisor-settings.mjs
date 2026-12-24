@@ -36,6 +36,7 @@ ${css}
 
 <!-- mockup-only: state switcher, do not build -->
 <div class="mk" role="toolbar" aria-label="Mockup states">
+  <a href="index.html" style="color:#fff;font-weight:600;text-decoration:underline">All pages</a>
   <b>Mockup</b>
 ${meta.states.map(([k, l]) => `  <button type="button" data-go="${k}">${l}</button>`).join("\n")}
 </div>
