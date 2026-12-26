@@ -2109,3 +2109,13 @@ User asked for all advisor settings pages at once, made by parallel agents with 
 
 ## 2026-12-24 — ARM Admin: 26 pages, same kit as Settings
 User asked for the same treatment for the ARM Admin menu (five guide prompts, many agents). Settings in that menu is the 28 pages already made, so it is only linked. New builder `tools/build-arm-admin.mjs` reuses the Settings kit (base.css, base.js, icons) with its own shell: TopBar, section tabs, full-width main; `list.js` gives every list the same sorting, paging and cards. Section tabs are underline Tabs, because each has its own address. Progress Report Settings follows the version already approved inside Progress Reports, not the live page, where the two differ. User allowed small saves on the test system if labelled "Design test"; assigning, importing, publishing and emailing stayed off limits, so the last step of some flows is drawn from the app's texts and marked in OPEN QUESTIONS.
+
+## 2026-12-26 — Assistant concept: a chat whose answers are working blocks
+User: PeopleSoft released a chat UI; how does HighPoint stay competitive when people can just type a task? Asked for a concept chat for students and advisors, based on the pages already designed, with results shown as tables and charts rather than text.
+- What Oracle says it ships (searched today): PeopleTools 8.63 gives customers a chat interface, an MCP server and natural language search as building blocks, not AI inside the applications. So the bet here is the layer on top: answers that are finished, usable UI for students and advisors.
+- Full-page chat, not the existing Assistant drawer: tables, a week and a chart need the width, and the idea is that the chat replaces walking through pages. The start screen is not empty: three things that need attention, each with one button.
+- A block does the job and then becomes a receipt in the same place, instead of adding a new message. The chat stays short and reads as a record.
+- The person always presses the final button; a group message can be undone for 10 seconds, other actions from their receipt.
+- Pages stay reachable (source line link, "All pages"). Payments were left out on purpose.
+- Two chats plus a gallery of all 15 blocks, so the visual variants can be compared without running each flow.
+- `check-states.mjs` reads rules in one linear pass now (same matches; 2+ minutes → under a second).

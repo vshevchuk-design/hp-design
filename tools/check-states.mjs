@@ -37,6 +37,17 @@ const stripState = (sel) => sel.replace(/:(hover|active|focus-visible|focus-with
 const stripNot = (sel) => sel.replace(/:not\([^)]*\)/g, "");
 const norm = (sel) => stripNot(stripState(sel)).replace(/\s+/g, " ").trim();
 
+/** every innermost `selector { body }`, as /([^{}]+)\{([^{}]*)\}/g finds them — but in one
+ *  linear pass: the regex is quadratic on a page with a long brace-free stretch of text */
+function* rules(html) {
+  const parts = html.match(/[^{}]+|[{}]/g) ?? [];
+  for (let i = 0; i + 2 < parts.length; i++) {
+    if (parts[i] === "{" || parts[i] === "}" || parts[i + 1] !== "{") continue;
+    if (parts[i + 2] === "}") yield ["", parts[i], ""];
+    else if (parts[i + 2] !== "{" && parts[i + 3] === "}") yield ["", parts[i], parts[i + 2]];
+  }
+}
+
 let failures = 0;
 for (const page of pages) {
   const html = fs.readFileSync(page, "utf8");
@@ -52,7 +63,7 @@ for (const page of pages) {
   // selector (normalised) -> last background declared for it at rest
   const rest = new Map();
   const states = [];
-  for (const rule of html.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const rule of rules(html)) {
     const selectorList = rule[1].trim();
     if (selectorList.startsWith("@") || selectorList.includes("keyframes")) continue;
     const bg = [...rule[2].matchAll(/(?<![a-z-])background(?:-color)?\s*:\s*([^;]+)/g)].pop();

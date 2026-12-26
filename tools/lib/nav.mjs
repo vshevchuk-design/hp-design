@@ -95,6 +95,14 @@ export const NAV_ITEMS = {
 // Products → prototype pages shown in the Designs pane. Keys are the
 // activeKey a designs page passes to renderNav (e.g. "student-message-center").
 export const DESIGN_PRODUCTS = {
+  assistant: {
+    label: "Assistant (concept)",
+    items: {
+      "assistant-student": { label: "Student chat", href: "designs/assistant-student.html" },
+      "assistant-advisor": { label: "Advisor chat", href: "designs/assistant-advisor.html" },
+      "assistant-blocks": { label: "Answer blocks", href: "designs/assistant-blocks.html" },
+    },
+  },
   "message-center": {
     label: "Message Center",
     items: {

@@ -99,7 +99,7 @@ const SHELL_COLOR_PATHS = [...SETTINGS_COLOR_PATHS, "bg.primary", "surface.sunke
 const headLabel = style("label-sm");
 const headCase = textExt("text-style.label-sm").textTransform || "none";
 
-const SHELL_CSS = `
+export const SHELL_CSS = `
 ${SETTINGS_BUTTON_CSS}
 /* ============ CX shell: sidebar + topbar + page ============ */
 html, body { height: auto; min-height: 100%; }
@@ -170,6 +170,9 @@ html { background: ${cv("surface.page")}; }
 .cx-compose .ss-q__field { min-height: ${D(bBase.height)}; height: ${D(bBase.height)}; resize: none; }
 .cx-compose__count { align-self: flex-end; color: ${cv("text.muted")}; ${typoCss(style("body-xs"))} }
 `;
+
+/** Every colour role the shell and its component recipes use — for a page that builds its own frame (the Assistant). */
+export const CX_COLOR_PATHS = [...SS_COLOR_PATHS, ...SIDEBAR_COLOR_PATHS, ...componentColorPaths, ...SHELL_COLOR_PATHS];
 
 const SHELL_JS = `window.cx = (function () {
   function $(id) { return document.getElementById(id); }
