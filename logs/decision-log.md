@@ -2119,3 +2119,7 @@ User: PeopleSoft released a chat UI; how does HighPoint stay competitive when pe
 - Pages stay reachable (source line link, "All pages"). Payments were left out on purpose.
 - Two chats plus a gallery of all 15 blocks, so the visual variants can be compared without running each flow.
 - `check-states.mjs` reads rules in one linear pass now (same matches; 2+ minutes → under a second).
+
+## 2026-12-26 (cont.) — HighPoint inside ChatGPT and Claude, and livelier answer blocks
+
+After talking through implementation (Oracle's PeopleTools 8.63 MCP Server gives a generic connection; per-student sign-in, ready commands, rules and the look of the answers are left to someone, which is HighPoint's opening), the user asked for the same concept as if it ran inside ChatGPT or Claude, with answer blocks that are more interactive and interesting, like the site's live cards, not dry CRM blocks. Built as a separate page and client instead of changing round 1, so the two directions (own chat, bridge) can be compared. Every block now lets the person try something and see the consequence (slider, blocking hours, pushing a domino, regrouping people). One frame with a skin switch rather than two pages, to show that the blocks stay the same whoever owns the chat. No logos of the chat companies, and a visible "Concept mockup, not a real integration" strip on wide screens and in the page description.

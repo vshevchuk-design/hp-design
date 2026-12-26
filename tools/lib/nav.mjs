@@ -98,6 +98,8 @@ export const DESIGN_PRODUCTS = {
   assistant: {
     label: "Assistant (concept)",
     items: {
+      "assistant-host": { label: "In ChatGPT and Claude", href: "designs/assistant-host.html" },
+      "assistant-live-blocks": { label: "Live blocks", href: "designs/assistant-live-blocks.html" },
       "assistant-student": { label: "Student chat", href: "designs/assistant-student.html" },
       "assistant-advisor": { label: "Advisor chat", href: "designs/assistant-advisor.html" },
       "assistant-blocks": { label: "Answer blocks", href: "designs/assistant-blocks.html" },
