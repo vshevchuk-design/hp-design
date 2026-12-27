@@ -561,18 +561,6 @@
       if(e.isIntersecting && !vis){ vis = true; show(0); } else if(!e.isIntersecting && vis){ vis = false; clearTimeout(t); } }); }, {threshold:.25}).observe(card);
     show(0);
   });
-
-  /* P11 challenge -> shift: auto-flips Before -> With HighPoint on every scroll-in; a click takes over until the card leaves the screen */
-  document.querySelectorAll('.pd-flip').forEach(function(f){
-    var t, vis = false, manual = false, btns = [].slice.call(f.querySelectorAll('.pd-seg button'));
-    function set(v){ f.dataset.view = v; btns.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.v === v); }); }
-    function loop(){ set('before'); t = setTimeout(function(){ set('after'); t = setTimeout(loop, 7000); }, 3400); }
-    btns.forEach(function(b){ b.addEventListener('click', function(){ manual = true; clearTimeout(t); set(b.dataset.v); }); });
-    if(reduce){ set('after'); return; }
-    new IntersectionObserver(function(es){ es.forEach(function(e){
-      if(e.isIntersecting && !vis){ vis = true; if(!manual){ clearTimeout(t); loop(); } }
-      else if(!e.isIntersecting && vis){ vis = false; manual = false; clearTimeout(t); } }); }, {threshold:.3}).observe(f);
-  });
 })();
 (function(){
   var btns = [].slice.call(document.querySelectorAll('#px-tabs button')), groups = [].slice.call(document.querySelectorAll('.px-group')), cnt = document.getElementById('px-count');
