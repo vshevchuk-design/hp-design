@@ -709,18 +709,22 @@
   /* P12 feature-step story: one card, one state per step; runs only on screen, restarts from 01 on every scroll-in, click jumps */
   document.querySelectorAll('[data-story]').forEach(function(st){
     var card = st.querySelector('.pd-stagecard'), items = [].slice.call(st.querySelectorAll('.pd-steplist li')),
-        scs = [].slice.call(card.querySelectorAll('.sc')), D = +st.dataset.story || 6400, k = 0, t, t1, t2, vis = false;
-    function clear(){ clearTimeout(t); clearTimeout(t1); clearTimeout(t2); }
+        scs = [].slice.call(card.querySelectorAll('.sc')), D = +st.dataset.story || 6400, k = 0, t, t1, t2, th, vis = false;
+    function clear(){ clearTimeout(t); clearTimeout(t1); clearTimeout(t2); clearInterval(th); }
     function show(i, user){
       clear(); k = i; card.dataset.step = i;
+      /* a scene may run longer (data-ms) and turn the window through N themes, twice per pass of the timer (data-themes) */
+      var own = scs[i].querySelector('[data-themes]'), dur = (own && +own.dataset.ms || D) * (user ? 2 : 1), n = own ? +own.dataset.themes : 0, m = 0;
+      card.dataset.theme = 0;
+      if(n && !reduce) th = setInterval(function(){ if(++m < n * 2) card.dataset.theme = m % n; else clearInterval(th); }, dur / (n * 2));
       items.forEach(function(li, j){ li.classList.toggle('on', j === i); li.setAttribute('aria-current', j === i ? 'step' : 'false');
-        li.style.setProperty('--dur', (user ? D * 2 : D) + 'ms'); var g = li.querySelector('.pg i'); if(g){ g.style.animation = 'none'; void g.offsetWidth; g.style.animation = ''; } });
+        li.style.setProperty('--dur', dur + 'ms'); var g = li.querySelector('.pg i'); if(g){ g.style.animation = 'none'; void g.offsetWidth; g.style.animation = ''; } });
       scs.forEach(function(s){ s.classList.remove('act', 'act2'); applyVals(s, 0); });
       var s = scs[i];
       if(reduce){ s.classList.add('act', 'act2'); applyVals(s, 2); return; }
       t1 = setTimeout(function(){ s.classList.add('act'); applyVals(s, 1); }, 700);
       t2 = setTimeout(function(){ s.classList.add('act2'); applyVals(s, 2); }, 2600);
-      if(vis) t = setTimeout(function(){ show((k + 1) % scs.length); }, user ? D * 2 : D);
+      if(vis) t = setTimeout(function(){ show((k + 1) % scs.length); }, dur);
     }
     items.forEach(function(li, j){ li.tabIndex = 0;
       li.addEventListener('click', function(){ show(j, true); });
