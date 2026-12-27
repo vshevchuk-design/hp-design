@@ -12,6 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/brand/favicons/Favicon-Satin.svg">
 <link rel="apple-touch-icon" href="assets/brand/favicons/favicon-180.png">
 <link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/stories.css">
 <style>
 
 .nav .links a[aria-current]{color:var(--ink)}
@@ -52,16 +53,81 @@
 .fbar button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .fcount{margin:24px 0 0;font-size:14px;color:var(--muted-2)}
 /* resource cards */
-.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
-.rcard{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:16px;padding:24px;background:#fff;min-height:280px;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
-.rcard:hover{transform:translateY(-4px);box-shadow:var(--shadow-card);border-color:var(--border-2)}
-.rcard .rt{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--primary)}
-.rcard .rt .dt{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted-2)}
-.rcard h3{font-size:20px;line-height:1.25;letter-spacing:-.02em;margin-top:16px;color:var(--ink)}
-.rcard p{margin:12px 0 0;color:var(--muted);font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rcard .rm{margin-top:auto;padding-top:20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-2)}
-.rcard .rm b{margin-left:auto;color:var(--primary);font-weight:600;font-size:14px}
-.rcard[hidden]{display:none}
+/* resource cards (.vc): webinars and articles, one grid that turns into a list with .as-list */
+.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}
+.vc{position:relative;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:20px;background:#fff;transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s}
+.vc[hidden]{display:none}
+.vc:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:var(--primary)}
+.vc:focus-within{border-color:var(--primary)}
+.vc-pic{position:relative;height:200px;border-radius:19px 19px 0 0;overflow:hidden;background:color-mix(in srgb,var(--primary) 7%,var(--secondary));display:grid;place-items:center;flex:none}
+.vc-pic>img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.vc:hover .vc-pic>img.ph{transform:scale(1.03)}
+.vc-pic>img.lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;height:220px;max-width:none;object-fit:contain}
+.vc-pic.web::before{content:"";position:absolute;inset:0;background:url(assets/contours/fold.svg) right center/150% no-repeat;opacity:.35}
+.vc.is-past .vc-pic{background:var(--secondary)}
+.vc.is-past .vc-pic.web::before{opacity:.15}
+.vc-chip{position:absolute;left:16px;top:16px;z-index:1;height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;box-shadow:0 1px 2px hsl(216 60% 20% / .1)}
+.cal{position:relative;margin-top:24px;width:128px;border-radius:16px;background:#fff;text-align:center;overflow:hidden;box-shadow:0 20px 40px -20px color-mix(in srgb,var(--primary) 50%,transparent),0 2px 6px -2px hsl(216 60% 20% / .1);transition:transform .25s var(--ease)}
+.vc:hover .cal{transform:translateY(-3px)}
+.cal small{display:block;height:28px;line-height:28px;background:var(--primary);color:#fff;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.cal b{display:block;padding-top:6px;font-size:44px;line-height:48px;font-weight:600;letter-spacing:-.05em;color:var(--ink)}
+.cal span{display:block;padding-bottom:10px;font-size:12px;line-height:18px;font-weight:500;color:var(--muted)}
+.is-past .cal small{background:var(--muted)}
+.vc-b{flex:1;display:flex;flex-direction:column;padding:24px}
+.vc-tag{display:none;font-size:13px;line-height:20px;color:var(--muted)}
+.vc-tag b{font-weight:600;color:var(--primary)}
+.vc h3{font-size:20px;line-height:1.3;letter-spacing:-.02em;color:var(--ink);text-wrap:pretty}
+.vc h3 a::after{content:"";position:absolute;inset:0;border-radius:20px}
+.vc h3 a:focus-visible{outline:none}
+.vc h3 a:focus-visible::after{outline:3px solid var(--primary);outline-offset:2px}
+.vc p{margin:12px 0 0;color:var(--muted);font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vc-f{margin-top:auto;padding-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;line-height:20px;color:var(--muted)}
+.vc-go{flex:none;font-weight:600;font-size:14px;color:var(--primary);white-space:nowrap}
+.vc-go i{display:inline-block;font-style:normal;transition:transform .25s}
+.vc:hover .vc-go i{transform:translateX(4px)}
+.vc-share{position:absolute;right:12px;top:12px;z-index:2;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px hsl(216 60% 20% / .14);transition:background .2s,color .2s}
+.vc-share:hover,.vc-share[aria-expanded="true"]{background:var(--primary);color:#fff}
+.vc-share svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* list view */
+.vgrid.as-list{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--border);border-radius:20px;background:#fff;overflow:hidden}
+.as-list .vc{flex-direction:row;align-items:center;gap:28px;border:0;border-radius:0;padding:20px 24px;box-shadow:inset 0 -1px 0 var(--border)}
+.as-list .vc:hover{transform:none;background:var(--surface);box-shadow:inset 0 -1px 0 var(--border)}
+.as-list .vc h3 a::after{border-radius:0}
+.as-list .vc h3 a:focus-visible::after{outline-offset:-3px}
+.as-list .vc-pic{width:168px;height:112px;border-radius:12px}
+.as-list .vc-pic>img.lg{width:150px;height:150px}
+.as-list .vc-chip{display:none}
+.as-list .vc-tag{display:block;margin-bottom:6px}
+.as-list .cal{margin:0;width:88px;border-radius:12px}
+.as-list .cal small{height:22px;line-height:22px;font-size:11px}
+.as-list .cal b{padding:4px 0 6px;font-size:32px;line-height:36px}
+.as-list .cal span{display:none}
+.as-list .vc-b{flex-direction:row;align-items:center;gap:32px;padding:0;min-width:0}
+.vc-tx{min-width:0}
+.as-list .vc-tx{flex:1}
+.as-list .vc p{margin-top:6px;max-width:760px}
+.as-list .vc-f{flex:none;margin:0;padding:0}
+.as-list .vc-f>span:first-child{display:none}
+.as-list .web+.vc-b{padding-right:56px}
+.as-list .is-past .web+.vc-b{padding-right:0}
+.as-list .vc-share{right:24px;top:50%;margin-top:-20px;border:1px solid var(--border);box-shadow:none}
+.vempty{margin:24px 0 0;padding:40px 24px;border:1px dashed var(--border-2);border-radius:20px;text-align:center;color:var(--muted)}
+.vempty[hidden]{display:none}
+/* toolbar */
+.vbar{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.vbar+.fbar{margin-top:20px}
+.vseg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--secondary)}
+.vseg button{height:36px;padding:0 16px;border:0;border-radius:999px;background:none;font:600 14px var(--font-b);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .2s,color .2s}
+.vseg button:hover{color:var(--ink)}
+.vseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px hsl(216 60% 20% / .14)}
+.vseg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.fbar button[hidden]{display:none}
+/* share menu */
+.shm{position:absolute;z-index:60;width:200px;padding:8px;border:1px solid var(--border);border-radius:16px;background:#fff;box-shadow:var(--shadow-hover)}
+.shm[hidden]{display:none}
+.shm a,.shm button{width:100%;height:40px;padding:0 12px;border:0;border-radius:10px;background:none;display:flex;align-items:center;gap:12px;font:500 14px var(--font-b);color:var(--ink);text-align:left;cursor:pointer}
+.shm a:hover,.shm button:hover{background:var(--secondary)}
+.shm svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dchip{flex:none;width:64px;height:72px;border-radius:12px;border:1px solid var(--border);background:#fff;display:grid;place-items:center;align-content:center;gap:0;text-align:center}
 .dchip small{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--primary)}
 .dchip b{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
@@ -108,12 +174,6 @@
 .cd small{font-size:11px;color:var(--muted-2);text-transform:uppercase;letter-spacing:.08em}
 .nx .nf{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
 .nx .nf .mbtn{margin-left:auto;height:36px;padding:0 16px;font-size:13px}
-/* proof strip */
-.proof{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.pm{border:1px solid var(--border);border-radius:16px;padding:24px;background:#fff;display:flex;flex-direction:column}
-.pm b{font-size:36px;line-height:44px;white-space:nowrap;font-weight:600;letter-spacing:-.04em;color:var(--ink)}
-.pm span{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.5}
-.pm small{margin-top:auto;padding-top:16px;font-size:13px;color:var(--muted-2)}
 /* forms */
 .fpanel{border:1px solid var(--border);border-radius:20px;padding:28px;background:#fff;box-shadow:var(--shadow-card)}
 .fpanel h3{font-size:24px;letter-spacing:-.02em}
@@ -130,7 +190,8 @@
 .fpanel .fnote li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--primary)}
 .fdone{display:none;margin-top:20px;padding:16px;border-radius:12px;background:var(--ok-soft);color:var(--ok);font-weight:600;font-size:15px}
 .fpanel.sent form{display:none}.fpanel.sent .fdone{display:block}
-@media (max-width:1100px){.rgrid{grid-template-columns:repeat(2,1fr)}.proof{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1100px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.as-list .vc{gap:20px}.as-list .vc-pic{width:120px;height:104px}.as-list .vc-b{gap:20px}}
 @media (max-width:900px){
   .band{grid-template-columns:1fr;padding:40px 24px;gap:32px;min-height:0}
   .band>img.bg{width:100%;height:220px;top:auto;bottom:0;opacity:.55}
@@ -144,8 +205,24 @@
   .band-sub{padding:24px 12px 0;gap:16px}
   .band-sub .lead{font-size:18px;line-height:28px}
   .band{border-radius:20px}
-  .rgrid,.proof{grid-template-columns:1fr}
-  .rcard{min-height:0}
+  .vgrid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .vc-b{padding:20px}
+  .as-list .vc{align-items:flex-start;gap:16px;padding:20px 16px}
+  .as-list .vc-pic{width:64px;height:72px}
+  .as-list .art.vc-pic{width:88px;height:88px}
+  .as-list .vc-pic>img.lg{width:100px;height:100px}
+  .as-list .web.vc-pic{background:none;overflow:visible}
+  .as-list .web.vc-pic::before{display:none}
+  .as-list .cal{width:64px;border:1px solid var(--border);box-shadow:none}
+  .as-list .cal b{font-size:26px;line-height:32px}
+  .as-list .vc-b{flex-direction:column;align-items:flex-start;gap:10px}
+  .as-list .vc h3{font-size:17px}
+  .as-list .vc p{display:none}
+  .as-list .web+.vc-b{padding-right:0}
+  .as-list .vc-share{right:12px;top:auto;bottom:12px;margin:0}
+  .fbar .fl{width:100%}
+  .vbar{flex-wrap:nowrap}
+  .vseg button[data-view]{font-size:0;gap:0;padding:0 12px}
   .fgrid2{grid-template-columns:1fr}
   .lc .ui{height:auto;min-height:300px}
   .lc figcaption>span:not(.live-dot){display:none}
@@ -156,22 +233,21 @@
 .hjump{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
 .hjump a{height:40px;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;border:1px solid hsl(0 0% 100% / .3);font-size:14px;font-weight:600;color:#fff}
 .hjump a:hover{background:hsl(0 0% 100% / .1)}
-.stories{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.story{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:24px;border:1px solid var(--border);border-radius:20px;padding:28px;background:#fff}
-.st-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:end}
-.st-copy .eyebrow,.st-copy h3{grid-column:1/-1}
-.st-m{grid-column:1}.st-l{grid-column:2;justify-self:end}
-.story .eyebrow{font-size:11px;line-height:1.5}
-.story h3{font-size:18px;line-height:1.3;letter-spacing:-.015em;margin-top:12px;color:var(--ink)}
-.st-m{margin-top:20px}
-.st-m b{display:block;font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.03em;color:var(--ink);white-space:nowrap}
-.st-m span{font-size:14px;color:var(--muted)}
-.st-l{display:inline-block;margin-top:16px;font-weight:600;font-size:14px;color:var(--primary)}
-.story .lc figcaption{display:none}
-.rcard p strong{color:var(--ink);font-weight:600}
-.hub-more{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
-@media (max-width:1100px){.stories{grid-template-columns:1fr}}
-@media (max-width:600px){.story{grid-template-columns:1fr;padding:20px}.st-copy{grid-template-columns:1fr}.st-m,.st-l{grid-column:1;justify-self:start}.st-m b{font-size:28px;line-height:36px}}
+.hub{padding:56px 0 96px;scroll-margin-top:64px}
+.htabs{display:flex;gap:40px;border-bottom:1px solid var(--border)}
+.htabs button{position:relative;padding:12px 0 20px;border:0;background:none;display:inline-flex;align-items:center;gap:10px;font:600 28px/36px var(--font-h);letter-spacing:-.03em;color:var(--muted-2);cursor:pointer;transition:color .2s}
+.htabs button:hover{color:var(--ink)}
+.htabs button[aria-selected="true"]{color:var(--ink)}
+.htabs button::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--primary);transform:scaleX(0);transition:transform .3s var(--ease)}
+.htabs button[aria-selected="true"]::after{transform:none}
+.htabs span{height:24px;min-width:24px;padding:0 8px;border-radius:999px;background:var(--secondary);font:600 13px/24px var(--font-b);letter-spacing:0;color:var(--muted);text-align:center}
+.htabs [aria-selected="true"] span{background:var(--primary-soft);color:var(--primary)}
+.hpanel{padding-top:32px}
+.hpanel[hidden]{display:none}
+.hpanel .stories{margin-top:32px;margin-bottom:-24px}
+.pnote{margin:12px 0 0;color:var(--muted);font-size:16px;line-height:1.6}
+.pnote[hidden]{display:none}
+@media (max-width:600px){.hub{padding:32px 0 72px}.htabs{gap:0;justify-content:space-between}.htabs button{font-size:17px;line-height:24px;padding:12px 0 14px;gap:6px}.htabs span{height:20px;min-width:20px;padding:0 6px;font-size:11px;line-height:20px}.hpanel{padding-top:24px}}
 </style>
 </head>
 <body>
@@ -198,7 +274,7 @@
       <span class="eyebrow">Resources</span>
       <h1>Low-pressure, informative looks at our work modernizing PeopleSoft and transforming student success</h1>
       <p class="lead">Honest webinars and case studies — no hard sell, just a window into what we're building and the institutions building alongside us.</p>
-      <div class="hjump"><a href="webinars.html">Webinars</a><a href="#stories">Case Studies</a><a href="articles.html">Articles</a></div>
+      <div class="hjump"><a href="#webinars">Webinars</a><a href="#case-studies">Case Studies</a><a href="#articles">Articles</a></div>
     </div>
     <div class="ui nx" data-next="[{&quot;t&quot;:1800990000000,&quot;m&quot;:&quot;JAN&quot;,&quot;d&quot;:26,&quot;title&quot;:&quot;PeopleSoft Reinvented: Modernizing the Student Experience on the System You Already Own&quot;,&quot;when&quot;:&quot;Tue, Jan 26, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-exec-trustworthy-ai-today-encore-dec-08.html&quot;,&quot;spk&quot;:&quot;Rupal Shah&quot;},{&quot;t&quot;:1801162800000,&quot;m&quot;:&quot;JAN&quot;,&quot;d&quot;:28,&quot;title&quot;:&quot;AI and the Modern Registrar: Reimagining Degree Planning, Audits, and Registration&quot;,&quot;when&quot;:&quot;Thu, Jan 28, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-ai-modern-registrar-nov-23.html&quot;,&quot;spk&quot;:&quot;George Amalor&quot;},{&quot;t&quot;:1802199600000,&quot;m&quot;:&quot;FEB&quot;,&quot;d&quot;:9,&quot;title&quot;:&quot;Fixing the PeopleSoft Degree Audit: Build, Test, and Publish Rules in Hours, Not Weeks&quot;,&quot;when&quot;:&quot;Tue, Feb 9, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-degree-audit-wizard-dec-01.html&quot;,&quot;spk&quot;:&quot;George Amalor&quot;},{&quot;t&quot;:1802372400000,&quot;m&quot;:&quot;FEB&quot;,&quot;d&quot;:11,&quot;title&quot;:&quot;Fewer Vendors, Zero Sync Delays: Consolidating Student Success Inside Campus Solutions&quot;,&quot;when&quot;:&quot;Thu, Feb 11, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-getting-to-know-highpoint.html&quot;,&quot;spk&quot;:&quot;George Amalor&quot;},{&quot;t&quot;:1803409200000,&quot;m&quot;:&quot;FEB&quot;,&quot;d&quot;:23,&quot;title&quot;:&quot;Student Success — Reinvented: Modernizing the Complete Student Journey on PeopleSoft&quot;,&quot;when&quot;:&quot;Tue, Feb 23, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-student-success-reinvented-encore-dec-17.html&quot;,&quot;spk&quot;:&quot;George Amalor · Rupal Shah&quot;},{&quot;t&quot;:1803582000000,&quot;m&quot;:&quot;FEB&quot;,&quot;d&quot;:25,&quot;title&quot;:&quot;You Don't Have to Love PeopleSoft: Modernize the Student Experience Without an SIS Replacement&quot;,&quot;when&quot;:&quot;Thu, Feb 25, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-you-dont-have-to-love-peoplesoft-dec-03.html&quot;,&quot;spk&quot;:&quot;George Amalor · Rupal Shah&quot;},{&quot;t&quot;:1804618800000,&quot;m&quot;:&quot;MAR&quot;,&quot;d&quot;:9,&quot;title&quot;:&quot;Call Your Data Back Home: One Source of Truth, Inside PeopleSoft&quot;,&quot;when&quot;:&quot;Tue, Mar 9, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-call-your-data-back-home.html&quot;,&quot;spk&quot;:&quot;Rupal Shah · James Janssen&quot;},{&quot;t&quot;:1804791600000,&quot;m&quot;:&quot;MAR&quot;,&quot;d&quot;:11,&quot;title&quot;:&quot;Advisee Relationship Management (ARM) — What Is It, and How Can My Institution Benefit?&quot;,&quot;when&quot;:&quot;Thu, Mar 11, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-arm-overview.html&quot;,&quot;spk&quot;:&quot;George Amalor&quot;},{&quot;t&quot;:1805828400000,&quot;m&quot;:&quot;MAR&quot;,&quot;d&quot;:23,&quot;title&quot;:&quot;Stop Clicking Through 12+ PeopleSoft Screens: Simplify Degree Audit Rule Setup on a Single Screen&quot;,&quot;when&quot;:&quot;Tue, Mar 23, 2027 · 2:00 PM ET&quot;,&quot;href&quot;:&quot;webinar-degree-audit-wizard-dec-10.html&quot;,&quot;spk&quot;:&quot;George Amalor&quot;}]">
   <div class="app-top"><h5>Next live session</h5><span class="badge b-ok" style="margin-left:auto">Registration open</span></div>
@@ -210,209 +286,299 @@
 </div>
   </div>
 </div></section>
-<section class="sec-m" style="padding-bottom:0"><div class="wrap">
-  <div class="proof">
-    <div class="pm rv"><b>25–30% → &lt;5%</b><span>Drop in students flagged with ineligible courses</span><small>Virginia Community College System · Course Auditor</small></div>
-    <div class="pm rv d1"><b>70–89%</b><span>Student message read rate</span><small>University of Miami · Message Center</small></div>
-    <div class="pm rv d2"><b>&lt;5</b><span>Help desk calls on Mobile launch day</span><small>University of Miami · Campus Experience</small></div>
-    <div class="pm rv d3"><b>100+</b><span>Programs supported under a shared advising model</span><small>Azusa Pacific University · Degree Planner</small></div>
+<section class="hub" id="library"><div class="wrap">
+  <div class="htabs" role="tablist" aria-label="Resources"><button type="button" role="tab" id="tab-webinars" aria-controls="panel-webinars" aria-selected="true">Webinars<span>9</span></button><button type="button" role="tab" id="tab-case-studies" aria-controls="panel-case-studies" aria-selected="false" tabindex="-1">Case Studies<span>4</span></button><button type="button" role="tab" id="tab-articles" aria-controls="panel-articles" aria-selected="false" tabindex="-1">Articles<span>17</span></button></div>
+
+  <div class="hpanel" role="tabpanel" id="panel-webinars" aria-labelledby="tab-webinars" data-scope>
+    <div class="vbar"><div class="vseg" data-filter="when" data-default="upcoming" role="group" aria-label="When"><button type="button" data-v="upcoming">Upcoming</button><button type="button" data-v="past">Past</button></div><div class="vseg" role="group" aria-label="Layout"><button type="button" data-view="grid" aria-label="Grid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Grid</button><button type="button" data-view="list" aria-label="List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>List</button></div></div>
+    <div class="fbar" data-filter="role"><span class="fl">For</span><button type="button" data-v="all">Everyone</button><button type="button" data-v="leadership">Leadership &amp; Provost</button><button type="button" data-v="cio">CIO &amp; IT</button><button type="button" data-v="registrar">Registrar</button><button type="button" data-v="advising">Advising</button><button type="button" data-v="finaid">Financial Aid</button></div>
+    <p class="fcount" data-noun="webinar"></p>
+    <p class="pnote" data-show="past" hidden>We don’t keep a public archive of recordings. Pick a topic and our team will walk you through it live.</p>
+    <div class="vgrid"><article class="vc" data-item data-f-when="upcoming" data-f-role="leadership registrar cio advising">
+  <div class="vc-pic web"><span class="vc-chip">Modernization</span><div class="cal"><small>Jan</small><b>26</b><span>Tue · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Modernization</b> · Tue, Jan 26, 2027 · 2:00 PM ET</div><h3><a href="webinar-exec-trustworthy-ai-today-encore-dec-08.html">PeopleSoft Reinvented: Modernizing the Student Experience on the System You Already Own</a></h3><p>Students expect a simple, mobile experience. Instead they face legacy PeopleSoft pages, separate tools for planning, and frustrating registration. See how to modernize the student experience on PeopleSoft without moving a single record.</p></div>
+    <div class="vc-f"><span>With Rupal Shah</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: PeopleSoft Reinvented: Modernizing the Student Experience on the System You Already Own" aria-expanded="false" data-url="webinar-exec-trustworthy-ai-today-encore-dec-08.html" data-title="PeopleSoft Reinvented: Modernizing the Student Experience on the System You Already Own"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="registrar advising">
+  <div class="vc-pic web"><span class="vc-chip">Degree Planner</span><div class="cal"><small>Jan</small><b>28</b><span>Thu · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Degree Planner</b> · Thu, Jan 28, 2027 · 2:00 PM ET</div><h3><a href="webinar-ai-modern-registrar-nov-23.html">AI and the Modern Registrar: Reimagining Degree Planning, Audits, and Registration</a></h3><p>A comprehensive look at how modern registrars are connecting degree planning, live audits, schedule building, and registration inside PeopleSoft, with responsible AI assistance grounded in your PeopleSoft catalog and degree audit rules to guide students and give staff real-time control.</p></div>
+    <div class="vc-f"><span>With George Amalor</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: AI and the Modern Registrar: Reimagining Degree Planning, Audits, and Registration" aria-expanded="false" data-url="webinar-ai-modern-registrar-nov-23.html" data-title="AI and the Modern Registrar: Reimagining Degree Planning, Audits, and Registration"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="registrar">
+  <div class="vc-pic web"><span class="vc-chip">Degree Audit Wizard</span><div class="cal"><small>Feb</small><b>9</b><span>Tue · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Degree Audit Wizard</b> · Tue, Feb 9, 2027 · 2:00 PM ET</div><h3><a href="webinar-degree-audit-wizard-dec-01.html">Fixing the PeopleSoft Degree Audit: Build, Test, and Publish Rules in Hours, Not Weeks</a></h3><p>Configuring Academic Advisement rules in native PeopleSoft forces registrar staff to click through Academic Requirement Groups, Requirement Lines, and Course Lists across a dozen screens with no safe way to test changes. See how Degree Audit Wizard gives your encoders one administrative workspace to build, test, and publish rules directly to PeopleSoft.</p></div>
+    <div class="vc-f"><span>With George Amalor</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: Fixing the PeopleSoft Degree Audit: Build, Test, and Publish Rules in Hours, Not Weeks" aria-expanded="false" data-url="webinar-degree-audit-wizard-dec-01.html" data-title="Fixing the PeopleSoft Degree Audit: Build, Test, and Publish Rules in Hours, Not Weeks"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="cio leadership registrar advising">
+  <div class="vc-pic web"><span class="vc-chip">Consolidation</span><div class="cal"><small>Feb</small><b>11</b><span>Thu · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Consolidation</b> · Thu, Feb 11, 2027 · 2:00 PM ET</div><h3><a href="webinar-getting-to-know-highpoint.html">Fewer Vendors, Zero Sync Delays: Consolidating Student Success Inside Campus Solutions</a></h3><p>Separate vendors for planning, advising, scheduling, and the student portal mean more contracts, more student data outside PeopleSoft, and staff working from yesterday's sync. See how consolidating student success inside Campus Solutions changes that.</p></div>
+    <div class="vc-f"><span>With George Amalor</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: Fewer Vendors, Zero Sync Delays: Consolidating Student Success Inside Campus Solutions" aria-expanded="false" data-url="webinar-getting-to-know-highpoint.html" data-title="Fewer Vendors, Zero Sync Delays: Consolidating Student Success Inside Campus Solutions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="leadership">
+  <div class="vc-pic web"><span class="vc-chip">Student Success</span><div class="cal"><small>Feb</small><b>23</b><span>Tue · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Student Success</b> · Tue, Feb 23, 2027 · 2:00 PM ET</div><h3><a href="webinar-student-success-reinvented-encore-dec-17.html">Student Success — Reinvented: Modernizing the Complete Student Journey on PeopleSoft</a></h3><p>A disconnected student journey hurts retention, slows time to degree, and wears out advisors. See how one connected suite, from planning and scheduling to registration and advising, modernizes the complete student journey on PeopleSoft.</p></div>
+    <div class="vc-f"><span>With George Amalor, Rupal Shah</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: Student Success — Reinvented: Modernizing the Complete Student Journey on PeopleSoft" aria-expanded="false" data-url="webinar-student-success-reinvented-encore-dec-17.html" data-title="Student Success — Reinvented: Modernizing the Complete Student Journey on PeopleSoft"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Modernization</span><div class="cal"><small>Feb</small><b>25</b><span>Thu · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Modernization</b> · Thu, Feb 25, 2027 · 2:00 PM ET</div><h3><a href="webinar-you-dont-have-to-love-peoplesoft-dec-03.html">You Don't Have to Love PeopleSoft: Modernize the Student Experience Without an SIS Replacement</a></h3><p>Leaders feel trapped between a PeopleSoft experience their campus complains about and a multi-year, multi-million-dollar SIS replacement. There is a third path: modernize the student and staff experience on the PeopleSoft you already own.</p></div>
+    <div class="vc-f"><span>With George Amalor, Rupal Shah</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: You Don't Have to Love PeopleSoft: Modernize the Student Experience Without an SIS Replacement" aria-expanded="false" data-url="webinar-you-dont-have-to-love-peoplesoft-dec-03.html" data-title="You Don't Have to Love PeopleSoft: Modernize the Student Experience Without an SIS Replacement"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="leadership registrar cio">
+  <div class="vc-pic web"><span class="vc-chip">Data</span><div class="cal"><small>Mar</small><b>9</b><span>Tue · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Data</b> · Tue, Mar 9, 2027 · 2:00 PM ET</div><h3><a href="webinar-call-your-data-back-home.html">Call Your Data Back Home: One Source of Truth, Inside PeopleSoft</a></h3><p>Your data shouldn't live in five different vendor silos. See why HighPoint is the only modernization path that keeps every student record inside PeopleSoft — your single source of truth.</p></div>
+    <div class="vc-f"><span>With Rupal Shah, James Janssen</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: Call Your Data Back Home: One Source of Truth, Inside PeopleSoft" aria-expanded="false" data-url="webinar-call-your-data-back-home.html" data-title="Call Your Data Back Home: One Source of Truth, Inside PeopleSoft"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="advising">
+  <div class="vc-pic web"><span class="vc-chip">Advisee Relationship Management</span><div class="cal"><small>Mar</small><b>11</b><span>Thu · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Advisee Relationship Management</b> · Thu, Mar 11, 2027 · 2:00 PM ET</div><h3><a href="webinar-arm-overview.html">Advisee Relationship Management (ARM) — What Is It, and How Can My Institution Benefit?</a></h3><p>An introduction to HighPoint Advisee Relationship Management (ARM) — the workflow, notes, and case management layer that gives advisors a real CRM, built on PeopleSoft.</p></div>
+    <div class="vc-f"><span>With George Amalor</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: Advisee Relationship Management (ARM) — What Is It, and How Can My Institution Benefit?" aria-expanded="false" data-url="webinar-arm-overview.html" data-title="Advisee Relationship Management (ARM) — What Is It, and How Can My Institution Benefit?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article>
+<article class="vc" data-item data-f-when="upcoming" data-f-role="registrar">
+  <div class="vc-pic web"><span class="vc-chip">Degree Audit Wizard</span><div class="cal"><small>Mar</small><b>23</b><span>Tue · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Degree Audit Wizard</b> · Tue, Mar 23, 2027 · 2:00 PM ET</div><h3><a href="webinar-degree-audit-wizard-dec-10.html">Stop Clicking Through 12+ PeopleSoft Screens: Simplify Degree Audit Rule Setup on a Single Screen</a></h3><p>When an academic requirement doesn't evaluate correctly, fixing it in PeopleSoft means hopping between 12+ setup pages, checking Course Lists, verifying exception lines, and rerunning test audits by hand. See how Degree Audit Wizard puts your entire Academic Advisement rule structure, and live rule testing, on a single administrative screen.</p></div>
+    <div class="vc-f"><span>With George Amalor</span><span class="vc-go">Register now <i>→</i></span></div></div>
+  <button type="button" class="vc-share" aria-label="Share: Stop Clicking Through 12+ PeopleSoft Screens: Simplify Degree Audit Rule Setup on a Single Screen" aria-expanded="false" data-url="webinar-degree-audit-wizard-dec-10.html" data-title="Stop Clicking Through 12+ PeopleSoft Screens: Simplify Degree Audit Rule Setup on a Single Screen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="M8.200 10.700l7.600-4.400M8.200 13.300l7.600 4.400"/></svg></button></article><article class="vc is-past" data-item data-f-when="past" data-f-role="registrar advising">
+  <div class="vc-pic web"><span class="vc-chip">Product Spotlight</span><div class="cal"><small>Nov</small><b>12</b><span>Thu · 3:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Product Spotlight</b> · Thu, Nov 12, 2026</div><h3><a href="contact.html">Degree Audit Wizard (DAW) — What Is It, and How Can My Institution Benefit?</a></h3><p>An introduction to the HighPoint Degree Audit experience — what it is, how it works on top of PeopleSoft, and the difference it makes for students, advisors, and registrars.</p></div>
+    <div class="vc-f"><span>Ran 9 times</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Executive Briefing</span><div class="cal"><small>Oct</small><b>22</b><span>Thu · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Executive Briefing</b> · Thu, Oct 22, 2026</div><h3><a href="contact.html">How to Protect and Nurture your SIS, Your Largest Technology Investment</a></h3><p>A candid executive conversation about the widening gap between what your SIS delivers and what today's students actually expect — and what to do about it now.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="finaid">
+  <div class="vc-pic web"><span class="vc-chip">Product Spotlight</span><div class="cal"><small>Oct</small><b>20</b><span>Tue · 1:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Product Spotlight</b> · Tue, Oct 20, 2026</div><h3><a href="contact.html">Modernizing Financial Aid in PeopleSoft: Course Auditor and Packaging Automation</a></h3><p>HighPoint's Course Auditor and Packaging Automation bring AI-assisted financial aid automation directly into PeopleSoft — reclaiming staff time, tightening Title IV compliance, and reducing return-of-funds risk.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Executive Briefing</span><div class="cal"><small>Oct</small><b>2</b><span>Fri · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Executive Briefing</b> · Fri, Oct 2, 2026</div><h3><a href="contact.html">Merging SIS and Student Success: Why Compressing Systems Accelerates AI Impact Today</a></h3><p>Why the institutions getting real AI leverage are the ones compressing their SIS and student success stack into one connected system of record.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Executive Briefing</span><div class="cal"><small>Aug</small><b>26</b><span>Wed · 1:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Executive Briefing</b> · Wed, Aug 26, 2026</div><h3><a href="contact.html">SIS Modernization: The Executive's Guide to Modernizing PeopleSoft SIS and Deploying AI</a></h3><p>A practical executive playbook for putting trustworthy AI to work on top of PeopleSoft now — without waiting on a multi-year SIS replacement.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Executive Briefing</span><div class="cal"><small>Aug</small><b>24</b><span>Mon · 1:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Executive Briefing</b> · Mon, Aug 24, 2026</div><h3><a href="contact.html">You Don't Have to Love PeopleSoft</a></h3><p>An honest conversation for institutions that are stuck with PeopleSoft, frustrated by it, or quietly planning their exit — and the modern path forward that doesn't require either.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="registrar advising">
+  <div class="vc-pic web"><span class="vc-chip">Product Spotlight</span><div class="cal"><small>Aug</small><b>18</b><span>Tue · 1:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Product Spotlight</b> · Tue, Aug 18, 2026</div><h3><a href="contact.html">Schedule Builder (SB) — What Is It, and How Can My Institution Benefit?</a></h3><p>See how HighPoint Schedule Builder turns enrollment from a frustrating chore into a few-clicks experience — with real-time conflict detection, breaks, and pinned sections, all inside PeopleSoft.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="leadership">
+  <div class="vc-pic web"><span class="vc-chip">Platform Overview</span><div class="cal"><small>Aug</small><b>12</b><span>Wed · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Platform Overview</b> · Wed, Aug 12, 2026</div><h3><a href="contact.html">Student Success — Reinvented: Modernize PeopleSoft End-to-End</a></h3><p>A full tour of the HighPoint suite — Campus Experience, Degree Planner, Degree Audit Wizard, Schedule Builder, and Advisor Relationship Management — and how they reinvent the student experience on PeopleSoft.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Product Spotlight</span><div class="cal"><small>Aug</small><b>10</b><span>Mon · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Product Spotlight</b> · Mon, Aug 10, 2026</div><h3><a href="contact.html">Campus Experience (CX) — What Is It, and How Can My Institution Benefit?</a></h3><p>A tour of HighPoint Campus Experience (CX) — the HighPoint product that replaces PeopleSoft's Classic and Fluid interfaces with a unified, modern front door that dramatically enhances the student experience.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="registrar advising">
+  <div class="vc-pic web"><span class="vc-chip">Product Spotlight</span><div class="cal"><small>Jul</small><b>31</b><span>Fri · 1:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Product Spotlight</b> · Fri, Jul 31, 2026</div><h3><a href="contact.html">Degree Audit Wizard (DAW): Turning Complexity into Clarity</a></h3><p>See how DAW transforms PeopleSoft degree audits into a guided, student-friendly experience that reduces advising load and accelerates time-to-graduation.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="leadership">
+  <div class="vc-pic web"><span class="vc-chip">Customer Spotlight</span><div class="cal"><small>Jul</small><b>24</b><span>Fri · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Customer Spotlight</b> · Fri, Jul 24, 2026</div><h3><a href="contact.html">UNC Chapel Hill's Student Success Suite — What Is It, and How Can My PeopleSoft Institution Benefit?</a></h3><p>An inside look at how UNC Chapel Hill partnered with HighPoint to deliver a unified Student Success Suite on top of PeopleSoft — and the playbook other institutions can borrow.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="leadership">
+  <div class="vc-pic web"><span class="vc-chip">Executive Briefing</span><div class="cal"><small>Jul</small><b>16</b><span>Thu · 12:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Executive Briefing</b> · Thu, Jul 16, 2026</div><h3><a href="contact.html">The CFO Lens: Getting SIS-Level Impact Without an SIS-Level Price Tag</a></h3><p>A candid conversation about the choice on every finance leader's desk: fund a multi-year SIS replacement, or modernize the PeopleSoft investment you already own with software that's faster and dramatically cheaper to deploy.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="registrar advising">
+  <div class="vc-pic web"><span class="vc-chip">Product Spotlight</span><div class="cal"><small>Jul</small><b>10</b><span>Fri · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Product Spotlight</b> · Fri, Jul 10, 2026</div><h3><a href="contact.html">Degree Planner (DP) — What Is It, and How Can My Institution Benefit?</a></h3><p>An introduction to HighPoint Degree Planner — the multi-term planning experience that turns 'what should I take?' into a guided, advisor-aligned conversation inside PeopleSoft.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="registrar">
+  <div class="vc-pic web"><span class="vc-chip">AI in Higher Ed</span><div class="cal"><small>Jul</small><b>9</b><span>Thu · 2:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>AI in Higher Ed</b> · Thu, Jul 9, 2026</div><h3><a href="contact.html">AI and the Modern Registrar: Reimagining Degree Planning and Audits</a></h3><p>A registrar-driven look at how AI-enhanced degree audits and planning — grounded in each institution's own PeopleSoft degree rules — are reshaping accuracy, transparency, and student success in PeopleSoft.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Executive Briefing</span><div class="cal"><small>Jul</small><b>7</b><span>Tue · 3:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Executive Briefing</b> · Tue, Jul 7, 2026</div><h3><a href="contact.html">The CIO's Playbook for PeopleSoft Modernization Without Replacement</a></h3><p>A pragmatic framework for delivering modern student experiences on top of PeopleSoft — without a multi-year, eight-figure replacement project.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article>
+<article class="vc is-past" data-item data-f-when="past" data-f-role="cio leadership">
+  <div class="vc-pic web"><span class="vc-chip">Technical Deep Dive</span><div class="cal"><small>Jun</small><b>25</b><span>Thu · 1:00 PM ET</span></div></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Technical Deep Dive</b> · Thu, Jun 25, 2026</div><h3><a href="contact.html">Modernizing PeopleSoft: A Realist's Guide for 2026 and Beyond</a></h3><p>You don't have to leave PeopleSoft to give students and staff a modern SIS experience. See how HighPoint transforms the way PeopleSoft is used today — and why most institutions don't realize it yet.</p></div>
+    <div class="vc-f"><span>2026</span><span class="vc-go">Book a walk-through <i>→</i></span></div></div></article></div>
   </div>
-</div></section>
-<section class="sec-m" id="stories"><div class="wrap">
-  <div class="sh"><div><h2>Case Studies</h2><p>The institutions building alongside us, and what changed for their students and staff.</p></div></div>
-  <div class="stories"><div class="story rv">
-    <div class="st-copy"><span class="eyebrow">Case study · Virginia Community College System</span><h3>Virginia Community College System Automates Title IV Compliance with HighPoint FACA</h3>
-      <div class="st-m"><b>25–30% → &lt;5%</b><span>Drop in students flagged with ineligible courses</span></div>
-      <a class="st-l" href="case-study-vccs.html">Read the case study →</a></div>
-    <figure class="lc sm">
-<div class="ui aud" data-cycle="800,800,800,800,3000">
-  <div class="app-top"><h5>Course Auditor</h5><span class="sub" style="margin-left:auto">Ava Reyes · Spring 2027</span></div>
-  <div class="wbody" style="padding:0">
-    <div class="row" data-at="1"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>BIOL 310</b><div class="sub">Counts toward Biology, BS</div></div></div>
-    <div class="row" data-at="2"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>CHEM 241</b><div class="sub">Counts toward Biology, BS</div></div></div>
-    <div class="row flagme" data-at="3"><span class="chk"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span><div style="flex:1"><b>ART 210</b><div class="sub">Not in program · excluded from aid</div></div><span class="badge b-bad x-in s3-in">Flagged</span></div>
-    <div class="row" data-at="4"><span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1"><b>ENGL 201</b><div class="sub">Counts toward Biology, BS</div></div></div>
-  </div>
-</div>
-<figcaption><span class="live-dot"></span><span>Every enrolled course checked against the program.</span></figcaption></figure>
-  </div>
-<div class="story rv">
-    <div class="st-copy"><span class="eyebrow">Case study · University of Miami</span><h3>How the University of Miami Modernized Its Student-Facing Technology with HighPoint</h3>
-      <div class="st-m"><b>70–89%</b><span>Student message read rate</span></div>
-      <a class="st-l" href="case-study-miami.html">Read the case study →</a></div>
-    <figure class="lc sm">
-<div class="ui mc" data-cycle="2000,3800">
-  <div class="app-top"><h5>Message Center</h5><span class="badge b-info" style="margin-left:auto"><span class="sw0">1</span><span class="sw1">2</span>&nbsp;new</span></div>
-  <div class="wbody" style="padding:0">
-    <div class="x-grow s1-grow"><div class="row new"><span class="udot"></span><span class="av o">FA</span><div style="min-width:0;flex:1"><div class="ttl">Financial Aid · Action needed</div><div class="sub">Upload your tax transcript by Nov 1</div></div></div></div>
-    <div class="row"><span class="udot"></span><span class="av b">DK</span><div style="min-width:0;flex:1"><div class="ttl">Dr. Kim</div><div class="sub">Your Spring plan looks good — one note</div></div></div>
-    <div class="row"><span class="av v">RG</span><div style="min-width:0;flex:1"><div class="ttl">Registrar</div><div class="sub">Registration opens Monday at 8:00 AM</div></div></div>
-    <div class="row"><span class="av g">BU</span><div style="min-width:0;flex:1"><div class="ttl">Bursar</div><div class="sub">Payment received. Thank you.</div></div></div>
-    <div class="row"><span class="av p">CS</span><div style="min-width:0;flex:1"><div class="ttl">Career Services</div><div class="sub">Internship fair is next week</div></div></div>
-  </div>
-</div>
-<figcaption><span class="live-dot"></span><span>The message that matters, on top.</span></figcaption></figure>
-  </div>
-<div class="story rv">
-    <div class="st-copy"><span class="eyebrow">Case study · The University of Southern Mississippi</span><h3>How Southern Miss Extended Student Resources System-Wide with HighPoint Campus Experience</h3>
-      <div class="st-m"><b>14.5K</b><span>Students served across two campuses</span></div>
-      <a class="st-l" href="case-study-usm.html">Read the case study →</a></div>
-    <figure class="lc sm">
-<div class="ui" data-cycle="2200,3600">
-  <div class="app-top"><h5>Dashboard</h5><span class="sub" style="margin-left:auto">Wed, Oct 14</span></div>
-  <div class="wbody">
-    <div class="hello-s">Hello Ava!</div>
-    <div class="card">
-      <div class="card-h">Today's Schedule <small>2 classes</small></div>
-      <div class="row"><div class="tm"><b>9:00 AM</b><div class="sub">75 min</div></div><div><b>ENGL 101</b><div class="sub">Humanities Hall 214</div></div></div>
-      <div class="row"><div class="tm"><b>1:00 PM</b><div class="sub">75 min</div></div><div><b>MATH 140</b><div class="sub">Science Building 110</div></div></div>
-      <div class="x-grow s1-grow"><div class="row tint"><div class="tm"><b>3:30 PM</b><div class="sub">30 min</div></div><div><b>Advising</b><div class="sub">Dr. Kim · just booked</div></div></div></div>
+
+  <div class="hpanel" role="tabpanel" id="panel-case-studies" aria-labelledby="tab-case-studies" hidden>
+    <p class="pnote" style="margin:0">Four campuses, one number each. The full story is a click away.</p>
+    <div class="stories">
+
+      <!-- VCCS -->
+      <article class="story rv">
+        <div class="stage">
+          <div class="ui vccs" data-cycle="2000,5200" aria-label="Students flagged with ineligible courses drop from 25–30% to under 5%">
+            <div class="app-top"><h5>Course Auditor</h5><span class="badge b-info" style="margin-left:auto">Before census</span></div>
+            <div class="wbody" style="display:grid;gap:14px">
+              <div class="flagbar before"><span class="sub">First run</span><div class="bar"><i></i></div><span class="v">25–30%</span></div>
+              <div class="flagbar after"><span class="sub">A few months in</span><div class="bar"><i></i></div><span class="v"><span class="b">25–30%</span><span class="a">&lt;5%</span></span></div>
+              <div class="card"><div class="row" style="font-size:12px"><span class="chk" style="background:var(--attn);border-color:var(--attn)"><svg viewBox="0 0 24 24" style="opacity:1"><path d="M7 7l10 10M17 7L7 17"/></svg></span><div style="flex:1;min-width:0"><b>ART 210</b><div class="sub">Not in program · Ava Reyes</div></div><span class="badge b-ok">Student notified</span></div><div class="row" style="font-size:12px"><span class="chk" style="background:var(--ok);border-color:var(--ok)"><svg viewBox="0 0 24 24" style="opacity:1"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1;min-width:0"><b>BIOL 310</b><div class="sub">Cell Biology</div></div><span class="sub">Counts toward aid</span></div><div class="row" style="font-size:12px"><span class="chk" style="background:var(--ok);border-color:var(--ok)"><svg viewBox="0 0 24 24" style="opacity:1"><path d="M5 12l5 5L19 7"/></svg></span><div style="flex:1;min-width:0"><b>CHEM 241</b><div class="sub">Org Chem II</div></div><span class="sub">Counts toward aid</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="sb">
+          <div class="sb-top"><h3>Virginia Community College System</h3><span class="sb-logo"><img src="assets/partners/Group-9.png" alt="" loading="lazy" style="--lw:148px"></span></div>
+          <div class="one"><strong>&lt;5%</strong><p>of students flagged with ineligible courses at most colleges, <b>down from 25–30%</b></p></div>
+          <div class="ft"><div class="who"><span class="pchip">Course Auditor</span></div><a class="go" href="case-study-vccs.html" aria-label="Read the case study: Virginia Community College System">Read the case study <span>→</span></a></div>
+        </div>
+      </article>
+
+      <!-- Miami -->
+      <article class="story rv d1">
+        <div class="stage">
+          <div class="ui miami" data-cycle="400,6000" aria-label="Message Center: 150K+ messages sent in year one, 70–89% read">
+            <div class="app-top"><h5>Message Center</h5><span class="sub" style="margin-left:auto">Year one</span></div>
+            <div class="wbody" style="display:grid;gap:12px">
+              <div class="card" style="padding:16px">
+                <div class="sub">Messages sent</div>
+                <div class="bigcount"><span data-cnt="150">150</span>K+</div>
+                <div style="display:flex;justify-content:space-between;margin:14px 0 6px" class="sub"><span>Read by students and applicants</span><b style="color:var(--ink)">70–89%</b></div>
+                <div class="bar readbar"><i></i></div>
+              </div>
+              <div class="card"><div class="row" style="font-size:12px"><span class="av o">FA</span><div style="flex:1;min-width:0"><b>Financial Aid · Action needed</b><div class="sub">Read · on mobile</div></div><span class="badge b-ok">Read</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="sb">
+          <div class="sb-top"><h3>University of Miami</h3><span class="sb-logo"><img src="assets/partners/miami-logo.png" alt="" loading="lazy" style="--lw:104px"></span></div>
+          <div class="one"><strong>70–89%</strong><p>of messages get read by students, <b>150K+ sent in year one</b></p></div>
+          <div class="ft"><div class="who"><span class="pchip">Message Center</span><span class="pchip">Campus Experience</span></div><a class="go" href="case-study-miami.html" aria-label="Read the case study: University of Miami">Read the case study <span>→</span></a></div>
+        </div>
+      </article>
+
+      <!-- USM -->
+      <article class="story rv">
+        <div class="stage">
+          <div class="ui usm" data-cycle="1500,1500,900,5200" role="img" aria-label="A student changes her address on her phone and the PeopleSoft record updates in real time">
+            <div class="app-top"><h5>Campus Experience</h5><span class="sub" style="margin-left:auto">Ava's phone</span></div>
+            <div class="wbody">
+              <div class="card fld"><div class="fv"><span class="sub">Home address</span><span class="sw"><b class="a" data-at="1">118 Pine St</b><b class="b typed" data-at="1">412 Hardy St</b></span></div><span class="sv" data-at="2"><span class="sw"><span class="a" data-at="3">Save</span><span class="b" data-at="3">Saved ✓</span></span></span></div>
+              <div class="wire"><i class="pk" data-at="2"></i><span class="sub">Real time</span></div>
+              <div class="card psrec">
+                <div class="rec-h"><span class="live-dot"></span>PeopleSoft record</div>
+                <div class="rec-r hit" data-at="3"><span class="sub">Home address</span><span class="sw"><b class="a" data-at="3">118 Pine St</b><b class="b" data-at="3">412 Hardy St</b></span></div>
+                <div class="rec-r"><span class="sub">Campus</span><b>Hattiesburg</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sb">
+          <div class="sb-top"><h3>The University of Southern Mississippi</h3><span class="sb-logo"><img src="assets/partners/Group-8.png" alt="" loading="lazy" style="--lw:156px"></span></div>
+          <div class="one"><strong>14.5K</strong><p>students served across two campuses, <b>in real time from PeopleSoft</b></p></div>
+          <div class="ft"><div class="who"><span class="pchip">Campus Experience</span></div><a class="go" href="case-study-usm.html" aria-label="Read the case study: The University of Southern Mississippi">Read the case study <span>→</span></a></div>
+        </div>
+      </article>
+
+      <!-- APU -->
+      <article class="story rv d1">
+        <div class="stage">
+          <div class="ui syncc" data-cycle="1700,1700,1500,5200" role="img" aria-label="A grade posts in PeopleSoft, the degree plan updates at once and the last course is added">
+            <div class="app-top"><h5>Degree Planner</h5><span class="sw" style="margin-left:auto"><span class="badge b-warn a" data-at="3">1 course to plan</span><span class="badge b-ok b" data-at="3">On track</span></span></div>
+            <div class="wbody">
+              <div class="mini-terms" style="grid-template-columns:1fr 1fr">
+                <div class="term"><h6>Fall 26</h6><div class="course graded" data-at="2"><b>BIOL 210</b>Genetics<span class="gr">A+</span></div><div class="course g"><b>CHEM 240</b>Org Chem I</div></div>
+                <div class="term"><h6>Spring 27</h6><div class="course g"><b>CHEM 241</b>Org Chem II</div><div class="slot"><div class="course" data-at="3"><b>BIOL 310</b>Cell Biology</div></div></div>
+              </div>
+              <div class="card feed" data-at="1">
+                <div class="feed-t"><span class="live-dot"></span><span class="sw"><span class="a" data-at="1">Live PeopleSoft record</span><span class="b" data-at="1"><b>BIOL 210</b> grade posted</span></span><span class="sw cr"><span class="a" data-at="2">72 / 120 cr</span><span class="b" data-at="2">75 / 120 cr</span></span></div>
+                <div class="pbar"><i data-at="2"></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sb">
+          <div class="sb-top"><h3>Azusa Pacific University</h3><span class="sb-logo"><img src="assets/partners/azusa-logo.png" alt="" loading="lazy" style="--lw:150px"></span></div>
+          <div class="one"><strong>100+</strong><p>programs under one shared advising model, <b>no overnight sync</b></p></div>
+          <div class="ft"><div class="who"><span class="pchip">Degree Planner</span></div><a class="go" href="case-study-apu.html" aria-label="Read the case study: Azusa Pacific University">Read the case study <span>→</span></a></div>
+        </div>
+      </article>
     </div>
-    <div class="card" style="margin-top:10px"><div class="row"><b style="flex:1">Registration hold</b><span class="badge b-bad sw0">On hold</span><span class="badge b-ok sw1">Cleared</span></div></div>
   </div>
-</div>
-<figcaption><span class="live-dot"></span><span>One sign-in, live PeopleSoft data.</span></figcaption></figure>
+
+  <div class="hpanel" role="tabpanel" id="panel-articles" aria-labelledby="tab-articles" data-scope hidden>
+    <div class="vbar"><p class="pnote" style="margin:0">Practical guides and honest perspectives on modernizing PeopleSoft and student success.</p><div class="vseg" role="group" aria-label="Layout"><button type="button" data-view="grid" aria-label="Grid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Grid</button><button type="button" data-view="list" aria-label="List"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>List</button></div></div>
+    <div class="fbar" data-filter="role"><span class="fl">For</span><button type="button" data-v="all">Everyone</button><button type="button" data-v="leadership">Leadership &amp; Provost</button><button type="button" data-v="cio">CIO &amp; IT</button><button type="button" data-v="registrar">Registrar</button><button type="button" data-v="advising">Advising</button><button type="button" data-v="finaid">Financial Aid</button></div>
+    <p class="fcount" data-noun="article"></p>
+    <div class="vgrid"><article class="vc" data-item data-f-group="student-experience" data-f-role="leadership registrar cio">
+  <div class="vc-pic art"><img class="lg" src="assets/partners/DUKE.png" alt="" loading="lazy"><span class="vc-chip">Customer Story</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Customer Story</b> · 5 min read</div><h3><a href="article-duke-dukehub-modernization-peoplesoft-campus-experience.html">How Duke Modernized DukeHub Without Leaving PeopleSoft</a></h3><p>Students called it &quot;old, antiquated and slow.&quot; Duke looked at cloud replacements, then chose a different path: a modern student experience built on the PeopleSoft foundation it already owned.</p></div>
+    <div class="vc-f"><span>5 min read · Nov 19, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="leadership cio">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/myths.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Student Success Strategy</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Student Success Strategy</b> · 12 min read</div><h3><a href="article-student-success-technology-myths-changing-sis.html">10 Myths About Student Success Technology — Especially When Your SIS May Change</a></h3><p>A future SIS decision should not force today's students to wait. Ten assumptions worth challenging before portability becomes the deciding factor in your student-success strategy.</p></div>
+    <div class="vc-f"><span>12 min read · Sep 15, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="leadership cio">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/agentic.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">SIS Modernization</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>SIS Modernization</b> · 8 min read</div><h3><a href="article-sis-modernization-agentic-ai-peoplesoft.html">SIS Modernization Without Replacement: Ten Products Inside PeopleSoft, Built for Agentic AI</a></h3><p>Modernization and replacement are not the same decision. Here is how ten purpose-built products layer directly into PeopleSoft Campus Solutions — and why that architecture is the right foundation for AI and agentic AI.</p></div>
+    <div class="vc-f"><span>8 min read · Sep 25, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="leadership cio">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/modernizing.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Modernization</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Modernization</b> · 8 min read</div><h3><a href="article-modernizing-peoplesoft-campus-solutions-2026.html">Bringing PeopleSoft Campus Solutions Into 2026 — Without Replacing It</a></h3><p>Students judge your institution by the interface they see. Here is how campuses are delivering a consumer-grade student experience on the SIS they already own.</p></div>
+    <div class="vc-f"><span>8 min read · Jun 4, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="registrar-and-academic" data-f-role="registrar">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/audit.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Registrar Operations</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Registrar Operations</b> · 9 min read</div><h3><a href="article-degree-audit-wizard-peoplesoft-configuration.html">Anyone Who Has Built a Degree Audit in PeopleSoft Knows Exactly Why This Exists</a></h3><p>Academic Advisement setup means dozens of screens, cryptic codes, and no way to see what you built. Degree Audit Wizard replaces that with a visual builder — and it is free.</p></div>
+    <div class="vc-f"><span>9 min read · Jun 11, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="competitive" data-f-role="registrar advising">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/planning.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Competitive Insight</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Competitive Insight</b> · 8 min read</div><h3><a href="article-why-institutions-switch-degree-planning-collegesource-stellic.html">Why Institutions Are Bringing Degree Planning Back Inside PeopleSoft</a></h3><p>CollegeSource, Stellic, and similar platforms solved a real problem. Here is the honest case for why a growing number of PeopleSoft campuses are consolidating planning into their SIS instead.</p></div>
+    <div class="vc-f"><span>8 min read · Jun 18, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="competitive" data-f-role="registrar cio">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/registration.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Competitive Insight</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Competitive Insight</b> · 7 min read</div><h3><a href="article-schedule-builder-alternative-college-scheduler-civitas.html">Registration Week Is a Stress Test — What Schedule Builder Does Differently</a></h3><p>College Scheduler (Civitas) proved students want visual schedule building. The next question is whether that experience should live inside your SIS or beside it.</p></div>
+    <div class="vc-f"><span>7 min read · Jun 25, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="competitive" data-f-role="advising">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/advising.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Competitive Insight</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Competitive Insight</b> · 8 min read</div><h3><a href="article-advising-platform-alternative-eab-navigate.html">Advising Tools Work Best Where the Student Data Already Lives</a></h3><p>EAB Navigate — built on the Starfish platform EAB acquired — helped an entire sector take proactive advising seriously. For PeopleSoft campuses, the open question is whether advising should require a parallel platform.</p></div>
+    <div class="vc-f"><span>8 min read · Jul 2, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="cio leadership">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/accessibility.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Accessibility</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Accessibility</b> · 7 min read</div><h3><a href="article-wcag-2-2-ada-title-ii-peoplesoft-accessibility.html">ADA Title II, WCAG 2.2, and the PeopleSoft Screens Students Actually Use</a></h3><p>Accessibility compliance deadlines are not a documentation exercise. They are a student experience mandate — and self-service pages are where most institutions are exposed.</p></div>
+    <div class="vc-f"><span>7 min read · Jul 9, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="leadership advising">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/strategy.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Student Success</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Student Success</b> · 8 min read</div><h3><a href="article-student-success-without-replacing-your-sis.html">Student Success Strategy Does Not Start With an SIS Replacement</a></h3><p>Retention, completion, and equity goals are won in the everyday friction points students hit. Most of those live in workflows you can fix this year.</p></div>
+    <div class="vc-f"><span>8 min read · Jul 16, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="financial-aid-and-operations" data-f-role="finaid">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/title-iv.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Financial Aid</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Financial Aid</b> · 6 min read</div><h3><a href="article-title-iv-compliance-course-auditor-automation.html">Title IV Course Eligibility Should Not Depend on Manual Review</a></h3><p>Program-eligible enrollment rules are unforgiving, and manual review does not scale. Course Auditor flags ineligible courses automatically, inside PeopleSoft.</p></div>
+    <div class="vc-f"><span>6 min read · Jul 23, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="financial-aid-and-operations" data-f-role="finaid">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/packaging.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Financial Aid</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Financial Aid</b> · 6 min read</div><h3><a href="article-financial-aid-packaging-automation-isir-pell-loan.html">Aid Delivered Faster Is a Retention Strategy</a></h3><p>Every day between a student's FAFSA and a real award letter is a day they consider going somewhere else. Packaging Automation removes the manual file handling in between.</p></div>
+    <div class="vc-f"><span>6 min read · Jul 30, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="advising leadership">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/messages.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Student Communication</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Student Communication</b> · 5 min read</div><h3><a href="article-ferpa-compliant-student-communication-message-center.html">If Students Do Not Read It, You Did Not Communicate It</a></h3><p>Email open rates are not a strategy. Message Center delivers critical communications where students already are — inside the system, FERPA-compliant and measurable.</p></div>
+    <div class="vc-f"><span>5 min read · Aug 6, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="financial-aid-and-operations" data-f-role="registrar finaid">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/automation.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Operations</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Operations</b> · 6 min read</div><h3><a href="article-sis-automation-eliminating-manual-student-processes.html">The Bottleneck Is Rarely the Policy — It Is the Queue Behind It</a></h3><p>Checklists, service indicators, and status updates handled by hand are why simple student requests take days. SIS Automation runs those rules continuously.</p></div>
+    <div class="vc-f"><span>6 min read · Aug 13, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="registrar-and-academic" data-f-role="registrar leadership">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/credits.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Registrar Operations</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Registrar Operations</b> · 7 min read</div><h3><a href="article-reducing-excess-credit-hours-registrar-playbook.html">A Registrar's Playbook for Cutting Excess Credit Hours</a></h3><p>Excess credits cost students money and cost the institution capacity. Three connected tools address the three places credits get wasted.</p></div>
+    <div class="vc-f"><span>7 min read · Aug 20, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="competitive" data-f-role="cio">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/architecture.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Security &amp; Architecture</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Security &amp; Architecture</b> · 6 min read</div><h3><a href="article-native-vs-cloud-broker-student-data-architecture.html">Where Does Your Student Data Actually Live?</a></h3><p>Many student success platforms require copying student records into a vendor cloud. For a growing number of institutions, that is the deciding factor.</p></div>
+    <div class="vc-f"><span>6 min read · Aug 27, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="leadership cio registrar advising finaid">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/company.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Company</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Company</b> · 7 min read</div><h3><a href="article-what-institutions-say-after-switching-to-highpoint.html">&quot;I Had No Idea You Did All of That&quot; — The Most Common Thing We Hear</a></h3><p>HighPoint has spent years quietly building the modern layer on top of PeopleSoft Campus Solutions. Here is the full picture in one place.</p></div>
+    <div class="vc-f"><span>7 min read · Sep 3, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article></div>
   </div>
-<div class="story rv">
-    <div class="st-copy"><span class="eyebrow">Case study · Azusa Pacific University</span><h3>From Workarounds to Real-Time Clarity: How Azusa Pacific University Found the Right Degree Planning and Advising Solution</h3>
-      <div class="st-m"><b>100+</b><span>Programs supported under a shared advising model</span></div>
-      <a class="st-l" href="case-study-apu.html">Read the case study →</a></div>
-    <figure class="lc sm">
-<div class="ui" data-cycle="2600,3200,3600">
-  <div class="app-top"><h5>Degree Planner</h5><span class="badge b-ok x-in s2-in" style="margin-left:auto">On track · May 2029</span></div>
-  <div class="wbody">
-    <div class="mini-terms">
-      <div class="term"><h6>Fall 26</h6><div class="course"><b>BIOL 210</b>Genetics</div><div class="course g"><b>CHEM 240</b>Org Chem I</div></div>
-      <div class="term"><h6>Spring 27</h6><div class="course g"><b>CHEM 241</b>Org Chem II</div><div class="x-grow s1-grow"><div class="course hl"><b>BIOL 310</b>Cell Biology</div></div></div>
-      <div class="term"><h6>Fall 27</h6><div class="course"><b>BIOL 340</b>Ecology</div><div class="course v"><b>PHYS 201</b>Physics I</div></div>
-    </div>
-    <div class="tray s1-out">Not planned yet<br><div class="course"><b>BIOL 310</b>Cell Biology · 4 cr</div></div>
-    <div class="req-line"><span class="rl-l">Upper-division biology</span><div class="bar"><i class="dp-bar"></i></div><span class="sub"><span class="sw0">6 / 12</span><span class="sw1">9 / 12</span></span></div>
-  </div>
-</div>
-<figcaption><span class="live-dot"></span><span>Plans re-check against the live catalog.</span></figcaption></figure>
-  </div></div>
-</div></section>
-<section class="sec-m" style="background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)"><div class="wrap">
-  <div class="sh"><div><h2>Browse everything</h2><p>Webinars, case studies and articles in one place. Filter by type or by who it's written for.</p></div></div>
-  <div class="fbar" data-filter="type"><span class="fl">Type</span><button data-v="all">All</button><button data-v="webinar">Webinars</button><button data-v="story">Case Studies</button><button data-v="article">Articles</button></div>
-  <div class="fbar" data-filter="role"><span class="fl">For</span><button data-v="all">Everyone</button><button data-v="leadership">Leadership &amp; Provost</button><button data-v="cio">CIO &amp; IT</button><button data-v="registrar">Registrar</button><button data-v="advising">Advising</button><button data-v="finaid">Financial Aid</button></div>
-  <p class="fcount"></p>
-  <div class="rgrid"><a class="rcard" href="webinar-exec-trustworthy-ai-today-encore-dec-08.html" data-item data-f-type="webinar" data-f-role="leadership registrar cio advising">
-  <div class="rt">Webinar<span class="dt">Tue, Jan 26, 2027 · 2:00 PM ET</span></div><h3>PeopleSoft Reinvented: Modernizing the Student Experience on the System You Already Own</h3><p>Students expect a simple, mobile experience. Instead they face legacy PeopleSoft pages, separate tools for planning, and frustrating registration. See how to modernize the student experience on PeopleSoft without moving a single record.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-ai-modern-registrar-nov-23.html" data-item data-f-type="webinar" data-f-role="registrar advising">
-  <div class="rt">Webinar<span class="dt">Thu, Jan 28, 2027 · 2:00 PM ET</span></div><h3>AI and the Modern Registrar: Reimagining Degree Planning, Audits, and Registration</h3><p>A comprehensive look at how modern registrars are connecting degree planning, live audits, schedule building, and registration inside PeopleSoft, with responsible AI assistance grounded in your PeopleSoft catalog and degree audit rules to guide students and give staff real-time control.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-degree-audit-wizard-dec-01.html" data-item data-f-type="webinar" data-f-role="registrar">
-  <div class="rt">Webinar<span class="dt">Tue, Feb 9, 2027 · 2:00 PM ET</span></div><h3>Fixing the PeopleSoft Degree Audit: Build, Test, and Publish Rules in Hours, Not Weeks</h3><p>Configuring Academic Advisement rules in native PeopleSoft forces registrar staff to click through Academic Requirement Groups, Requirement Lines, and Course Lists across a dozen screens with no safe way to test changes. See how Degree Audit Wizard gives your encoders one administrative workspace to build, test, and publish rules directly to PeopleSoft.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-getting-to-know-highpoint.html" data-item data-f-type="webinar" data-f-role="cio leadership registrar advising">
-  <div class="rt">Webinar<span class="dt">Thu, Feb 11, 2027 · 2:00 PM ET</span></div><h3>Fewer Vendors, Zero Sync Delays: Consolidating Student Success Inside Campus Solutions</h3><p>Separate vendors for planning, advising, scheduling, and the student portal mean more contracts, more student data outside PeopleSoft, and staff working from yesterday's sync. See how consolidating student success inside Campus Solutions changes that.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-student-success-reinvented-encore-dec-17.html" data-item data-f-type="webinar" data-f-role="leadership">
-  <div class="rt">Webinar<span class="dt">Tue, Feb 23, 2027 · 2:00 PM ET</span></div><h3>Student Success — Reinvented: Modernizing the Complete Student Journey on PeopleSoft</h3><p>A disconnected student journey hurts retention, slows time to degree, and wears out advisors. See how one connected suite, from planning and scheduling to registration and advising, modernizes the complete student journey on PeopleSoft.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-you-dont-have-to-love-peoplesoft-dec-03.html" data-item data-f-type="webinar" data-f-role="cio leadership">
-  <div class="rt">Webinar<span class="dt">Thu, Feb 25, 2027 · 2:00 PM ET</span></div><h3>You Don't Have to Love PeopleSoft: Modernize the Student Experience Without an SIS Replacement</h3><p>Leaders feel trapped between a PeopleSoft experience their campus complains about and a multi-year, multi-million-dollar SIS replacement. There is a third path: modernize the student and staff experience on the PeopleSoft you already own.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-call-your-data-back-home.html" data-item data-f-type="webinar" data-f-role="leadership registrar cio">
-  <div class="rt">Webinar<span class="dt">Tue, Mar 9, 2027 · 2:00 PM ET</span></div><h3>Call Your Data Back Home: One Source of Truth, Inside PeopleSoft</h3><p>Your data shouldn't live in five different vendor silos. See why HighPoint is the only modernization path that keeps every student record inside PeopleSoft — your single source of truth.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-arm-overview.html" data-item data-f-type="webinar" data-f-role="advising">
-  <div class="rt">Webinar<span class="dt">Thu, Mar 11, 2027 · 2:00 PM ET</span></div><h3>Advisee Relationship Management (ARM) — What Is It, and How Can My Institution Benefit?</h3><p>An introduction to HighPoint Advisee Relationship Management (ARM) — the workflow, notes, and case management layer that gives advisors a real CRM, built on PeopleSoft.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="webinar-degree-audit-wizard-dec-10.html" data-item data-f-type="webinar" data-f-role="registrar">
-  <div class="rt">Webinar<span class="dt">Tue, Mar 23, 2027 · 2:00 PM ET</span></div><h3>Stop Clicking Through 12+ PeopleSoft Screens: Simplify Degree Audit Rule Setup on a Single Screen</h3><p>When an academic requirement doesn't evaluate correctly, fixing it in PeopleSoft means hopping between 12+ setup pages, checking Course Lists, verifying exception lines, and rerunning test audits by hand. See how Degree Audit Wizard puts your entire Academic Advisement rule structure, and live rule testing, on a single administrative screen.</p>
-  <div class="rm"><span>60 minutes · Zoom</span><b>Register now →</b></div></a>
-<a class="rcard" href="case-study-vccs.html" data-item data-f-type="story" data-f-role="finaid leadership">
-  <div class="rt">Case study<span class="dt">Course Auditor</span></div><h3>Virginia Community College System Automates Title IV Compliance with HighPoint FACA</h3><p><strong>25–30% → &lt;5%</strong> · Drop in students flagged with ineligible courses</p>
-  <div class="rm"><span>Virginia Community College System</span><b>See Course Auditor →</b></div></a>
-<a class="rcard" href="case-study-miami.html" data-item data-f-type="story" data-f-role="advising cio leadership">
-  <div class="rt">Case study<span class="dt">Message Center</span></div><h3>How the University of Miami Modernized Its Student-Facing Technology with HighPoint</h3><p><strong>70–89%</strong> · Student message read rate</p>
-  <div class="rm"><span>University of Miami</span><b>See Message Center →</b></div></a>
-<a class="rcard" href="case-study-usm.html" data-item data-f-type="story" data-f-role="cio">
-  <div class="rt">Case study<span class="dt">Campus Experience</span></div><h3>How Southern Miss Extended Student Resources System-Wide with HighPoint Campus Experience</h3><p><strong>14.5K</strong> · Students served across two campuses</p>
-  <div class="rm"><span>The University of Southern Mississippi</span><b>See Campus Experience →</b></div></a>
-<a class="rcard" href="case-study-apu.html" data-item data-f-type="story" data-f-role="advising registrar">
-  <div class="rt">Case study<span class="dt">Degree Planner</span></div><h3>From Workarounds to Real-Time Clarity: How Azusa Pacific University Found the Right Degree Planning and Advising Solution</h3><p><strong>100+</strong> · Programs supported under a shared advising model</p>
-  <div class="rm"><span>Azusa Pacific University</span><b>See Degree Planner →</b></div></a>
-<a class="rcard" href="article-duke-dukehub-modernization-peoplesoft-campus-experience.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership registrar cio">
-  <div class="rt">Customer Story<span class="dt">5 min read</span></div>
-  <h3>How Duke Modernized DukeHub Without Leaving PeopleSoft</h3><p>Students called it &quot;old, antiquated and slow.&quot; Duke looked at cloud replacements, then chose a different path: a modern student experience built on the PeopleSoft foundation it already owned.</p>
-  <div class="rm"><span>November 19, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-student-success-technology-myths-changing-sis.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership cio">
-  <div class="rt">Student Success Strategy<span class="dt">12 min read</span></div>
-  <h3>10 Myths About Student Success Technology — Especially When Your SIS May Change</h3><p>A future SIS decision should not force today's students to wait. Ten assumptions worth challenging before portability becomes the deciding factor in your student-success strategy.</p>
-  <div class="rm"><span>September 15, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-sis-modernization-agentic-ai-peoplesoft.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership cio">
-  <div class="rt">SIS Modernization<span class="dt">8 min read</span></div>
-  <h3>SIS Modernization Without Replacement: Ten Products Inside PeopleSoft, Built for Agentic AI</h3><p>Modernization and replacement are not the same decision. Here is how ten purpose-built products layer directly into PeopleSoft Campus Solutions — and why that architecture is the right foundation for AI and agentic AI.</p>
-  <div class="rm"><span>September 25, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-modernizing-peoplesoft-campus-solutions-2026.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership cio">
-  <div class="rt">Modernization<span class="dt">8 min read</span></div>
-  <h3>Bringing PeopleSoft Campus Solutions Into 2026 — Without Replacing It</h3><p>Students judge your institution by the interface they see. Here is how campuses are delivering a consumer-grade student experience on the SIS they already own.</p>
-  <div class="rm"><span>June 4, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-degree-audit-wizard-peoplesoft-configuration.html" data-item data-f-group="registrar-and-academic" data-f-type="article" data-f-role="registrar">
-  <div class="rt">Registrar Operations<span class="dt">9 min read</span></div>
-  <h3>Anyone Who Has Built a Degree Audit in PeopleSoft Knows Exactly Why This Exists</h3><p>Academic Advisement setup means dozens of screens, cryptic codes, and no way to see what you built. Degree Audit Wizard replaces that with a visual builder — and it is free.</p>
-  <div class="rm"><span>June 11, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-why-institutions-switch-degree-planning-collegesource-stellic.html" data-item data-f-group="competitive" data-f-type="article" data-f-role="registrar advising">
-  <div class="rt">Competitive Insight<span class="dt">8 min read</span></div>
-  <h3>Why Institutions Are Bringing Degree Planning Back Inside PeopleSoft</h3><p>CollegeSource, Stellic, and similar platforms solved a real problem. Here is the honest case for why a growing number of PeopleSoft campuses are consolidating planning into their SIS instead.</p>
-  <div class="rm"><span>June 18, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-schedule-builder-alternative-college-scheduler-civitas.html" data-item data-f-group="competitive" data-f-type="article" data-f-role="registrar cio">
-  <div class="rt">Competitive Insight<span class="dt">7 min read</span></div>
-  <h3>Registration Week Is a Stress Test — What Schedule Builder Does Differently</h3><p>College Scheduler (Civitas) proved students want visual schedule building. The next question is whether that experience should live inside your SIS or beside it.</p>
-  <div class="rm"><span>June 25, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-advising-platform-alternative-eab-navigate.html" data-item data-f-group="competitive" data-f-type="article" data-f-role="advising">
-  <div class="rt">Competitive Insight<span class="dt">8 min read</span></div>
-  <h3>Advising Tools Work Best Where the Student Data Already Lives</h3><p>EAB Navigate — built on the Starfish platform EAB acquired — helped an entire sector take proactive advising seriously. For PeopleSoft campuses, the open question is whether advising should require a parallel platform.</p>
-  <div class="rm"><span>July 2, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-wcag-2-2-ada-title-ii-peoplesoft-accessibility.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="cio leadership">
-  <div class="rt">Accessibility<span class="dt">7 min read</span></div>
-  <h3>ADA Title II, WCAG 2.2, and the PeopleSoft Screens Students Actually Use</h3><p>Accessibility compliance deadlines are not a documentation exercise. They are a student experience mandate — and self-service pages are where most institutions are exposed.</p>
-  <div class="rm"><span>July 9, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-student-success-without-replacing-your-sis.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership advising">
-  <div class="rt">Student Success<span class="dt">8 min read</span></div>
-  <h3>Student Success Strategy Does Not Start With an SIS Replacement</h3><p>Retention, completion, and equity goals are won in the everyday friction points students hit. Most of those live in workflows you can fix this year.</p>
-  <div class="rm"><span>July 16, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-title-iv-compliance-course-auditor-automation.html" data-item data-f-group="financial-aid-and-operations" data-f-type="article" data-f-role="finaid">
-  <div class="rt">Financial Aid<span class="dt">6 min read</span></div>
-  <h3>Title IV Course Eligibility Should Not Depend on Manual Review</h3><p>Program-eligible enrollment rules are unforgiving, and manual review does not scale. Course Auditor flags ineligible courses automatically, inside PeopleSoft.</p>
-  <div class="rm"><span>July 23, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-financial-aid-packaging-automation-isir-pell-loan.html" data-item data-f-group="financial-aid-and-operations" data-f-type="article" data-f-role="finaid">
-  <div class="rt">Financial Aid<span class="dt">6 min read</span></div>
-  <h3>Aid Delivered Faster Is a Retention Strategy</h3><p>Every day between a student's FAFSA and a real award letter is a day they consider going somewhere else. Packaging Automation removes the manual file handling in between.</p>
-  <div class="rm"><span>July 30, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-ferpa-compliant-student-communication-message-center.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="advising leadership">
-  <div class="rt">Student Communication<span class="dt">5 min read</span></div>
-  <h3>If Students Do Not Read It, You Did Not Communicate It</h3><p>Email open rates are not a strategy. Message Center delivers critical communications where students already are — inside the system, FERPA-compliant and measurable.</p>
-  <div class="rm"><span>August 6, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-sis-automation-eliminating-manual-student-processes.html" data-item data-f-group="financial-aid-and-operations" data-f-type="article" data-f-role="registrar finaid">
-  <div class="rt">Operations<span class="dt">6 min read</span></div>
-  <h3>The Bottleneck Is Rarely the Policy — It Is the Queue Behind It</h3><p>Checklists, service indicators, and status updates handled by hand are why simple student requests take days. SIS Automation runs those rules continuously.</p>
-  <div class="rm"><span>August 13, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-reducing-excess-credit-hours-registrar-playbook.html" data-item data-f-group="registrar-and-academic" data-f-type="article" data-f-role="registrar leadership">
-  <div class="rt">Registrar Operations<span class="dt">7 min read</span></div>
-  <h3>A Registrar's Playbook for Cutting Excess Credit Hours</h3><p>Excess credits cost students money and cost the institution capacity. Three connected tools address the three places credits get wasted.</p>
-  <div class="rm"><span>August 20, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-native-vs-cloud-broker-student-data-architecture.html" data-item data-f-group="competitive" data-f-type="article" data-f-role="cio">
-  <div class="rt">Security &amp; Architecture<span class="dt">6 min read</span></div>
-  <h3>Where Does Your Student Data Actually Live?</h3><p>Many student success platforms require copying student records into a vendor cloud. For a growing number of institutions, that is the deciding factor.</p>
-  <div class="rm"><span>August 27, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-what-institutions-say-after-switching-to-highpoint.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership cio registrar advising finaid">
-  <div class="rt">Company<span class="dt">7 min read</span></div>
-  <h3>&quot;I Had No Idea You Did All of That&quot; — The Most Common Thing We Hear</h3><p>HighPoint has spent years quietly building the modern layer on top of PeopleSoft Campus Solutions. Here is the full picture in one place.</p>
-  <div class="rm"><span>September 3, 2026</span><b>Read article →</b></div></a></div>
-  <div class="hub-more"><a class="btn btn-line" href="webinars.html">All webinars, including past sessions</a><a class="btn btn-line" href="articles.html">All articles</a></div>
 </div></section>
 
 <section>
   <div class="wrap">
     <div class="demo rv"><canvas class="topo" aria-hidden="true"></canvas>
       <div><h3>Let's look at your setup together</h3><p>Every campus runs PeopleSoft a little differently. The fastest way to know what this looks like for you is a working session with our team — no slideware, just your configuration and your goals.</p></div>
-      <div class="ctas"><a class="btn btn-light" href="contact.html">Talk to an Expert</a><a class="btn btn-ghost-light" href="products.html">View Products</a></div>
+      <div class="ctas"><a class="btn btn-dark" href="contact.html">Talk to an Expert</a><a class="btn btn-line" href="products.html">View Products</a></div>
     </div>
   </div>
 </section>
@@ -434,16 +600,60 @@
 <script src="assets/site.js"></script>
 <script>
 (function(){
-  var bars=[].slice.call(document.querySelectorAll('[data-filter]'));if(!bars.length)return;
-  var items=[].slice.call(document.querySelectorAll('[data-item]')),count=document.querySelector('.fcount');
-  var st={};var q=new URLSearchParams(location.search);
-  bars.forEach(function(b){var k=b.dataset.filter;st[k]=q.get(k)||'all';
-    b.querySelectorAll('button').forEach(function(btn){btn.classList.toggle('on',btn.dataset.v===st[k]);btn.setAttribute('aria-pressed',btn.dataset.v===st[k]);
-      btn.addEventListener('click',function(){st[k]=btn.dataset.v;b.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===btn);x.setAttribute('aria-pressed',x===btn);});apply(true);});});});
-  function apply(push){var n=0;items.forEach(function(it){var ok=Object.keys(st).every(function(k){return st[k]==='all'||(' '+(it.dataset['f'+k[0].toUpperCase()+k.slice(1)]||'')+' ').indexOf(' '+st[k]+' ')>-1;});it.hidden=!ok;if(ok)n++;});
-    if(count)count.textContent=n+(n===1?' result':' results');
-    if(push){var p=new URLSearchParams();Object.keys(st).forEach(function(k){if(st[k]!=='all')p.set(k,st[k]);});history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''));}}
-  apply(false);
+  var tabs=[].slice.call(document.querySelectorAll('.htabs [role=tab]')),alias={stories:'case-studies'};
+  function id(t){return t.id.slice(4);}
+  function pick(k,focus){tabs.forEach(function(t){var on=id(t)===k;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById('panel-'+id(t)).hidden=!on;if(on&&focus)t.focus({preventScroll:true});});}
+  function fromHash(scroll){var k=location.hash.slice(1);k=alias[k]||k;if(!tabs.some(function(t){return id(t)===k;}))return;pick(k);if(scroll)document.getElementById('library').scrollIntoView();}
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){pick(id(t));history.replaceState(null,'','#'+id(t));});
+    t.addEventListener('keydown',function(e){var d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();var n=tabs[(i+d+tabs.length)%tabs.length];pick(id(n),true);history.replaceState(null,'','#'+id(n));});});
+  document.querySelectorAll('.hjump a').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();history.replaceState(null,'',a.hash);fromHash(true);});});
+  addEventListener('hashchange',function(){fromHash(true);});fromHash(true);
+})();
+(function(){
+  var scopes=[].slice.call(document.querySelectorAll('[data-scope]')),solo=!scopes.length;if(solo)scopes=[document];
+  scopes.forEach(function(root){
+    var bars=[].slice.call(root.querySelectorAll('[data-filter]'));if(!bars.length)return;
+    var items=[].slice.call(root.querySelectorAll('[data-item]')),count=root.querySelector('.fcount'),empty=root.querySelector('.vempty');
+    var st={},q=new URLSearchParams(solo?location.search:''),noun=(count&&count.dataset.noun)||'result';
+    function has(it,k,v){return v==='all'||(' '+(it.dataset['f'+k[0].toUpperCase()+k.slice(1)]||'')+' ').indexOf(' '+v+' ')>-1;}
+    bars.forEach(function(b){var k=b.dataset.filter;st[k]=q.get(k)||b.dataset.default||'all';
+      b.addEventListener('click',function(e){var btn=e.target.closest('button');if(!btn)return;st[k]=btn.dataset.v;apply(true);});});
+    function apply(push){
+      bars.forEach(function(b){var k=b.dataset.filter;if(b.dataset.default)return;
+        b.querySelectorAll('button').forEach(function(btn){var v=btn.dataset.v;
+          btn.hidden=v!=='all'&&!items.some(function(it){return has(it,k,v)&&Object.keys(st).every(function(o){return o===k||has(it,o,st[o]);});});
+          if(btn.hidden&&st[k]===v)st[k]='all';});});
+      bars.forEach(function(b){b.querySelectorAll('button').forEach(function(x){var on=x.dataset.v===st[b.dataset.filter];x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});});
+      var n=0;items.forEach(function(it){var ok=Object.keys(st).every(function(k){return has(it,k,st[k]);});it.hidden=!ok;if(ok)n++;});
+      root.querySelectorAll('[data-show]').forEach(function(x){x.hidden=x.dataset.show!==st.when;});
+      if(count)count.textContent=n+' '+noun+(n===1?'':'s');if(empty)empty.hidden=n>0;
+      if(push&&solo){var p=new URLSearchParams();Object.keys(st).forEach(function(k){if(st[k]!=='all')p.set(k,st[k]);});history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''));}}
+    apply(false);
+  });
+})();
+(function(){
+  var btns=[].slice.call(document.querySelectorAll('[data-view]')),v='grid';try{v=localStorage.getItem('hp-view')||v;}catch(e){}
+  function set(x){v=x;document.querySelectorAll('.vgrid').forEach(function(g){g.classList.toggle('as-list',x==='list'&&!g.hasAttribute('data-fixed'));});
+    btns.forEach(function(b){var on=b.dataset.view===x;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});}
+  btns.forEach(function(b){b.addEventListener('click',function(){set(b.dataset.view);try{localStorage.setItem('hp-view',v);}catch(e){}});});
+  if(btns.length)set(v==='list'?'list':'grid');
+})();
+(function(){
+  var bs=[].slice.call(document.querySelectorAll('.vc-share'));if(!bs.length)return;var cur=null,m=document.createElement('div');m.className='shm';m.hidden=true;m.setAttribute('role','group');m.setAttribute('aria-label','Share this webinar');
+  m.innerHTML='<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span aria-live="polite">Copy link</span></button><a data-k="mail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>Email</a><a data-k="in" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 11v5M8 8v.01M12 16v-5M12 13.500a2 2 0 0 1 4 0V16"/></svg>LinkedIn</a>';
+  document.body.appendChild(m);var cp=m.querySelector('button'),lb=cp.querySelector('span');
+  function close(f){if(!cur)return;m.hidden=true;cur.setAttribute('aria-expanded','false');if(f)cur.focus();cur=null;}
+  function url(){return new URL(cur.dataset.url,location.href).href;}
+  bs.forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();if(cur===b)return close();close();cur=b;b.setAttribute('aria-expanded','true');lb.textContent='Copy link';
+    var u=url(),t=b.dataset.title;m.querySelector('[data-k=mail]').href='mailto:?subject='+encodeURIComponent(t)+'&body='+encodeURIComponent(t+'\n'+u);m.querySelector('[data-k=in]').href='https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(u);
+    m.hidden=false;var r=b.getBoundingClientRect(),up=r.bottom+160>innerHeight;m.style.left=Math.max(12,r.right-200)+scrollX+'px';m.style.top=(up?r.top-m.offsetHeight-8:r.bottom+8)+scrollY+'px';cp.focus({preventScroll:true});});});
+  cp.addEventListener('click',function(){function ok(){lb.textContent='Link copied';setTimeout(function(){close(true);},900);}
+    (navigator.clipboard?navigator.clipboard.writeText(url()):Promise.reject()).then(ok,function(){lb.textContent='Copy failed';});});
+  m.addEventListener('click',function(e){e.stopPropagation();if(e.target.closest('a'))close();});
+  document.addEventListener('click',function(){close();});document.addEventListener('keydown',function(e){if(e.key==='Escape')close(true);});
+  m.addEventListener('focusout',function(e){if(e.relatedTarget&&!m.contains(e.relatedTarget)&&e.relatedTarget!==cur)close();});
+  addEventListener('resize',function(){close();});
 })();
 (function(){
   var el=document.querySelector('[data-next]');if(!el)return;var S=JSON.parse(el.dataset.next),now=Date.now(),s=S.filter(function(x){return x.t>now;})[0]||S[S.length-1];
@@ -451,7 +661,20 @@
   el.querySelector('.nx-a').href=s.href;el.querySelector('.nx-s').textContent=s.spk;
   var b=el.querySelectorAll('.cd b');function tick(){var ms=Math.max(0,s.t-Date.now()),v=[Math.floor(ms/864e5),Math.floor(ms/36e5)%24,Math.floor(ms/6e4)%60,Math.floor(ms/1e3)%60];
     v.forEach(function(x,i){b[i].textContent=(i?String(x).padStart(2,'0'):x);});}tick();setInterval(tick,1000);
-})();</script>
+})();
+/* count-up on step 1 (page-local; clamps progress so the first frame never goes negative) */
+document.querySelectorAll('[data-cycle]').forEach(function(w){
+  w.addEventListener('hp:step', function(e){
+    w.querySelectorAll('[data-cnt]').forEach(function(el){
+      var to = +el.dataset.cnt;
+      if(e.detail === 0){ el.textContent = '0'; return; }
+      if(e.detail !== 1) return;
+      var t0 = null;
+      requestAnimationFrame(function f(now){ if(t0 === null) t0 = now; var p = Math.min(1, (now - t0) / 1200); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('en-US'); if(p < 1) requestAnimationFrame(f); });
+    });
+  });
+});
+</script>
 <script src="assets/nav.js"></script>
 </body>
 </html>

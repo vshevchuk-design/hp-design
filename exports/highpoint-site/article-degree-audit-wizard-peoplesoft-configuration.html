@@ -53,16 +53,81 @@
 .fbar button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .fcount{margin:24px 0 0;font-size:14px;color:var(--muted-2)}
 /* resource cards */
-.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
-.rcard{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:16px;padding:24px;background:#fff;min-height:280px;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
-.rcard:hover{transform:translateY(-4px);box-shadow:var(--shadow-card);border-color:var(--border-2)}
-.rcard .rt{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--primary)}
-.rcard .rt .dt{margin-left:auto;letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted-2)}
-.rcard h3{font-size:20px;line-height:1.25;letter-spacing:-.02em;margin-top:16px;color:var(--ink)}
-.rcard p{margin:12px 0 0;color:var(--muted);font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rcard .rm{margin-top:auto;padding-top:20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-2)}
-.rcard .rm b{margin-left:auto;color:var(--primary);font-weight:600;font-size:14px}
-.rcard[hidden]{display:none}
+/* resource cards (.vc): webinars and articles, one grid that turns into a list with .as-list */
+.vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:24px}
+.vc{position:relative;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:20px;background:#fff;transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s}
+.vc[hidden]{display:none}
+.vc:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover);border-color:var(--primary)}
+.vc:focus-within{border-color:var(--primary)}
+.vc-pic{position:relative;height:200px;border-radius:19px 19px 0 0;overflow:hidden;background:color-mix(in srgb,var(--primary) 7%,var(--secondary));display:grid;place-items:center;flex:none}
+.vc-pic>img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.vc:hover .vc-pic>img.ph{transform:scale(1.03)}
+.vc-pic>img.lg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;height:220px;max-width:none;object-fit:contain}
+.vc-pic.web::before{content:"";position:absolute;inset:0;background:url(assets/contours/fold.svg) right center/150% no-repeat;opacity:.35}
+.vc.is-past .vc-pic{background:var(--secondary)}
+.vc.is-past .vc-pic.web::before{opacity:.15}
+.vc-chip{position:absolute;left:16px;top:16px;z-index:1;height:28px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;box-shadow:0 1px 2px hsl(216 60% 20% / .1)}
+.cal{position:relative;margin-top:24px;width:128px;border-radius:16px;background:#fff;text-align:center;overflow:hidden;box-shadow:0 20px 40px -20px color-mix(in srgb,var(--primary) 50%,transparent),0 2px 6px -2px hsl(216 60% 20% / .1);transition:transform .25s var(--ease)}
+.vc:hover .cal{transform:translateY(-3px)}
+.cal small{display:block;height:28px;line-height:28px;background:var(--primary);color:#fff;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.cal b{display:block;padding-top:6px;font-size:44px;line-height:48px;font-weight:600;letter-spacing:-.05em;color:var(--ink)}
+.cal span{display:block;padding-bottom:10px;font-size:12px;line-height:18px;font-weight:500;color:var(--muted)}
+.is-past .cal small{background:var(--muted)}
+.vc-b{flex:1;display:flex;flex-direction:column;padding:24px}
+.vc-tag{display:none;font-size:13px;line-height:20px;color:var(--muted)}
+.vc-tag b{font-weight:600;color:var(--primary)}
+.vc h3{font-size:20px;line-height:1.3;letter-spacing:-.02em;color:var(--ink);text-wrap:pretty}
+.vc h3 a::after{content:"";position:absolute;inset:0;border-radius:20px}
+.vc h3 a:focus-visible{outline:none}
+.vc h3 a:focus-visible::after{outline:3px solid var(--primary);outline-offset:2px}
+.vc p{margin:12px 0 0;color:var(--muted);font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vc-f{margin-top:auto;padding-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;line-height:20px;color:var(--muted)}
+.vc-go{flex:none;font-weight:600;font-size:14px;color:var(--primary);white-space:nowrap}
+.vc-go i{display:inline-block;font-style:normal;transition:transform .25s}
+.vc:hover .vc-go i{transform:translateX(4px)}
+.vc-share{position:absolute;right:12px;top:12px;z-index:2;width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px hsl(216 60% 20% / .14);transition:background .2s,color .2s}
+.vc-share:hover,.vc-share[aria-expanded="true"]{background:var(--primary);color:#fff}
+.vc-share svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* list view */
+.vgrid.as-list{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--border);border-radius:20px;background:#fff;overflow:hidden}
+.as-list .vc{flex-direction:row;align-items:center;gap:28px;border:0;border-radius:0;padding:20px 24px;box-shadow:inset 0 -1px 0 var(--border)}
+.as-list .vc:hover{transform:none;background:var(--surface);box-shadow:inset 0 -1px 0 var(--border)}
+.as-list .vc h3 a::after{border-radius:0}
+.as-list .vc h3 a:focus-visible::after{outline-offset:-3px}
+.as-list .vc-pic{width:168px;height:112px;border-radius:12px}
+.as-list .vc-pic>img.lg{width:150px;height:150px}
+.as-list .vc-chip{display:none}
+.as-list .vc-tag{display:block;margin-bottom:6px}
+.as-list .cal{margin:0;width:88px;border-radius:12px}
+.as-list .cal small{height:22px;line-height:22px;font-size:11px}
+.as-list .cal b{padding:4px 0 6px;font-size:32px;line-height:36px}
+.as-list .cal span{display:none}
+.as-list .vc-b{flex-direction:row;align-items:center;gap:32px;padding:0;min-width:0}
+.vc-tx{min-width:0}
+.as-list .vc-tx{flex:1}
+.as-list .vc p{margin-top:6px;max-width:760px}
+.as-list .vc-f{flex:none;margin:0;padding:0}
+.as-list .vc-f>span:first-child{display:none}
+.as-list .web+.vc-b{padding-right:56px}
+.as-list .is-past .web+.vc-b{padding-right:0}
+.as-list .vc-share{right:24px;top:50%;margin-top:-20px;border:1px solid var(--border);box-shadow:none}
+.vempty{margin:24px 0 0;padding:40px 24px;border:1px dashed var(--border-2);border-radius:20px;text-align:center;color:var(--muted)}
+.vempty[hidden]{display:none}
+/* toolbar */
+.vbar{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.vbar+.fbar{margin-top:20px}
+.vseg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--secondary)}
+.vseg button{height:36px;padding:0 16px;border:0;border-radius:999px;background:none;font:600 14px var(--font-b);color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .2s,color .2s}
+.vseg button:hover{color:var(--ink)}
+.vseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px hsl(216 60% 20% / .14)}
+.vseg svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.fbar button[hidden]{display:none}
+/* share menu */
+.shm{position:absolute;z-index:60;width:200px;padding:8px;border:1px solid var(--border);border-radius:16px;background:#fff;box-shadow:var(--shadow-hover)}
+.shm[hidden]{display:none}
+.shm a,.shm button{width:100%;height:40px;padding:0 12px;border:0;border-radius:10px;background:none;display:flex;align-items:center;gap:12px;font:500 14px var(--font-b);color:var(--ink);text-align:left;cursor:pointer}
+.shm a:hover,.shm button:hover{background:var(--secondary)}
+.shm svg{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dchip{flex:none;width:64px;height:72px;border-radius:12px;border:1px solid var(--border);background:#fff;display:grid;place-items:center;align-content:center;gap:0;text-align:center}
 .dchip small{font-size:11px;font-weight:600;letter-spacing:.1em;color:var(--primary)}
 .dchip b{font-size:28px;line-height:32px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
@@ -109,12 +174,6 @@
 .cd small{font-size:11px;color:var(--muted-2);text-transform:uppercase;letter-spacing:.08em}
 .nx .nf{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
 .nx .nf .mbtn{margin-left:auto;height:36px;padding:0 16px;font-size:13px}
-/* proof strip */
-.proof{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.pm{border:1px solid var(--border);border-radius:16px;padding:24px;background:#fff;display:flex;flex-direction:column}
-.pm b{font-size:36px;line-height:44px;white-space:nowrap;font-weight:600;letter-spacing:-.04em;color:var(--ink)}
-.pm span{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.5}
-.pm small{margin-top:auto;padding-top:16px;font-size:13px;color:var(--muted-2)}
 /* forms */
 .fpanel{border:1px solid var(--border);border-radius:20px;padding:28px;background:#fff;box-shadow:var(--shadow-card)}
 .fpanel h3{font-size:24px;letter-spacing:-.02em}
@@ -131,7 +190,8 @@
 .fpanel .fnote li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--primary)}
 .fdone{display:none;margin-top:20px;padding:16px;border-radius:12px;background:var(--ok-soft);color:var(--ok);font-weight:600;font-size:15px}
 .fpanel.sent form{display:none}.fpanel.sent .fdone{display:block}
-@media (max-width:1100px){.rgrid{grid-template-columns:repeat(2,1fr)}.proof{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1100px){.vgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.as-list .vc{gap:20px}.as-list .vc-pic{width:120px;height:104px}.as-list .vc-b{gap:20px}}
 @media (max-width:900px){
   .band{grid-template-columns:1fr;padding:40px 24px;gap:32px;min-height:0}
   .band>img.bg{width:100%;height:220px;top:auto;bottom:0;opacity:.55}
@@ -145,8 +205,24 @@
   .band-sub{padding:24px 12px 0;gap:16px}
   .band-sub .lead{font-size:18px;line-height:28px}
   .band{border-radius:20px}
-  .rgrid,.proof{grid-template-columns:1fr}
-  .rcard{min-height:0}
+  .vgrid{grid-template-columns:minmax(0,1fr);gap:16px}
+  .vc-b{padding:20px}
+  .as-list .vc{align-items:flex-start;gap:16px;padding:20px 16px}
+  .as-list .vc-pic{width:64px;height:72px}
+  .as-list .art.vc-pic{width:88px;height:88px}
+  .as-list .vc-pic>img.lg{width:100px;height:100px}
+  .as-list .web.vc-pic{background:none;overflow:visible}
+  .as-list .web.vc-pic::before{display:none}
+  .as-list .cal{width:64px;border:1px solid var(--border);box-shadow:none}
+  .as-list .cal b{font-size:26px;line-height:32px}
+  .as-list .vc-b{flex-direction:column;align-items:flex-start;gap:10px}
+  .as-list .vc h3{font-size:17px}
+  .as-list .vc p{display:none}
+  .as-list .web+.vc-b{padding-right:0}
+  .as-list .vc-share{right:12px;top:auto;bottom:12px;margin:0}
+  .fbar .fl{width:100%}
+  .vbar{flex-wrap:nowrap}
+  .vseg button[data-view]{font-size:0;gap:0;padding:0 12px}
   .fgrid2{grid-template-columns:1fr}
   .lc .ui{height:auto;min-height:300px}
   .lc figcaption>span:not(.live-dot){display:none}
@@ -252,28 +328,28 @@
   </div>
 </div></section>
 
-<section>
+<section style="padding-top:96px">
   <div class="wrap">
     <div class="demo rv"><canvas class="topo" aria-hidden="true"></canvas>
       <div><h3>Talk it through with us</h3><p>Every campus runs PeopleSoft a little differently. The fastest way to know what this looks like for you is a working session with our team — no slideware, just your configuration and your goals.</p></div>
-      <div class="ctas"><a class="btn btn-light" href="contact.html">Talk to an expert</a><a class="btn btn-ghost-light" href="products.html">Explore the products</a></div>
+      <div class="ctas"><a class="btn btn-dark" href="contact.html">Talk to an expert</a><a class="btn btn-line" href="products.html">Explore the products</a></div>
     </div>
   </div>
 </section>
 <section class="sec-m" style="padding-bottom:0"><div class="wrap">
   <div class="sh"><h2>Related reading</h2><a class="more" href="articles.html">All articles →</a></div>
-  <div class="rgrid"><a class="rcard" href="article-reducing-excess-credit-hours-registrar-playbook.html" data-item data-f-group="registrar-and-academic" data-f-type="article" data-f-role="registrar leadership">
-  <div class="rt">Registrar Operations<span class="dt">7 min read</span></div>
-  <h3>A Registrar's Playbook for Cutting Excess Credit Hours</h3><p>Excess credits cost students money and cost the institution capacity. Three connected tools address the three places credits get wasted.</p>
-  <div class="rm"><span>August 20, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-duke-dukehub-modernization-peoplesoft-campus-experience.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership registrar cio">
-  <div class="rt">Customer Story<span class="dt">5 min read</span></div>
-  <h3>How Duke Modernized DukeHub Without Leaving PeopleSoft</h3><p>Students called it &quot;old, antiquated and slow.&quot; Duke looked at cloud replacements, then chose a different path: a modern student experience built on the PeopleSoft foundation it already owned.</p>
-  <div class="rm"><span>November 19, 2026</span><b>Read article →</b></div></a>
-<a class="rcard" href="article-student-success-technology-myths-changing-sis.html" data-item data-f-group="student-experience" data-f-type="article" data-f-role="leadership cio">
-  <div class="rt">Student Success Strategy<span class="dt">12 min read</span></div>
-  <h3>10 Myths About Student Success Technology — Especially When Your SIS May Change</h3><p>A future SIS decision should not force today's students to wait. Ten assumptions worth challenging before portability becomes the deciding factor in your student-success strategy.</p>
-  <div class="rm"><span>September 15, 2026</span><b>Read article →</b></div></a></div>
+  <div class="vgrid" data-fixed><article class="vc" data-item data-f-group="registrar-and-academic" data-f-role="registrar leadership">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/credits.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Registrar Operations</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Registrar Operations</b> · 7 min read</div><h3><a href="article-reducing-excess-credit-hours-registrar-playbook.html">A Registrar's Playbook for Cutting Excess Credit Hours</a></h3><p>Excess credits cost students money and cost the institution capacity. Three connected tools address the three places credits get wasted.</p></div>
+    <div class="vc-f"><span>7 min read · Aug 20, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="leadership registrar cio">
+  <div class="vc-pic art"><img class="lg" src="assets/partners/DUKE.png" alt="" loading="lazy"><span class="vc-chip">Customer Story</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Customer Story</b> · 5 min read</div><h3><a href="article-duke-dukehub-modernization-peoplesoft-campus-experience.html">How Duke Modernized DukeHub Without Leaving PeopleSoft</a></h3><p>Students called it &quot;old, antiquated and slow.&quot; Duke looked at cloud replacements, then chose a different path: a modern student experience built on the PeopleSoft foundation it already owned.</p></div>
+    <div class="vc-f"><span>5 min read · Nov 19, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article>
+<article class="vc" data-item data-f-group="student-experience" data-f-role="leadership cio">
+  <div class="vc-pic art"><img class="ph" src="assets/img/articles/myths.jpg" alt="" loading="lazy" width="880" height="500"><span class="vc-chip">Student Success Strategy</span></div>
+  <div class="vc-b"><div class="vc-tx"><div class="vc-tag"><b>Student Success Strategy</b> · 12 min read</div><h3><a href="article-student-success-technology-myths-changing-sis.html">10 Myths About Student Success Technology — Especially When Your SIS May Change</a></h3><p>A future SIS decision should not force today's students to wait. Ten assumptions worth challenging before portability becomes the deciding factor in your student-success strategy.</p></div>
+    <div class="vc-f"><span>12 min read · Sep 15, 2026</span><span class="vc-go">Read article <i>→</i></span></div></div></article></div>
 </div></section>
 </main>
 
