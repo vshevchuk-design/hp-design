@@ -2185,3 +2185,8 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 ## 2026-12-28 (cont.) — Settings content in the centre
 
 - User asked why Settings content sits next to the menu (it does on the live pages) and chose the centre: the menu stays at the left edge, the content column (1024px, the same on every page, so nothing jumps) is centred in the space that is left.
+
+## 2026-12-28 (cont.) — Settings type sizes
+
+- User: card titles hardly differ from the names of the settings under them. Card title 16 → 18px (setting names stay 14px); titles that stand above a group of cards 18 → 20px, so the order stays clear. The shared card header changed, so other ARM pages that use it follow.
+- User: the "On this page" links are too big. 14 → 12px, the same as their label.
