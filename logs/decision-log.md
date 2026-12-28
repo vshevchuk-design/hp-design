@@ -2181,3 +2181,7 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 ## 2026-12-28 (cont.) — Date range field
 
 - User asked why the date range on Analytics looks like a dropdown. It had the chevron of the single DatePicker, and between 768 and 1023px the calendar icon was hidden, so only the chevron was left. Now as DateRangePicker: calendar icon at every width, no chevron (Analytics, Action Items). The DS arrows that step by a month are not on these pages.
+
+## 2026-12-28 (cont.) — Settings content in the centre
+
+- User asked why Settings content sits next to the menu (it does on the live pages) and chose the centre: the menu stays at the left edge, the content column (1024px, the same on every page, so nothing jumps) is centred in the space that is left.
