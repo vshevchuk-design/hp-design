@@ -35,13 +35,12 @@ OPEN QUESTIONS:
   <!-- ui-next: ErrorState | title "Couldn't load institutions", message "Check your connection and try again.", onRetry: asks for the page's data again -->
   <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load institutions</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
   <!-- ui-next: Card -->
-  <!-- ui-next: Table | columns Institution, ARM, and a last one with only a screen-reader heading "Actions"; in name order, no sorting -->
-  <!-- ui-next: Badge | "On" tone="success", "Off" tone="neutral", appearance="tint", size="sm" -->
-  <!-- ui-next: Button | variant="outline", size="sm", "Switch on" or "Switch off", accessible name "Switch on ARM for <institution>" -->
-  <!-- action: "Switch on" saves at once: toast variant="success" "ARM is on for <institution>". "Switch off" opens the ConfirmDialog first. Failed: nothing changes, toast variant="destructive" "Couldn't switch ARM on for <institution>. Try again." -->
-  <!-- rule: no Button for an institution outside the user's institution security; the line under its name says "Not in your institution security, so you can't switch it." -->
+  <!-- ui-next: Table | columns Institution and ARM (the Switch, on the right); in name order, no sorting -->
+  <!-- ui-next: Switch | checked when ARM is on; aria-label "ARM for <institution>" -->
+  <!-- action: turning it on saves at once: toast variant="success" "ARM is on for <institution>". Turning it off opens the ConfirmDialog first; the Switch stays on until "Switch off" is pressed there. Failed: the Switch stays as it was, toast variant="destructive" "Couldn't switch ARM on for <institution>. Try again." -->
+  <!-- rule: the Switch is disabled for an institution outside the user's institution security; the line under its name says "Not in your institution security, so you can't switch it." -->
   <!-- ui-next: EmptyState | "No institutions"; with a filter "No institutions with ARM on" or "No institutions with ARM off" -->
-  <!-- phone: below 1024px each row is a card: name, badge top right, the Button under them (its own width on a tablet, full width on a phone) -->
+  <!-- phone: below 1024px each row is a card: name on the left, the Switch on the right -->
   <section class="card panel" data-hide="loading error-loading" aria-label="Institutions"><div id="rows"></div></section>
   <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, the range and page buttons -->
   <!-- phone: centred, on two lines when needed -->
@@ -53,6 +52,7 @@ OPEN QUESTIONS:
   <div class="dlg" id="off-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="off-t" aria-describedby="off-d"><h2 id="off-t"></h2><p id="off-d">Staff and students there won't be able to use ARM until it is switched on again.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep it on</button><button class="btn btn--danger" type="button" id="off-yes">Switch off</button></div></div></div>
 
 @@style
+#rows .sw { display: block; margin-left: auto; }
 .lead { color: var(--text-2); } .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 @media (max-width: 767px) { .toolbar .seg { display: flex; width: 100%; } .toolbar .tab { flex: 1; justify-content: center; } }
 
@@ -64,11 +64,10 @@ OPEN QUESTIONS:
   MANY.sort(function (a, b) { return a[0].localeCompare(b[0]); });
   var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "", none: "", rows: function () { return T.filter(function (x) { return f === "all" || x.on === (f === "on"); }); },
     cols: [{ h: "Institution", cell: function (x) { return '<div class="t1">' + esc(x.n) + "</div>" + (x.ok ? "" : '<div class="t2">Not in your institution security, so you can\'t switch it.</div>'); } },
-      { h: "ARM", w: "120px", top: true, cell: function (x) { return '<span class="badge ' + (x.on ? 'b-success">On' : 'b-neutral">Off') + "</span>"; } }],
-    actsW: "144px", acts: function (x) { return x.ok ? '<button class="btn btn--sm" type="button" data-i="' + T.indexOf(x) + '" aria-label="Switch ' + (x.on ? "off" : "on") + " ARM for " + esc(x.n) + '">Switch ' + (x.on ? "off" : "on") + "</button>" : ""; } });
+      { h: "ARM", w: "120px", top: true, right: true, cell: function (x) { return '<button class="sw" type="button" role="switch" data-own data-i="' + T.indexOf(x) + '" aria-checked="' + x.on + '" aria-label="ARM for ' + esc(x.n) + '"' + (x.ok ? "" : " disabled") + "></button>"; } }] });
   function draw() { var n = T.filter(function (x) { return x.on; }).length; $("#seg").innerHTML = [["on", "Active", n], ["off", "Inactive", T.length - n], ["all", "All", T.length]].map(function (x) { return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (x[0] === f) + '">' + x[1] + '<span class="count">' + x[2] + "</span></button>"; }).join(""); list.draw(); empty(); }
   function empty() { var e = $("#rows .empty span"); if (e) e.textContent = T.length ? "No institutions with ARM " + f : "No institutions"; }
-  function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; draw(); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
+  function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; draw(); var b = $('[data-i="' + T.indexOf(x) + '"]'); if (b) b.focus({ preventScroll: true }); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
   function ask(x) { cur = x; $("#off-t").textContent = "Switch off ARM for " + x.n + "?"; SM.open("off-dlg"); }
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) { var x = T[+b.getAttribute("data-i")]; if (x.on) ask(x); else flip(x, true); } });
   $("#off-yes").addEventListener("click", function () { SM.close("off-dlg"); flip(cur, false); });

@@ -410,6 +410,7 @@ td.act { text-align: right; } .rowacts { display: inline-flex; align-items: cent
 .crow input[type="checkbox"]:indeterminate { border-color: var(--primary); background: linear-gradient(#fff, #fff) center / 8px 2px no-repeat, var(--primary); }
 
 
+#rows .sw { display: block; margin-left: auto; }
 .lead { color: var(--text-2); } .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 @media (max-width: 767px) { .toolbar .seg { display: flex; width: 100%; } .toolbar .tab { flex: 1; justify-content: center; } }
 </style>
@@ -459,13 +460,12 @@ td.act { text-align: right; } .rowacts { display: inline-flex; align-items: cent
   <!-- ui-next: ErrorState | title "Couldn't load institutions", message "Check your connection and try again.", onRetry: asks for the page's data again -->
   <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load institutions</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
   <!-- ui-next: Card -->
-  <!-- ui-next: Table | columns Institution, ARM, and a last one with only a screen-reader heading "Actions"; in name order, no sorting -->
-  <!-- ui-next: Badge | "On" tone="success", "Off" tone="neutral", appearance="tint", size="sm" -->
-  <!-- ui-next: Button | variant="outline", size="sm", "Switch on" or "Switch off", accessible name "Switch on ARM for <institution>" -->
-  <!-- action: "Switch on" saves at once: toast variant="success" "ARM is on for <institution>". "Switch off" opens the ConfirmDialog first. Failed: nothing changes, toast variant="destructive" "Couldn't switch ARM on for <institution>. Try again." -->
-  <!-- rule: no Button for an institution outside the user's institution security; the line under its name says "Not in your institution security, so you can't switch it." -->
+  <!-- ui-next: Table | columns Institution and ARM (the Switch, on the right); in name order, no sorting -->
+  <!-- ui-next: Switch | checked when ARM is on; aria-label "ARM for <institution>" -->
+  <!-- action: turning it on saves at once: toast variant="success" "ARM is on for <institution>". Turning it off opens the ConfirmDialog first; the Switch stays on until "Switch off" is pressed there. Failed: the Switch stays as it was, toast variant="destructive" "Couldn't switch ARM on for <institution>. Try again." -->
+  <!-- rule: the Switch is disabled for an institution outside the user's institution security; the line under its name says "Not in your institution security, so you can't switch it." -->
   <!-- ui-next: EmptyState | "No institutions"; with a filter "No institutions with ARM on" or "No institutions with ARM off" -->
-  <!-- phone: below 1024px each row is a card: name, badge top right, the Button under them (its own width on a tablet, full width on a phone) -->
+  <!-- phone: below 1024px each row is a card: name on the left, the Switch on the right -->
   <section class="card panel" data-hide="loading error-loading" aria-label="Institutions"><div id="rows"></div></section>
   <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, the range and page buttons -->
   <!-- phone: centred, on two lines when needed -->
@@ -549,7 +549,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     var t = ev.target, b;
     if ((b = t.closest("[data-go]"))) { SM.set(b.getAttribute("data-go")); return; }
     if ((b = t.closest("[aria-controls]")) && document.getElementById(b.getAttribute("aria-controls")) && /menu|listbox|popover/.test(document.getElementById(b.getAttribute("aria-controls")).className)) { var m = document.getElementById(b.getAttribute("aria-controls")), was = m.hidden; closeFloat(); m.hidden = !was; b.setAttribute("aria-expanded", String(was)); if (was) SM.fit(m); return; }
-    if ((b = t.closest('.sw[role="switch"]')) && !b.disabled) { b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); SM.dirty(b.closest("[data-save]"), true); b.dispatchEvent(new CustomEvent("sw", { bubbles: true })); return; }
+    if ((b = t.closest('.sw[role="switch"]:not([data-own])')) && !b.disabled) { b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); SM.dirty(b.closest("[data-save]"), true); b.dispatchEvent(new CustomEvent("sw", { bubbles: true })); return; }
     if ((b = t.closest(".listbox [role=option]"))) { var lb = b.closest(".listbox"); if (!lb.hasAttribute("aria-multiselectable")) { $$("[role=option]", lb).forEach(function (o) { o.setAttribute("aria-selected", String(o === b)); }); var tr = $('[aria-controls="' + lb.id + '"] > span'); if (tr) { tr.textContent = b.getAttribute("data-label") || b.textContent.trim(); tr.classList.remove("ph"); } closeFloat(); } else b.setAttribute("aria-selected", String(b.getAttribute("aria-selected") !== "true")); SM.dirty(b.closest("[data-save]"), true); lb.dispatchEvent(new CustomEvent("pick", { bubbles: true, detail: b })); return; }
     if ((b = t.closest("[data-tab]"))) { var mn = b.closest("main"); if (mn) mn.style.minHeight = mn.offsetHeight + "px"; /* a shorter list must not pull the page up under the pointer */ $$("[data-tab]", b.parentNode).forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); }); b.dispatchEvent(new CustomEvent("tab", { bubbles: true, detail: b.getAttribute("data-tab") })); }
     if ((b = t.closest("[data-open]"))) { closeFloat(); SM.open(b.getAttribute("data-open")); return; }
@@ -605,11 +605,10 @@ document.addEventListener("DOMContentLoaded", function () { var n = SM.$(".secta
   MANY.sort(function (a, b) { return a[0].localeCompare(b[0]); });
   var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "", none: "", rows: function () { return T.filter(function (x) { return f === "all" || x.on === (f === "on"); }); },
     cols: [{ h: "Institution", cell: function (x) { return '<div class="t1">' + esc(x.n) + "</div>" + (x.ok ? "" : '<div class="t2">Not in your institution security, so you can\'t switch it.</div>'); } },
-      { h: "ARM", w: "120px", top: true, cell: function (x) { return '<span class="badge ' + (x.on ? 'b-success">On' : 'b-neutral">Off') + "</span>"; } }],
-    actsW: "144px", acts: function (x) { return x.ok ? '<button class="btn btn--sm" type="button" data-i="' + T.indexOf(x) + '" aria-label="Switch ' + (x.on ? "off" : "on") + " ARM for " + esc(x.n) + '">Switch ' + (x.on ? "off" : "on") + "</button>" : ""; } });
+      { h: "ARM", w: "120px", top: true, right: true, cell: function (x) { return '<button class="sw" type="button" role="switch" data-own data-i="' + T.indexOf(x) + '" aria-checked="' + x.on + '" aria-label="ARM for ' + esc(x.n) + '"' + (x.ok ? "" : " disabled") + "></button>"; } }] });
   function draw() { var n = T.filter(function (x) { return x.on; }).length; $("#seg").innerHTML = [["on", "Active", n], ["off", "Inactive", T.length - n], ["all", "All", T.length]].map(function (x) { return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (x[0] === f) + '">' + x[1] + '<span class="count">' + x[2] + "</span></button>"; }).join(""); list.draw(); empty(); }
   function empty() { var e = $("#rows .empty span"); if (e) e.textContent = T.length ? "No institutions with ARM " + f : "No institutions"; }
-  function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; draw(); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
+  function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; draw(); var b = $('[data-i="' + T.indexOf(x) + '"]'); if (b) b.focus({ preventScroll: true }); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
   function ask(x) { cur = x; $("#off-t").textContent = "Switch off ARM for " + x.n + "?"; SM.open("off-dlg"); }
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) { var x = T[+b.getAttribute("data-i")]; if (x.on) ask(x); else flip(x, true); } });
   $("#off-yes").addEventListener("click", function () { SM.close("off-dlg"); flip(cur, false); });

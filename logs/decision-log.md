@@ -2210,3 +2210,7 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 
 - User: the hover on the × in file type chips was ugly, a grey block as tall as the chip, touching the text and the border. The hover square is now 16px and sits 4px clear of the text and of the chip's edges; the area to click stays 24px. Shared by all removable chips in Settings, advisor, analytics and ARM admin pages.
 - User asked whether On / Off in a card that is not being edited should be disabled switches, then chose to keep the text.
+
+## 2026-12-28 (cont.) — Institutions: a switch in the row
+
+- User: the "Switch on" and "Switch off" buttons in the Institutions list look too much alike. They differed by one last word, and the On / Off badge beside them said the same thing again. Now each row has one Switch in place of the badge and the button; it is disabled where the institution is outside the user's security. Turning it off still asks first. The same on the ARM admin Institutions page.
