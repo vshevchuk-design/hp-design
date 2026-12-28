@@ -23,7 +23,7 @@ OPEN QUESTIONS:
   <h2 class="vh">Institution list</h2>
   <!-- ui-next: Text | as="p", secondary colour -->
   <p class="lead">Switch ARM on for each institution you run it for.</p>
-  <!-- ui-next: SegmentedTabs | "All", "On", "Off", each with a CountBadge; starts on "All" -->
+  <!-- ui-next: SegmentedTabs | "Active", "Inactive", "All", each with a CountBadge; starts on "All" -->
   <!-- action: shows only those institutions, at once and from page 1. An institution just switched leaves the list if it no longer fits -->
   <!-- rule: hidden when there are no institutions, while loading and after an error -->
   <!-- phone: the three share the full width -->
@@ -66,7 +66,7 @@ OPEN QUESTIONS:
     cols: [{ h: "Institution", cell: function (x) { return '<div class="t1">' + esc(x.n) + "</div>" + (x.ok ? "" : '<div class="t2">Not in your institution security, so you can\'t switch it.</div>'); } },
       { h: "ARM", w: "120px", top: true, cell: function (x) { return '<span class="badge ' + (x.on ? 'b-success">On' : 'b-neutral">Off') + "</span>"; } }],
     actsW: "144px", acts: function (x) { return x.ok ? '<button class="btn btn--sm" type="button" data-i="' + T.indexOf(x) + '" aria-label="Switch ' + (x.on ? "off" : "on") + " ARM for " + esc(x.n) + '">Switch ' + (x.on ? "off" : "on") + "</button>" : ""; } });
-  function draw() { var n = T.filter(function (x) { return x.on; }).length; $("#seg").innerHTML = [["all", "All", T.length], ["on", "On", n], ["off", "Off", T.length - n]].map(function (x) { return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (x[0] === f) + '">' + x[1] + '<span class="count">' + x[2] + "</span></button>"; }).join(""); list.draw(); empty(); }
+  function draw() { var n = T.filter(function (x) { return x.on; }).length; $("#seg").innerHTML = [["on", "Active", n], ["off", "Inactive", T.length - n], ["all", "All", T.length]].map(function (x) { return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (x[0] === f) + '">' + x[1] + '<span class="count">' + x[2] + "</span></button>"; }).join(""); list.draw(); empty(); }
   function empty() { var e = $("#rows .empty span"); if (e) e.textContent = T.length ? "No institutions with ARM " + f : "No institutions"; }
   function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; draw(); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
   function ask(x) { cur = x; $("#off-t").textContent = "Switch off ARM for " + x.n + "?"; SM.open("off-dlg"); }

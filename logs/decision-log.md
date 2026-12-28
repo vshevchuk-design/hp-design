@@ -2190,3 +2190,8 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 
 - User: card titles hardly differ from the names of the settings under them. Card title 16 → 18px (setting names stay 14px); titles that stand above a group of cards 18 → 20px, so the order stays clear. The shared card header changed, so other ARM pages that use it follow.
 - User: the "On this page" links are too big. 14 → 12px, the same as their label.
+
+## 2026-12-28 (cont.) — Institution tabs, and tabs that keep the scroll position
+
+- User asked why the Institutions tabs on General Advising were renamed. They read All / On / Off; the live page and every other Settings list read Active / Inactive / All. Now the same words and order, here and on the admin Institutions page. The badge in the row stays On / Off, as on the live page.
+- User: the page jumped when a tab was switched. A shorter list made the page shorter and the browser pulled it up. Now the page keeps its height when a tab is switched, on every page that uses the shared script; choosing another mockup state clears it.

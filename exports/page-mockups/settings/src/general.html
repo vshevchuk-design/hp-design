@@ -188,11 +188,12 @@ OPEN QUESTIONS:
       <!-- data: every institution, whether ARM is on for it, and whether it is in the user's institution security -->
       <section class="card" id="institutions" aria-labelledby="i-h">
         <div class="scard__head"><div><h2 id="i-h">Institutions</h2><p class="t2">Which institutions have ARM switched on. Switch on each one you run ARM for.</p></div></div>
-        <!-- ui-next: SegmentedTabs | "All", "On", "Off"; starts on "All" -->
+        <!-- ui-next: SegmentedTabs | "Active" (ARM is on), "Inactive" (ARM is off), "All"; starts on "All", the same words and order as every other Settings list -->
         <!-- action: shows only those institutions, at once and from page 1. Nothing is saved. An institution just switched leaves the list if it no longer fits the filter -->
         <!-- rule: hidden when there are no institutions at all -->
         <!-- phone: the three tabs share the full width -->
-        <div class="scard__tools" data-hide="empty"><div class="seg" role="tablist" aria-label="Show institutions"><button class="tab" role="tab" type="button" data-tab="all" aria-selected="true">All</button><button class="tab" role="tab" type="button" data-tab="on" aria-selected="false">On</button><button class="tab" role="tab" type="button" data-tab="off" aria-selected="false">Off</button></div></div>
+        <!-- rule: switching a tab keeps the scroll position. A shorter list leaves the page as tall as it was, so the tabs stay where they were pressed -->
+        <div class="scard__tools" data-hide="empty"><div class="seg" role="tablist" aria-label="Show institutions"><button class="tab" role="tab" type="button" data-tab="on" aria-selected="false">Active</button><button class="tab" role="tab" type="button" data-tab="off" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" aria-selected="true">All</button></div></div>
         <!-- ui-next: Table | columns Institution, ARM, and an unnamed one for the Button (screen readers hear "Actions"); in name order, no sorting -->
         <!-- ui-next: StatusBadge | "On" green, "Off" grey -->
         <!-- ui-next: Button | variant="outline", size="sm"; "Switch on" or "Switch off", with the institution in its aria-label -->
@@ -200,7 +201,7 @@ OPEN QUESTIONS:
         <!-- rule: no Button for an institution outside the user's institution security; the line under its name says "Not in your institution security, so you can't switch it." -->
         <!-- phone: below 1024px (tablet and phone) each row becomes a card: name on the left, badge top right, the Button under them (full width on a phone, its own width on a tablet) -->
         <div class="tablewrap mcards" id="inst"></div>
-        <!-- ui-next: EmptyState | "No institutions" when there are none (State "Empty"); "No institutions with ARM on" or "No institutions with ARM off" when the filter finds nothing (State "Filter finds nothing") -->
+        <!-- ui-next: EmptyState | "No institutions" when there are none (State "Empty"); "No active institutions" or "No inactive institutions" when the filter finds nothing (State "Filter finds nothing") -->
         <div class="empty" id="inst-empty" hidden><span></span></div>
         <!-- ui-next: TablePaginationControl | "Rows per page" on the left (20, 50, 100), range and page buttons on the right -->
         <!-- rule: shown only with more than 20 institutions (State "Many institutions"); the live page has no paging -->
@@ -236,7 +237,7 @@ OPEN QUESTIONS:
   function render() {
     var r = S.list.filter(function (x) { return S.f === "all" || x.on === (S.f === "on"); }), pages = Math.max(1, Math.ceil(r.length / S.rpp)); S.page = Math.min(S.page, pages);
     var st = (S.page - 1) * S.rpp, v = r.slice(st, st + S.rpp);
-    $("#inst").hidden = !r.length; $("#inst-empty").hidden = !!r.length; $("#inst-empty span").textContent = S.list.length ? "No institutions with ARM " + S.f : "No institutions";
+    $("#inst").hidden = !r.length; $("#inst-empty").hidden = !!r.length; $("#inst-empty span").textContent = S.list.length ? "No " + (S.f === "on" ? "active" : "inactive") + " institutions" : "No institutions";
     $("#inst").innerHTML = '<table class="inst"><colgroup><col><col class="c2"><col class="c3"></colgroup><thead><tr><th scope="col">Institution</th><th scope="col">ARM</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + v.map(function (x) {
       return '<tr><td><div class="t1">' + esc(x.n) + "</div>" + (x.ok ? "" : '<div class="t2">Not in your institution security, so you can\'t switch it.</div>') + '</td><td class="mc-top"><span class="badge ' + (x.on ? 'b-success">On' : 'b-neutral">Off') + '</span></td><td class="right mc-full">' + (x.ok ? '<button class="btn btn--sm" type="button" data-inst="' + S.list.indexOf(x) + '" aria-label="Switch ' + (x.on ? "off" : "on") + " ARM for " + esc(x.n) + '">Switch ' + (x.on ? "off" : "on") + "</button>" : "") + "</td></tr>"; }).join("") + "</tbody></table>";
     var f = $("#inst-foot"); f.hidden = S.list.length <= 20 || !r.length;

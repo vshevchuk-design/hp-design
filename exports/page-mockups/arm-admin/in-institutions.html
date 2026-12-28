@@ -444,7 +444,7 @@ td.act { text-align: right; } .rowacts { display: inline-flex; align-items: cent
 <h2 class="vh">Institution list</h2>
   <!-- ui-next: Text | as="p", secondary colour -->
   <p class="lead">Switch ARM on for each institution you run it for.</p>
-  <!-- ui-next: SegmentedTabs | "All", "On", "Off", each with a CountBadge; starts on "All" -->
+  <!-- ui-next: SegmentedTabs | "Active", "Inactive", "All", each with a CountBadge; starts on "All" -->
   <!-- action: shows only those institutions, at once and from page 1. An institution just switched leaves the list if it no longer fits -->
   <!-- rule: hidden when there are no institutions, while loading and after an error -->
   <!-- phone: the three share the full width -->
@@ -534,7 +534,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   function closeFloat(x) { $$(".menu, .listbox, .popover").forEach(function (m) { if (m !== x && !m.closest("[data-keep]")) { m.hidden = true; var b = m.id && $('[aria-controls="' + m.id + '"]'); if (b) b.setAttribute("aria-expanded", "false"); } }); }
   SM.closeFloat = closeFloat;
   SM.set = function (k) {
-    SM.state = k; document.body.setAttribute("data-state", k); closeFloat(); $$(".sheet, .dlg").forEach(function (x) { x.hidden = true; }); lock();
+    SM.state = k; $$("main").forEach(function (x) { x.style.minHeight = ""; }); document.body.setAttribute("data-state", k); closeFloat(); $$(".sheet, .dlg").forEach(function (x) { x.hidden = true; }); lock();
     $$("[data-go]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-go") === k)); });
     $$("[data-save]").forEach(function (c) { if (c._snap && (c.classList.contains("is-dirty") || c.classList.contains("is-editing"))) c.innerHTML = c._snap; c.classList.remove("is-editing"); SM.dirty(c, false); c.classList.remove("is-dirty"); if (!c._snap) snap(c); });
     $$("[data-show]").forEach(function (e) { e.hidden = e.getAttribute("data-show").split(/\s+/).indexOf(k) < 0; });
@@ -548,7 +548,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     if ((b = t.closest("[aria-controls]")) && document.getElementById(b.getAttribute("aria-controls")) && /menu|listbox|popover/.test(document.getElementById(b.getAttribute("aria-controls")).className)) { var m = document.getElementById(b.getAttribute("aria-controls")), was = m.hidden; closeFloat(); m.hidden = !was; b.setAttribute("aria-expanded", String(was)); if (was) SM.fit(m); return; }
     if ((b = t.closest('.sw[role="switch"]')) && !b.disabled) { b.setAttribute("aria-checked", String(b.getAttribute("aria-checked") !== "true")); SM.dirty(b.closest("[data-save]"), true); b.dispatchEvent(new CustomEvent("sw", { bubbles: true })); return; }
     if ((b = t.closest(".listbox [role=option]"))) { var lb = b.closest(".listbox"); if (!lb.hasAttribute("aria-multiselectable")) { $$("[role=option]", lb).forEach(function (o) { o.setAttribute("aria-selected", String(o === b)); }); var tr = $('[aria-controls="' + lb.id + '"] > span'); if (tr) { tr.textContent = b.getAttribute("data-label") || b.textContent.trim(); tr.classList.remove("ph"); } closeFloat(); } else b.setAttribute("aria-selected", String(b.getAttribute("aria-selected") !== "true")); SM.dirty(b.closest("[data-save]"), true); lb.dispatchEvent(new CustomEvent("pick", { bubbles: true, detail: b })); return; }
-    if ((b = t.closest("[data-tab]"))) { $$("[data-tab]", b.parentNode).forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); }); b.dispatchEvent(new CustomEvent("tab", { bubbles: true, detail: b.getAttribute("data-tab") })); }
+    if ((b = t.closest("[data-tab]"))) { var mn = b.closest("main"); if (mn) mn.style.minHeight = mn.offsetHeight + "px"; /* a shorter list must not pull the page up under the pointer */ $$("[data-tab]", b.parentNode).forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); }); b.dispatchEvent(new CustomEvent("tab", { bubbles: true, detail: b.getAttribute("data-tab") })); }
     if ((b = t.closest("[data-open]"))) { closeFloat(); SM.open(b.getAttribute("data-open")); return; }
     if ((b = t.closest("[data-close]"))) { SM.close(b.closest(".sheet, .dlg")); }
     if ((b = t.closest("[data-edit]"))) { var c = b.closest(".card"), on = !c.classList.contains("is-editing"); c.classList.toggle("is-editing", on); $$("[data-view]", c).forEach(function (x) { x.hidden = on; }); $$("[data-form]", c).forEach(function (x) { x.hidden = !on; }); b.hidden = on; var sf = $("[data-savefoot]", c); if (sf) sf.hidden = !on; return; }
@@ -604,7 +604,7 @@ document.addEventListener("DOMContentLoaded", function () { var n = SM.$(".secta
     cols: [{ h: "Institution", cell: function (x) { return '<div class="t1">' + esc(x.n) + "</div>" + (x.ok ? "" : '<div class="t2">Not in your institution security, so you can\'t switch it.</div>'); } },
       { h: "ARM", w: "120px", top: true, cell: function (x) { return '<span class="badge ' + (x.on ? 'b-success">On' : 'b-neutral">Off') + "</span>"; } }],
     actsW: "144px", acts: function (x) { return x.ok ? '<button class="btn btn--sm" type="button" data-i="' + T.indexOf(x) + '" aria-label="Switch ' + (x.on ? "off" : "on") + " ARM for " + esc(x.n) + '">Switch ' + (x.on ? "off" : "on") + "</button>" : ""; } });
-  function draw() { var n = T.filter(function (x) { return x.on; }).length; $("#seg").innerHTML = [["all", "All", T.length], ["on", "On", n], ["off", "Off", T.length - n]].map(function (x) { return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (x[0] === f) + '">' + x[1] + '<span class="count">' + x[2] + "</span></button>"; }).join(""); list.draw(); empty(); }
+  function draw() { var n = T.filter(function (x) { return x.on; }).length; $("#seg").innerHTML = [["on", "Active", n], ["off", "Inactive", T.length - n], ["all", "All", T.length]].map(function (x) { return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (x[0] === f) + '">' + x[1] + '<span class="count">' + x[2] + "</span></button>"; }).join(""); list.draw(); empty(); }
   function empty() { var e = $("#rows .empty span"); if (e) e.textContent = T.length ? "No institutions with ARM " + f : "No institutions"; }
   function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; draw(); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
   function ask(x) { cur = x; $("#off-t").textContent = "Switch off ARM for " + x.n + "?"; SM.open("off-dlg"); }
