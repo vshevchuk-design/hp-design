@@ -2200,3 +2200,8 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 
 - User: keep the small notes the live cards carry in a grey footer strip ("Usually set once at go-live.", "Changes save when you press Save.", who changed it last), but without the strip. They are now one quiet 12px line under the card, outside its border (`.undernote`), 8px below it, the same on all 31 cards that have one on the live pages. The Save sentence hides while the Save row is open. "Usually set once at go-live." moved there from the card description.
 - Page and card descriptions may run to 768px (was 640) so one word does not drop to a second line.
+
+## 2026-12-28 (cont.) — Settings fields go one under another
+
+- User: the Names card edited its two fields in one row while everything else in Settings is vertical. Decided: in every Settings card fields stack, label over field over hint, up to 640px wide (512px on Email and Texting, as its other fields). Side by side only for one answer in two parts: a number and its unit, from and to. Changed: Names, Contact details shown, Reminders (Text under Email), Microsoft Teams and Zoom credentials, Appointment settings. Side panels keep their own layout.
+- "Appointment settings" and the card titles near it are 18px like every other card title.
