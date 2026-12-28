@@ -876,14 +876,14 @@ var CH = (function () {
   };
   CH.columns = function (el, o) {
     var max = Math.max.apply(null, o.data.map(function (r) { return r.v; }).concat(1)), H = o.height || 240, top = o.data.findIndex(function (r) { return r.v === max; }), sum = o.data.reduce(function (a, r) { return a + r.v; }, 0), c = col(o.color);
-    var K = [RC.BarChart, { data: o.data, margin: { top: 24, right: o.avg && o.data.length > 2 ? 56 : 12, bottom: 0, left: 0 }, syncId: o.sync, syncMethod: "value", barCategoryGap: "24%" }, grid(), xAxis(o.x), yAxis(o, max), tip(o, { fill: "var(--surface-dim)" })];
+    var K = [RC.BarChart, { data: o.data, margin: { top: 24, right: o.avg && o.data.length > 2 ? 56 : 12, bottom: 0, left: 0 }, syncId: o.sync, syncMethod: "value", barCategoryGap: "24%" }, grid(), xAxis(o.x), yAxis(o, max), tip(o, { fill: "var(--surface-dim)", stroke: "none" })];
     K.push(h(RC.Bar, Object.assign({ dataKey: "v", name: o.unit, fill: c, maxBarSize: 24, radius: [4, 4, 0, 0], activeBar: { fill: c, fillOpacity: .8 } }, anim), h(RC.LabelList, { dataKey: "v", content: function (p) { return !p.value || (o.labels !== "all" && p.index !== top) ? null : h("text", { x: p.x + p.width / 2, y: p.y - 8, textAnchor: "middle", fontSize: 12, fontWeight: 700, fill: "var(--text)" }, (o.fmt || CH.n)(p.value)); } })));
     if (o.avg && o.data.length > 2) K.push(avgLine(sum / o.data.length, o));
     CH.mount(el, box(H, h.apply(null, K)));
   };
   CH.stack = function (el, o) {
     var max = Math.max.apply(null, o.data.map(function (r) { return o.series.reduce(function (a, s) { return a + (r[s.key] || 0); }, 0); }).concat(1)), n = o.series.length;
-    var K = [RC.BarChart, { data: o.data, margin: { top: 8, right: 12, bottom: 0, left: 0 }, syncId: o.sync, syncMethod: "value", barCategoryGap: "24%" }, grid(), xAxis(o.x), yAxis(o, max), tip(o, { fill: "var(--surface-dim)" })];
+    var K = [RC.BarChart, { data: o.data, margin: { top: 8, right: 12, bottom: 0, left: 0 }, syncId: o.sync, syncMethod: "value", barCategoryGap: "24%" }, grid(), xAxis(o.x), yAxis(o, max), tip(o, { fill: "var(--surface-dim)", stroke: "none" })];
     o.series.forEach(function (s, i) { K.push(h(RC.Bar, Object.assign({ stackId: "a", dataKey: s.key, name: s.name, fill: col(s.color), maxBarSize: 24, shape: function (p) { var g = i ? 2 : 0; return p.height > g ? h(RC.Rectangle, { x: p.x, y: p.y, width: p.width, height: p.height - g, fill: p.fill, radius: i === n - 1 ? [4, 4, 0, 0] : 0 }) : null; } }, anim))); });
     CH.mount(el, h("div", null, CH.legend(o.series), box(o.height || 240, h.apply(null, K))));
   };
@@ -894,7 +894,7 @@ var CH = (function () {
   function rows(el, o, D) {
     var sum = o.data.reduce(function (a, r) { return a + r.value; }, 0), max = o.max || Math.max.apply(null, D.map(function (r) { return r.rest ? 0 : r.value; }).concat(1)), c = col(o.color); // "Other" is many together: its number is shown, its bar is not, so it never sets the scale
     if (o.share && !o.max) o = Object.assign({}, o); D = D.map(function (r) { return Object.assign({ tip: o.share ? CH.pct(r.value, sum) + " of " + CH.n(sum) : r.sub, bar: r.rest ? max * 1e-6 : Math.max(r.value, max * 1e-6) /* never 0: Recharts drops the label of an empty bar */, fill: r.color ? col(r.color) : c }, r); });
-    CH.mount(el, box(D.length * 48, h(RC.BarChart, { layout: "vertical", data: D, margin: { top: 8, right: 0, bottom: -8, left: 0 }, barSize: 8 }, h(RC.XAxis, { type: "number", hide: true, domain: [0, max] }), h(RC.YAxis, { type: "category", dataKey: "name", hide: true, width: 0 }), tip(o, { fill: "none" }),
+    CH.mount(el, box(D.length * 48, h(RC.BarChart, { layout: "vertical", data: D, margin: { top: 8, right: 0, bottom: -8, left: 0 }, barSize: 8 }, h(RC.XAxis, { type: "number", hide: true, domain: [0, max] }), h(RC.YAxis, { type: "category", dataKey: "name", hide: true, width: 0 }), tip(o, false),
       h(RC.Bar, Object.assign({ dataKey: "bar", name: o.unit, radius: 4, background: { fill: "var(--c-track)", radius: 4 }, activeBar: { fillOpacity: .8 }, minPointSize: function (v) { return v > max * 1e-5 ? 8 : 0; } }, anim), h(RC.LabelList, { dataKey: "bar", content: function (p) { return h(Row, Object.assign({}, p, { data: D, o: o, sum: sum })); } })))));
   }
   CH.bars = function (el, o) {
