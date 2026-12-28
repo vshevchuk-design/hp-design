@@ -300,6 +300,9 @@ body { min-height: 100vh; }
 .phead h1 { font-size: 24px; line-height: 32px; font-weight: 600; } .phead p { margin-top: 4px; color: var(--text-2); max-width: 768px; text-wrap: pretty; }
 .jump { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 12px; margin-top: -8px; } .jump > span { color: var(--text-2); font-size: 12px; } .jump a { font-weight: 500; line-height: 24px; }
 .stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+/* a note about the whole card: under it, on the page, no box of its own. 8px from its card, the usual gap to the next */
+.undernote { margin: -16px 24px 0; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.card:has([data-savefoot]:not([hidden])) + .undernote > [data-savehint], .card:has([data-savefoot]:not([hidden])) + .undernote:not(:has(> :not([data-savehint]))) { display: none; }
 .card { min-width: 0; scroll-margin-top: calc(var(--mkh, 0px) + 80px); }
 .scard__head { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .scard__head > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .scard__head p { max-width: 768px; text-wrap: pretty; } .scard__head .btn { flex: none; }
@@ -332,7 +335,7 @@ body { min-height: 100vh; }
 }
 @media (max-width: 767px) {
   .topbar { padding: 0 16px; gap: 8px; } .topbar .btn .hide-sm { display: none; } .topbar .btn { width: 40px; padding: 0; }
-  .smain { padding: 24px 16px 48px; gap: 16px; } .stack { gap: 16px; }
+  .smain { padding: 24px 16px 48px; gap: 16px; } .stack { gap: 16px; } .undernote { margin: -8px 0 0; }
   .phead { flex-direction: column; } .jump { display: none; }
   .card { margin: 0 -16px; border-left: 0; border-right: 0; border-radius: 0; }
   .scard__head { flex-wrap: wrap; padding: 16px; } .scard__tools { padding: 0 16px 16px; } .dl { padding: 0 16px 16px; grid-template-columns: 1fr; gap: 4px; } .dl dd + dt { margin-top: 8px; }
@@ -395,12 +398,12 @@ body { min-height: 100vh; }
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .sheet__head h2 { flex: 1; } .sheet__head .iconbtn { margin: -4px -8px 0 0; } .sheet__foot { justify-content: flex-end; }
 .dlg__win p { color: var(--text-2); } .fields { display: flex; flex-direction: column; gap: 20px; padding: 0 24px 24px; } .fields > * { max-width: 512px; }
-.cardalert { padding: 0 24px 20px; } .cardnote { padding: 12px 24px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-2); }
+.cardalert { padding: 0 24px 20px; }
 .vline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .tf:has(input[readonly]) { background: #f5f6f7; } .tf input[readonly] { color: var(--text-2); }
 .srow > .rowctl { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 767px) {
-  .fields { padding: 0 16px 16px; } .fields > * { max-width: none; } .cardalert { padding: 0 16px 16px; } .cardnote { padding: 12px 16px; }
+  .fields { padding: 0 16px 16px; } .fields > * { max-width: none; } .cardalert { padding: 0 16px 16px; }
   .srow, .field, .srow__text { position: relative; } .infopos:has(.popover) { position: static; } .infopos .popover { left: 0; right: 0; width: auto; max-width: none; top: 28px; }
   .sheet__head, .sheet__body, .sheet__foot { padding-left: 16px; padding-right: 16px; } .sheet__foot .btn, .dlg__foot .btn { flex: 1 1 0; }
 }
@@ -498,7 +501,7 @@ body { min-height: 100vh; }
       <!-- ui-next: Card -->
       <!-- data: whether email is on, the address types, and who last changed email and texting -->
       <section class="card" id="email" data-save aria-labelledby="em-h">
-        <div class="scard__head"><div><h2 id="em-h">Email</h2><p class="t2">The email switch and the address types used for every message. Usually set once at go-live.</p></div>
+        <div class="scard__head"><div><h2 id="em-h">Email</h2><p class="t2">The email switch and the address types used for every message.</p></div>
           <div class="scard__acts">
             <!-- ui-next: Button | variant="outline", size="sm" -->
             <!-- action: opens the "Send a test email" window -->
@@ -531,7 +534,6 @@ body { min-height: 100vh; }
         <!-- ui-next: Text | as="p", small, secondary -->
         <!-- data: the person and the time of the last change to email or texting, in the user's own time zone -->
         <!-- rule: hidden when nothing has been changed yet -->
-        <p class="cardnote" data-hide="not-set-up">Email and texting last changed by Dana Whitfield on December 18, 2026, 9:58 PM</p>
         <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
         <!-- state: Cancel and Save while the card is being edited or has changes that aren't saved; the Badge only once something has changed. The same row is used by every settings card -->
         <!-- rule: leaving the page with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
@@ -539,6 +541,8 @@ body { min-height: 100vh; }
         <!-- action: Cancel puts every value back as last saved and closes editing. Save saves only this card. Worked: editing closes, toast variant="success" "Email saved". Failed: the card stays open with the changes, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Email saved">Save email</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border -->
+      <p class="undernote"><span>Usually set once at go-live.</span> <span data-hide="not-set-up">Email and texting last changed by Dana Whitfield on December 18, 2026, 9:58 PM.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: the email server and its status; whether student replies go to the advisor; the email quiet hours of this institution -->
@@ -566,11 +570,13 @@ body { min-height: 100vh; }
         <!-- card save row, as in Email; appears only after a change (State "Unsaved"). Success toast "Replies and quiet hours saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Replies and quiet hours saved">Save replies and quiet hours</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <p class="undernote"><span data-savehint>Changes save when you press Save.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: the phone types used for staff and students -->
       <section class="card" id="phone-numbers" data-save aria-labelledby="pn-h">
-        <div class="scard__head"><div><h2 id="pn-h">Phone numbers</h2><p class="t2">The phone types used in appointment emails, calendar invites and texts, whether or not texting is on. Usually set once at go-live.</p></div>
+        <div class="scard__head"><div><h2 id="pn-h">Phone numbers</h2><p class="t2">The phone types used in appointment emails, calendar invites and texts, whether or not texting is on.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
           <!-- action: swaps the summary for the fields, in place -->
           <button class="btn btn--sm" type="button" data-edit aria-label="Edit phone numbers"><i data-ic="edit"></i>Edit</button></div>
@@ -586,11 +592,13 @@ body { min-height: 100vh; }
         <!-- card save row, as in Email. Success toast "Phone numbers saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Phone numbers saved">Save phone numbers</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border -->
+      <p class="undernote"><span>Usually set once at go-live.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: whether texting is on and the Twilio connection. The auth token itself is never sent to the page: only whether one is saved -->
       <section class="card" id="texting" data-save aria-labelledby="tx-h">
-        <div class="scard__head"><div><h2 id="tx-h">Texting</h2><p class="t2">The Twilio connection used for every text. Usually set once at go-live.</p></div>
+        <div class="scard__head"><div><h2 id="tx-h">Texting</h2><p class="t2">The Twilio connection used for every text.</p></div>
           <div class="scard__acts">
             <!-- ui-next: Button | variant="outline", size="sm" -->
             <!-- action: opens the "Send a test text" window -->
@@ -624,6 +632,8 @@ body { min-height: 100vh; }
         <!-- card save row, as in Email. Success toast "Texting saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Texting saved">Save texting</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border -->
+      <p class="undernote"><span>Usually set once at go-live.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: the Twilio status; whether this institution sends appointment texts; its text quiet hours -->
@@ -641,11 +651,13 @@ body { min-height: 100vh; }
         <!-- card save row, as in Email; appears only after a change. Success toast "Appointment texts saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Appointment texts saved">Save appointment texts</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <p class="undernote"><span data-savehint>Changes save when you press Save.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: which PeopleSoft phone and email types are shown for advisors and for students -->
       <section class="card" id="contact-details" data-save aria-labelledby="cd-h">
-        <div class="scard__head"><div><h2 id="cd-h">Contact details shown</h2><p class="t2">Which PeopleSoft phone number and email address appear on screen. This doesn't change where ARM sends messages: the types in Email and Phone numbers do. Usually set once at go-live.</p></div>
+        <div class="scard__head"><div><h2 id="cd-h">Contact details shown</h2><p class="t2">Which PeopleSoft phone number and email address appear on screen. This doesn't change where ARM sends messages: the types in Email and Phone numbers do.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
           <!-- action: swaps the summary for the fields, in place -->
           <button class="btn btn--sm" type="button" data-edit aria-label="Edit contact details shown"><i data-ic="edit"></i>Edit</button></div>
@@ -660,6 +672,8 @@ body { min-height: 100vh; }
         <!-- card save row, as in Email. Success toast "Contact details saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Contact details saved">Save contact details</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border -->
+      <p class="undernote"><span>Usually set once at go-live.</span></p>
     </div>
 
     <!-- ui-next: DialogWindow | title "Send a test email"; footer: Cancel (variant="outline"), Send (variant="primary") -->

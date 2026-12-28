@@ -301,6 +301,9 @@ body { min-height: 100vh; }
 .phead h1 { font-size: 24px; line-height: 32px; font-weight: 600; } .phead p { margin-top: 4px; color: var(--text-2); max-width: 768px; text-wrap: pretty; }
 .jump { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 12px; margin-top: -8px; } .jump > span { color: var(--text-2); font-size: 12px; } .jump a { font-weight: 500; line-height: 24px; }
 .stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+/* a note about the whole card: under it, on the page, no box of its own. 8px from its card, the usual gap to the next */
+.undernote { margin: -16px 24px 0; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.card:has([data-savefoot]:not([hidden])) + .undernote > [data-savehint], .card:has([data-savefoot]:not([hidden])) + .undernote:not(:has(> :not([data-savehint]))) { display: none; }
 .card { min-width: 0; scroll-margin-top: calc(var(--mkh, 0px) + 80px); }
 .scard__head { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .scard__head > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .scard__head p { max-width: 768px; text-wrap: pretty; } .scard__head .btn { flex: none; }
@@ -333,7 +336,7 @@ body { min-height: 100vh; }
 }
 @media (max-width: 767px) {
   .topbar { padding: 0 16px; gap: 8px; } .topbar .btn .hide-sm { display: none; } .topbar .btn { width: 40px; padding: 0; }
-  .smain { padding: 24px 16px 48px; gap: 16px; } .stack { gap: 16px; }
+  .smain { padding: 24px 16px 48px; gap: 16px; } .stack { gap: 16px; } .undernote { margin: -8px 0 0; }
   .phead { flex-direction: column; } .jump { display: none; }
   .card { margin: 0 -16px; border-left: 0; border-right: 0; border-radius: 0; }
   .scard__head { flex-wrap: wrap; padding: 16px; } .scard__tools { padding: 0 16px 16px; } .dl { padding: 0 16px 16px; grid-template-columns: 1fr; gap: 4px; } .dl dd + dt { margin-top: 8px; }
@@ -496,7 +499,7 @@ body { min-height: 100vh; }
       <!-- ui-next: Card -->
       <!-- data: the institution's own words for "advisor" and "advisee", if it set any -->
       <section class="card" id="names" data-save aria-labelledby="n-h">
-        <div class="scard__head"><div><h2 id="n-h">Names</h2><p class="t2">The words ARM uses for the two sides of an advising relationship. Usually set once at go-live.</p></div>
+        <div class="scard__head"><div><h2 id="n-h">Names</h2><p class="t2">The words ARM uses for the two sides of an advising relationship.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
           <!-- action: swaps the summary for the fields, in place. Nothing is saved until "Save names" -->
           <button class="btn btn--sm" type="button" data-edit aria-label="Edit names"><i data-ic="edit"></i>Edit</button></div>
@@ -526,11 +529,13 @@ body { min-height: 100vh; }
           <!-- action: saves only this card. Worked: editing closes, the summary shows the new words, toast variant="success" "Names saved". Failed: the card stays open with the changes, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
           <button class="btn btn--primary" type="button" data-dosave="Names saved">Save names</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border -->
+      <p class="undernote"><span>Usually set once at go-live.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: whether students can search all advisors, and whether students with no advisor see a message -->
       <section class="card" id="students-and-advisors" data-save aria-labelledby="s-h">
-        <div class="scard__head"><div><h2 id="s-h">Students and advisors</h2><p class="t2">What students see when they look for an advisor. Usually set once at go-live.</p></div>
+        <div class="scard__head"><div><h2 id="s-h">Students and advisors</h2><p class="t2">What students see when they look for an advisor.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
           <!-- action: swaps the summary for the switches, in place -->
           <button class="btn btn--sm" type="button" data-edit aria-label="Edit students and advisors"><i data-ic="edit"></i>Edit</button></div>
@@ -550,6 +555,8 @@ body { min-height: 100vh; }
         <!-- card save row, as in Names. Success toast "Students and advisors saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Students and advisors saved">Save students and advisors</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border -->
+      <p class="undernote"><span>Usually set once at go-live.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: the largest attachment and its unit, and the list of allowed file types -->
@@ -580,6 +587,8 @@ body { min-height: 100vh; }
         <!-- card save row, as in Names; appears only after something changes. Success toast "Attachments saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Attachments saved">Save attachments</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <p class="undernote"><span data-savehint>Changes save when you press Save.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: the three time limits. One set for every institution -->
@@ -595,6 +604,8 @@ body { min-height: 100vh; }
         <!-- card save row, as in Names; appears only after something changes. Success toast "Time limits saved" -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Time limits saved">Save time limits</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <p class="undernote" data-hide="loading error-loading error-part"><span data-savehint>Changes save when you press Save.</span></p>
       <!-- state: "One card failed", when one of the page's calls fails and the others work; drawn here for the time limits. The card keeps its heading and shows the error in place of its fields; the other cards work as usual -->
       <!-- ui-next: ErrorState | inside the Card. Title: time limits "Couldn't load the time limits", institutions "Couldn't load the institutions"; message "The other settings on this page still work."; onRetry: fetches only this card again -->
       <section class="card" data-show="error-part"><div class="scard__head"><h2>Student Lookup time limits</h2></div><div class="errst"><p class="errst__t">Couldn't load the time limits</p><p class="errst__m">The other settings on this page still work.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>

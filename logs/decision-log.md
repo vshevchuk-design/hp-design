@@ -2195,3 +2195,8 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 
 - User asked why the Institutions tabs on General Advising were renamed. They read All / On / Off; the live page and every other Settings list read Active / Inactive / All. Now the same words and order, here and on the admin Institutions page. The badge in the row stays On / Off, as on the live page.
 - User: the page jumped when a tab was switched. A shorter list made the page shorter and the browser pulled it up. Now the page keeps its height when a tab is switched, on every page that uses the shared script; choosing another mockup state clears it.
+
+## 2026-12-28 (cont.) — Notes under Settings cards
+
+- User: keep the small notes the live cards carry in a grey footer strip ("Usually set once at go-live.", "Changes save when you press Save.", who changed it last), but without the strip. They are now one quiet 12px line under the card, outside its border (`.undernote`), 8px below it, the same on all 31 cards that have one on the live pages. The Save sentence hides while the Save row is open. "Usually set once at go-live." moved there from the card description.
+- Page and card descriptions may run to 768px (was 640) so one word does not drop to a second line.

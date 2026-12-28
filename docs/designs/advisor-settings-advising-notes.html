@@ -298,6 +298,9 @@ body { min-height: 100vh; }
 .phead h1 { font-size: 24px; line-height: 32px; font-weight: 600; } .phead p { margin-top: 4px; color: var(--text-2); max-width: 768px; text-wrap: pretty; }
 .jump { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 12px; margin-top: -8px; } .jump > span { color: var(--text-2); font-size: 12px; } .jump a { font-weight: 500; line-height: 24px; }
 .stack { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+/* a note about the whole card: under it, on the page, no box of its own. 8px from its card, the usual gap to the next */
+.undernote { margin: -16px 24px 0; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.card:has([data-savefoot]:not([hidden])) + .undernote > [data-savehint], .card:has([data-savefoot]:not([hidden])) + .undernote:not(:has(> :not([data-savehint]))) { display: none; }
 .card { min-width: 0; scroll-margin-top: calc(var(--mkh, 0px) + 80px); }
 .scard__head { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .scard__head > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .scard__head p { max-width: 768px; text-wrap: pretty; } .scard__head .btn { flex: none; }
@@ -330,7 +333,7 @@ body { min-height: 100vh; }
 }
 @media (max-width: 767px) {
   .topbar { padding: 0 16px; gap: 8px; } .topbar .btn .hide-sm { display: none; } .topbar .btn { width: 40px; padding: 0; }
-  .smain { padding: 24px 16px 48px; gap: 16px; } .stack { gap: 16px; }
+  .smain { padding: 24px 16px 48px; gap: 16px; } .stack { gap: 16px; } .undernote { margin: -8px 0 0; }
   .phead { flex-direction: column; } .jump { display: none; }
   .card { margin: 0 -16px; border-left: 0; border-right: 0; border-radius: 0; }
   .scard__head { flex-wrap: wrap; padding: 16px; } .scard__tools { padding: 0 16px 16px; } .dl { padding: 0 16px 16px; grid-template-columns: 1fr; gap: 4px; } .dl dd + dt { margin-top: 8px; }
@@ -394,8 +397,8 @@ body { min-height: 100vh; }
 .ed__tb svg { width: 18px; height: 18px; } .ed__tb .ed__txt svg { width: 16px; height: 16px; } .ed__tb .sep { width: 1px; height: 16px; background: var(--border); } .ed__tb .listbox, .ed__tb .menu { right: auto; min-width: 200px; } .ed__tb .menu { left: auto; right: 0; }
 .ed__txtarea { min-height: 160px; max-height: 300px; overflow-y: auto; padding: 12px; outline: none; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; } .ed__txtarea p + p { margin-top: 8px; }
 .code { padding: 0 4px; border-radius: 4px; background: var(--sunken); font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
-.lastfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; padding: 12px 24px; border-top: 1px solid var(--border); } .lastfoot > .t2 { margin-right: auto; } .lastfoot > .scard__foot { padding: 0; border: 0; }
-@media (max-width: 767px) { .fbody { padding: 16px; } .lastfoot { padding: 12px 16px; } .lastfoot > .scard__foot { flex: 1 0 100%; } .ed__tb .menu { right: auto; left: 0; } }
+
+@media (max-width: 767px) { .fbody { padding: 16px; } .ed__tb .menu { right: auto; left: 0; } }
 </style>
 </head>
 <body>
@@ -491,6 +494,8 @@ body { min-height: 100vh; }
           <!-- action: saves only this card. Worked: the row goes away, toast variant="success" "Sharing saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
           <button class="btn btn--primary" type="button" data-dosave="Sharing saved">Save sharing</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <p class="undernote"><span data-savehint>Changes save when you press Save.</span></p>
 
       <!-- ui-next: Card -->
       <!-- data: whether the email is sent, its sender, subject, link text and message, and who last changed it -->
@@ -523,10 +528,11 @@ body { min-height: 100vh; }
         <!-- ui-next: Text | small, grey: "Last changed by {name} on {date}, {time}." -->
         <!-- state: always there once somebody has saved this card; right after a save it reads "Last changed by you just now." -->
         <!-- phone: the save buttons go under it, full width -->
-        <div class="lastfoot"><p class="t2" id="last">Last changed by Dana Whitfield on 18 Dec 2026, 21:58.</p>
-          <!-- card save row, as in Notes students can see. Success toast "Email saved" -->
-          <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Email saved">Save email</button></div></div>
+                  <!-- card save row, as in Notes students can see. Success toast "Email saved" -->
+          <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="Email saved">Save email</button></div>
       </section>
+      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <p class="undernote"><span id="last">Last changed by Dana Whitfield on 18 Dec 2026, 21:58.</span> <span data-savehint>Changes save when you press Save.</span></p>
     </div>
   </main>
 </div>
