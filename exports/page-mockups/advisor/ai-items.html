@@ -433,7 +433,7 @@ td.act { text-align: right; } .rowacts { display: inline-flex; align-items: cent
 .afil .select { width: auto; min-width: 0; max-width: 280px; background: var(--surface); } .afil .select:hover { background: var(--surface-dim); } .afil .select > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .afil .select.is-set { border-color: var(--primary); background: var(--row-selected); color: var(--primary-text); font-weight: 600; } .afil .select.is-set > svg { color: var(--primary); } .select[aria-expanded="true"] > svg:not(:last-child) { transform: none; } .select > .count { flex: none; background: var(--primary); color: #fff; }
 @media (min-width: 768px) and (max-width: 1023px) { .afil:has(#rangebar:not([hidden])) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); justify-content: start; } .afil:has(#rangebar:not([hidden])) > .pos { grid-row: 1; } .afil:has(#rangebar:not([hidden])) > .btn { grid-row: 2; grid-column: 1 / span 3; justify-self: start; }
-  .afil:has(#rangebar:not([hidden])) .select { padding: 0 8px; gap: 4px; } .afil #r-open > svg:first-child, .afil .yr { display: none; } }
+  .afil:has(#rangebar:not([hidden])) .select { padding: 0 8px; gap: 4px; } .afil .yr { display: none; } }
 .afil .popover { top: calc(100% + 4px); left: 0; } .afil .listbox { min-width: 180px; }
 .fpop { width: 300px; padding: 8px; } .fpop .search.search { width: 100%; margin-bottom: 8px; } .fpop__l { max-height: 264px; overflow-y: auto; } .fpop .crow { padding: 8px; border-radius: 4px; line-height: 20px; } .fpop .crow:hover { background: var(--neutral-hover); } .fpop__none { padding: 8px; color: var(--text-2); }
 .lbs { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 8px; background: var(--surface); border-bottom: 1px solid var(--border); } .lbs .search { width: 100%; }
@@ -915,7 +915,7 @@ document.addEventListener("DOMContentLoaded", function () { var n = SM.$(".secta
   function rtext() { var a = S.r[0], b = S.r[1]; return MON[a.getMonth()] + " " + a.getDate() + (a.getFullYear() !== b.getFullYear() ? ", " + a.getFullYear() : "") + " – " + fd(b); }
   function setR(n, end) { end = end || TOD; S.r = [new Date(end.getFullYear(), end.getMonth(), end.getDate() - n + 1), end]; }
   function r30() { return +S.r[1] === +TOD && Math.round((S.r[1] - S.r[0]) / DAY) === 29; }
-  function rng() { var b = $("#r-open"); b.innerHTML = ic("cal") + "<span>" + rtext().replace(/, (\d{4})$/, '<span class="yr">, $1</span>') + "</span>" + ic("chevD"); b.setAttribute("aria-label", "Created: " + rtext()); b.classList.toggle("is-set", !r30()); }
+  function rng() { var b = $("#r-open"); b.innerHTML = ic("cal") + "<span>" + rtext().replace(/, (\d{4})$/, '<span class="yr">, $1</span>') + "</span>"; b.setAttribute("aria-label", "Created: " + rtext()); b.classList.toggle("is-set", !r30()); }
   function calDraw() {
     function one(y, m, side) { var f = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), h = "Su Mo Tu We Th Fr Sa".split(" ").map(function (x) { return "<b>" + x + "</b>"; }).join(""), i; for (i = 0; i < f.getDay(); i++) h += "<span></span>";
       for (i = 1; i <= n; i++) { var x = new Date(y, m, i), a = S.p[0], b = S.p[1] || a, c = +x === +a || +x === +b ? "end" : x > a && x < b ? "mid" : ""; h += '<button type="button" data-day="' + (+x) + '" class="' + c + (+x === +TOD ? " today" : "") + '"' + (x > TOD ? " disabled" : "") + ' aria-label="' + fd(x) + '"' + (c ? ' aria-pressed="true"' : "") + ">" + i + "</button>"; }

@@ -2177,3 +2177,7 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User could not find his way between our overview pages and asked for one page laid out like the ARM Page Inventory. Built as Designs → Start here → All pages: the same groups, sections and page names, each row opens our prototype, in the right state or part of the page where there is one.
 - The inventory's live links, sign-in names and routes are left out: this repo is public.
 - Pages drawn outside the inventory and other products are added to the list automatically; the builder stops on a target that does not exist.
+
+## 2026-12-28 (cont.) — Date range field
+
+- User asked why the date range on Analytics looks like a dropdown. It had the chevron of the single DatePicker, and between 768 and 1023px the calendar icon was hidden, so only the chevron was left. Now as DateRangePicker: calendar icon at every width, no chevron (Analytics, Action Items). The DS arrows that step by a month are not on these pages.
