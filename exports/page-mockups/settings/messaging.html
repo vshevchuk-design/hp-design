@@ -556,7 +556,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     if (i.matches("[data-mf-p]")) return $$(".field, .crow input:checked", i).filter(function (x) { return x.matches("input") ? !x.closest(".field, .listbox, .popover:not([data-mf-p])") : mfSet(x); }).reduce(function (a, x) { return a + (x.matches("input") ? 1 : mfSet(x)); }, 0);
     if (i.hidden) return 0; if (i.hasAttribute("data-mf-on")) return $$('[aria-pressed="false"]', i).length ? 1 : 0;
     var s = $(".select", i), t = s && ($("span:not(.count):not(.vh)", s) || s), lb = $(".listbox", i), o = lb && $$("[role=option]", lb), tabs = $$("[data-tab]", i);
-    if (tabs.length) return tabs[0].getAttribute("aria-selected") === "true" ? 0 : 1; if (!lb && $$('[aria-pressed="true"]', i).length) return $$('[aria-pressed="true"]', i).length;
+    if (tabs.length) return tabs[0].getAttribute("aria-selected") === "true" ? 0 : 1; var pr = $$('[aria-pressed="true"]', i).filter(function (x) { return !x.closest(".drp"); }).length; if (!lb && pr) return pr;
     if ($$('input[type="date"], input[type="text"]', i).some(function (x) { return x.value && !x.closest(".listbox, .popover:not([data-mf-p])"); })) return 1;
     if (!s || s.disabled) return 0; var base = i.closest("[data-mf-base]"); if (base && base.getAttribute("data-mf-base") === t.textContent.trim()) return 0; if (s.classList.contains("is-set")) return 1; if (t.classList.contains("ph") || /^(All|Any|Anyone)\b/.test(t.textContent.trim())) return 0;
     return o && o.length && !lb.hasAttribute("aria-multiselectable") ? (o[0].getAttribute("aria-selected") === "true" ? 0 : 1) : s.hasAttribute("data-fk") || s.hasAttribute("data-ft") ? 0 : t.textContent.trim() ? 1 : 0;

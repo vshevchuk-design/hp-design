@@ -2170,3 +2170,4 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - Settings pages and Scheduling Admin keep Department outside the count of rows: it decides what the page is about, it does not narrow a list.
 - User approved bringing four small differences to the DS on the ARM pages (dialog radius, neutral badge, small Select padding, switch off colour).
 - User approved three phone changes: Settings drops the title that repeats the Section field; Sort in Student Lookup moves into Filters; filters that are on show only as a count, except in Student Lookup, where the chips stay in one scrolling line.
+- User: filters on Action Items must be the standard ones, as in Analytics ("good idea, but not standard"). The popover with three columns is gone from both Action Items pages: tabs and search, then one select per filter; chips removed. Rule added to PROJECT-INSTRUCTIONS.md.

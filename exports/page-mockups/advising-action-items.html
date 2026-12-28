@@ -17,7 +17,7 @@ DATA:
   - Students for the New dialog search; departments and people for Reassign; filter options (types, departments, people).
 ACTIONS:
   - Switch tabs: Open, Overdue, Closed. Pick the scope: Department, Assigned to me, Created by me.
-  - Search by student name or ID; filter by type, department, assignee (Filters popover); remove one filter chip or clear all.
+  - Search by student name or ID; filter by type, department and assignee (one filter each, several values); clear all filters.
   - Sort by Action item, Student, Created, Due (Closed: Closed instead of Due); rows per page; page through.
   - Open an action item in a Sheet (click the row): see details and comments, add a comment, edit / delete own comments, Close, Reassign, Delete.
   - From a row's menu: Close, Reassign, Delete.
@@ -29,7 +29,6 @@ ITEMS:
   - Action item row — Table row (768px+) / card (below 768px): Checkbox (Open and Overdue tabs, only when the advisor may change the item), type + department, student (Avatar, name, ID), assigned to (Avatar + name, "You", or a department), created (date + "by <name>" / "by you"), due (date + how far off / "No due date"; overdue in red), row menu. Closed tab: "Closed" (date + by) instead of Due, no checkbox, no menu.
   - Comment — in the Sheet, oldest first: author, "Initial" Badge on the first one, date and time, text (keeps line breaks), Edit / Delete IconButtons when allowed. Messages in the Comments note.
   - Filter option — a Checkbox row per type / department / person; any number.
-  - Filter chip — FilterChip per picked filter value, with a remove X.
   - Type option (New dialog) — one per type the advisor may create, A→Z.
 OPEN QUESTIONS:
   1. Who may change an item: the mockup lets the advisor Close / Reassign / Delete items of their own department(s) and items assigned to them — items they only created for another department are view + comment only (that matches the live page's rows without a menu). Confirm.
@@ -45,8 +44,8 @@ STATES (switcher order):
   Default: Open tab, Department scope, 66 open items, sorted by Created (newest first).
   Overdue: the 4 open items whose due date has passed.
   Closed: closed items; read-only rows.
-  Filters open: the Filters popover.
-  Filtered: Type "Advising Referral" + search "Adelson"; chips under the toolbar.
+  Filters open: the "All types" filter; on a phone the Filters Sheet.
+  Filtered: Type "Advising Referral" + search "Adelson"; the filter that is set is blue.
   Selected: three rows ticked; the bulk bar shows "3 selected · Close".
   Row menu: the menu of a row the advisor may change.
   Details: the Sheet of an overdue item with two comments (the advisor's own is editable).
@@ -135,7 +134,6 @@ html.locked, html.locked body { overflow: hidden; }
 
 /* Toolbar */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
-.toolbar__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .search { display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
 .search:hover { background: var(--surface-dim-hover); border-color: var(--border-strong); }
 .search:focus-within { border-color: var(--focus); }
@@ -143,7 +141,7 @@ html.locked, html.locked body { overflow: hidden; }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; font-size: 16px; }
 .search input::placeholder { color: var(--text-muted); }
 .search input::-webkit-search-cancel-button { display: none; }
-.search .clear { display: none; width: 20px; height: 20px; padding: 0; border: 0; background: none; color: var(--icon); cursor: pointer; }
+.search .clear { display: none; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: none; color: var(--icon); cursor: pointer; }
 .search.has-value .clear { display: inline-flex; }
 .is-disabled { opacity: .5; pointer-events: none; }
 .pos { position: relative; display: flex; }
@@ -155,9 +153,12 @@ html.locked, html.locked body { overflow: hidden; }
 .select > svg { width: 20px; height: 20px; color: var(--icon); transition: transform .12s; } /* DS Select md: 20px chevron */
 .select[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .select.is-invalid { border-color: var(--danger-text); }
-.filters-btn { height: 40px; background: var(--surface-dim); border-color: var(--border); font-weight: 400; }
-.filters-btn svg { color: var(--icon); }
-.filters-btn[aria-expanded="true"] { border-color: var(--focus); }
+/* filters in a row: the same look as on the Analytics pages */
+.frow { display: flex; align-items: center; gap: 8px; margin-top: -4px; min-width: 0; } .frow > .pos { min-width: 0; } .frow > .btn { flex: none; } .frow__l, .f-open { display: none; }
+.frow .select { width: auto; min-width: 0; max-width: 280px; background: var(--surface); } .frow .select:hover { background: var(--surface-dim); } .frow .listbox { min-width: 180px; } .select > .count { background: var(--primary); color: #fff; }
+.frow .select.is-set { border-color: var(--primary); background: var(--row-selected); color: var(--primary-text); font-weight: 600; } .frow .select.is-set > svg { color: var(--primary); }
+.fpop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 25; width: 300px; max-width: calc(100vw - 32px); padding: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); } .fpop .search { width: 100%; margin-bottom: 8px; }
+.fpop__l { max-height: 264px; overflow-y: auto; } .fpop__l label { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 8px; border-radius: 4px; line-height: 20px; cursor: pointer; } .fpop__l label:hover { background: var(--neutral-hover); } .fpop__l .cbx { width: 16px; } .fpop__none { margin: 0; padding: 8px; color: var(--text-2); }
 .listbox { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 100%; max-height: 320px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
 .listbox--up { top: auto; bottom: calc(100% + 4px); width: 72px; min-width: 72px; }
 .listbox--left { left: 0; right: auto; }
@@ -181,25 +182,9 @@ html.locked, html.locked body { overflow: hidden; }
 .cbx input:disabled + .box { background: var(--sunken); border-color: var(--border); }
 .cbx input:disabled { cursor: not-allowed; }
 
-/* Filters Popover */
-.pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 25; width: 760px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, 0.1); }
-.pop__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.pop__col { padding: 12px 8px; border-right: 1px solid var(--border); min-width: 0; }
-.pop__col:last-child { border-right: 0; }
-.pop__col h3 { margin: 0 8px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
-.pop__list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; }
-.pop__list label { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 8px; border-radius: 4px; cursor: pointer; }
-.pop__list label:hover { background: var(--neutral-hover); }
-.pop__list label span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.pop__foot { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-2); }
-
-/* FilterChip row */
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -4px; }
-.chip { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
-.chip small { font-weight: 400; color: var(--text-2); }
-.chip button { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--primary-text); cursor: pointer; }
-.chip button:hover { background: #c7dffc; }
-.chip svg { width: 16px; height: 16px; }
+/* phone: the Filters Sheet */
+.fs { position: fixed; inset: 0; z-index: 40; } .fs__p { position: absolute; left: 0; right: 0; bottom: 0; min-height: min(60%, 440px); max-height: 88%; display: flex; flex-direction: column; background: var(--surface); border-radius: 24px 24px 0 0; overflow: hidden; }
+.fs__h { display: flex; align-items: center; justify-content: space-between; padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--border); } .fs__h h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; } .fs__b { flex: 1; overflow-y: auto; padding: 16px; } .fs__f { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); } .fs__f .btn { flex: 1; }
 
 /* Card + bulk bar */
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
@@ -398,14 +383,10 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 @media (max-width: 767px) {
   .topbar { padding: 0 16px; }
   .wrap { padding: 16px 0; }
-  .toolbar, .chips, .foot { padding: 0 16px; }
+  .toolbar, .foot { padding: 0 16px; } .toolbar { gap: 12px 8px; } .toolbar .seg { flex: 1 0 100%; } .toolbar .seg .tab { flex: 1; } .toolbar .search { flex: 1 1 0; width: auto; min-width: 0; }
+  .f-open { display: inline-flex; } .f-open .count { background: var(--primary); color: #fff; } .f-open.is-set { border-color: var(--primary); background: var(--row-selected); color: var(--primary-text); } .f-open.is-set svg { fill: var(--primary); }
+  .frow { flex-direction: column; align-items: stretch; gap: 16px; margin: 0; } .frow > .pos { display: block; } .frow__l { display: block; margin-bottom: 4px; line-height: 20px; font-weight: 600; } .frow .select, .frow .select.is-set { width: 100%; max-width: none; border-color: var(--border); background: var(--surface-dim); color: var(--text); font-weight: 400; } .frow .select.is-set > svg { color: var(--icon); } .frow > .btn { display: none; } .frow .fpop, .frow .listbox { right: 0; width: auto; max-width: none; translate: none !important; }
   .panel { border-left: 0; border-right: 0; border-radius: 0; }
-  .toolbar__filters, .toolbar__filters > *, .search, .pos > .select { width: 100%; }
-  .pos > .filters-btn { width: 100%; }
-  .pop { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: none; border-radius: 12px 12px 0 0; }
-  .pop__cols { grid-template-columns: 1fr; max-height: 60vh; overflow-y: auto; }
-  .pop__col { border-right: 0; border-bottom: 1px solid var(--border); }
-  .pop__list { max-height: none; }
   .foot, .pager { justify-content: center; }
   .sheet__head, .sheet__body, .sheet__foot { padding-left: 16px; padding-right: 16px; }
   .dl { grid-template-columns: 96px minmax(0, 1fr); }
@@ -423,6 +404,8 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 </style>
 </head>
 <body>
+  <!-- phone only: the Filters Sheet; the row of filters moves into it below 768px -->
+  <div class="fs" id="fs" hidden><div class="scrim" data-fsx></div><div class="fs__p" role="dialog" aria-modal="true" aria-label="Filters"><div class="fs__h"><h2>Filters</h2><button class="iconbtn" type="button" data-fsx aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div><div class="fs__b" id="fs-b"></div><div class="fs__f"><button class="btn" type="button" data-fclear>Clear all</button><button class="btn btn--primary" type="button" data-fsx>Show results</button></div></div></div>
 
 <!-- mockup-only: state switcher, do not build -->
 <div class="mk" role="toolbar" aria-label="Mockup states">
@@ -468,8 +451,8 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
 
 <main class="wrap" id="main">
 
-  <!-- ui-next: Toolbar | one row on the page (not in a card): SegmentedTabs on the left; scope select, search and Filters on the right of the same row. No count heading — counts are on the tabs and in the pagination -->
-  <!-- phone: below 768px the row stacks: the tabs, then scope, search and Filters, each full width, 16px from the screen edges. On a desktop window too narrow for one row, the right group drops under the tabs -->
+  <!-- ui-next: Toolbar | two rows on the page (not in a card). First: SegmentedTabs on the left, search on the right. Second: the filters side by side, the same as on the Analytics pages. No count heading — counts are on the tabs and in the pagination -->
+  <!-- phone: below 768px two rows at most: the tabs, then the search with a Button "Filters" beside it. The filters go into a Sheet (from the bottom of the screen) with title "Filters", each under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0 -->
   <div class="toolbar">
     <!-- ui-next: SegmentedTabs | base size; tabs "Open" (CountBadge), "Overdue" (CountBadge, red fill — danger tone — whenever the count is above 0; hidden at 0), "Closed" (no count) -->
     <!-- data: tab kept in ?tab=; counts follow the scope, search and filters; "–" while loading -->
@@ -480,44 +463,34 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
       <button class="tab" role="tab" type="button" data-tab="overdue">Overdue <span class="count count--danger" id="c-overdue"></span></button>
       <button class="tab" role="tab" type="button" data-tab="closed">Closed</button>
     </div>
-    <div class="toolbar__filters" id="filters">
-      <!-- ui-next: SelectField | single, size base, accessible label "Show" (not shown — the value says what it filters), options: "My departments" (default), "Assigned to me", "Created by me" -->
-      <!-- rule: no visible label on purpose (agreed exception for toolbar filters whose value names what it filters) -->
-      <!-- data: kept in ?scope=. My departments = items of the advisor's departments + items assigned to them + items they created. Assigned to me = assigned to the advisor personally. Created by me = created by the advisor -->
-      <!-- action: reloads the list at once, page 1, selection cleared -->
-      <div class="pos" id="scope-field">
-        <span class="vh" id="scope-label">Show</span>
-        <button class="select" type="button" id="scope-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="scope-label scope-btn"><span id="scope-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
-        <ul class="listbox" id="scope-list" role="listbox" aria-labelledby="scope-label" hidden></ul>
-      </div>
-      <!-- ui-next: SearchField | size base, placeholder "Search student name or ID", accessible label "Search students" (not shown) -->
-      <!-- rule: no visible label on purpose: the agreed exception for search fields -->
-      <!-- data: kept in ?q= -->
-      <!-- action: filters as the user types (student first, last, full name or ID); X clears; page 1. Replaces the live page's "Student ID" select -->
-      <div class="search" id="search-box">
-        <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-        <label for="q" class="vh">Search students</label>
-        <input type="search" id="q" placeholder="Search student name or ID" autocomplete="off" />
-        <button class="clear" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
-      </div>
-      <!-- ui-next: Button | variant="outline", size="base", icon filter_list, label "Filters", CountBadge with the number of picked values (hidden at 0) -->
-      <!-- ui-next: Popover | opens under the button, right-aligned; three CheckboxGroups side by side: "Type" (every type), "Department" (every department), "Assigned to" (people and departments that have items); a footer with "<n> selected" and a "Clear all" link button -->
-      <!-- action: each tick filters the list at once (within a group any value matches; groups combine), page 1; ?type= / ?dept= / ?assignee= update. Closes on Esc or clicking outside. Replaces the live page's three filter selects -->
-      <!-- phone: below 768px the Popover opens as a bottom panel, full width, the three groups stacked -->
-      <div class="pos" id="flt-field">
-        <button class="btn filters-btn" type="button" id="flt-btn" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>Filters <span class="count" id="flt-n" hidden></span></button>
-        <div class="pop" id="flt-pop" role="dialog" aria-label="Filters" hidden>
-          <div class="pop__cols" id="flt-cols"></div>
-          <div class="pop__foot"><span id="flt-sum">No filters</span><button class="linkbtn" type="button" id="flt-clear">Clear all</button></div>
-        </div>
-      </div>
+    <!-- ui-next: SearchField | size base, placeholder "Search student name or ID", accessible label "Search students" (not shown) -->
+    <!-- rule: no visible label on purpose: the agreed exception for search fields -->
+    <!-- data: kept in ?q= -->
+    <!-- action: filters as the user types (student first, last, full name or ID); X clears; page 1. Replaces the live page's "Student ID" select -->
+    <div class="search" id="search-box">
+      <svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <label for="q" class="vh">Search students</label>
+      <input type="search" id="q" placeholder="Search student name or ID" autocomplete="off" />
+      <button class="clear" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
     </div>
+    <button class="btn f-open" type="button" id="f-open" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>Filters <span class="count" id="f-n" hidden></span></button>
   </div>
-
-  <!-- ui-next: FilterChip | one per picked filter value, under the toolbar: the group in grey ("Type:") + the value, with a remove X (aria-label "Remove filter <value>"); a "Clear all" link button at the end -->
-  <!-- rule: shown only when at least one filter is picked (the search text is not a chip — it is visible in its field) -->
-  <!-- action: X removes that value; Clear all removes every filter; the list reloads, page 1 -->
-  <div class="chips" id="chips" hidden></div>
+  <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label ("Type: all"). A filter that is set turns blue and shows its value, or its name and a CountBadge when several are chosen. There are no filter chips -->
+  <!-- action: every choice applies at once, page 1; ?scope= / ?type= / ?dept= / ?assignee= update. Closes on Esc or clicking outside. Replaces the live page's filter selects -->
+  <div class="frow" id="frow" role="group" aria-label="Filters">
+    <!-- ui-next: SelectField | single, size base, accessible label "Show", options: "My departments" (default), "Assigned to me", "Created by me" -->
+    <!-- data: kept in ?scope=. My departments = items of the advisor's departments + items assigned to them + items they created. Assigned to me = assigned to the advisor personally. Created by me = created by the advisor -->
+    <div class="pos" id="scope-field"><span class="frow__l" aria-hidden="true">Show</span><button class="select" type="button" id="scope-btn" data-pop="scope-list" aria-haspopup="listbox" aria-expanded="false"><span id="scope-value"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg></button>
+      <ul class="listbox listbox--left" id="scope-list" role="listbox" aria-label="Show" hidden></ul></div>
+    <!-- ui-next: MultiSelectCombobox | three: "All types", "All departments", "Anyone" (people and departments that have items). Each opens a Popover with a Checkbox per option, and a SearchField on top when there are more than 7 -->
+    <!-- rule: several values in one filter mean any of them; the filters work together -->
+    <div class="pos"><span class="frow__l" aria-hidden="true">Type</span><button class="select" type="button" data-pop="fp-type" aria-haspopup="dialog" aria-expanded="false"></button><div class="fpop" id="fp-type" role="dialog" aria-label="Type" hidden></div></div>
+    <div class="pos"><span class="frow__l" aria-hidden="true">Department</span><button class="select" type="button" data-pop="fp-dept" aria-haspopup="dialog" aria-expanded="false"></button><div class="fpop" id="fp-dept" role="dialog" aria-label="Department" hidden></div></div>
+    <div class="pos"><span class="frow__l" aria-hidden="true">Assigned to</span><button class="select" type="button" data-pop="fp-to" aria-haspopup="dialog" aria-expanded="false"></button><div class="fpop" id="fp-to" role="dialog" aria-label="Assigned to" hidden></div></div>
+    <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set -->
+    <!-- action: puts every filter back, also Show; the tab and the search stay -->
+    <button class="btn btn--ghost" type="button" id="f-clear" data-fclear hidden>Clear filters</button>
+  </div>
 
   <!-- ui-next: Card | flush (no padding); holds the bulk bar and the Table (or its ErrorState / SkeletonLine rows) -->
   <!-- phone: below 768px the card loses its side borders and rounded corners -->
@@ -759,13 +732,11 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     $$(".seg .tab").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === S.tab); });
     var b = base(), nOpen = b.filter(function (i) { return i.status === "open"; }).length, nOver = b.filter(overdue).length;
     $("#c-open").textContent = loading ? "–" : nOpen; $("#c-overdue").textContent = loading ? "–" : nOver; $("#c-overdue").hidden = !loading && !nOver;
-    $("#filters").hidden = err;
-    ["#scope-field", "#search-box", "#flt-field"].forEach(function (s) { $(s).classList.toggle("is-disabled", loading); });
-    $("#scope-value").textContent = SCOPES.filter(function (s) { return s[0] === S.scope; })[0][1];
+    ["#frow", "#search-box", "#f-open"].forEach(function (s) { $(s).hidden = err; });
+    ["#frow", "#search-box", "#f-open"].forEach(function (s) { $(s).classList.toggle("is-disabled", loading); });
     $("#q").value = S.q; $("#search-box").classList.toggle("has-value", !!S.q);
     var nf = S.f.type.length + S.f.dept.length + S.f.to.length;
-    $("#flt-n").hidden = !nf; $("#flt-n").textContent = nf; $("#flt-sum").textContent = nf ? nf + " selected" : "No filters";
-    renderChips();
+    drawFilters();
     $("#error").hidden = !err; $("#list").hidden = err;
 
     var all = list(), pages = Math.max(1, Math.ceil(all.length / S.rpp));
@@ -825,18 +796,33 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if (k === "dept") return TYPES.map(function (t) { return t[1]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
     var s = {}; ITEMS.forEach(function (it) { s[it.to[1]] = 1; }); return Object.keys(s).sort(function (a, b) { return a === ME ? -1 : b === ME ? 1 : a.localeCompare(b); });
   }
+  var ALLTXT = { type: "All types", dept: "All departments", to: "Anyone" };
+  function you(k, v) { return k === "to" && v === ME ? "You" : v; }
   function renderPop() {
-    $("#flt-cols").innerHTML = GROUPS.map(function (g) {
-      return '<fieldset class="pop__col" style="border:0;margin:0"><h3>' + g[1] + '</h3><ul class="pop__list">' + opts(g[0]).map(function (v) {
-        return '<li><label><span class="cbx"><input type="checkbox" data-flt="' + g[0] + '" value="' + esc(v) + '"' + (S.f[g[0]].indexOf(v) > -1 ? " checked" : "") + ">" + I.cb + "</span><span>" + esc(g[0] === "to" && v === ME ? "You" : v) + "</span></label></li>";
-      }).join("") + "</ul></fieldset>";
-    }).join("");
+    GROUPS.forEach(function (g) {
+      var k = g[0], op = opts(k);
+      $("#fp-" + k).innerHTML = (op.length > 7 ? '<div class="search"><svg class="search__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input type="text" data-fs placeholder="Search" aria-label="Search ' + g[1].toLowerCase() + '" /></div>' : "") + '<div class="fpop__l">' + op.map(function (v) {
+        return '<label><span class="cbx"><input type="checkbox" data-flt="' + k + '" value="' + esc(v) + '">' + I.cb + "</span><span>" + esc(you(k, v)) + "</span></label>";
+      }).join("") + '</div><p class="fpop__none" hidden>No matches</p>';
+    });
   }
-  function renderChips() {
-    var c = [];
-    GROUPS.forEach(function (g) { S.f[g[0]].forEach(function (v) { var lab = g[0] === "to" && v === ME ? "You" : v; c.push('<span class="chip"><small>' + g[1] + ":</small> " + esc(lab) + '<button type="button" data-chip="' + g[0] + '|' + esc(v) + '" aria-label="Remove filter ' + esc(lab) + '">' + I.x + "</button></span>"); }); });
-    $("#chips").hidden = !c.length; $("#chips").innerHTML = c.join("") + (c.length ? '<button class="linkbtn" type="button" data-chipclear>Clear all</button>' : "");
+  function drawFilters() {
+    var n = S.scope === "department" ? 0 : 1, sc = SCOPES.filter(function (s) { return s[0] === S.scope; })[0][1];
+    $("#scope-value").textContent = sc; $("#scope-btn").classList.toggle("is-set", n > 0); $("#scope-btn").setAttribute("aria-label", "Show: " + sc);
+    GROUPS.forEach(function (g) {
+      var k = g[0], v = S.f[k], b = $('[data-pop="fp-' + k + '"]'); if (v.length) n++;
+      b.classList.toggle("is-set", v.length > 0); b.setAttribute("aria-label", g[1] + ": " + (v.length ? v.map(function (x) { return you(k, x); }).join(", ") : "all"));
+      b.innerHTML = "<span>" + esc(!v.length ? ALLTXT[k] : v.length === 1 ? you(k, v[0]) : g[1]) + "</span>" + (v.length > 1 ? '<b class="count">' + v.length + "</b>" : "") + I.chevD;
+      $$('[data-flt="' + k + '"]').forEach(function (c) { c.checked = v.indexOf(c.value) > -1; });
+    });
+    $("#f-clear").hidden = !n; $("#f-n").hidden = !n; $("#f-n").textContent = n; $("#f-open").classList.toggle("is-set", n > 0); $("#f-open").setAttribute("aria-label", "Filters" + (n ? ", " + n + " set" : ""));
   }
+  function openPop(id) { var m = $("#" + id), r, d; closePops(m); m.hidden = false; $('[data-pop="' + id + '"]').setAttribute("aria-expanded", "true"); m.style.translate = ""; r = m.getBoundingClientRect(); d = r.right - document.documentElement.clientWidth + 16; if (d > 0) m.style.translate = -d + "px 0"; if (PH.matches) m.scrollIntoView({ block: "nearest" }); }
+  // phone: the row of filters moves into the Sheet and back
+  var PH = matchMedia("(max-width: 767px)"), SPOT = document.createComment("filters");
+  function place() { var f = $("#frow"); if (PH.matches && !SPOT.parentNode) { f.parentNode.insertBefore(SPOT, f); $("#fs-b").appendChild(f); } else if (!PH.matches && SPOT.parentNode) { SPOT.parentNode.replaceChild(f, SPOT); fsheet(false); } }
+  function fsheet(on) { var was = !$("#fs").hidden; if (on === was) return; $("#fs").hidden = !on; $("#f-open").setAttribute("aria-expanded", String(on)); document.documentElement.classList.toggle("locked", on); if (on) $("#scope-btn").focus({ preventScroll: true }); else { closePops(); if (PH.matches) $("#f-open").focus({ preventScroll: true }); } }
+  PH.addEventListener("change", place); place();
   function renderScope() { $("#scope-list").innerHTML = SCOPES.map(function (s) { return '<li role="none"><button class="opt" type="button" role="option" data-scope="' + s[0] + '" aria-selected="' + (S.scope === s[0]) + '"><span>' + s[1] + "</span>" + I.tick + "</button></li>"; }).join(""); }
 
   // Sheet
@@ -914,8 +900,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if (S.sheet) openSheet(S.sheet);
   }
   function closePops(except) {
-    ["#scope-list", "#rpp-list", "#flt-pop"].forEach(function (s) { var l = $(s); if (l && l !== except && !l.hidden) { l.hidden = true; var b = l.previousElementSibling; if (b && b.setAttribute) b.setAttribute("aria-expanded", "false"); } });
-    if (except !== $("#flt-pop")) $("#flt-btn").setAttribute("aria-expanded", "false");
+    ["#scope-list", "#rpp-list", "#fp-type", "#fp-dept", "#fp-to"].forEach(function (s) { var l = $(s); if (l && l !== except && !l.hidden) { l.hidden = true; var b = l.previousElementSibling; if (b && b.setAttribute) b.setAttribute("aria-expanded", "false"); } });
   }
   function act(a) {
     var id = target;
@@ -966,11 +951,11 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if ((b = t.closest("[data-tab]"))) { S.tab = b.dataset.tab; S.page = 1; S.sel = []; S.sort = [S.tab === "closed" ? "closed" : "created", "desc"]; closePops(); render(); return; }
     if ((b = t.closest("[data-sort]"))) { var c = S.sort; S.sort = [b.dataset.sort, c[0] === b.dataset.sort ? (c[1] === "asc" ? "desc" : "asc") : (b.dataset.sort === "created" || b.dataset.sort === "closed" ? "desc" : "asc")]; S.page = 1; render(); $('[data-sort="' + b.dataset.sort + '"]').focus(); return; }
     if ((b = t.closest("[data-page]"))) { var pv = b.dataset.page; S.page = pv === "prev" ? S.page - 1 : pv === "next" ? S.page + 1 : +pv; render(); return; }
-    if ((b = t.closest("#scope-btn"))) { var sl = $("#scope-list"), so = sl.hidden; closePops(sl); renderScope(); sl.hidden = !so; b.setAttribute("aria-expanded", so); return; }
+    if (t.closest("#f-open")) { fsheet(true); return; }
+    if (t.closest("[data-fsx]")) { fsheet(false); return; }
+    if ((b = t.closest("[data-pop]"))) { if ($("#" + b.dataset.pop).hidden) { renderScope(); openPop(b.dataset.pop); } else closePops(); return; }
     if ((b = t.closest("[data-scope]"))) { S.scope = b.dataset.scope; S.page = 1; S.sel = []; closePops(); render(); $("#scope-btn").focus(); return; }
-    if ((b = t.closest("#flt-btn"))) { var fp = $("#flt-pop"), fo = fp.hidden; closePops(fp); renderPop(); fp.hidden = !fo; b.setAttribute("aria-expanded", fo); return; }
-    if ((b = t.closest("#flt-clear")) || t.closest("[data-chipclear]")) { S.f = { type: [], dept: [], to: [] }; S.page = 1; renderPop(); render(); return; }
-    if ((b = t.closest("[data-chip]"))) { var pr = b.dataset.chip.split("|"), arr = S.f[pr[0]]; arr.splice(arr.indexOf(pr[1]), 1); S.page = 1; renderPop(); render(); return; }
+    if (t.closest("[data-fclear]")) { S.f = { type: [], dept: [], to: [] }; S.scope = "department"; S.page = 1; S.sel = []; closePops(); render(); return; }
     if ((b = t.closest("#rpp-btn"))) { var rpl = $("#rpp-list"), ro = rpl.hidden; closePops(rpl); rpl.hidden = !ro; b.setAttribute("aria-expanded", ro); return; }
     if ((b = t.closest("[data-rpp]"))) { S.rpp = +b.dataset.rpp; S.page = 1; render(); return; }
     if ((b = t.closest("#bulk-close"))) { closeItems(S.sel.slice()); return; }
@@ -986,6 +971,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   });
   document.addEventListener("input", function (e) {
     var t = e.target;
+    if (t.hasAttribute && t.hasAttribute("data-fs")) { var fp = t.closest(".fpop"), fn = 0; $$("label", fp).forEach(function (r) { r.hidden = r.textContent.toLowerCase().indexOf(t.value.trim().toLowerCase()) < 0; if (!r.hidden) fn++; }); $(".fpop__none", fp).hidden = fn > 0; }
     if (t.id === "q") { S.q = t.value; S.page = 1; render(); $("#q").focus(); }
     if (t.id === "ns") { NEW.sq = t.value; NEW.slist = true; renderNew(); var n = $("#ns"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
     if (t.id === "nc") NEW.comment = t.value.trim();
@@ -997,6 +983,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if (!$("#menu").hidden) { var mb = menuBtn; closeMenu(); if (mb) mb.focus(); return; }
     if ($$(".dlg").some(function (x) { return !x.hidden; })) { closeDlg(); return; }
     if (!$("#sheet").hidden) { closeSheet(); return; }
+    if (!$("#fs").hidden && !$$(".frow .fpop, .frow .listbox").some(function (x) { return !x.hidden; })) { fsheet(false); return; }
     closePops();
   });
 
@@ -1010,7 +997,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
   var SNAP = ITEMS.map(function (it) { return JSON.stringify(it); });
   function reset() { ITEMS.length = 0; SNAP.forEach(function (s) { var o = JSON.parse(s); ["created", "due", "closed"].forEach(function (k) { if (o[k]) o[k] = new Date(o[k]); }); o.comments.forEach(function (c) { c[1] = new Date(c[1]); }); ITEMS.push(o); }); NID = 1381 + ITEMS.length; }
   function setState(s) {
-    S = fresh(); closeMenu(); closePops(); closeDlg(); closeSheet(); reset();
+    S = fresh(); closeMenu(); closePops(); fsheet(false); closeDlg(); closeSheet(); reset();
     S.state = { loading: "loading", empty: "empty", error: "error" }[s] || "default";
     if (s === "overdue") { S.tab = "overdue"; S.sort = ["due", "asc"]; }
     if (s === "closed") { S.tab = "closed"; S.sort = ["closed", "desc"]; }
@@ -1018,7 +1005,7 @@ th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
     if (s === "selected") S.sel = ITEMS.filter(function (it) { return it.status === "open" && canEdit(it); }).slice(1, 4).map(function (it) { return it.id; });
     $$(".mk button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.state === s); });
     renderScope(); renderPop(); render();
-    if (s === "filters") { $("#flt-pop").hidden = false; $("#flt-btn").setAttribute("aria-expanded", "true"); }
+    if (s === "filters") { if (PH.matches) fsheet(true); else openPop("fp-type"); }
     if (s === "menu") { var mb = $$("[data-menu]").filter(function (x) { return x.offsetParent; })[1]; if (mb) openMenu(mb); }
     if (s === "sheet" || s === "edit" || s === "reassign" || s === "delete") openSheet(hero.id);
     if (s === "edit") { S.edit = 1; openSheet(hero.id); }

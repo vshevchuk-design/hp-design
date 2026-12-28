@@ -9,7 +9,7 @@ PURPOSE: Shows the work waiting for the advisor and their department, what is la
 LOOKS LIKE: rebuilt from the current live page (/action-items/items and /action-items/items/<id>/details). Every action and field of both pages is here. What changed on purpose:
   - Details opens in a Sheet over the list, not on a page of its own, so the advisor keeps their place; Previous and Next walk through the list.
   - Late items come first (live: newest created first) and say how late they are.
-  - Nine columns became five. Student ID sits under the student, Department under the type, Created by under Created. Sorting by those four is replaced: search finds IDs, Filters has Department, the "Created by me" view and the tabs replace Created by and Status.
+  - Nine columns became five. Student ID sits under the student, Department under the type, Created by under Created. Sorting by those four is replaced: search finds IDs, there is a Department filter, the "Created by me" view and the tabs replace Created by and Status.
   - Every form keeps its button active and says what is missing; the live forms keep it grey.
 URL: ?tab=open|overdue|closed, ?view=department|assigned|created, ?q=, ?type=, ?dept=, ?assignee=, ?from= and ?to= (Closed only), ?sort=, ?page=, ?size=, ?item=<id> while a Sheet is open. The old address /action-items/items/<id>/details opens this page with that item's Sheet. The live page also keeps filters and sorting in its address.
 KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
@@ -45,9 +45,9 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
 
 @@body
   <h2 class="vh">Action items</h2>
-  <!-- ui-next: Toolbar | SegmentedTabs on the left; view, search and Filters on the right of the same row -->
-  <!-- phone: two rows at most, 768px and up unchanged: the tabs, then the search with a Button "Filters" beside it. Show, the filters and, on Closed, the Created range go into one Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. Tablet (768 to 1023px): the tabs, then view, search and Filters across the full width -->
-  <div class="toolbar" data-mf data-mf-x="#rangebar">
+  <!-- ui-next: Toolbar | two rows. First: SegmentedTabs on the left, search on the right. Second: the filters side by side, the same as on the Analytics pages -->
+  <!-- phone: two rows at most: the tabs, then the search with a Button "Filters" beside it. The second row goes into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0 -->
+  <div class="toolbar" data-mf="[data-fclear]">
     <!-- ui-next: SegmentedTabs | "Open" with CountBadge, "Overdue" with a red CountBadge (hidden at 0), "Closed" without a count -->
     <!-- data: counts follow the view, search and filters; "–" while loading or when it failed -->
     <!-- rule: overdue items are also in Open. Overdue is decided by the server (the item's isOverdue) -->
@@ -57,40 +57,32 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
       <button class="tab" role="tab" type="button" data-tab="overdue" aria-selected="false">Overdue <span class="count count--danger" id="c-over"></span></button>
       <button class="tab" role="tab" type="button" data-tab="closed" aria-selected="false">Closed</button>
     </div>
-    <div class="toolbar__end tools" data-hide="error-loading">
-      <!-- ui-next: SelectField | accessible label "Show"; options "Department" (default), "Assigned to me", "Created by me" -->
-      <!-- rule: no visible label on purpose, the value says what it filters. The live page offers "Assigned to me" and "Department" only to staff with that access: show only the options the user has, and hide the field when one is left -->
-      <!-- action: reloads the list at once, page 1 -->
-      <div class="pos vsel" data-mf-i="Show"><span class="vh" id="v-l">Show</span><button class="select" type="button" id="v-b" aria-labelledby="v-l v-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="v-lb"><span>Department</span><i data-ic="chevD"></i></button>
-        <div class="listbox" role="listbox" id="v-lb" aria-labelledby="v-l" hidden><button class="opt" type="button" role="option" data-v="department" aria-selected="true">Department</button><button class="opt" type="button" role="option" data-v="assigned" aria-selected="false">Assigned to me</button><button class="opt" type="button" role="option" data-v="created" aria-selected="false">Created by me</button></div></div>
-      <!-- ui-next: SearchField | placeholder "Search name or ID" -->
-      <!-- rule: no visible label on purpose; a screen-reader label "Search by student". Starts at 2 characters, 300 ms after typing stops -->
-      <!-- action: the list shows only matching students; X clears. The live page has a "Student ID" select that searches and picks one student -->
-      <label class="search"><i data-ic="search"></i><span class="vh">Search by student</span><input id="q" type="search" placeholder="Search name or ID" autocomplete="off" /></label>
-      <!-- ui-next: Button | variant="outline", filter icon, "Filters", with a CountBadge of the filters in use (hidden at 0) -->
-      <!-- ui-next: Popover | three Field + SelectField one under another: "Type" (All types), "Department" (All departments), "Assigned to" (Anyone; type to search people); "Clear filters" link button under them -->
-      <!-- action: each choice filters the list at once and goes back to page 1. Closes on Esc or a click outside -->
-      <!-- phone: the Popover is as wide as the screen minus 16px on each side -->
-      <div class="pos"><button class="btn" type="button" id="f-b" aria-haspopup="dialog" aria-expanded="false" aria-describedby="f-n"><i data-ic="filter"></i>Filters <span class="count" id="f-n" hidden></span></button>
-        <div class="fpop" data-mf-p id="f-pop" role="dialog" aria-label="Filters" hidden></div></div>
+    <!-- ui-next: SearchField | placeholder "Search name or ID" -->
+    <!-- rule: no visible label on purpose; a screen-reader label "Search by student". Starts at 2 characters, 300 ms after typing stops -->
+    <!-- action: the list shows only matching students; X clears. The live page has a "Student ID" select that searches and picks one student -->
+    <label class="search" data-hide="error-loading"><i data-ic="search"></i><span class="vh">Search by student</span><input id="q" type="search" placeholder="Search name or ID" autocomplete="off" /></label>
+    <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label ("Type: all"). A filter that is set turns blue and shows its value, or its name and a CountBadge when several are chosen. There are no filter chips -->
+    <!-- action: every choice applies at once and goes back to page 1 -->
+    <div class="afil mf-flat" id="fil" role="group" aria-label="Filters" data-hide="error-loading">
+      <!-- ui-next: none | needs a new component: DateRangePicker, the same one as on the Analytics pages. Closed tab only, the first filter: a button with a calendar icon and the range, "Nov 29 – Dec 28, 2026" (the date the item was created) -->
+      <!-- ui-next: Popover | presets on the left ("Last 7 days", "Last 30 days", the default, "Last 90 days", "Last 180 days"), two Calendars, Reset and Apply -->
+      <!-- action: a day sets the start, the next one the end; nothing changes until Apply. Reset goes back to Last 30 days. Days after today can't be chosen -->
+      <!-- phone: in the Sheet under the label "Created"; the presets become a row that scrolls sideways, one month at a time -->
+      <span class="pos" id="rangebar" data-mf-i="Created" hidden><button class="select" type="button" id="r-open" data-ft="range" aria-haspopup="dialog" aria-expanded="false" aria-controls="r-pop"></button><div class="popover drp" id="r-pop" role="dialog" aria-label="Choose dates" hidden></div></span>
+      <!-- ui-next: SelectField | accessible label "Show"; options "My departments" (default; the live page calls it "Department"), "Assigned to me", "Created by me" -->
+      <!-- rule: the live page offers "Assigned to me" and "Department" only to staff with that access: show only the options the user has, and hide the field when one is left -->
+      <span class="pos" data-mf-i="Show"><button class="select" type="button" id="v-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="v-lb"><span>My departments</span><i data-ic="chevD"></i></button>
+        <div class="listbox" role="listbox" id="v-lb" aria-label="Show" hidden><button class="opt" type="button" role="option" data-v="department" aria-selected="true">My departments</button><button class="opt" type="button" role="option" data-v="assigned" aria-selected="false">Assigned to me</button><button class="opt" type="button" role="option" data-v="created" aria-selected="false">Created by me</button></div></span>
+      <!-- ui-next: MultiSelectCombobox | three: "All types", "All departments", "Anyone" (who it is assigned to). Each opens a Popover with a Checkbox per option, and a SearchField on top when there are more than 7 -->
+      <!-- rule: several values in one filter mean any of them; the filters work together -->
+      <span class="pos" data-mf-i="Type" data-f3="type"></span>
+      <span class="pos" data-mf-i="Department" data-f3="dept"></span>
+      <span class="pos" data-mf-i="Assigned to" data-f3="to"></span>
+      <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set -->
+      <!-- action: puts every filter back, also Show and the Created range; the tab and the search stay -->
+      <button class="btn btn--ghost mf-own" type="button" data-fclear hidden>Clear filters</button>
     </div>
   </div>
-
-  <!-- ui-next: Toolbar | Closed tab only: which closed items to show, by the date they were created -->
-  <!-- ui-next: SelectField | visible label "Created" on its left; "Last 7 days", "Last 30 days" (default), "Last 90 days", "Last 180 days"; shows "Custom range" after another range is chosen -->
-  <!-- ui-next: none | needs a new component: DateRangePicker, already used by the live page and drawn in hp-design. One field: previous, "Nov 29 – Dec 28, 2026", next; the middle opens a Popover with two Calendars, Reset and Apply -->
-  <!-- action: previous and next move the whole range by its own length; a day sets the start, the next one the end; nothing changes until Apply. Reset goes back to Last 30 days -->
-  <!-- rule: next is disabled when the range ends today -->
-  <!-- phone: inside the Filters Sheet: label above, the two fields one under another; one month at a time -->
-  <div class="rangebar" id="rangebar" hidden><span class="t2" id="r-l">Created</span>
-    <div class="pos"><button class="select" type="button" id="r-b" aria-labelledby="r-l r-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="r-lb"><span>Last 30 days</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="r-lb" aria-labelledby="r-l" hidden></div></div>
-    <div class="pos"><div class="daterange" role="group" aria-label="Created between"><button type="button" class="dr-a" data-rstep="-1" aria-label="Earlier range"><i data-ic="chevL"></i></button><button type="button" class="dr-f" id="r-open" aria-haspopup="dialog" aria-expanded="false"><i data-ic="cal"></i><span id="r-val"></span></button><button type="button" class="dr-a" data-rstep="1" aria-label="Later range" id="r-next"><i data-ic="chev"></i></button></div><div class="drp" id="r-pop" role="dialog" aria-label="Choose dates" hidden></div></div>
-  </div>
-
-  <!-- ui-next: FilterChip | one per filter in use, "Type: Advising Referral", with a remove X (aria-label "Remove filter Type"); "Clear filters" link button after them -->
-  <!-- state: only while a filter from the Popover is in use. The search text and the view are visible in their own fields and get no chip -->
-  <!-- phone: left out, the number on the Filters button says it -->
-  <div class="chips" id="chips" hidden></div>
 
   <!-- state: "Loading" --><!-- ui-next: SkeletonLine | grey lines in the shape of the rows, no spinner -->
   <section class="card" data-show="loading" aria-busy="true" aria-label="Loading action items"><div class="skel"><div class="skel__row"><span style="width:20%"></span><span style="width:18%"></span><span style="width:16%"></span><span style="width:12%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:16%"></span><span style="width:22%"></span><span style="width:14%"></span><span style="width:12%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:16%"></span><span style="width:16%"></span><span style="width:12%"></span><span style="width:8%"></span></div><div class="skel__row"><span style="width:18%"></span><span style="width:20%"></span><span style="width:12%"></span><span style="width:12%"></span><span style="width:10%"></span></div></div></section>
@@ -190,22 +182,22 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
   </div></div>
 
 @@style
-@media (max-width: 767px) { #chips.chips, #chips { display: none !important; } }
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .btn--dghost { border-color: transparent; background: none; color: var(--danger-text); }
-.toolbar .tools .search { width: 240px; } .vsel .select { width: 180px; }
-#f-b .count { background: var(--primary); color: #fff; }
-.fpop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; width: 320px; max-width: calc(100vw - 32px); padding: 16px; display: flex; flex-direction: column; gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); }
-.fpop .linkbtn { align-self: flex-start; }
+.toolbar .search { width: 260px; }
+/* filters in a row: the same look as on the Analytics pages */
+.afil { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; min-width: 0; } .afil > .pos { min-width: 0; } .afil > .btn { flex: none; }
+.afil .select { width: auto; min-width: 0; max-width: 280px; background: var(--surface); } .afil .select:hover { background: var(--surface-dim); } .afil .select > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.afil .select.is-set { border-color: var(--primary); background: var(--row-selected); color: var(--primary-text); font-weight: 600; } .afil .select.is-set > svg { color: var(--primary); } .select[aria-expanded="true"] > svg:not(:last-child) { transform: none; } .select > .count { flex: none; background: var(--primary); color: #fff; }
+@media (min-width: 768px) and (max-width: 1023px) { .afil:has(#rangebar:not([hidden])) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); justify-content: start; } .afil:has(#rangebar:not([hidden])) > .pos { grid-row: 1; } .afil:has(#rangebar:not([hidden])) > .btn { grid-row: 2; grid-column: 1 / span 3; justify-self: start; }
+  .afil:has(#rangebar:not([hidden])) .select { padding: 0 8px; gap: 4px; } .afil #r-open > svg:first-child, .afil .yr { display: none; } }
+.afil .popover { top: calc(100% + 4px); left: 0; } .afil .listbox { min-width: 180px; }
+.fpop { width: 300px; padding: 8px; } .fpop .search.search { width: 100%; margin-bottom: 8px; } .fpop__l { max-height: 264px; overflow-y: auto; } .fpop .crow { padding: 8px; border-radius: 4px; line-height: 20px; } .fpop .crow:hover { background: var(--neutral-hover); } .fpop__none { padding: 8px; color: var(--text-2); }
 .lbs { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 8px; background: var(--surface); border-bottom: 1px solid var(--border); } .lbs .search { width: 100%; }
 .opt .t2 { margin-left: auto; } .lbnone { padding: 8px; color: var(--text-2); }
-.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .chip .k { color: var(--text-2); }
-.rangebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .rangebar .select { width: 180px; }
 /* hp-design DateRangePicker + Calendar */
-.daterange { display: inline-flex; height: 40px; border-radius: 8px; background: var(--surface-dim); border: 1px solid var(--border); overflow: hidden; } .daterange:hover { border-color: var(--border-strong); } .daterange:focus-within { border-color: var(--focus); }
-.daterange button { display: inline-flex; align-items: center; border: 0; background: none; cursor: pointer; } .daterange button:hover:not(:disabled) { background: var(--neutral-hover); } .daterange button:focus-visible { outline-offset: -2px; }
-.dr-a { width: 32px; justify-content: center; color: var(--icon); } .dr-a:disabled { color: var(--text-disabled); cursor: default; } .dr-f { flex: 1; gap: 8px; padding: 0 12px; font-size: 12px; white-space: nowrap; border-left: 1px solid var(--border) !important; border-right: 1px solid var(--border) !important; } .dr-f svg { width: 16px; height: 16px; color: var(--icon); }
-.drp { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 2px 8px rgba(21, 25, 30, .1); }
+.drp { width: auto; padding: 16px; display: grid; grid-template-columns: 144px auto; gap: 0 16px; }
+.drp__pre { display: flex; flex-direction: column; gap: 4px; padding-right: 16px; border-right: 1px solid var(--border); } .drp__pre button { height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: none; text-align: left; font-size: 14px; white-space: nowrap; cursor: pointer; } .drp__pre button:hover { background: var(--neutral-hover); } .drp__pre button[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary-text); font-weight: 600; }
 .cals { display: flex; gap: 20px; } .calh { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 8px; font-weight: 600; font-size: 12px; } .calh i { width: 32px; }
 .calg { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; } .calg b { height: 28px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
 .calg button { width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; cursor: pointer; } .calg button:hover:not(:disabled) { background: var(--neutral-hover); } .calg button:disabled { color: var(--text-disabled); cursor: default; }
@@ -242,11 +234,11 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
   .mcards tr::after { content: ""; order: -2; flex: 0 0 100%; height: 0; }
 }
 @media (min-width: 560px) and (max-width: 767px) { .mcards td[data-label] { flex: 0 0 calc(50% - 12px); } }
-@media (min-width: 768px) and (max-width: 1023px) { .toolbar .tools { width: 100%; flex-wrap: nowrap; } .toolbar .tools .search { flex: 1 1 0; width: auto; } }
+
 @media (max-width: 767px) {
-  .tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; } .tools .vsel { order: -2; } .tools > .pos:last-child { order: -1; width: auto; } .toolbar .tools .search { grid-column: 1 / -1; width: 100%; } .vsel .select { width: 100%; }
+  .toolbar .search { width: 100%; }
   .seg { width: 100%; } .seg .tab { flex: 1; justify-content: center; }
-  .rangebar { flex-direction: column; align-items: stretch; } .rangebar .select, .daterange { width: 100%; } .dr-f { justify-content: center; } .cals > :last-child:not(:first-child) { display: none; } .calh i:last-child { display: none; }
+  .drp { grid-template-columns: minmax(0, 1fr); gap: 12px; } .drp__pre { flex-direction: row; overflow-x: auto; margin: 0 -16px; padding: 0 16px 12px; border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; } .drp__pre button { flex: none; } .cals > div { flex: 1; } .calg { grid-template-columns: repeat(7, 1fr); } .calg button { width: 100%; }
   .sheet__head, .sheet__body, .sheet__foot { padding: 16px; } .sheet__foot { flex-wrap: wrap; } .sheet__foot .btn { flex: 1 1 auto; } .sheet__foot .btn--dghost { margin: 0; }
 }
 @media (max-width: 559px) { .mcards td[data-label] .due { flex-direction: row-reverse; align-items: center; gap: 8px; } .mcards td.act .btn { flex: 1; } .mcards td.act .nomenu { display: none; } .mcards td[data-label] { margin-top: 8px; } .mcards td.act { margin-top: 12px; } .mcards td[data-label] .person .avatar { display: none; } }
@@ -302,7 +294,7 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
   /* ---- list ---- */
   function hit(it) {
     var q = S.q.trim().toLowerCase(), f = S.f;
-    return (S.view === "assigned" ? it.to === ME : S.view === "created" ? it.by === ME : true) && (q.length < 2 || (it.st[0] + " " + it.st[1]).toLowerCase().indexOf(q) > -1) && (!f.type || f.type === it.type) && (!f.dept || f.dept === dept(it)) && (!f.to || f.to === it.to);
+    return (S.view === "assigned" ? it.to === ME : S.view === "created" ? it.by === ME : true) && (q.length < 2 || (it.st[0] + " " + it.st[1]).toLowerCase().indexOf(q) > -1) && (!f.type.length || f.type.indexOf(it.type) > -1) && (!f.dept.length || f.dept.indexOf(dept(it)) > -1) && (!f.to.length || f.to.indexOf(it.to) > -1);
   }
   function rows(tab) {
     tab = tab || S.tab; if (SM.state === "empty") return [];
@@ -325,7 +317,7 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
   list.draw = function () {
     var has = o.cols.indexOf(OUTC) > -1, cl = S.tab === "closed"; if (cl !== has) { var other = o.cols.pop(); o.cols.push(cl ? OUTC : DUE); if (cl) DUE = other; }
     ["19%", "18%", "15%", "13%", ""].forEach(function (w, i) { o.cols[i].w = w; });
-    var filt = S.q.trim().length > 1 || S.f.type || S.f.dept || S.f.to;
+    var filt = S.q.trim().length > 1 || fon();
     o.empty = filt ? "No action items match your search and filters" : cl ? "No closed items created " + rtext() : S.tab === "overdue" ? "Nothing overdue" : "Nothing open";
     base(); var tb = $("#rows table");
     if (!tb) { if (cl) $("#rows").insertAdjacentHTML("beforeend", '<div class="more"><button class="btn" type="button" id="wide">' + (S.r[1] - S.r[0] > 300 * DAY ? "Show the year before" : "Show the past year") + "</button></div>"); }
@@ -340,29 +332,33 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
   function reload() { S.sel = []; list.page = 1; paint(); }
   function tab(t) { S.tab = t; $$("#tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === t)); }); $("#rangebar").hidden = t !== "closed"; list.sort = t === "closed" ? ["Created", -1] : ["Due", 1]; reload(); }
   function paint() {
-    var F = { type: "Type", dept: "Department", to: "Assigned to" }, on = Object.keys(F).filter(function (k) { return S.f[k]; });
-    if ($("#f-pop").hidden || $("#f-pop").closest(".mf")) fpop(); SM.mfCount(); $("#f-n").hidden = !on.length; $("#f-n").textContent = on.length; $("#chips").hidden = !on.length;
-    $("#chips").innerHTML = on.map(function (k) { return '<span class="chip"><span><span class="k">' + F[k] + ":</span> " + esc(S.f[k] === ME ? "You" : S.f[k]) + '</span><button type="button" data-unf="' + k + '" aria-label="Remove filter ' + F[k] + '">' + ic("x") + "</button></span>"; }).join("") + '<button class="linkbtn" type="button" data-unf="all">Clear filters</button>';
-    rng(); list.draw();
+    fdraw(); rng(); $("[data-fclear]").hidden = !fon() && S.view === "department" && r30(); SM.mfCount(); list.draw();
   }
   /* select with an optional search inside the list */
   function selHtml(id, label, val, opts, x) { x = x || {}; return '<div class="field"' + (x.f ? ' data-f="' + x.f + '"' : "") + '><span class="lbl" id="' + id + 'l">' + label + (x.req ? '<span class="req" aria-hidden="true">*</span>' : "") + '</span><div class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"' + (x.off ? " disabled" : "") + '><span' + (val ? "" : ' class="ph"') + ">" + esc(val || x.ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" aria-labelledby="' + id + 'l" hidden>' + (x.search ? '<div class="lbs"><label class="search">' + ic("search") + '<span class="vh">Search ' + label.toLowerCase() + '</span><input type="search" data-lbq data-nodirty placeholder="Type to search" autocomplete="off"></label></div>' : "") + opts.map(function (p) { return '<button class="opt" type="button" role="option" aria-selected="' + (p === val) + '">' + esc(p) + "</button>"; }).join("") + '<p class="lbnone" hidden>No matches</p></div></div>' + (x.hint ? '<p class="hint">' + esc(x.hint) + "</p>" : "") + (x.f ? '<p class="err" hidden></p>' : "") + "</div>"; }
-  $("#tabs").parentNode.addEventListener("mfopen", function () { fpop(); });
-  function fpop() { var ppl = {}; ALL.forEach(function (i) { if (i.to) ppl[i.to] = 1; }); $("#f-pop").innerHTML = selHtml("f-type", "Type", S.f.type || "All types", ["All types"].concat(Object.keys(T))) + selHtml("f-dept", "Department", S.f.dept || "All departments", ["All departments"].concat(Object.keys(MEM).sort())) + selHtml("f-to", "Assigned to", S.f.to || "Anyone", ["Anyone"].concat(Object.keys(ppl).sort()), { search: 1 }) + (S.f.type || S.f.dept || S.f.to ? '<button class="linkbtn" type="button" data-unf="all">Clear filters</button>' : ""); }
-  function pop(id, b, on) { $(id).hidden = !on; $(b).setAttribute("aria-expanded", String(on)); if (on) { $(id).style.translate = ""; SM.fit($(id)); } }
+  /* the three filters with several values */
+  var F3 = { type: ["Type", "All types"], dept: ["Department", "All departments"], to: ["Assigned to", "Anyone"] };
+  function fon() { return S.f.type.length || S.f.dept.length || S.f.to.length; }
+  function fopts(k) { var s = {}; if (k === "type") return Object.keys(T); if (k === "dept") return Object.keys(MEM).sort(); ALL.forEach(function (i) { if (i.to) s[i.to] = 1; }); return Object.keys(s).sort(function (a, b) { return a === ME ? -1 : b === ME ? 1 : a.localeCompare(b); }); }
+  function fl(v) { return v === ME ? "You" : v; }
+  function fbuild() { $$("[data-f3]").forEach(function (e) { var k = e.getAttribute("data-f3"), op = fopts(k), l = $(".mf__l", e); e.innerHTML = '<button class="select" type="button" data-ft="' + k + '" aria-haspopup="dialog" aria-expanded="false" aria-controls="f-' + k + '"></button><div class="popover fpop" id="f-' + k + '" role="dialog" aria-label="' + F3[k][0] + '" hidden>' + (op.length > 7 ? '<div class="search">' + ic("search") + '<input type="text" data-fs placeholder="Search" aria-label="Search ' + F3[k][0].toLowerCase() + '" /></div>' : "") + '<div class="fpop__l">' + op.map(function (x) { return '<label class="crow"><input type="checkbox" data-fk="' + k + '" value="' + esc(x) + '" /><span>' + esc(fl(x)) + "</span></label>"; }).join("") + '</div><p class="fpop__none" hidden>No matches</p></div>'; if (l) e.insertBefore(l, e.firstChild); }); }
+  function fdraw() { Object.keys(F3).forEach(function (k) { var b = $('[data-ft="' + k + '"]'), v = S.f[k]; b.classList.toggle("is-set", v.length > 0); b.setAttribute("aria-label", F3[k][0] + ": " + (v.length ? v.map(fl).join(", ") : "all")); b.innerHTML = "<span>" + esc(!v.length ? F3[k][1] : v.length === 1 ? fl(v[0]) : F3[k][0]) + "</span>" + (v.length > 1 ? '<b class="count">' + v.length + "</b>" : "") + ic("chevD"); $$('[data-fk="' + k + '"]').forEach(function (i) { i.checked = v.indexOf(i.value) > -1; }); });
+    var o = $('#v-lb [data-v="' + S.view + '"]'), vb = $("#v-b"); $$("#v-lb .opt").forEach(function (x) { x.setAttribute("aria-selected", String(x === o)); }); $("span", vb).textContent = o.textContent; vb.classList.toggle("is-set", S.view !== "department"); vb.setAttribute("aria-label", "Show: " + o.textContent); }
+  function fopen(id) { var m = $("#" + id), b = $('[aria-controls="' + id + '"]'); m.hidden = false; b.setAttribute("aria-expanded", "true"); m.style.translate = ""; SM.fit(m); }
 
   /* ---- Closed: range ---- */
   var PRE = [7, 30, 90, 180];
   function rtext() { var a = S.r[0], b = S.r[1]; return MON[a.getMonth()] + " " + a.getDate() + (a.getFullYear() !== b.getFullYear() ? ", " + a.getFullYear() : "") + " – " + fd(b); }
   function setR(n, end) { end = end || TOD; S.r = [new Date(end.getFullYear(), end.getMonth(), end.getDate() - n + 1), end]; }
-  function rng() { var n = Math.round((S.r[1] - S.r[0]) / DAY) + 1, p = +S.r[1] === +TOD && PRE.indexOf(n) > -1; $("#r-val").textContent = rtext(); $("#r-b > span").textContent = p ? "Last " + n + " days" : "Custom range"; $("#r-next").disabled = +S.r[1] >= +TOD; $("#r-lb").innerHTML = PRE.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (p && x === n) + '" data-n="' + x + '">Last ' + x + " days</button>"; }).join(""); }
+  function r30() { return +S.r[1] === +TOD && Math.round((S.r[1] - S.r[0]) / DAY) === 29; }
+  function rng() { var b = $("#r-open"); b.innerHTML = ic("cal") + "<span>" + rtext().replace(/, (\d{4})$/, '<span class="yr">, $1</span>') + "</span>" + ic("chevD"); b.setAttribute("aria-label", "Created: " + rtext()); b.classList.toggle("is-set", !r30()); }
   function calDraw() {
     function one(y, m, side) { var f = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), h = "Su Mo Tu We Th Fr Sa".split(" ").map(function (x) { return "<b>" + x + "</b>"; }).join(""), i; for (i = 0; i < f.getDay(); i++) h += "<span></span>";
       for (i = 1; i <= n; i++) { var x = new Date(y, m, i), a = S.p[0], b = S.p[1] || a, c = +x === +a || +x === +b ? "end" : x > a && x < b ? "mid" : ""; h += '<button type="button" data-day="' + (+x) + '" class="' + c + (+x === +TOD ? " today" : "") + '"' + (x > TOD ? " disabled" : "") + ' aria-label="' + fd(x) + '"' + (c ? ' aria-pressed="true"' : "") + ">" + i + "</button>"; }
       return '<div><div class="calh">' + (side < 0 ? '<button class="iconbtn" type="button" data-cm="-1" aria-label="Earlier months">' + ic("chevL") + "</button>" : "<i></i>") + "<span>" + MON[f.getMonth()] + " " + f.getFullYear() + "</span>" + (side > 0 || innerWidth < 768 ? '<button class="iconbtn" type="button" data-cm="1" aria-label="Later months">' + ic("chev") + "</button>" : "<i></i>") + '</div><div class="calg">' + h + "</div></div>"; }
-    var two = innerWidth > 767; $("#r-pop").innerHTML = '<div class="cals">' + (two ? one(S.cm[0], S.cm[1] - 1, -1) + one(S.cm[0], S.cm[1], 1) : one(S.cm[0], S.cm[1], -1)) + '</div><div class="drpf"><button class="btn btn--sm" type="button" id="r-reset">Reset</button><button class="btn btn--sm btn--primary" type="button" id="r-apply">Apply</button></div>';
+    var two = innerWidth > 767; $("#r-pop").innerHTML = '<div class="drp__pre">' + PRE.map(function (n) { return '<button type="button" data-n="' + n + '" aria-pressed="' + (S.p[1] && +S.p[1] === +TOD && Math.round((S.p[1] - S.p[0]) / DAY) === n - 1) + '">Last ' + n + " days</button>"; }).join("") + '</div><div><div class="cals">' + (two ? one(S.cm[0], S.cm[1] - 1, -1) + one(S.cm[0], S.cm[1], 1) : one(S.cm[0], S.cm[1], -1)) + '</div><div class="drpf"><button class="btn btn--sm" type="button" id="r-reset">Reset</button><button class="btn btn--sm btn--primary" type="button" id="r-apply">Apply</button></div></div>';
   }
-  function openCal() { S.p = S.r.slice(); S.cm = [S.r[1].getFullYear(), S.r[1].getMonth()]; calDraw(); pop("#r-pop", "#r-open", true); }
+  function openCal() { S.p = S.r.slice(); S.cm = [S.r[1].getFullYear(), S.r[1].getMonth()]; calDraw(); SM.fit($("#r-pop")); }
 
   /* ---- Sheet ---- */
   function order() { var a = rows().slice(), c = o.cols.filter(function (x) { return x.h === list.sort[0]; })[0]; return a.sort(function (x, y) { x = c.sort(x); y = c.sort(y); return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * list.sort[1]; }).map(function (x) { return x.id; }); }
@@ -460,22 +456,19 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
   document.addEventListener("tab", function (e) { if (e.target.closest("#tabs")) tab(e.detail); });
   document.addEventListener("click", function (e) {
     var t = e.target, b, q = function (s) { return (b = t.closest(s)); };
-    if (!t.closest("#f-pop") && !t.closest("#f-b") && t.isConnected) pop("#f-pop", "#f-b", false);
-    if (!t.closest("#r-pop") && !t.closest("#r-open") && t.isConnected) pop("#r-pop", "#r-open", false);
-    if (q("#f-b")) { var on = $("#f-pop").hidden; if (on) fpop(); pop("#f-pop", "#f-b", on); }
-    else if (q("[data-unf]")) { var k = b.getAttribute("data-unf"); if (k === "all") S.f = {}; else delete S.f[k]; if (!$("#f-pop").hidden) fpop(); reload(); }
+    if (q("[data-fclear]")) { S.f = { type: [], dept: [], to: [] }; S.view = "department"; setR(30); reload(); }
     else if (q("[data-view-id]")) view(+b.getAttribute("data-view-id"));
     else if (q("[data-step]")) view(S.nav[S.nav.indexOf(S.id) + +b.getAttribute("data-step")], 1);
     else if (q("[data-act]")) act(b.getAttribute("data-act"), b.getAttribute("data-act") === "bulk" ? 0 : +b.getAttribute("data-id") || S.id);
     else if (q("#a-go")) doAct();
     else if (q("#b-x")) { S.sel = []; sel(); }
     else if (q("#wide")) { if (S.r[1] - S.r[0] > 300 * DAY) setR(365, new Date(S.r[0] - DAY)); else setR(365); if (SM.state === "closed-empty") S.q = $("#q").value = ""; reload(); }
-    else if (q("[data-rstep]")) { var n = Math.round((S.r[1] - S.r[0]) / DAY) + 1, x = new Date(S.r[1].getFullYear(), S.r[1].getMonth(), S.r[1].getDate() + n * b.getAttribute("data-rstep")); setR(n, x > TOD ? TOD : x); reload(); }
-    else if (q("#r-open")) { if ($("#r-pop").hidden) openCal(); else pop("#r-pop", "#r-open", false); }
+    else if (q("#r-open")) openCal();
+    else if (q("#r-pop [data-n]")) { var pn = +b.getAttribute("data-n"); S.p = [new Date(TOD.getFullYear(), TOD.getMonth(), TOD.getDate() - pn + 1), TOD]; S.cm = [TOD.getFullYear(), TOD.getMonth()]; calDraw(); }
     else if (q("[data-cm]")) { var m = new Date(S.cm[0], S.cm[1] + +b.getAttribute("data-cm"), 1); S.cm = [m.getFullYear(), m.getMonth()]; calDraw(); }
     else if (q("[data-day]")) { var y = new Date(+b.getAttribute("data-day")); S.p = S.p[1] || S.p[1] === undefined ? [y, null] : y < S.p[0] ? [y, S.p[0]] : [S.p[0], y]; calDraw(); }
-    else if (q("#r-apply")) { S.r = [S.p[0], S.p[1] || S.p[0]]; pop("#r-pop", "#r-open", false); reload(); }
-    else if (q("#r-reset")) { setR(30); pop("#r-pop", "#r-open", false); reload(); }
+    else if (q("#r-apply")) { S.r = [S.p[0], S.p[1] || S.p[0]]; SM.closeFloat(); reload(); }
+    else if (q("#r-reset")) { setR(30); SM.closeFloat(); reload(); }
     else if (q("[data-ced]")) { S.ed = +b.getAttribute("data-ced"); sheet(); $("#ce").focus(); }
     else if (q("#ce-x")) { S.ed = -1; sheet(); }
     else if (q("#ce-s")) { var v = $("#ce").value.trim(); if (!msg($("#s-body"), "ce", v ? "" : "Enter a comment.")) { $("#ce").focus(); return; } var c = by(S.id).cm[S.ed]; if (c.text !== v) { c.text = v; c.ed = 1; } S.ed = -1; sheet(); SM.toast("Comment saved"); }
@@ -488,12 +481,9 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
     else if (q("[data-dup]")) { SM.close("new"); var z = ALL.filter(function (i) { return !i.locked && i.st === N.st && i.type === N.type; })[0]; N = newBlank(); view(z.id); }
     else if (q("[data-retry]")) SM.set("details");
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { pop("#f-pop", "#f-b", false); pop("#r-pop", "#r-open", false); } });
   document.addEventListener("pick", function (e) {
     var id = e.target.id, v = e.detail.textContent.trim();
     if (id === "v-lb") { S.view = e.detail.getAttribute("data-v"); reload(); }
-    if (id === "r-lb") { setR(+e.detail.getAttribute("data-n")); reload(); }
-    if (/^f-(type|dept|to)$/.test(id)) { var k = id.slice(2); if (/^(All |Anyone)/.test(v)) delete S.f[k]; else S.f[k] = v; fpop(); reload(); $("#" + id + "b").focus(); }
     if (id === "ns-r") { N.st = STU.filter(function (s) { return s[1] === e.detail.getAttribute("data-s"); })[0]; newDraw(); $("#ntb").focus(); }
     if (id === "nt") { N.type = v; N.to = ""; N.sw = null; N.dup = 0; newDraw(); $("#ntb").focus(); }
     if (id === "nto") N.to = /^Default/.test(v) ? "" : v;
@@ -502,13 +492,15 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
   document.addEventListener("sw", function (e) { if (e.target.id === "nsw") N.sw = e.target.getAttribute("aria-checked") === "true"; });
   document.addEventListener("change", function (e) {
     var t = e.target, id;
+    if (t.hasAttribute("data-fk")) { var fk = t.getAttribute("data-fk"); S.f[fk] = $$('[data-fk="' + fk + '"]:checked').map(function (i) { return i.value; }); reload(); }
     if (t.id === "all") { $$("[data-ck]").forEach(function (c) { id = +c.getAttribute("data-ck"); var i = S.sel.indexOf(id); if (t.checked && i < 0) S.sel.push(id); if (!t.checked && i > -1) S.sel.splice(i, 1); }); sel(); }
     if (t.hasAttribute("data-ck")) { id = +t.getAttribute("data-ck"); if (t.checked) S.sel.push(id); else S.sel.splice(S.sel.indexOf(id), 1); sel(); }
     if (t.name === "ra") { A.mode = t.value; $("#ra-p").hidden = t.value !== "one"; }
     if (t.name === "oc") msg($("#a-body"), "oc", "");
   });
   document.addEventListener("input", function (e) {
-    var t = e.target; if (t.id === "q") { S.q = t.value; reload(); }
+    var t = e.target; if (t.hasAttribute("data-fs")) { var fp = t.closest(".fpop"), fn = 0; $$(".crow", fp).forEach(function (r) { r.hidden = r.textContent.toLowerCase().indexOf(t.value.trim().toLowerCase()) < 0; fn += !r.hidden; }); $(".fpop__none", fp).hidden = fn > 0; }
+    if (t.id === "q") { S.q = t.value; reload(); }
     if (t.id === "nc") { S.cd[S.id] = t.value; if (t.value.trim()) msg($("#s-body"), "nc", ""); }
     if (t.id === "ncm") { N.c = t.value; if (t.value.trim()) msg($("#n-body"), "ncm", ""); }
     if (t.id === "a-c" && t.value.trim()) msg($("#a-body"), "a-c", "");
@@ -518,14 +510,14 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
 
   /* ---- states ---- */
   SM.onState(function (k) {
-    seed(k); S = { tab: "open", view: "department", q: "", f: {}, sel: [], nav: [], cd: {}, ed: -1, id: 0 }; setR(30); N = newBlank(); $("#q").value = ""; $("#v-b > span").textContent = "Department"; $$("#v-lb .opt").forEach(function (x, i) { x.setAttribute("aria-selected", String(!i)); }); pop("#f-pop", "#f-b", false); pop("#r-pop", "#r-open", false); list.size = 25; $("#a-body").innerHTML = "";
+    seed(k); S = { tab: "open", view: "department", q: "", f: { type: [], dept: [], to: [] }, sel: [], nav: [], cd: {}, ed: -1, id: 0 }; setR(30); N = newBlank(); $("#q").value = ""; fbuild(); list.size = 25; $("#a-body").innerHTML = "";
     var A1 = 2101;
-    if (k === "filtered") S.f = { type: "Advising Referral", to: "Marcus Bell" };
+    if (k === "filtered") S.f = { type: ["Advising Referral", "Early Alert Follow-Up"], dept: [], to: ["Marcus Bell"] };
     if (k === "no-results") S.q = $("#q").value = "Winterbourne";
     if (k === "closed-empty") setR(3);
     tab(k === "overdue" ? "overdue" : /^closed|range|details-closed|reopen/.test(k) ? "closed" : "open");
-    if (k === "range") openCal();
-    if (k === "filters") { fpop(); pop("#f-pop", "#f-b", true); }
+    if (k === "range") { fopen("r-pop"); openCal(); fopen("r-pop"); }
+    if (k === "filters") fopen("f-type");
     if (/selected|bulk/.test(k)) { S.sel = [2101, 2102, 2103]; sel(); }
     if (k === "close-bulk") act("bulk");
     if (k === "bulk-failed") { [2102, 2103].forEach(function (i) { by(i).locked = 1; }); S.sel = [2101]; list.draw(); act("fails", 2101); }
