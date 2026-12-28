@@ -2205,3 +2205,8 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 
 - User: the Names card edited its two fields in one row while everything else in Settings is vertical. Decided: in every Settings card fields stack, label over field over hint, up to 640px wide (512px on Email and Texting, as its other fields). Side by side only for one answer in two parts: a number and its unit, from and to. Changed: Names, Contact details shown, Reminders (Text under Email), Microsoft Teams and Zoom credentials, Appointment settings. Side panels keep their own layout.
 - "Appointment settings" and the card titles near it are 18px like every other card title.
+
+## 2026-12-28 (cont.) — Hover on a chip's ×
+
+- User: the hover on the × in file type chips was ugly, a grey block as tall as the chip, touching the text and the border. The hover square is now 16px and sits 4px clear of the text and of the chip's edges; the area to click stays 24px. Shared by all removable chips in Settings, advisor, analytics and ARM admin pages.
+- User asked whether On / Off in a card that is not being edited should be disabled switches, then chose to keep the text.
