@@ -170,6 +170,10 @@ First entry: **Student Message Center** (`tools/build-design-student-message-cen
 - **Open, found by the first runs, needs the user's decision:** dialog radius 12 vs 24; Select sm padding 12 vs 8; neutral badge colours; home-made controls (settings search, wizard steps, calendars, Scheduling's small segmented control and checkbox). Instructor form: submits without a word when the second section was never opened; search looks in one section only; Cancel throws changes away without asking; the phone list is about 5300px long.
 - **Next:** the user reviews the ARM drafts (below), then fixes page by page with `design-page`.
 
+## All pages list — 2026-12-28
+
+`docs/designs/all-pages.html` lists every page by role and menu entry. Data: `tools/lib/page-list-data.mjs`; builder: `tools/build-design-all-pages.mjs`, run it last. When a page goes to the developers, add its file to `HANDED` there.
+
 ## All ARM pages drafted — 2026-12-28
 
 Every current page of the ARM inventory has at least a raw draft. **Status per page and "is it needed at all" list: `exports/page-mockups/ARM-STATUS.md`.** Rules for agents who draw them: `exports/page-mockups/KIT-ARM.md`.

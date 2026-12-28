@@ -251,7 +251,7 @@ const viewerJs = `document.querySelectorAll(".device-bar .tab").forEach((tab) =>
 
 // The docs chrome (page vars, sidebar, headings) — identical on every docs
 // page; kept here so a designs page is a one-call build.
-const DOCS_CHROME_CSS = `  :root {
+export const DOCS_CHROME_CSS = `  :root {
     --bg-page: #f7f7f5; --bg-card: #ffffff; --bg-card-hover: #fbfbfa;
     --border: #e4e3df; --border-strong: #d2d1cb;
     --text-primary: #0e0e10; --text-secondary: #63625c; --text-muted: #918f87;
@@ -380,3 +380,6 @@ ${viewerJs}
 </html>
 `;
 }
+
+// For pages in the Designs pane that are not a viewer (All pages): the same chrome, token helpers and Tabs styles.
+export { viewerCss, load, resolve, resolveToken, px, cv, typoCss, iconOf, esc };

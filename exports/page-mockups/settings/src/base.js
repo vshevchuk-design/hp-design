@@ -79,5 +79,5 @@
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { var fl = $$(".menu, .listbox, .popover").filter(function (m) { return !m.hidden && !m.closest("[data-keep]"); }); if (fl.length) { closeFloat(); return; } var o = $$(".sheet, .dlg").filter(function (x) { return !x.hidden; }).pop(); if (o) SM.close(o); } });
   function mk() { document.documentElement.style.setProperty("--mkh", $(".mk").offsetHeight + "px"); }
   window.addEventListener("resize", mk);
-  document.addEventListener("DOMContentLoaded", function () { SM.icons(); mk(); var h = (location.hash.match(/state=([\w-]+)/) || [])[1]; SM.set(h && $('[data-go="' + h + '"]') ? h : $("[data-go]").getAttribute("data-go")); });
+  document.addEventListener("DOMContentLoaded", function () { SM.icons(); mk(); var h = (location.hash.match(/state=([\w-]+)/) || [])[1], part = !h && document.getElementById(location.hash.slice(1)); SM.set(h && $('[data-go="' + h + '"]') ? h : $("[data-go]").getAttribute("data-go")); if (part) window.addEventListener("load", function () { part.scrollIntoView({ behavior: "instant" }); }); });
 })();

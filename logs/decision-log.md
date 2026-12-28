@@ -2171,3 +2171,9 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User approved bringing four small differences to the DS on the ARM pages (dialog radius, neutral badge, small Select padding, switch off colour).
 - User approved three phone changes: Settings drops the title that repeats the Section field; Sort in Student Lookup moves into Filters; filters that are on show only as a count, except in Student Lookup, where the chips stay in one scrolling line.
 - User: filters on Action Items must be the standard ones, as in Analytics ("good idea, but not standard"). The popover with three columns is gone from both Action Items pages: tabs and search, then one select per filter; chips removed. Rule added to PROJECT-INSTRUCTIONS.md.
+
+## 2026-12-28 (cont.) — All pages: one list
+
+- User could not find his way between our overview pages and asked for one page laid out like the ARM Page Inventory. Built as Designs → Start here → All pages: the same groups, sections and page names, each row opens our prototype, in the right state or part of the page where there is one.
+- The inventory's live links, sign-in names and routes are left out: this repo is public.
+- Pages drawn outside the inventory and other products are added to the list automatically; the builder stops on a target that does not exist.
