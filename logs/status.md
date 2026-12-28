@@ -176,7 +176,7 @@ Every current page of the ARM inventory has at least a raw draft. **Status per p
 
 - Three sets, one builder: `node tools/build-arm-admin.mjs [--set=advisor|analytics] [slug…]`, then `node tools/build-design-arm-admin.mjs [--set=…]`. No `--set` = `arm-admin`. All use the Settings `base.css` / `base.js`: a change there needs every builder.
 - `advisor/` 45 pages: Action Items and staff Scheduling redone from the live pages, Student Lookup, the student record (one invented student in `student.js`), reports. `analytics/` 10 pages. `arm-admin/` 40.
-- **Analytics charts are real Recharts** (the live app bundles it), through the helpers in `analytics/src/charts.js`; guide at its top.
+- **Analytics charts are real Recharts** (the live app bundles it), through the helpers in `analytics/src/charts.js`; guide at its top. On Vercel only `.html` addresses are mapped to `docs/`: any other file a page loads needs its own rewrite in `vercel.json` (`/designs/vendor/` has one).
 - Checks for many pages at once: `PROBE_BASE=http://localhost:<port> node .claude/skills/run-probe.mjs <composition|mobile-qa> '<pattern>'`, `consistency … --together`.
 - Rows ticked in a table: the bar lies over the header row, so rows don't move. Analytics filter row: one line from 1024px, Clear filters under it on a tablet.
 
