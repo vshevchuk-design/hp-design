@@ -80,7 +80,7 @@ OPEN QUESTIONS:
 .mvs { display: flex; flex-direction: column; gap: 16px; } .svcset { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 @media (max-width: 767px) {
   .toolbar.top { flex-direction: column; align-items: stretch; } .depf { flex-direction: column; align-items: stretch; gap: 8px; } .depf .pos { width: 100%; } .acts .btn { flex: 1 1 0; }
-  .bar1 { padding: 16px; } .barend { display: grid; grid-template-columns: 1fr 1fr; } .barend .fs { display: contents; } .barend .fs .pos, .barend .disp, .disp .btn { width: 100%; margin: 0; } .dpop .field { display: none; } .dnav { flex-wrap: wrap; } .dnav h2 { margin-left: 4px; } .dnav .t2 { flex: 1 0 100%; margin: 0; } .legend { display: none; }
+  .bar1 { padding: 16px; } .barend .disp { order: 6; flex: 1; margin: 0; } .disp .btn { width: 100%; } .mf__b > #filters.fs { display: flex !important; flex-direction: column; gap: 16px; } .mf__b .fs .pos.pos { width: 100%; } .dpop .field { display: none; } .dnav { flex-wrap: wrap; } .dnav h2 { margin-left: 4px; } .dnav .t2 { flex: 1 0 100%; margin: 0; } .legend { display: none; }
   .dlg .g2 { grid-template-columns: 1fr; } .mvr, .mv--w .mvr { grid-template-columns: 1fr; } .dlg .dlg__foot .btn { flex: 1; } .evpop { left: 16px !important; right: 16px; width: auto; }
 }
 
@@ -117,13 +117,13 @@ OPEN QUESTIONS:
       <!-- rule: opens on today unless the address names a day. The new day is announced to screen readers -->
       <!-- phone: the time zone goes under the day -->
       <div class="dnav"><button class="iconbtn" type="button" data-day="-1" aria-label="Previous day"><i data-ic="chevL"></i></button><button class="btn btn--sm" type="button" data-day="0">Today</button><button class="iconbtn" type="button" data-day="1" aria-label="Next day"><i data-ic="chev"></i></button><h2 id="day-h" aria-live="polite"></h2><span class="t2">Times are in Pacific Time</span></div>
-      <div class="barend">
+      <div class="barend" data-mf data-mf-wide>
       <!-- ui-next: MultiSelectCombobox | three filters, each with a search field and "Select all" in the list. Closed: the one choice's name, "3 statuses", or "All …" when none or all are chosen -->
       <!-- data: Status: Completed, Past, Upcoming, Cancelled, No-show. Advisors: the department's advisors with their ID. Services: the department's services -->
       <!-- action: narrows the calendar at once; kept in this browser for the next visit -->
       <!-- rule: no visible label on purpose, because "All advisors" names what it filters; accessible labels "Status", "Advisors", "Services". First visit: Completed, Past and Upcoming are chosen. Status and service touch appointments only; availability, busy time and drop-ins stay. Nothing found in a list: "No statuses found", "No advisors found", "No services found" -->
-      <!-- phone: two in a row, Display is the fourth; 768 to 1279px: the filters and Display are the second line under the day -->
-      <div class="fs" id="filters"></div>
+      <!-- phone: one row under the day: a Button "Filters" and Display, half each. The three filters go into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. 768 to 1279px: the filters and Display are the second line under the day -->
+      <div class="fs" id="filters" data-mf-i="" data-mf-many data-mf-base="3 statuses"></div>
       <!-- ui-next: Popover | opened by Button variant="outline", size="base", tune icon, "Display" -->
       <!-- state: "Display options" -->
       <!-- action: every choice works at once, changes only how the calendar is drawn, and is kept in this browser for the next visit -->
@@ -274,7 +274,7 @@ OPEN QUESTIONS:
   var ADV = ["Dana Whitfield", "Ellen Vasquez", "Grace Okafor", "Hana Kimura", "Marcus Oyelaran", "Noah Bergstrom", "Priya Raman", "Samuel Petrov", "Tomas Lindqvist"], SVC = [S, E, G, "Outreach", P, "Transfer Planning"], STS = ["Completed", "Past", "Upcoming", "Cancelled", "No-show"];
   var MUL = [["f-st", "Status", "statuses", STS], ["f-ad", "Advisors", "advisors", ADV], ["f-sv", "Services", "services", SVC]], F, day, evs = DAY, many = [];
   function opts(id, list, plural) { return '<label class="search search--in"><i data-ic="search"></i><span class="vh">Search ' + plural + '</span><input type="search" placeholder="Search ' + plural + '" data-mq="' + id + '" /></label><button class="opt" type="button" data-all="' + id + '"><span class="cbx"><i data-ic="check"></i></span><span>Select all</span></button>' + list.map(function (n, i) { return '<button class="opt" role="option" type="button" data-label="' + esc(n) + '" aria-selected="false"><span class="cbx"><i data-ic="check"></i></span>' + (id === "f-ad" ? '<span class="two"><span>' + esc(n) + '</span><span class="t2">AD' + (1204 + i * 7) + "</span></span>" : "<span>" + n + "</span>") + "</button>"; }).join("") + '<p class="none" hidden>No ' + plural + " found</p>"; }
-  $("#filters").innerHTML = MUL.map(function (m) { return '<span class="pos"><button class="select" type="button" aria-label="' + m[1] + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + m[0] + '"><span>All ' + m[2] + '</span><i data-ic="chevD"></i></button><div class="listbox multi" id="' + m[0] + '" role="listbox" aria-multiselectable="true" aria-label="' + m[1] + '" hidden></div></span>'; }).join("");
+  $("#filters").innerHTML = MUL.map(function (m) { return '<span class="pos" data-l="' + m[1] + '"><button class="select" type="button" aria-label="' + m[1] + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + m[0] + '"><span>All ' + m[2] + '</span><i data-ic="chevD"></i></button><div class="listbox multi" id="' + m[0] + '" role="listbox" aria-multiselectable="true" aria-label="' + m[1] + '" hidden></div></span>'; }).join("");
   function sync(m) { var all = $$("#" + m[0] + " [role=option]"), on = all.filter(function (o) { return o.getAttribute("aria-selected") === "true"; }).map(function (o) { return o.getAttribute("data-label"); }); $('[aria-controls="' + m[0] + '"] > span').textContent = !on.length || on.length === all.length ? "All " + m[2] : on.length === 1 ? on[0] : on.length + " " + m[2]; $("#" + m[0] + " [data-all]").classList.toggle("on", on.length === all.length); F[m[0]] = on.length === all.length ? [] : on; }
   function setm(id, on) { $$("#" + id + " [role=option]").forEach(function (o) { o.setAttribute("aria-selected", String(on === true || (on || []).indexOf(o.getAttribute("data-label")) > -1)); }); sync(MUL.filter(function (m) { return m[0] === id; })[0]); }
   function date() { return new Date(2026, 11, 9 + day); }

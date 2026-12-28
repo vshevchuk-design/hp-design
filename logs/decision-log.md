@@ -2163,3 +2163,10 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - The student's own pages were already with the developers. "Student" pages in this round are the record an advisor opens in Student Lookup.
 - Scheduling Admin calendar: "Hide advisors with no events" moved into Display and the filters joined the day row, because the pile above the calendar was too high.
 - Analytics is grouped by questions, one leading chart per dashboard, instead of the live wall of equal charts.
+
+## 2026-12-28 (cont.) — Phone filters in two rows
+
+- User: filters on a phone must fit in two rows at most, called it critical, and everything must match ui-next. Chosen: tabs in row one, search plus one Filters button in row two, the rest in a bottom Sheet. Lone selects also go in, so the rule is the same on every page. A filter that is set shows as a count on the button; pages that already show applied filters as chips keep them in one line that scrolls sideways.
+- Settings pages and Scheduling Admin keep Department outside the count of rows: it decides what the page is about, it does not narrow a list.
+- User approved bringing four small differences to the DS on the ARM pages (dialog radius, neutral badge, small Select padding, switch off colour).
+- User approved three phone changes: Settings drops the title that repeats the Section field; Sort in Student Lookup moves into Filters; filters that are on show only as a count, except in Student Lookup, where the chips stay in one scrolling line.

@@ -46,8 +46,8 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
 @@body
   <h2 class="vh">Action items</h2>
   <!-- ui-next: Toolbar | SegmentedTabs on the left; view, search and Filters on the right of the same row -->
-  <!-- phone: three rows: tabs, then the view and Filters side by side, then the search, 16px from the screen edges. Tablet (768 to 1023px): two rows, the tabs, then view, search and Filters across the full width; the search takes the space that is left -->
-  <div class="toolbar">
+  <!-- phone: two rows at most, 768px and up unchanged: the tabs, then the search with a Button "Filters" beside it. Show, the filters and, on Closed, the Created range go into one Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. Tablet (768 to 1023px): the tabs, then view, search and Filters across the full width -->
+  <div class="toolbar" data-mf data-mf-x="#rangebar">
     <!-- ui-next: SegmentedTabs | "Open" with CountBadge, "Overdue" with a red CountBadge (hidden at 0), "Closed" without a count -->
     <!-- data: counts follow the view, search and filters; "–" while loading or when it failed -->
     <!-- rule: overdue items are also in Open. Overdue is decided by the server (the item's isOverdue) -->
@@ -61,7 +61,7 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
       <!-- ui-next: SelectField | accessible label "Show"; options "Department" (default), "Assigned to me", "Created by me" -->
       <!-- rule: no visible label on purpose, the value says what it filters. The live page offers "Assigned to me" and "Department" only to staff with that access: show only the options the user has, and hide the field when one is left -->
       <!-- action: reloads the list at once, page 1 -->
-      <div class="pos vsel"><span class="vh" id="v-l">Show</span><button class="select" type="button" id="v-b" aria-labelledby="v-l v-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="v-lb"><span>Department</span><i data-ic="chevD"></i></button>
+      <div class="pos vsel" data-mf-i="Show"><span class="vh" id="v-l">Show</span><button class="select" type="button" id="v-b" aria-labelledby="v-l v-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="v-lb"><span>Department</span><i data-ic="chevD"></i></button>
         <div class="listbox" role="listbox" id="v-lb" aria-labelledby="v-l" hidden><button class="opt" type="button" role="option" data-v="department" aria-selected="true">Department</button><button class="opt" type="button" role="option" data-v="assigned" aria-selected="false">Assigned to me</button><button class="opt" type="button" role="option" data-v="created" aria-selected="false">Created by me</button></div></div>
       <!-- ui-next: SearchField | placeholder "Search name or ID" -->
       <!-- rule: no visible label on purpose; a screen-reader label "Search by student". Starts at 2 characters, 300 ms after typing stops -->
@@ -72,7 +72,7 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
       <!-- action: each choice filters the list at once and goes back to page 1. Closes on Esc or a click outside -->
       <!-- phone: the Popover is as wide as the screen minus 16px on each side -->
       <div class="pos"><button class="btn" type="button" id="f-b" aria-haspopup="dialog" aria-expanded="false" aria-describedby="f-n"><i data-ic="filter"></i>Filters <span class="count" id="f-n" hidden></span></button>
-        <div class="fpop" id="f-pop" role="dialog" aria-label="Filters" hidden></div></div>
+        <div class="fpop" data-mf-p id="f-pop" role="dialog" aria-label="Filters" hidden></div></div>
     </div>
   </div>
 
@@ -81,7 +81,7 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
   <!-- ui-next: none | needs a new component: DateRangePicker, already used by the live page and drawn in hp-design. One field: previous, "Nov 29 – Dec 28, 2026", next; the middle opens a Popover with two Calendars, Reset and Apply -->
   <!-- action: previous and next move the whole range by its own length; a day sets the start, the next one the end; nothing changes until Apply. Reset goes back to Last 30 days -->
   <!-- rule: next is disabled when the range ends today -->
-  <!-- phone: label above, the two fields one under another at full width; one month at a time -->
+  <!-- phone: inside the Filters Sheet: label above, the two fields one under another; one month at a time -->
   <div class="rangebar" id="rangebar" hidden><span class="t2" id="r-l">Created</span>
     <div class="pos"><button class="select" type="button" id="r-b" aria-labelledby="r-l r-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="r-lb"><span>Last 30 days</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="r-lb" aria-labelledby="r-l" hidden></div></div>
     <div class="pos"><div class="daterange" role="group" aria-label="Created between"><button type="button" class="dr-a" data-rstep="-1" aria-label="Earlier range"><i data-ic="chevL"></i></button><button type="button" class="dr-f" id="r-open" aria-haspopup="dialog" aria-expanded="false"><i data-ic="cal"></i><span id="r-val"></span></button><button type="button" class="dr-a" data-rstep="1" aria-label="Later range" id="r-next"><i data-ic="chev"></i></button></div><div class="drp" id="r-pop" role="dialog" aria-label="Choose dates" hidden></div></div>
@@ -89,6 +89,7 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
 
   <!-- ui-next: FilterChip | one per filter in use, "Type: Advising Referral", with a remove X (aria-label "Remove filter Type"); "Clear filters" link button after them -->
   <!-- state: only while a filter from the Popover is in use. The search text and the view are visible in their own fields and get no chip -->
+  <!-- phone: left out, the number on the Filters button says it -->
   <div class="chips" id="chips" hidden></div>
 
   <!-- state: "Loading" --><!-- ui-next: SkeletonLine | grey lines in the shape of the rows, no spinner -->
@@ -189,6 +190,7 @@ STATES: see the dark bar. "Error saving" shows the failure Alert that every wind
   </div></div>
 
 @@style
+@media (max-width: 767px) { #chips.chips, #chips { display: none !important; } }
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .btn--dghost { border-color: transparent; background: none; color: var(--danger-text); }
 .toolbar .tools .search { width: 240px; } .vsel .select { width: 180px; }
@@ -339,12 +341,13 @@ td.ck, th.ck { width: 48px; padding: 0 0 0 16px; overflow: visible; } .ck .crow 
   function tab(t) { S.tab = t; $$("#tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === t)); }); $("#rangebar").hidden = t !== "closed"; list.sort = t === "closed" ? ["Created", -1] : ["Due", 1]; reload(); }
   function paint() {
     var F = { type: "Type", dept: "Department", to: "Assigned to" }, on = Object.keys(F).filter(function (k) { return S.f[k]; });
-    $("#f-n").hidden = !on.length; $("#f-n").textContent = on.length; $("#chips").hidden = !on.length;
+    if ($("#f-pop").hidden || $("#f-pop").closest(".mf")) fpop(); SM.mfCount(); $("#f-n").hidden = !on.length; $("#f-n").textContent = on.length; $("#chips").hidden = !on.length;
     $("#chips").innerHTML = on.map(function (k) { return '<span class="chip"><span><span class="k">' + F[k] + ":</span> " + esc(S.f[k] === ME ? "You" : S.f[k]) + '</span><button type="button" data-unf="' + k + '" aria-label="Remove filter ' + F[k] + '">' + ic("x") + "</button></span>"; }).join("") + '<button class="linkbtn" type="button" data-unf="all">Clear filters</button>';
     rng(); list.draw();
   }
   /* select with an optional search inside the list */
   function selHtml(id, label, val, opts, x) { x = x || {}; return '<div class="field"' + (x.f ? ' data-f="' + x.f + '"' : "") + '><span class="lbl" id="' + id + 'l">' + label + (x.req ? '<span class="req" aria-hidden="true">*</span>' : "") + '</span><div class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"' + (x.off ? " disabled" : "") + '><span' + (val ? "" : ' class="ph"') + ">" + esc(val || x.ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" aria-labelledby="' + id + 'l" hidden>' + (x.search ? '<div class="lbs"><label class="search">' + ic("search") + '<span class="vh">Search ' + label.toLowerCase() + '</span><input type="search" data-lbq data-nodirty placeholder="Type to search" autocomplete="off"></label></div>' : "") + opts.map(function (p) { return '<button class="opt" type="button" role="option" aria-selected="' + (p === val) + '">' + esc(p) + "</button>"; }).join("") + '<p class="lbnone" hidden>No matches</p></div></div>' + (x.hint ? '<p class="hint">' + esc(x.hint) + "</p>" : "") + (x.f ? '<p class="err" hidden></p>' : "") + "</div>"; }
+  $("#tabs").parentNode.addEventListener("mfopen", function () { fpop(); });
   function fpop() { var ppl = {}; ALL.forEach(function (i) { if (i.to) ppl[i.to] = 1; }); $("#f-pop").innerHTML = selHtml("f-type", "Type", S.f.type || "All types", ["All types"].concat(Object.keys(T))) + selHtml("f-dept", "Department", S.f.dept || "All departments", ["All departments"].concat(Object.keys(MEM).sort())) + selHtml("f-to", "Assigned to", S.f.to || "Anyone", ["Anyone"].concat(Object.keys(ppl).sort()), { search: 1 }) + (S.f.type || S.f.dept || S.f.to ? '<button class="linkbtn" type="button" data-unf="all">Clear filters</button>' : ""); }
   function pop(id, b, on) { $(id).hidden = !on; $(b).setAttribute("aria-expanded", String(on)); if (on) { $(id).style.translate = ""; SM.fit($(id)); } }
 

@@ -32,6 +32,7 @@ OPEN QUESTIONS:
 #fbtn .count { background: var(--primary); color: #fff; } #fpop { top: calc(100% + 4px); right: 0; display: flex; flex-direction: column; gap: 16px; }
 .fcs { display: flex; flex-wrap: wrap; gap: 8px; } .fc { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 14px; font-weight: 600; cursor: pointer; } .fc:hover { border-color: var(--primary); } .fc[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: #fff; }
 .fpop__f { display: flex; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--border); }
+@media (max-width: 767px) { .applied.applied { display: none; } }
 .applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mrow { display: flex; align-items: center; gap: 12px; min-width: 0; } .mrow__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; } .mrow__s { display: flex; align-items: center; gap: 8px; min-width: 0; } .mrow__s > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mrow__p { color: var(--text-2); font-size: 12px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mrow__s .badge { flex: none; } .badge--solid { background: var(--primary); color: #fff; } .att { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 12px; } .att svg { width: 16px; height: 16px; color: var(--icon-2); }
@@ -85,8 +86,8 @@ OPEN QUESTIONS:
 @@body
   <h3 class="vh">Messages</h3>
   <!-- ui-next: Toolbar | status on the left; search and Filters on the right. No "New message" button: Send message in the student header is right above, as live -->
-  <!-- phone: below 768px two rows: status, then search and Filters (icon only, with its number) -->
-  <div class="mtb" data-hide="error-loading">
+  <!-- phone: below 768px two rows at most: status, then the search with a Button "Filters" beside it. The filters go into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. The row of applied filters is left out -->
+  <div class="mtb" data-mf="#fpop [data-fclear]" data-hide="error-loading">
     <!-- ui-next: SegmentedTabs | "All" (default), "Open", "Closed" -->
     <!-- action: loads the threads with that status, from page 1 -->
     <div class="seg" id="seg" role="tablist" aria-label="Status"><button class="tab" type="button" role="tab" data-tab="" aria-selected="true">All</button><button class="tab" type="button" role="tab" data-tab="Open" aria-selected="false">Open</button><button class="tab" type="button" role="tab" data-tab="Closed" aria-selected="false">Closed</button></div>
@@ -97,7 +98,7 @@ OPEN QUESTIONS:
     <!-- ui-next: Button | variant="outline", filter icon, "Filters", with a CountBadge of the filters that are on -->
     <!-- ui-next: Popover | the filters; each works at once, "Clear" removes them, "Done" closes it. A click outside or Esc closes it too -->
     <span class="pos" id="fwrap"><button class="btn" type="button" id="fbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="fpop" aria-label="Filters"><i data-ic="filter"></i><span class="hide-sm">Filters</span><span class="count" id="fcnt" hidden></span></button>
-      <div class="popover" id="fpop" role="dialog" aria-label="Filters" hidden>
+      <div class="popover" data-mf-p id="fpop" role="dialog" aria-label="Filters" hidden>
         <!-- ui-next: FilterChip | three, on or off, together or alone: "I'm involved" (threads I wrote in), "I'm responsible" (threads assigned to me), "Flagged" -->
         <div class="field"><span class="lbl" id="f-l">Show only</span><div class="fcs" role="group" aria-labelledby="f-l"><button class="fc" type="button" data-f="inv" aria-pressed="false">I'm involved</button><button class="fc" type="button" data-f="resp" aria-pressed="false">I'm responsible</button><button class="fc" type="button" data-f="flag" aria-pressed="false">Flagged</button></div></div>
         <!-- ui-next: Field + DateField | label "Received on", empty by default -->

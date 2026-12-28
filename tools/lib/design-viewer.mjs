@@ -174,7 +174,14 @@ const viewerCss = `${rootVars}
    fired, leaving the tablet stuck in the one-pane mobile layout */
 .device--mobile { width: 377px; height: 814px; max-height: 78vh; border-radius: 28px; }
 .device--tablet { width: 770px; height: 1026px; max-height: 78vh; border-radius: 20px; }
-.device--desktop { width: 100%; height: 78vh; border-radius: 12px; }`;
+.device--desktop { width: 100%; height: 78vh; border-radius: 12px; }
+/* on a real phone there is nothing to switch: the prototype takes the whole width */
+@media (max-width: 767px) {
+  .device-bar [role="tablist"] { display: none; }
+  .device-bar { gap: 12px; }
+  .frame-wrap { margin: 0 -16px; padding: 0; border: 0; border-radius: 0; }
+  .device, .device--mobile, .device--tablet, .device--desktop { width: 100%; height: 88vh; max-height: none; border-radius: 0; border-left: 0; border-right: 0; box-sizing: border-box; }
+}`;
 
 const viewerJs = `document.querySelectorAll(".device-bar .tab").forEach((tab) => {
   tab.addEventListener("click", () => {

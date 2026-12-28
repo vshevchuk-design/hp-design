@@ -69,9 +69,11 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
 @media (max-width: 1023px) { .mcards tr td.mc-none.mc-none, .mcards tr td.act.mc-none { display: none; } }
 .topics { flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; } .tf.topics input { flex: 1 1 96px; min-width: 0; height: 28px; padding: 0 4px; } .topics .chip { background: var(--surface); border: 1px solid var(--border); max-width: 100%; white-space: normal; height: auto; min-height: 24px; }
 
+@media (min-width: 768px) and (max-width: 1279px) { .scard__tools > .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .scard__tools > .toolbar > .search { grid-row: 2; grid-column: 1 / -1; width: 100%; max-width: none; } }
+
 @@body
     <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
-    <!-- phone: the button moves under the title -->
+    <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Note Categories</h1><p>The categories staff pick for every advising note.</p></div>
       <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
       <!-- action: shows or hides the info Alert below. Nothing is saved -->
@@ -97,20 +99,20 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
           <!-- rule: only for users who may edit this department's categories (State "Can't edit" is without it) -->
           <button class="btn btn--sm" type="button" id="add" data-hide="read-only no-departments"><i data-ic="plus"></i>Add category</button></div>
         <!-- ui-next: Toolbar | department, search and status on one row -->
-        <!-- phone: the three stack, each full width, the Department label above its field -->
-        <div class="scard__tools" data-hide="no-departments"><div class="toolbar">
+        <!-- phone: two rows at most, 768px and up unchanged: Department, then the search with a Button "Filters" beside it. Status goes into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0 -->
+        <div class="scard__tools" data-hide="no-departments"><div class="toolbar" data-mf>
           <!-- ui-next: Field + SelectField | label "Department", on the left of the field -->
           <!-- data: the departments this user may open, A to Z; a deactivated one ends with "(deactivated)". The first is chosen when the address names none -->
           <!-- action: loads that department's categories; search and status stay. While loading, SkeletonLine rows replace the table -->
           <!-- rule: only one department: its name as plain text instead of the field -->
-          <div class="scope"><span class="lbl" id="dep-l">Department</span><div class="pos"><button class="select" type="button" id="dep-b" aria-labelledby="dep-l dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="dep-lb" role="listbox" aria-labelledby="dep-l" hidden></div></div></div>
+          <div class="scope mf-row"><span class="lbl" id="dep-l">Department</span><div class="pos"><button class="select" type="button" id="dep-b" aria-labelledby="dep-l dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="dep-lb" role="listbox" aria-labelledby="dep-l" hidden></div></div></div>
           <!-- ui-next: SearchField | placeholder "Filter categories" -->
           <!-- action: filters the rows as you type, by category name and topic; the X clears it -->
           <!-- rule: no visible label on purpose (agreed exception for search); accessible label "Filter categories" -->
           <div class="search"><i data-ic="search"></i><label class="vh" for="cats-q">Filter categories</label><input type="search" id="cats-q" data-q="cats" placeholder="Filter categories" autocomplete="off" /></div>
           <!-- ui-next: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status" -->
           <!-- action: changes which rows are listed, at once. Not kept in the address -->
-          <div class="seg seg--sm" id="cats-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="cats" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="cats" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="cats" aria-selected="false">All</button></div>
+          <div class="mf-seg"><div data-mf-i="Status"><div class="seg seg--sm" id="cats-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="cats" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="cats" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="cats" aria-selected="false">All</button></div></div></div>
         </div></div>
         <!-- ui-next: Table | columns Name, Topics, Shared, and a last column with only a screen-reader heading "Actions". Not sortable; in the server's order (A to Z) -->
         <!-- ui-next: Badge | tone="neutral", appearance="tint", "Deactivated", after the name of a category that is off; that row's text is grey. Badge tone="primary", appearance="tint", "All departments" in Shared; "–" for a category of one department -->

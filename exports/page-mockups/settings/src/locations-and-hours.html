@@ -58,9 +58,11 @@ th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; bord
 }
 @media (max-width: 559px) { .mcards td.wrap[data-label] { align-items: flex-start; } }
 
+@media (min-width: 768px) and (max-width: 1279px) { .filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; } .filters > .toolbar { display: contents; } .filters .toolbar__end { grid-column: 1 / -1; flex-wrap: nowrap; } .filters .toolbar__end .search { flex: 1; width: auto; max-width: none; } }
+
 @@body
     <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
-    <!-- phone: the button moves under the title -->
+    <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Locations and Closures</h1><p>Where meetings happen, and when the institution is closed.</p></div>
       <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
       <!-- action: shows or hides the info Alert below. Nothing is saved -->
@@ -80,19 +82,19 @@ th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; bord
           <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
           <!-- action: opens the "Add location" Sheet for the department chosen below. Nothing is saved yet -->
           <button class="btn btn--sm" type="button" id="add-loc"><i data-ic="plus"></i>Add location</button></div>
-        <div class="filters">
+        <div class="filters" data-mf>
           <!-- ui-next: SelectField | label "Department" to the left of the field -->
           <!-- data: the departments this user can choose -->
           <!-- action: loads that department's locations and goes back to page 1; the table shows SkeletonLine rows meanwhile. New locations are added to this department -->
           <!-- rule: always has a value; it is not a filter that can be cleared -->
           <!-- phone: the label goes above the field, full width -->
-          <div class="field field--row"><span class="lbl" id="dep-l">Department</span><span class="pos"><button class="select" type="button" aria-labelledby="dep-l dep-b" id="dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep"><span>Academic Advising</span><i data-ic="chevD"></i></button><div class="listbox" id="dep" role="listbox" aria-labelledby="dep-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Academic Advising<i data-ic="check"></i></button><button class="opt" role="option" type="button" aria-selected="false">Admissions and Records</button><button class="opt" role="option" type="button" aria-selected="false">Career and Talent Development</button><button class="opt" role="option" type="button" aria-selected="false">Center for First-Year Advising, Transfer Student Support, and Academic Recovery</button><button class="opt" role="option" type="button" aria-selected="false">Counseling</button></div></span></div>
-          <div class="toolbar">
+          <div class="field field--row mf-row"><span class="lbl" id="dep-l">Department</span><span class="pos"><button class="select" type="button" aria-labelledby="dep-l dep-b" id="dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep"><span>Academic Advising</span><i data-ic="chevD"></i></button><div class="listbox" id="dep" role="listbox" aria-labelledby="dep-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Academic Advising<i data-ic="check"></i></button><button class="opt" role="option" type="button" aria-selected="false">Admissions and Records</button><button class="opt" role="option" type="button" aria-selected="false">Career and Talent Development</button><button class="opt" role="option" type="button" aria-selected="false">Center for First-Year Advising, Transfer Student Support, and Academic Recovery</button><button class="opt" role="option" type="button" aria-selected="false">Counseling</button></div></span></div>
+          <div class="toolbar mf-flat">
             <!-- ui-next: SegmentedTabs | Active, Inactive, All, each with a CountBadge -->
             <!-- data: how many locations the department has in each group. The live page shows these numbers under the table ("22 locations", "7 inactive"); here they are on the tabs -->
             <!-- action: shows that group, page 1. "Active" is chosen on every visit -->
-            <!-- phone: full width, above the search -->
-            <div class="seg" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" aria-selected="true">Active <span class="count" id="c-active"></span></button><button class="tab" role="tab" type="button" data-tab="inactive" aria-selected="false">Inactive <span class="count" id="c-inactive"></span></button><button class="tab" role="tab" type="button" data-tab="all" aria-selected="false">All <span class="count" id="c-all"></span></button></div>
+            
+            <div data-mf-i="Status"><div class="seg" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" aria-selected="true">Active <span class="count" id="c-active"></span></button><button class="tab" role="tab" type="button" data-tab="inactive" aria-selected="false">Inactive <span class="count" id="c-inactive"></span></button><button class="tab" role="tab" type="button" data-tab="all" aria-selected="false">All <span class="count" id="c-all"></span></button></div></div>
             <div class="toolbar__end">
               <!-- ui-next: SearchField | placeholder "Search locations" -->
               <!-- action: filters the list a moment after typing stops, by label, address, phone, link and notes; goes back to page 1 -->
@@ -102,8 +104,8 @@ th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; bord
               <!-- ui-next: SelectField | "All modes", In-person, Phone, Virtual -->
               <!-- action: filters the list by mode, page 1 -->
               <!-- rule: no visible label on purpose, because "All modes" names what it filters; accessible label "Mode" -->
-              <!-- phone: full width, under the search -->
-              <span class="pos"><button class="select" type="button" aria-label="Mode" aria-haspopup="listbox" aria-expanded="false" aria-controls="mode"><span>All modes</span><i data-ic="chevD"></i></button><div class="listbox" id="mode" role="listbox" aria-label="Mode" style="min-width:0" hidden><button class="opt" role="option" type="button" data-v="" aria-selected="true">All modes</button><button class="opt" role="option" type="button" data-v="in" aria-selected="false">In-person</button><button class="opt" role="option" type="button" data-v="phone" aria-selected="false">Phone</button><button class="opt" role="option" type="button" data-v="virtual" aria-selected="false">Virtual</button></div></span></div></div>
+              <!-- phone: Status and Mode go into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. What is left is two rows: Department, then the search with the Button "Filters" -->
+              <span class="pos" data-mf-i="Mode"><button class="select" type="button" aria-label="Mode" aria-haspopup="listbox" aria-expanded="false" aria-controls="mode"><span>All modes</span><i data-ic="chevD"></i></button><div class="listbox" id="mode" role="listbox" aria-label="Mode" style="min-width:0" hidden><button class="opt" role="option" type="button" data-v="" aria-selected="true">All modes</button><button class="opt" role="option" type="button" data-v="in" aria-selected="false">In-person</button><button class="opt" role="option" type="button" data-v="phone" aria-selected="false">Phone</button><button class="opt" role="option" type="button" data-v="virtual" aria-selected="false">Virtual</button></div></span></div></div>
         </div>
         <!-- ui-next: Table | columns Mode, Label, Campus, Detail and the row menu; SortHeader on Mode and Label -->
         <!-- data: see ITEMS in the page note: Location row, Inactive location -->

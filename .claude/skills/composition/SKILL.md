@@ -74,3 +74,7 @@ Then drag the window slowly in your mind from 1440 to 768, using `cp.map`: does 
 In Ukrainian, plain words, worst first, at most 8. Each: what the eye sees, where (page, state, width), why it bothers, and one concrete repair with real components and sizes. Show a screenshot for the worst one or two. Separate **measured** (the script saw it) from **my eye** (judgement), so the user can overrule taste quickly. Finish with what already works.
 
 Repairs use our components and tokens only: composition is fixed by order, grouping, space and removal, never by a new decoration or a new style. A repair in the shared CSS (`settings/src/base.css`, `arm-admin/src/extra.css`) changes many pages: say how many, and look at three of them after. Fix the sources, rebuild, run the script again, then `consistency` on what you touched.
+
+## Phone filters: two rows at most
+
+Below 768px the tabs, search and filters together take at most two rows (user, 2026-12-28, critical). The rule and the ready parts (`data-mf`) are in `exports/page-mockups/PROJECT-INSTRUCTIONS.md`, local addendum. The probe reports "filters take N rows on a phone"; a filled-in Filters Sheet, a page heading or a scope such as Department in Settings is for you to judge.

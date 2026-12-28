@@ -11,6 +11,40 @@
   SM.close = function (e) { e = typeof e === "string" ? document.getElementById(e) : e; if (!e) return; e.hidden = true; lock(); if (last && last.focus) last.focus({ preventScroll: true }); };
   // keeps an opened popover or menu inside the screen
   SM.fit = function (m) { m.style.translate = ""; var r = m.getBoundingClientRect(), w = document.documentElement.clientWidth, d = r.right > w - 8 ? w - 8 - r.right : 0; if (r.left + d < 8) d = 8 - r.left; if (d) m.style.translate = d + "px 0"; };
+  // phone filters (see the end of base.css): a Filters button, its Sheet and the number of filters that are set
+  function mfSet(i) { // set = not the first option, not "All …", "Any …" or a placeholder
+    if (i.hasAttribute("data-mf-many")) return $$(".pos", i).filter(mfSet).length;
+    if (i.matches("[data-mf-p]")) return $$(".field, .crow input:checked", i).filter(function (x) { return x.matches("input") ? !x.closest(".field, .listbox, .popover:not([data-mf-p])") : mfSet(x); }).reduce(function (a, x) { return a + (x.matches("input") ? 1 : mfSet(x)); }, 0);
+    if (i.hidden) return 0; if (i.hasAttribute("data-mf-on")) return $$('[aria-pressed="false"]', i).length ? 1 : 0;
+    var s = $(".select", i), t = s && ($("span:not(.count):not(.vh)", s) || s), lb = $(".listbox", i), o = lb && $$("[role=option]", lb), tabs = $$("[data-tab]", i);
+    if (tabs.length) return tabs[0].getAttribute("aria-selected") === "true" ? 0 : 1; if (!lb && $$('[aria-pressed="true"]', i).length) return $$('[aria-pressed="true"]', i).length;
+    if ($$('input[type="date"], input[type="text"]', i).some(function (x) { return x.value && !x.closest(".listbox, .popover:not([data-mf-p])"); })) return 1;
+    if (!s || s.disabled) return 0; var base = i.closest("[data-mf-base]"); if (base && base.getAttribute("data-mf-base") === t.textContent.trim()) return 0; if (s.classList.contains("is-set")) return 1; if (t.classList.contains("ph") || /^(All|Any|Anyone)\b/.test(t.textContent.trim())) return 0;
+    return o && o.length && !lb.hasAttribute("aria-multiselectable") ? (o[0].getAttribute("aria-selected") === "true" ? 0 : 1) : s.hasAttribute("data-fk") || s.hasAttribute("data-ft") ? 0 : t.textContent.trim() ? 1 : 0;
+  }
+  var PH = matchMedia("(max-width: 767px)");
+  SM.mfCount = function () { $$("[data-mf]").forEach(function (box) { if (!box._mf) return; var n = box._mf.items.reduce(function (a, i) { return a + mfSet(i); }, 0), b = box._mf.btn; b.classList.toggle("is-set", n > 0); $(".count", b).hidden = !n; $(".count", b).textContent = n; b.setAttribute("aria-label", "Filters" + (n ? ", " + n + " set" : "")); }); };
+  function move(n, to, first) { if (PH.matches) { if (n._at) return; n._at = document.createComment("phone"); n.parentNode.insertBefore(n._at, n); to.insertBefore(n, first ? to.firstChild : null); } else if (n._at) { n._at.parentNode.replaceChild(n, n._at); n._at = null; } }
+  SM.mf = function (box) {
+    if (!box._mf) {
+      var items = $$("[data-mf-i], [data-mf-p]", box), x = box.getAttribute("data-mf-x"); if (x) items = items.concat($$(x)); if (!items.length) return;
+      var w = document.createElement("div"); w.className = "mf"; w.innerHTML = '<div class="scrim" data-mfx></div><div class="mf__p" role="dialog" aria-modal="true" aria-label="Filters"><div class="mf__h"><h2>Filters</h2><button class="iconbtn" type="button" data-mfx aria-label="Close">' + SM.icon("x") + '</button></div><div class="mf__b"></div><div class="mf__f"><button class="btn" type="button" data-mfc>Clear all</button><button class="btn btn--primary" type="button" data-mfx>Show results</button></div></div>';
+      items.forEach(function (i) { if (i.matches("[data-mf-p]")) { $$('[aria-controls="' + i.id + '"]').concat(i.previousElementSibling || []).forEach(function (o) { o.classList.add("mf-own"); }); return; } var s = i.getAttribute("data-mf-i"); if (s) { var l = document.createElement("span"); l.className = "mf__l"; l.setAttribute("aria-hidden", "true"); l.textContent = s; i.insertBefore(l, i.firstChild); } });
+      var b = document.createElement("button"); b.type = "button"; b.className = "btn mf-btn" + (box.hasAttribute("data-mf-icon") ? " mf-btn--icon" : ""); b.setAttribute("aria-haspopup", "dialog"); b.innerHTML = SM.icon("filter") + '<span>Filters</span><span class="count" hidden></span>'; box.appendChild(b); box.appendChild(w);
+      var show = function (on) { if (on) box.dispatchEvent(new CustomEvent("mfopen")); w.classList.toggle("is-open", on); document.documentElement.style.overflow = on ? "hidden" : ""; closeFloat(); if (!on) b.focus({ preventScroll: true }); };
+      b.addEventListener("click", function (e) { show(true); }); box._mf = { items: items, btn: b, show: show, el: w };
+      w.addEventListener("click", function (e) {
+        if (e.target.closest("[data-mfx]")) { show(false); SM.mfCount(); return; }
+        if (e.target.closest("[data-mfc]")) { var own = box.getAttribute("data-mf"); if (own) $$(own).forEach(function (o) { o.click(); }); items.forEach(function (i) { if (i.hasAttribute("data-mf-on")) $$('[aria-pressed="false"]', i).forEach(function (o) { o.click(); }); var tb = $("[data-tab]", i); if (tb && tb.getAttribute("aria-selected") !== "true") tb.click(); if (!own) $$(".listbox", i).forEach(function (lb) { if (lb.hasAttribute("aria-multiselectable")) $$('[aria-selected="true"]', lb).forEach(function (o) { o.click(); }); else { var o = $("[role=option]", lb); if (o && o.getAttribute("aria-selected") !== "true") o.click(); } }); }); closeFloat(); }
+        setTimeout(function () { SM.mfCount(); var f = $$(".listbox, .popover:not([data-mf-p]), .calpop", w).filter(function (m) { return !m.hidden && m.offsetParent; })[0]; if (f) f.scrollIntoView({ block: "nearest" }); }, 0);
+      });
+    }
+    var body = $(".mf__b", box._mf.el); box._mf.items.forEach(function (i) { move(i, body); });
+  };
+  if ($(".snavsel") && $("#about-btn")) $("#about-btn").setAttribute("data-ph-to", ".snavsel");
+  function phone() { $$("[data-mf]").forEach(SM.mf); $$("[data-ph-to]").forEach(function (n) { var to = $(n.getAttribute("data-ph-to")); if (to) move(n, to, true); }); if (!PH.matches) $$(".mf.is-open").forEach(function (x) { x.classList.remove("is-open"); }); SM.mfCount(); }
+  PH.addEventListener("change", phone);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") $$("[data-mf]").forEach(function (x) { if (x._mf && x._mf.el.classList.contains("is-open")) x._mf.show(false); }); });
   // unsaved: a card with data-save shows its footer when something in it changes
   SM.dirty = function (card, on) { if (!card) return; card.classList.toggle("is-dirty", on); var f = $("[data-savefoot]", card); if (f) f.hidden = !on; var n = $$(".card.is-dirty").length > 0; $$("[data-unsaved]").forEach(function (b) { b.hidden = !n; }); };
   // Cancel puts the card back as it was; Save keeps what is there now
@@ -24,7 +58,7 @@
     $$("[data-save]").forEach(function (c) { if (c._snap && (c.classList.contains("is-dirty") || c.classList.contains("is-editing"))) c.innerHTML = c._snap; c.classList.remove("is-editing"); SM.dirty(c, false); c.classList.remove("is-dirty"); if (!c._snap) snap(c); });
     $$("[data-show]").forEach(function (e) { e.hidden = e.getAttribute("data-show").split(/\s+/).indexOf(k) < 0; });
     $$("[data-hide]").forEach(function (e) { e.hidden = e.getAttribute("data-hide").split(/\s+/).indexOf(k) >= 0; });
-    SM.hooks.forEach(function (f) { f(k); }); SM.icons();
+    phone(); $$(".mf.is-open").forEach(function (x) { x.classList.remove("is-open"); }); SM.hooks.forEach(function (f) { f(k); }); SM.icons(); SM.mfCount(); setTimeout(SM.mfCount, 50);
     try { history.replaceState(null, "", "#state=" + k); } catch (e) {}
   };
   document.addEventListener("click", function (ev) {

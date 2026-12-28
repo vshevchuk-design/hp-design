@@ -64,7 +64,7 @@ function lines(list) {
   return out;
 }
 const shape = (ls) => ls.map((l) => l.items.map((u) => u.name).join(' · ')).join('  /  ');
-const nearBreak = (hi, lo) => BREAKS.some((b) => lo < b && hi >= b);
+const nearBreak = (hi, lo) => BREAKS.some((b) => lo < b && hi >= b - 1);
 
 async function checkPage(page, opts) {
   const res = { page, found: [], maps: [], states: 0, error: null };
@@ -131,6 +131,8 @@ async function checkPage(page, opts) {
         if (u.top !== null) {
           const mk = doc.querySelector('.mk')?.getBoundingClientRect().height || 0;
           const at = (u.top - mk) / VIEW;
+          // user's rule: tabs, search and filters take two rows at most on a phone
+          if (w < 768) { const FI = '.search,.select,.seg,.mf-btn,.tf,[class*="chip"]'; const fl = lines(u.above.filter((x) => (x.el.matches(FI) || x.el.querySelector(FI)) && !x.el.closest('.dlg,.sheet') && !/^Sort/.test(x.name) && !x.el.closest('.secpick, .section-pick') && x.name !== doc.querySelector('h1,main h2')?.textContent.trim())); if (fl.length > 2) add('FAIL', 'filters take more than two rows on a phone', `${fl.length} rows: ${shape(fl).slice(0, 160)}`, s.label, w); }
           if (u.above.length > LIMITS.controls || ls.length > (w < 768 ? LIMITS.phoneLines : LIMITS.lines)) add('FAIL', 'pile of controls above the content', `${u.above.length} controls on ${ls.length} line${ls.length > 1 ? 's' : ''}: ${shape(ls).slice(0, 160)}`, s.label, w);
           else if (at > LIMITS.contentAt && u.above.length > 2) add('LOOK', 'content starts low', `at ${Math.round(at * 100)}% of a ${VIEW}px screen`, s.label, w);
           // 3. Same screen, other state: the content must not jump

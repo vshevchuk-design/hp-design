@@ -41,6 +41,8 @@ Base: the address in `arm-admin/src/KIT.md` + the path in your brief (the "app o
 ## Composition (user, 2026-12-28)
 Full rules: `.claude/skills/composition/SKILL.md`, read "Toolbar that holds still" and "Too many filters". In short: no pile of filters above the content (scope + search outside, the rest behind one Filters button with a counter); a toolbar has one layout per range and changes only at 1024 / 768 / 560, never by accidental wrapping in between; the search field absorbs the width; order never changes; choosing a filter or a row doesn't push the content around; one primary button per view. Look at 1200 and 900 too, not only at our breakpoints.
 
+Phone: tabs, search and filters take two rows at most. Use the ready parts: `data-mf` on the toolbar, `data-mf-i="Label"` on each filter (guide at the end of `settings/src/base.css`).
+
 ## Before you finish, on every slug
 Build it, open every state once (screenshots at 1440 of the default and main dialogs, at 800 and 390 of the default), look at them critically and fix: broken layout, overlap, sideways scroll, cut text, ugly gaps, a control that isn't the DS one, dead buttons, wrong heading order. It must look like a finished product page, not a wireframe.
 

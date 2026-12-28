@@ -70,15 +70,18 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
   .mcards td.mc-full .rowacts { display: flex; } .mcards td:first-child .who .two > * { white-space: normal; }
 }
 @media (max-width: 767px) {
-  .find { flex-wrap: wrap; width: 100%; } .find > .pos:first-child { width: auto; flex: 1; } .find > .pos:first-child .select { width: 100%; } .find__in { order: 3; width: 100%; flex-wrap: wrap; } .find__in .search, .find__in .search--half { flex: 1 1 100%; } .find__in { flex: 1 0 100%; }
+  .find { width: 100%; } .find { position: relative; } .find__in { position: static; } .find > .pos:first-child { flex: none; width: auto !important; } .find > .pos:first-child .select { width: auto; padding: 0 8px 0 12px; } .find__in { flex: 1 1 0; } .find__in .search, .find__in .search--half { flex: 1 1 0; } #q-go, #q-tip { display: none; } .find__in .search > svg { display: none; } .find__in .search { padding-left: 12px; }
+  .frow { display: flex; align-items: center; gap: 8px; margin: 0 -16px; padding-left: 16px; } .frow > .btn { flex: none; } .frow .fbar { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 16px; } .frow .fbar > * { flex: none; }
+  .lbar { gap: 8px !important; } .lbar__l { display: contents; } .stat { flex: 1; } .asof { order: 3; flex: 1 0 100%; } .lbar__r { flex: none; } #f-srt { display: flex; flex-direction: column; padding: 16px 16px 0; } #f-srt > .lbl { order: -1; } #f-srt .srt, #f-srt .select { display: flex; width: 100%; min-width: 0; } #f-srt .srt { display: block; } #f-srt .srt-p { display: none; }
   .det { grid-template-columns: 1fr; gap: 16px; } .progs { grid-template-columns: 1fr; }
-  .dlg__foot { flex-wrap: wrap; } .dlg__win { padding: 16px; } .lbar__r { width: 100%; } .lbar__r > .srt { flex: 1; } .srt .select { width: 100%; }
+  .dlg__foot { flex-wrap: wrap; } .dlg__win { padding: 16px; }
 }
 @media (min-width: 560px) and (max-width: 1023px) {
   /* tablet card: name on the left, Open and the menu top right, the facts in one row under them */
   .mcards td.act.mc-full { order: -1; flex: none; margin: 0 0 0 auto; } .mcards td[data-label] { min-width: 112px; } .mcards tr.xrow > td:first-child { flex: none; }
 }
 @media (max-width: 559px) { .mcards td.mc-full .rowacts > .btn { flex: 1; width: auto; } }
+@media (min-width: 768px) { #f-srt { display: none; } }
 .srt .select { min-width: 200px; background: var(--surface); }
 .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 8px 16px; background: var(--row-selected); border-bottom: 1px solid var(--info-border); } .bulk b { font-weight: 600; margin-right: auto; }
 /* over the header row, so ticking a student does not push the rows down */
@@ -93,14 +96,16 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
 .opts { display: flex; flex-wrap: wrap; gap: 12px 24px; }
 @media (max-width: 1023px) { .pickall { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); } #f-pin { display: none; } }
 @media (max-width: 767px) { .fsaved, .acc > summary { padding-left: 16px; padding-right: 16px; } .acc__in { padding: 4px 16px 24px; } .bulk b { flex: 1 0 100%; }  .fchip { max-width: 100%; } }
-@media (max-width: 767px) { #flt .sheet__head, #flt .sheet__foot { padding-left: 16px; padding-right: 16px; } #find-row { align-items: stretch; } #find-row > .btn { width: 100%; } }
+@media (max-width: 767px) { #flt .sheet__head, #flt .sheet__foot { padding-left: 16px; padding-right: 16px; } #find-row { align-items: stretch; } }
 @media (min-width: 1024px) and (max-width: 1279px) { #rows th, #rows tr:not(.xrow) > td { padding-left: 8px; padding-right: 8px; } #rows td .two > *, #rows td .two .t1 { white-space: normal; overflow: visible; } }
+
+.mc-nodot > span { white-space: normal !important; }
 
 @@body
   <h2 class="vh">Search students</h2>
   <div class="toolbar" id="find-row">
   <!-- ui-next: Toolbar | find one student: SelectField, then SearchField, then Search -->
-  <!-- phone: the select, the info button and Search share the first row; the search field is full width under them -->
+  <!-- phone: two rows: 1) the select (as wide as its value) and the search field, or First name and Last name; no Search button and no info button, the Search key of the keyboard starts it; 2) Filters and the applied filters -->
   <div class="find" role="search" aria-label="Find one student">
     <!-- ui-next: SelectField | accessible label "Find a student by": ID or email (default), Name, Phone -->
     <!-- rule: no visible label on purpose, the choice names itself. Changing it empties the search field and closes the results -->
@@ -121,8 +126,8 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
     <!-- ui-next: Button | variant="outline", size="base", filter icon, "Filters", with a CountBadge of the filled-in filters -->
     <!-- action: opens the "Filters" Sheet with the applied values. Nothing changes until Apply -->
     <!-- state: hidden while the filters are kept open above the list -->
-    <!-- phone: full width -->
-    <button class="btn" type="button" id="f-open"><i data-ic="filter"></i>Filters <span class="count" id="f-n">2</span></button>
+    <!-- phone: moves to the start of the second row, before the applied filters -->
+    <button class="btn" type="button" id="f-open" data-ph-to="#frow"><i data-ic="filter"></i>Filters <span class="count" id="f-n">2</span></button>
   </div>
 
   <!-- ui-next: FilterChip | removable, one per filled-in filter (ITEMS); accessible name of the × "Remove filter <filter>" -->
@@ -130,8 +135,8 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
   <!-- ui-next: Button | variant="link" "Clear all" and "Use my defaults" -->
   <!-- action: Clear all removes every filter; Use my defaults puts back the default ones (Status and Assigned advisors). Both load the list again -->
   <!-- rule: Clear all is hidden with no filters; Use my defaults is hidden while the defaults are what is applied -->
-  <!-- phone: the chips wrap; a long value is cut with "…" -->
-  <div class="fbar" id="chips" role="group" aria-label="Applied filters" data-hide="loading"></div>
+  <!-- phone: one line that scrolls sideways, after the Filters button; Clear all is its last item -->
+  <div class="frow" id="frow"><div class="fbar" id="chips" role="group" aria-label="Applied filters" data-hide="loading"></div></div>
 
   <!-- The Filters form can sit here, above the list, instead of in the Sheet -->
   <!-- ui-next: Card | title Text as="h2" "Filters", the same form in three columns, Clear, Use my defaults and Apply at the bottom -->
@@ -152,8 +157,8 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
       <!-- ui-next: SelectField | accessible label "Sort by": Last name, First name, Student ID, Career, Program, Plan, Sub-plan, Admit term, Expected graduation -->
       <!-- action: sorts the whole list and goes to page 1; kept in the address. The column headers do the same for the columns you can see -->
       <!-- rule: no visible label on purpose, the value starts with "Sort:" -->
-      <!-- phone: full width; below 1024px it is the only way to sort -->
-      <span class="pos srt"><button class="select" type="button" id="srt-b" aria-label="Sort by" aria-haspopup="listbox" aria-expanded="false" aria-controls="srt"><span></span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="srt" aria-label="Sort by" hidden></div></span>
+      <!-- phone: moves into the Filters Sheet as its first field, with the label "Sort by" above it and without "Sort:" in the value. It does not count as a filter. Below 1024px it is the only way to sort -->
+      <span class="pos srt" data-ph-to="#f-srt"><button class="select" type="button" id="srt-b" aria-label="Sort by" aria-haspopup="listbox" aria-expanded="false" aria-controls="srt"><span></span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="srt" aria-label="Sort by" hidden></div></span>
       <!-- ui-next: DropdownMenu | behind an IconButton variant="outline", size="base", aria-label "List options": "Open all details" or "Close all details", "Download CSV" -->
       <!-- action: Open all details opens or closes the details of every student on this page. Download CSV gets every row that matches the filters, not just this page. Worked: the browser saves the file, toast "The file is downloading". Failed: toast variant="destructive" "Couldn't download the list. Try again." -->
       <!-- rule: disabled while the list is empty or loading -->
@@ -207,7 +212,7 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
       <button class="iconbtn" type="button" id="f-pin" aria-pressed="false" aria-label="Keep filters open above the list" title="Keep filters open above the list"><i data-ic="pin"></i></button>
       <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
       <button class="iconbtn" type="button" data-close aria-label="Close" id="f-x"><i data-ic="x"></i></button></div>
-    <div class="sheet__body" id="flt-in"><div id="f-form">
+    <div class="sheet__body" id="flt-in"><!-- ui-next: Field + SelectField | label "Sort by", the first field; only on a phone, on wider screens it stands above the list --><!-- action: sorts at once, "Apply filters" is not needed --><div class="field" id="f-srt"><span class="lbl" aria-hidden="true">Sort by</span></div><div id="f-form">
       <!-- ui-next: Field + SelectField | label "Saved filters", placeholder "Choose saved filters", with search inside the list -->
       <!-- action: choosing one fills in the form below; Apply filters runs it -->
       <!-- ui-next: Button | variant="outline", "Save…" -->
@@ -486,10 +491,10 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
     $$("[data-all]").forEach(function (a) { a.checked = on > 0 && on === bx.length; a.indeterminate = on > 0 && on < bx.length; }); $("#pickall").hidden = !all.length;
     var who = picked(), n = who.length; $("#bulk").hidden = !n; $("#bulk").innerHTML = n ? "<b>" + n + (n === 1 ? " student" : " students") + ' selected</b><button class="btn btn--sm" type="button" data-do="msg">Send message</button><button class="btn btn--sm" type="button" data-do="list">Add to student list</button><span class="pos"><button class="btn btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bulk-m">More actions' + ic("chevD") + '</button><div class="menu" role="menu" id="bulk-m" hidden>' + menu() + '</div></span><button class="btn btn--sm btn--ghost" type="button" id="unpick">Clear selection</button>' : "";
     var o = Object.keys(OPEN).length; $("#all-det").textContent = o && o >= bx.length ? "Close all details" : "Open all details"; $("#opt-b").disabled = !all.length || busy;
-    $("#srt-b > span").textContent = "Sort: " + by; $("#srt").innerHTML = Object.keys(SORT).map(function (k) { return '<button class="opt" type="button" role="option" data-label="Sort: ' + k + '" aria-selected="' + (k === by) + '">' + k + "</button>"; }).join("");
+    $("#srt-b > span").innerHTML = '<span class="srt-p">Sort: </span>' + by; $("#srt").innerHTML = Object.keys(SORT).map(function (k) { return '<button class="opt" type="button" role="option" data-label="Sort: ' + k + '" aria-selected="' + (k === by) + '">' + k + "</button>"; }).join("");
   };
   function picked() { var s = {}, all = SM.state === "many" ? MANY : STU; Object.keys(PICK).forEach(function (k) { if (PICK[k]) s[k.split("-")[0]] = 1; }); return all.filter(function (x) { return s[x.id]; }); }
-  $("#srt").addEventListener("pick", function (e) { by = e.detail.textContent.trim(); list.sort = [{ "Last name": "Student", "First name": "Student", "Student ID": "Student", "Sub-plan": "Student", "Expected graduation": "Graduation" }[by] || by, 1]; list.page = 1; list.draw(); });
+  $("#srt").addEventListener("pick", function (e) { by = e.detail.textContent.trim(); list.sort = [{ "Last name": "Student", "First name": "Student", "Student ID": "Student", "Sub-plan": "Student", "Expected graduation": "Graduation" }[by] || by, 1]; list.page = 1; list.draw(); setTimeout(function () { $("#srt-b > span").innerHTML = '<span class="srt-p">Sort: </span>' + by; }, 0); });
   /* --- windows --- */
   $$(".rte__bar").forEach(function (b) { var B = function (i, l) { return '<button class="iconbtn" type="button" aria-label="' + l + '" title="' + l + '" data-cmd="' + i + '">' + ic(i) + "</button>"; }, id = "z" + ++uid; b.innerHTML = B("undo", "Undo") + B("redo", "Redo") + '<span class="pos"><button class="select" type="button" aria-label="Text style" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span>Normal</span>' + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" aria-label="Text style" hidden>' + ["Normal", "Heading", "Subheading", "Bulleted list", "Numbered list"].map(function (x, i) { return '<button class="opt" type="button" role="option" aria-selected="' + !i + '">' + x + "</button>"; }).join("") + "</div></span>" + B("bold", "Bold") + B("italic", "Italic") + B("under", "Underline") + B("strike", "Strikethrough") + B("code", "Code") + B("align", "Align") + B("link", "Link") + B("mail", "Email link") + '<button class="btn btn--tint" type="button" data-toast="Opens the AI writing assistant">' + ic("ai") + "AI assist</button>"; });
   var CMD = { undo: "undo", redo: "redo", bold: "bold", italic: "italic", under: "underline", strike: "strikeThrough" };

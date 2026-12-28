@@ -190,9 +190,26 @@ const NAV_CHROME = `<style>
   .nav-acc summary::-webkit-details-marker { display: none; }
   .nav-acc summary::after { content: ""; width: 5px; height: 5px; border-right: 1.5px solid var(--text-muted); border-bottom: 1.5px solid var(--text-muted); transform: rotate(-45deg); transition: transform 0.12s; }
   .nav-acc[open] summary::after { transform: rotate(45deg); }
+  .nav-menu { display: none; }
+  /* phone: the menu folds into one line at the top, the page takes the full width */
+  @media (max-width: 767px) {
+    .shell { display: block; }
+    nav.side { position: static; width: auto; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 0.5px solid var(--border); }
+    .nav-logo { margin: 0; display: inline-block; vertical-align: middle; }
+    .nav-menu { display: block; float: right; height: 40px; margin-top: -6px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); color: var(--text-primary); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    nav.side:not(.is-open) > :not(.nav-logo, .nav-menu, style) { display: none; }
+    nav.side.is-open .nav-tabs { margin-top: 16px; clear: both; }
+    nav.side.is-open .navlink { padding-top: 10px; padding-bottom: 10px; font-size: 15px; }
+    .shell > main { padding: 24px 16px 32px; min-width: 0; }
+  }
 </style>`;
 
 const NAV_SCRIPT = `<script>
+  document.querySelector(".nav-menu").addEventListener("click", (e) => {
+    const open = e.currentTarget.closest("nav").classList.toggle("is-open");
+    e.currentTarget.setAttribute("aria-expanded", open);
+    e.currentTarget.textContent = open ? "Close" : "Menu";
+  });
   document.querySelectorAll(".nav-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t === tab));
@@ -219,6 +236,7 @@ export function renderNav(activeKey, { basePath = "" } = {}) {
     .join("\n    ");
   return `${NAV_CHROME}
     <div class="nav-logo">${LOGO_SVG}</div>
+    <button class="nav-menu" type="button" aria-expanded="false">Menu</button>
     <div class="nav-tabs" role="tablist">
       <button class="nav-tab${designsActive ? "" : " active"}" data-pane="ds" type="button">DS</button>
       <button class="nav-tab${designsActive ? " active" : ""}" data-pane="designs" type="button">Designs</button>

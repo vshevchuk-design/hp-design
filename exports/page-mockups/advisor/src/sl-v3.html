@@ -71,9 +71,11 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
   .mcards td.mc-full .rowacts { display: flex; } .mcards td:first-child .who .two > * { white-space: normal; }
 }
 @media (max-width: 767px) {
-  .find { flex-wrap: wrap; width: 100%; } .find > .pos:first-child { width: auto; flex: 1; } .find > .pos:first-child .select { width: 100%; } .find__in { order: 3; width: 100%; flex-wrap: wrap; } .find__in .search, .find__in .search--half { flex: 1 1 100%; } .find__in { flex: 1 0 100%; }
+  .find { width: 100%; } .find { position: relative; } .find__in { position: static; } .find > .pos:first-child { flex: none; width: auto !important; } .find > .pos:first-child .select { width: auto; padding: 0 8px 0 12px; } .find__in { flex: 1 1 0; } .find__in .search, .find__in .search--half { flex: 1 1 0; } #q-go, #q-tip { display: none; } .find__in .search > svg { display: none; } .find__in .search { padding-left: 12px; }
+  .edpos > .fbar { flex-wrap: nowrap; } #add-b { width: 40px; padding: 0; font-size: 0; gap: 0; } #chips { display: flex !important; flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #chips > * { flex: none; } .apply { flex: none; } .edpos > .fbar:has(.apply .btn) { flex-wrap: wrap; } .apply:has(.btn) { flex: 1 0 100%; }
+  .lbar { flex-wrap: nowrap !important; } .lbar__r { flex-wrap: nowrap !important; } .lbar__r > .pos { flex: none !important; } .lbar__r > .pos > .btn[aria-controls="col"] { width: 40px; padding: 0; font-size: 0; gap: 0; } #col .view { flex-direction: column; align-items: flex-start; margin-bottom: 16px; font-weight: 600; } #col .seg { width: 100%; } #col .seg .tab { flex: 1; justify-content: center; }
   .det { grid-template-columns: 1fr; gap: 16px; } .progs { grid-template-columns: 1fr; }
-  .dlg__foot { flex-wrap: wrap; } .dlg__win { padding: 16px; } .lbar__r { width: 100%; } .lbar__r > .srt { flex: 1; } .srt .select { width: 100%; }
+  .dlg__foot { flex-wrap: wrap; } .dlg__win { padding: 16px; }
 }
 @media (min-width: 560px) and (max-width: 1023px) {
   /* tablet card: name on the left, Open and the menu top right, the facts in one row under them */
@@ -94,8 +96,10 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
 .lst { display: flex; flex-wrap: wrap; gap: 4px; } .lst .badge { height: auto; min-height: 20px; padding: 2px 8px; line-height: 16px; white-space: normal; }
 @media (max-width: 1023px) { .mcards td[data-label] .lst { justify-content: flex-end; } .mcards td[data-label] .tree { text-align: left; } .mcards td[data-label]:has(.tree) { align-items: flex-start; } }
 @media (min-width: 560px) and (max-width: 1023px) { .mcards td[data-label] .lst { justify-content: flex-start; } .mcards td[data-label]:has(.tree) { flex: 1 0 100%; } }
-@media (max-width: 767px) { .view { width: 100%; justify-content: space-between; } .lbar__r > .pos { flex: 1; } .lbar__r > .pos > .btn { width: 100%; } #ed { width: calc(100vw - 32px); } .apply { flex-wrap: wrap; } .lbar__r { position: relative; } .lbar__r > .pos { position: static; } .savp, .colp { left: 0; right: 0; width: auto; } #chips { max-width: 100%; min-width: 0; } }
+@media (max-width: 767px) { .view { width: 100%; justify-content: space-between; } .lbar__r > .pos { flex: 1; } .lbar__r > .pos > .btn { width: 100%; } #ed { width: calc(100vw - 32px); } .apply { flex-wrap: wrap; } .lbar { position: relative; } .lbar__r { position: static; } .lbar__r > .pos { position: static; } .savp, .colp { left: 0; right: 0; width: auto; } #chips { max-width: 100%; min-width: 0; } }
 @media (max-width: 1023px) { #rows table { min-width: 0 !important; } }
+
+@media (min-width: 560px) and (max-width: 1023px) { .mcards #rows td.act.mc-full, #rows .mcards td.act.mc-full, .mcards td.act.mc-full { flex: 0 0 auto; } .mcards tr:not(.xrow) > td:first-child { flex: 1 0 calc(100% - 96px) !important; max-width: calc(100% - 96px); } .mcards tr:not(.xrow) > td[data-label] { flex: 1 0 calc(25% - 16px); max-width: 25%; } }
 
 @@body
   <!-- state: "No access" -->
@@ -105,7 +109,7 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
   <h2 class="vh">Search students</h2>
   <div class="toolbar" id="find-row" data-hide="no-access">
   <!-- ui-next: Toolbar | find one student: SelectField, then SearchField, then Search -->
-  <!-- phone: the select, the info button and Search share the first row; the search field is full width under them -->
+  <!-- phone: the first of two rows: the select (as wide as its value) and the search field; no Search button and no info button, the Search key of the keyboard starts it -->
   <div class="find" role="search" aria-label="Find one student">
     <!-- ui-next: SelectField | accessible label "Find a student by": ID or email (default), Name, Phone -->
     <!-- rule: no visible label on purpose, the choice names itself. Changing it empties the search field and closes the results -->
@@ -126,7 +130,7 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
   </div>
 
   <!-- ui-next: Toolbar | "Add filter", then one chip per filter, then Apply filters and Clear all -->
-  <!-- phone: the chips wrap; Apply filters and Clear all come after them -->
+  <!-- phone: the second row: Add filter as a plus icon, the filters in one line that scrolls sideways, Clear all. Apply filters appears under them only when something has changed. Programs (Primary, Stacked, Flat lists) moves to the top of the Columns panel -->
   <div class="edpos" data-hide="no-access">
     <div class="fbar">
       <!-- ui-next: Button | variant="outline", size="base", plus icon, "Add filter", with a DropdownMenu of all filters in groups: Student information, Assigned staff, Academic information, Academic milestones, Performance, Enrollment, Student signals -->
@@ -160,7 +164,7 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
       <!-- ui-next: SegmentedTabs | label "Programs": "Primary", "Stacked", "Flat lists" -->
       <!-- action: changes only how career, program and plan are shown. Primary: the main one, and "+<n>" for the rest. Stacked: one "Academic structure" column with plans under their program. Flat lists: every value as a Badge, the ones that match a filter in blue -->
       <!-- phone: its own line -->
-      <div class="view"><span id="vw-l">Programs</span><div class="seg" role="tablist" aria-labelledby="vw-l" id="vw"><button class="tab" type="button" role="tab" data-tab="p">Primary</button><button class="tab" type="button" role="tab" data-tab="s">Stacked</button><button class="tab" type="button" role="tab" data-tab="f">Flat lists</button></div></div>
+      <div class="view" data-ph-to="#col"><span id="vw-l">Programs</span><div class="seg" role="tablist" aria-labelledby="vw-l" id="vw"><button class="tab" type="button" role="tab" data-tab="p">Primary</button><button class="tab" type="button" role="tab" data-tab="s">Stacked</button><button class="tab" type="button" role="tab" data-tab="f">Flat lists</button></div></div>
       <!-- ui-next: Button | variant="outline", "Saved filters", opens a Popover: title Text as="h3", the list, and "Save this search as" with Save -->
       <!-- ui-next: Button | variant="ghost" per saved search: its name; and IconButton "Delete <name>" -->
       <!-- action: the name replaces the filters with the saved ones and runs them. Delete opens the ConfirmDialog -->
@@ -172,7 +176,7 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
       <!-- ui-next: Button | variant="outline", columns icon, "Columns", opens a Popover with CheckboxGroup "Main columns" and "More columns", and Button variant="outline" size="sm" "Reset" -->
       <!-- action: a tick shows or hides the column at once. Reset puts back the starting ones -->
       <!-- rule: Name can't be turned off ("Always on") -->
-      <span class="pos"><button class="btn" type="button" aria-expanded="false" aria-controls="col"><i data-ic="cols"></i>Columns</button><div class="popover colp" id="col" role="dialog" aria-label="Columns" hidden></div></span>
+      <span class="pos"><button class="btn" type="button" aria-expanded="false" aria-controls="col"><i data-ic="cols"></i>Columns</button><div class="popover colp" id="col" role="dialog" aria-label="Columns" hidden><div id="col-in"></div></div></span>
       <!-- ui-next: IconButton | variant="outline", size="base", download icon, aria-label "Download CSV", with a Tooltip -->
       <!-- action: downloads all students found, with the shown columns, as a CSV file. Worked: the browser saves it, toast "The file is downloading". Failed: toast variant="destructive" "Couldn't download the list. Try again." -->
       <!-- rule: disabled before a search, while loading and with no results -->
@@ -334,7 +338,7 @@ td .two { overflow: hidden; } td .two .badge { margin-left: 0; font-size: 12px; 
     $("#sav").innerHTML = "<h3>Saved filters</h3>" + (SAV.length ? "<ul>" + SAV.map(function (s, i) { return '<li><button class="mi" type="button" data-s="' + i + '">' + esc(s[0]) + '</button><button class="iconbtn" type="button" data-sdel="' + i + '" aria-label="Delete ' + esc(s[0]) + '">' + ic("trash") + "</button></li>"; }).join("") + "</ul>" : '<div class="empty"><span>No saved filters yet</span></div>') +
       '<div class="field new"><label for="sv-n">Save this search as</label><div class="row"><div class="tf" style="flex:1"><input id="sv-n" type="text"' + (A ? "" : " disabled") + ' /></div><button class="btn" type="button" id="sv-go"' + (A ? "" : " disabled") + ">Save</button></div>" + (A ? "" : '<p class="hint">Apply your filters first.</p>') + '<p class="err" hidden></p></div>' + (err ? '<div class="alert alert--danger" role="alert">' + ic("err") + "<div><p>Couldn't save the search. Try again.</p></div></div>" : "");
   }
-  function cold() { var b = function (h) { return '<label class="crow"><input type="checkbox" data-c="' + h + '"' + (ON.indexOf(h) > -1 ? " checked" : "") + " /><span>" + h + "</span></label>"; }; $("#col").innerHTML = '<h3>Columns</h3><h4>Main columns</h4><label class="crow"><input type="checkbox" checked disabled /><span>Name <span class="t2">Always on</span></span></label>' + CORE.map(b).join("") + "<h4>More columns</h4>" + MORE.map(b).join("") + '<button class="btn btn--sm" type="button" id="col-r">Reset</button>'; }
+  function cold() { var b = function (h) { return '<label class="crow"><input type="checkbox" data-c="' + h + '"' + (ON.indexOf(h) > -1 ? " checked" : "") + " /><span>" + h + "</span></label>"; }; $("#col-in").innerHTML = '<h3>Columns</h3><h4>Main columns</h4><label class="crow"><input type="checkbox" checked disabled /><span>Name <span class="t2">Always on</span></span></label>' + CORE.map(b).join("") + "<h4>More columns</h4>" + MORE.map(b).join("") + '<button class="btn btn--sm" type="button" id="col-r">Reset</button>'; }
   function flo(id) { SM.closeFloat(); $(id).hidden = false; $('[aria-controls="' + id.slice(1) + '"]').setAttribute("aria-expanded", "true"); SM.fit($(id)); }
   document.addEventListener("click", function (e) {
     var t = e.target, b;

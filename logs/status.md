@@ -180,6 +180,15 @@ Every current page of the ARM inventory has at least a raw draft. **Status per p
 - Checks for many pages at once: `PROBE_BASE=http://localhost:<port> node .claude/skills/run-probe.mjs <composition|mobile-qa> '<pattern>'`, `consistency … --together`.
 - Rows ticked in a table: the bar lies over the header row, so rows don't move. Analytics filter row: one line from 1024px, Clear filters under it on a tablet.
 
+### Phone pass over the ARM drafts — 2026-12-28
+
+- **Phone filters: two rows at most** (user, critical). Below 768px: tabs, then search (or the date range) with one "Filters" button and its count; every other filter sits in a Sheet from the bottom. Parts: `data-mf` on the toolbar, guide at the end of `exports/page-mockups/settings/src/base.css`, behaviour in `base.js`. Rule text: PROJECT-INSTRUCTIONS local addendum. `composition` reports a third row.
+- Everything in it has a ui-next name: Sheet, Button, CountBadge, Field, SegmentedTabs, SearchField, Toolbar.
+- The table of an enlarged chart becomes cards on a phone when it has more than four columns.
+- Brought to the DS on every ARM page: dialog radius 24px, neutral badge, small Select padding 8px, switch off colour.
+- Approved by the user the same day: Settings on a phone drop the title that repeats the Section field, "About this section" stands on its label line; Sort in Student Lookup sits in Filters; applied filters show as a count only, chips stay just in Student Lookup.
+- Docs site on a phone: the side menu folds into a "Menu" button (`tools/lib/nav.mjs`; `docs/index.html` keeps its own copy, change both), and a prototype takes the full width.
+
 ## Release Emails — added 2026-10-29
 
 Client-facing "News: <product> vX posted" emails, redesigned on the DS (Designs → **Release Emails** accordion; `docs/index.html`'s hand-copied sidebar updated too). **One template** `tools/lib/release-email.mjs` (`renderReleaseEmail(rel, {assetBase, ticketUrl})` + `renderReleaseEmailText` for the text/plain part) + **one data object per release** in `tools/lib/release-email-data.mjs` (shape documented at its top; `**bold**` / `` `code` `` inline markup) → `tools/build-design-release-emails.mjs` writes `docs/designs/release-email-<slug>-app.html` (the sendable email), `.txt`, and the viewer page. Two examples: Schedule Builder 26.3.0 (short — one section, no "In this release") and Degree Audit Wizard 1.3.7 (long — four sections + "In this release" table; the `HPT_DAW_WRITE` permission change promoted to a warning Alert under the links).
