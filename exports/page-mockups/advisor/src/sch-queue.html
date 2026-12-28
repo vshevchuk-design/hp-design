@@ -1,0 +1,214 @@
+@@meta
+{ "title": "Quick Question", "back": ["sch-dropins","Back to all queues"], "tab": "sch-dropins", "narrow": true, "states": [["default","Waiting"],["serving","With a student"],["move","Move a student"],["no-show","Didn't come"],["add","Add student"],["add-filled","Add student, chosen"],["add-errors","Add student, errors"],["error-saving","Error saving"],["many","Many waiting"],["empty","Open, no one waiting"],["closed-waiting","Closed, people left"],["closed","Closed"],["updates-off","Live updates off"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — One drop-in queue
+FOR: advisors, tutors and front desk staff serving a queue
+PURPOSE: Shows who is waiting and lets staff take the next student, add one who is standing at the desk, and put right a student who missed a turn.
+LOOKS LIKE: the current live page (back link, kiosk QR link, queue name, department, status, live-update sign, Add student, Serve next, Waiting) in our hierarchy: the student with you, then the line, then who already left it. Sample people are invented.
+URL: /arm/ui/scheduling/staff/dropins/queue/<id>. Open windows are not kept.
+KNOWN BEFORE LOAD: the queue's id from the address; its name when you come from the list; the signed-in user.
+DATA:
+  - Queue name, department, open or closed, people waiting: /scheduling/dropins/api/queues (seen on the list) and /scheduling/dropins/api/queues/<id> (seen on the kiosk). That this page uses the same one is an assumption.
+  - Live updates: the page refreshes by itself when the line changes and checks the connection every minute (/scheduling/api/realtime/liveness); if a check fails, it refreshes every 10 seconds.
+ACTIONS: go back to all queues; open the kiosk QR; add a student; serve the next student or a chosen one; finish; mark that a student didn't come; move a student to another queue; put a student back in line.
+ITEMS:
+  - Person in line: place in line, Avatar, name, then "ID · Checked in <time> · Added by <name>" (the last part only when staff added them), and the topic.
+    Badges, only when true: "Matches you" tone="success" (the topic is one you cover); "On hold until <time>" tone="neutral" (the student stepped away and keeps the place); "Intake not finished" tone="warning"; "Moved here · <reason>" tone="neutral", with the mover's note under it.
+    A person without a known name shows the ID in place of the name.
+  - Person who left the line: name, "ID · <what happened> · <time>": Served by <name>, Didn't come when called, Didn't answer in time, Left the line. Put back in line only where the server allows it.
+SEEN: only an empty, closed queue exists on the live system. The header, the empty line and the first step of Add student were seen. The rows, their badges, "Put back in line", "And n more earlier in this opening" and "Matches you" come from the app's own texts. The "With you now" card, Serve in a row, Move, Didn't come and Finish visit are assumed from the words students see ("you weren't there when you were called", "you were moved to", "you're in a meeting at").
+OPEN QUESTIONS:
+  1. What happens after Serve next: does the student stay on this page (as drawn) or does the appointment page open? Where is the visit's summary written?
+  2. Can you serve the next student while one is still with you? The mockup says no.
+  3. The reasons for moving a student, and whether the note is required.
+  4. What Add student asks after the student is chosen. The live form shows only the student field until then; the mockup adds the topic, which students are asked when they join.
+  5. Students can see "updates from the advisor team" in the line. Where staff write them was not found; if it is on this page it needs a place next to Add student.
+  6. Can staff take a student out of the line without moving them or marking a no-show?
+  7. Can staff call a student who is not first in line? "Serve" in the rows is assumed.
+  8. Can someone who isn't on duty for this queue serve from here, or only look? The mockup shows the same page to both.
+  9. Can a student be added while the queue is closed? The live page keeps Add student active then; so does the mockup.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <!-- ui-next: DetailHeader | the queue's facts on the left, actions on the right. The queue's name is the page title in the TopBar -->
+  <!-- phone: the Admin link in the TopBar is hidden here so the queue's name has room; facts first, then Serve next full width, Add student and Kiosk QR side by side under it -->
+  <section class="qh" data-hide="loading error-loading" aria-label="About this queue">
+    <div class="qh__t">
+      <!-- ui-next: Badge | open = tone="success" "Open until <time>"; closed = tone="neutral" "Closed" -->
+      <!-- ui-next: Text | as="p": department · people waiting -->
+      <p class="qh__f"><span id="st"></span><span><span id="dep"></span><span aria-hidden="true"> · </span><b id="cnt" role="status"></b></span></p>
+      <!-- ui-next: InlineAlert | tone="status", small check icon: "Live updates on · last checked 10:40 AM" -->
+      <!-- state: updates off: warning icon, "Live updates are off. Refreshing every 10 seconds." -->
+      <!-- data: the last successful check, updated every minute -->
+      <p class="t2 live" id="live"></p>
+    </div>
+    <div class="qh__a">
+      <!-- ui-next: AnchorButton | variant="ghost", "Kiosk QR", accessible name "Kiosk QR (opens in a new tab)" --><!-- action: opens this queue's kiosk page in a new tab -->
+      <a class="btn btn--ghost" id="kq" href="sch-kiosk.html" target="_blank" rel="noopener" aria-label="Kiosk QR (opens in a new tab)"><i data-ic="open"></i>Kiosk QR</a>
+      <!-- ui-next: Button | variant="outline", plus icon --><!-- action: opens the Add student Sheet -->
+      <button class="btn" type="button" data-open="add"><i data-ic="plus"></i>Add student</button>
+      <!-- ui-next: Button | variant="primary", "Serve next" -->
+      <!-- action: takes the first student in line (first one on your topics when you chose topics) and tells them where to go. They move to "With you now"; toast variant="success" "<name> was called". Failed: toast variant="destructive" "Couldn't call the next student. Try again."; if a colleague was faster: "The line changed. Refreshing." -->
+      <!-- rule: disabled when no one is waiting (the line below says so); not shown while a student is with you -->
+      <button class="btn btn--primary" type="button" id="next">Serve next</button>
+    </div>
+  </section>
+
+  <!-- state: "Loading" --><!-- ui-next: SkeletonLine | grey lines in the shape of the line -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the queue"><div class="skel"><div class="skel__row"><span style="width:6%"></span><span style="width:28%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:6%"></span><span style="width:24%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:6%"></span><span style="width:30%"></span><span style="width:18%"></span></div></div></section>
+  <!-- state: "Error loading" --><!-- ui-next: ErrorState | title "Couldn't load this queue", message "Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this queue</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- state: "With a student" -->
+  <!-- ui-next: Card | heading Text as="h2" "With you now" --><!-- ui-next: none | needs a new component: Avatar, a circle with initials -->
+  <!-- data: the student you called: name, ID, check-in time, topic, intake answers as DefinitionList -->
+  <!-- phone: Finish visit full width, the other two under it -->
+  <section class="card now" id="now" hidden aria-labelledby="now-t"></section>
+
+  <!-- ui-next: Card | heading Text as="h2" "Waiting" with a CountBadge -->
+  <!-- ui-next: Table | columns Student (with the place in line), Topic, Checked in, and a last column with only a screen-reader heading "Actions". In the order of the line; no sorting, no pages: the whole line is always shown -->
+  <!-- ui-next: Button | variant="outline", size="sm", "Serve", accessible name "Serve <name>" --><!-- action: the same as Serve next, for this student --><!-- rule: hidden while a student is with you -->
+  <!-- ui-next: Button | variant="ghost" (variant="outline" while Serve is hidden), size="sm", "Move", accessible name "Move <name> to another queue" --><!-- action: opens the Move dialog -->
+  <!-- ui-next: EmptyState | "No one is in the queue" -->
+  <!-- phone: below 1024px each person is a card: place, avatar and name, the badges under the name, Topic and Checked in as label and value, Serve and Move at the bottom -->
+  <section class="stack2" data-hide="loading error-loading" aria-labelledby="w-t"><h2 class="sech" id="w-t">Waiting <span class="count" id="w-n"></span></h2><div class="card panel" id="wait"></div></section>
+
+  <!-- state: when someone already left the line since the queue opened -->
+  <!-- ui-next: Card | heading Text as="h2" "Earlier in this opening" -->
+  <!-- data: the latest five, newest first; under them "And <n> more earlier in this opening." when there are more -->
+  <!-- ui-next: Button | variant="outline", size="sm", "Put back in line", accessible name "Put back in line: <name>" -->
+  <!-- action: the student returns to the line (their old place or the end is decided by the server) and is told; toast variant="success" "<name> is back in line". Failed: toast variant="destructive" "Couldn't put <name> back in line. Try again." -->
+  <!-- phone: the button moves under the name, full width -->
+  <section class="stack2" id="early-s" aria-labelledby="e-t"><h2 class="sech" id="e-t">Earlier in this opening</h2><div class="card panel"><ul class="early" id="early"></ul></div><p class="t2" id="early-m"></p></section>
+
+  <!-- ui-next: Sheet | title Text as="h2" "Add student to <queue>", one line "For a student who is here in person. They join the end of the line.", Cancel and Add to line at the bottom -->
+  <!-- state: after Add student --><!-- action: X, Cancel, Esc or a click outside closes it; nothing is added -->
+  <!-- phone: full screen width -->
+  <div class="sheet" id="add" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="a-t">
+    <div class="sheet__head"><div class="fill"><h2 id="a-t"></h2><p class="t2">For a student who is here in person. They join the end of the line.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body">
+      <!-- ui-next: Alert | tone="danger", title "Couldn't add the student.", detail: the reason: "They're already in this line.", "They're waiting in another line. A student can only be in one line at a time." or "Your entries are still here. Try again." -->
+      <!-- state: "Error saving" -->
+      <div class="alert alert--danger" id="a-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't add the student.</b> They're waiting in another line. A student can only be in one line at a time.</p></div></div>
+      <!-- ui-next: Field + SelectField with search | label "Student", required, placeholder "Search by name or ID" --><!-- data: students found on the server while typing; name and ID in each choice; "No students match" when none -->
+      <!-- rule: empty: "Choose a student." -->
+      <div class="field"><span class="lbl" id="a-sl">Student<span class="req" aria-hidden="true">*</span></span><span class="pos"><button class="select" type="button" id="a-sb" aria-labelledby="a-sl a-sb" aria-haspopup="listbox" aria-expanded="false" aria-controls="a-s"><span class="ph">Search by name or ID</span><i data-ic="chevD"></i></button><span class="listbox" id="a-s" role="listbox" aria-labelledby="a-sl" hidden></span></span><p class="err" id="a-se" hidden><i data-ic="err"></i><span>Choose a student.</span></p></div>
+      <!-- ui-next: Field + SelectField | label "What do they need help with?", required, placeholder "Choose a topic" --><!-- rule: appears after the student is chosen, only for a queue with topics. Empty: "Choose a topic." -->
+      <div class="field" id="a-tf"><span class="lbl" id="a-tl">What do they need help with?<span class="req" aria-hidden="true">*</span></span><span class="pos"><button class="select" type="button" id="a-tb" aria-labelledby="a-tl a-tb" aria-haspopup="listbox" aria-expanded="false" aria-controls="a-top"><span class="ph">Choose a topic</span><i data-ic="chevD"></i></button><span class="listbox" id="a-top" role="listbox" aria-labelledby="a-tl" hidden></span></span><p class="err" id="a-te" hidden><i data-ic="err"></i><span>Choose a topic.</span></p></div>
+    </div>
+    <!-- ui-next: Button | variant="outline" "Cancel"; variant="primary" "Add to line", "Adding…" while it saves -->
+    <!-- action: checks the fields, adds the student to the end of the line; the Sheet closes; toast variant="success" "<name> is in line". Failed: the Sheet stays with the Alert -->
+    <div class="sheet__foot sheet__foot--end"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="a-go">Add to line</button></div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | title "Move <name> to another queue" --><!-- state: after "Move to another queue" --><!-- phone: 16px from the edges -->
+  <div class="dlg" id="mv" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="mv-t"><h2 id="mv-t"></h2><p class="muted2">They are told about the new line.</p>
+    <!-- ui-next: Field + SelectField | "Queue", required; the other open queues --><!-- rule: empty: "Choose a queue." -->
+    <div class="field"><span class="lbl" id="mv-ql">Queue<span class="req" aria-hidden="true">*</span></span><span class="pos"><button class="select" type="button" id="mv-qb" aria-labelledby="mv-ql mv-qb" aria-haspopup="listbox" aria-expanded="false" aria-controls="mv-q"><span class="ph">Choose a queue</span><i data-ic="chevD"></i></button><span class="listbox" id="mv-q" role="listbox" aria-labelledby="mv-ql" hidden></span></span><p class="err" id="mv-e" hidden><i data-ic="err"></i><span>Choose a queue.</span></p></div>
+    <!-- ui-next: Field + SelectField | "Reason", optional -->
+    <div class="field"><span class="lbl" id="mv-rl">Reason <span class="opt-t">(optional)</span></span><span class="pos"><button class="select" type="button" id="mv-rb" aria-labelledby="mv-rl mv-rb" aria-haspopup="listbox" aria-expanded="false" aria-controls="mv-r"><span class="ph">Choose a reason</span><i data-ic="chevD"></i></button><span class="listbox" id="mv-r" role="listbox" aria-labelledby="mv-rl" hidden></span></span></div>
+    <!-- ui-next: Field + TextArea | "Note for the next advisor", optional --><!-- data: shown under the student's name in the new line -->
+    <div class="field"><label for="mv-n">Note for the next advisor <span class="opt-t">(optional)</span></label><div class="tf"><textarea id="mv-n"></textarea></div></div>
+    <!-- ui-next: Button | variant="outline"; variant="primary" "Move student" --><!-- action: the student leaves this line and joins the other one; toast variant="success" "<name> was moved to <queue>". Failed: toast variant="destructive" "Couldn't move <name>. Try again." and the window stays -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="mv-go">Move student</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "<name> didn't come?", text "They lose their place and are told they missed their turn. You can put them back in line." -->
+  <!-- state: only for a student who was called and is in "With you now" -->
+  <!-- ui-next: Button | variant="outline" "Cancel"; variant="danger" "Mark as no-show" -->
+  <!-- action: the student moves to "Earlier in this opening"; toast variant="success" "<name> was marked as a no-show" -->
+  <div class="dlg" id="ns" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="ns-t" aria-describedby="ns-d"><h2 id="ns-t"></h2><p id="ns-d">They lose their place and are told they missed their turn. You can put them back in line.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="ns-go">Mark as no-show</button></div></div></div>
+
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.qh { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; } .qh__t { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .qh__f { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .qh__a { display: flex; gap: 8px; }
+.live { display: flex; align-items: center; gap: 4px; } .live svg { width: 16px; height: 16px; color: var(--success-text); } .live.off svg { color: var(--warn-icon); }
+.stack2 { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; } .sech { display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.pl { flex: none; width: 24px; text-align: center; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.who { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .who .tags { margin-top: 4px; } .who .note { font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; } #wait td:first-child .person { align-items: flex-start; } #wait td:first-child .pl { line-height: 32px; } #wait .who .t1 { line-height: 20px; }
+#wait.panel, #wait .tablewrap { overflow: visible; } #wait > .tablewrap { border-top: 0; }
+.now { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; border-color: var(--info-border); } .now h2 { font-size: 14px; color: var(--primary-text); } .now__r { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; } .now .t1 { font-size: 18px; line-height: 24px; } .now__a { display: flex; gap: 8px; flex: none; }
+.now dl { margin: 0; padding-top: 16px; border-top: 1px solid var(--border); display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 8px 24px; } .now dt { color: var(--text-2); } .now dd { margin: 0; overflow-wrap: anywhere; }
+.early { margin: 0; padding: 0; list-style: none; } .early li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 12px 16px; } .early li + li { border-top: 1px solid var(--border); }
+.fill { flex: 1; min-width: 0; } .fill p { margin-top: 4px; } .sheet__foot--end { justify-content: flex-end; } .opt-t { font-weight: 400; color: var(--text-2); } .muted2 { color: var(--text-2); } .opt .two .t2 { font-weight: 400; }
+.search--in { width: 100%; margin-bottom: 4px; }
+@media (max-width: 1023px) { .qh, .now__r { flex-direction: column; align-items: stretch; } .qh__a { flex-wrap: wrap; } .qh__a > .btn { order: -1; } .qh__a > .btn--primary { order: -2; } .qh__a > .btn--ghost { order: 0; } #wait .mcards td:first-child, #wait .mcards tr td:first-child:not([data-label]):not(.mc-hide) { flex: 0 0 100%; } .now__a > .btn--primary { order: -1; } .now__a { flex-wrap: wrap; } }
+@media (max-width: 767px) { .who .badge { height: auto; min-height: 20px; padding: 4px 8px; white-space: normal; } .topbar .btn--ghost { display: none; } .qh__a > .btn, .now__a > .btn { flex: 1 1 0; } .qh__a > .btn--primary, .now__a > .btn--primary { flex: 1 0 100%; } .now { padding: 16px; } .now dl { grid-template-columns: 1fr; gap: 4px; } .now dd + dt { margin-top: 8px; } .sheet__foot .btn { flex: 1; } #wait .rowacts { display: flex; } #wait .rowacts > .btn { flex: 1; } #wait td[data-label="Topic"] { margin-top: 12px; } }
+@media (max-width: 559px) { .early li { flex-direction: column; align-items: stretch; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ic = SM.icon, COL = ["blue", "teal", "magenta", "green", "violet"], W = [], E = [], now = null, cur = null, more = 0;
+  var TOPICS = ["Add or drop a class", "Hold on my account", "Prerequisites", "Transcript", "Something else"], PEOPLE = [["Sofia Reyes", "10482216"], ["Owen Tran", "10478830"], ["Amara Osei", "10490157"], ["Jonah Feld", "10466902"]];
+  // mockup-only: name, department and line length of the queue you came from
+  var FROM = {}; location.hash.slice(1).split("&").forEach(function (x) { var p = x.split("="); FROM[p[0]] = decodeURIComponent(p[1] || ""); }); var NAME = FROM.q || "Quick Question", started = false;
+  $(".topbar h1").textContent = NAME; $("#a-t").textContent = "Add student to " + NAME; $("#dep").textContent = FROM.d || "Academic Advising"; $("#kq").href = "sch-kiosk.html#state=default&q=" + encodeURIComponent(NAME);
+  function P(n, id, top, at, o) { var p = { n: n, id: id, top: top, at: at }; for (var k in o) p[k] = o[k]; return p; }
+  function first(p) { return p.n.split(" ")[0]; }
+  function av(p, lg) { return '<span class="avatar ' + (lg ? "avatar--lg " : "") + "av-" + COL[(+p.id) % 5] + '" aria-hidden="true">' + p.n.split(" ").map(function (x) { return x[0]; }).slice(0, 2).join("") + "</span>"; }
+  function meta(p) { return p.id + " · Checked in " + p.at + (p.by ? " · Added by " + p.by : ""); }
+  function tags(p) { var t = (p.match ? '<span class="badge b-success">Matches you</span>' : "") + (p.hold ? '<span class="badge b-neutral">On hold until ' + p.hold + "</span>" : "") + (p.miss ? '<span class="badge b-amber">Intake not finished</span>' : "") + (p.moved ? '<span class="badge b-neutral">Moved here · ' + p.moved + "</span>" : ""); return t ? '<span class="tags">' + t + "</span>" : ""; }
+  var list = SM.list({ el: "#wait", size: 200, none: "No one is in the queue", empty: "No one is in the queue", rows: function () { return W; }, actsW: "144px",
+    cols: [{ h: "Student", w: "46%", cell: function (p) { return '<span class="person"><span class="pl"><span class="vh">Place </span>' + (W.indexOf(p) + 1) + "</span>" + av(p) + '<span class="who"><span class="t1">' + esc(p.n) + '</span><span class="t2">' + p.id + (p.by ? " · Added by " + p.by : "") + "</span>" + tags(p) + (p.note ? '<span class="note">Note: ' + esc(p.note) + "</span>" : "") + "</span></span>"; } },
+      { h: "Topic", cell: function (p) { return esc(p.top); } }, { h: "Checked in", w: "128px", cell: function (p) { return '<span class="num">' + p.at + "</span>"; } }],
+    acts: function (p) { var i = W.indexOf(p); return '<span class="rowacts">' + (now ? "" : '<button class="btn btn--sm" type="button" data-serve="' + i + '" aria-label="Serve ' + esc(p.n) + '">Serve</button>') + '<button class="btn ' + (now ? "" : "btn--ghost ") + 'btn--sm" type="button" data-move="' + i + '" aria-label="Move ' + esc(p.n) + ' to another queue">Move</button></span>'; } });
+  function draw() {
+    var closed = /^closed/.test(SM.state), hide = /loading/.test(SM.state); list.draw(); SM.$$("#wait td").forEach(function (t) { t.style.verticalAlign = "top"; });
+    $("#st").innerHTML = '<span class="badge ' + (closed ? 'b-neutral">Closed' : (FROM.full ? 'b-amber">Full for today' : 'b-success">Open until ' + esc(FROM.t || "12:00 PM"))) + "</span>"; $("#cnt").textContent = W.length + (W.length === 1 ? " person" : " people") + " waiting"; $("#w-n").textContent = W.length;
+    var off = SM.state === "updates-off"; $("#live").className = "t2 live" + (off ? " off" : ""); $("#live").innerHTML = ic(off ? "warn" : "ok") + "<span>" + (off ? "Live updates are off. Refreshing every 10 seconds." : "Live updates on · last checked 10:40 AM") + "</span>";
+    $("#next").hidden = !!now; $("#next").disabled = !W.length; $("#now").hidden = !now || hide;
+    if (now) $("#now").innerHTML = '<h2 id="now-t">With you now</h2><div class="now__r"><span class="person">' + av(now, 1) + '<span class="who"><span class="t1">' + esc(now.n) + '</span><span class="t2">' + meta(now) + '</span></span></span><span class="now__a"><button class="btn btn--ghost" type="button" data-ns="now">Didn\'t come</button><button class="btn" type="button" data-move="now">Move</button><button class="btn btn--primary" type="button" id="fin">Finish visit</button></span></div><dl><dt>Topic</dt><dd>' + esc(now.top) + "</dd><dt>Where</dt><dd>In person, Student Center, room 204</dd>" + (now.qa || []).map(function (q) { return "<dt>" + esc(q[0]) + "</dt><dd>" + esc(q[1]) + "</dd>"; }).join("") + "</dl>";
+    $("#early-s").hidden = !E.length || hide; $("#early").innerHTML = E.slice(0, 5).map(function (p, i) { return '<li><span class="who"><span class="t1">' + esc(p.n) + '</span><span class="t2">' + p.id + " · " + p.end + '</span></span>' + (p.back ? '<button class="btn btn--sm" type="button" data-back="' + i + '" aria-label="Put back in line: ' + esc(p.n) + '">Put back in line</button>' : "") + "</li>"; }).join(""); var m = more + Math.max(0, E.length - 5); $("#early-m").textContent = m ? "And " + m + " more earlier in this opening." : "";
+  }
+  function get(k) { return k === "now" ? now : W[+k]; } function drop(k) { if (k === "now") now = null; else W.splice(+k, 1); }
+  function serve(i) { if (SM.state === "error-saving") { SM.toast("Couldn't call the next student. Try again.", true); return; } now = W.splice(i, 1)[0]; draw(); SM.toast(now.n + " was called"); window.scrollTo(0, 0); }
+  function opts(id, a) { $("#" + id).innerHTML = a.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="false">' + o + "</button>"; }).join(""); }
+  function unsel(id, ph) { var s = $("#" + id + " > span"); s.textContent = ph; s.className = "ph"; $("#" + id).classList.remove("is-invalid"); } function val(id) { var s = $("#" + id + " > span"); return s.classList.contains("ph") ? "" : s.textContent; } function bad(id, e, on) { $("#" + id).classList.toggle("is-invalid", on); $("#" + e).hidden = !on; }
+  function move(k) { cur = k; $("#mv-t").textContent = "Move " + get(k).n + " to another queue"; opts("mv-q", ["Drop-In Tutoring", "Quick Question", "Registration Help"].filter(function (q) { return q !== NAME; })); opts("mv-r", ["Needs a different department", "Shorter wait there", "Other"]); unsel("mv-qb", "Choose a queue"); unsel("mv-rb", "Choose a reason"); $("#mv-e").hidden = true; $("#mv-n").value = ""; SM.open("mv"); }
+  function noshow(k) { cur = k; $("#ns-t").textContent = get(k).n + " didn't come?"; SM.open("ns"); }
+  function people(q) { var r = PEOPLE.filter(function (p) { return !q || (p[0] + p[1]).toLowerCase().indexOf(q) > -1; }); return r.length ? r.map(function (p) { return '<button class="opt" type="button" role="option" aria-selected="false" data-label="' + p[0] + '"><span class="two"><span>' + p[0] + '</span><span class="t2">' + p[1] + "</span></span></button>"; }).join("") : '<span class="empty"><span>No students match</span></span>'; }
+  function reset() { unsel("a-sb", "Search by name or ID"); unsel("a-tb", "Choose a topic"); $("#a-se").hidden = $("#a-te").hidden = $("#a-alert").hidden = $("#a-tf").hidden = true; opts("a-top", TOPICS); $("#a-s").innerHTML = '<label class="search search--in">' + ic("search") + '<span class="vh">Search students</span><input type="search" id="a-q" placeholder="Name or ID" /></label><span id="a-l">' + people("") + "</span>"; }
+  function choose() { $("#a-sb > span").textContent = "Sofia Reyes"; $("#a-sb > span").className = ""; $("#a-tf").hidden = false; }
+  function add() { var s = val("a-sb"), t = val("a-tb"); bad("a-sb", "a-se", !s); bad("a-tb", "a-te", !!s && !t); if (!s || !t) { $("#add .is-invalid").focus(); return; } if (SM.state === "error-saving") { $("#a-alert").hidden = false; return; } W.push(P(s, PEOPLE.filter(function (p) { return p[0] === s; })[0][1], t, "10:40 AM", { by: "you" })); SM.close("add"); draw(); SM.toast(s + " is in line"); }
+  document.addEventListener("click", function (e) { var b, p;
+    if ((b = e.target.closest("[data-serve]"))) serve(+b.getAttribute("data-serve"));
+    else if (e.target.closest("#next")) serve(0);
+    else if ((b = e.target.closest("[data-move]"))) move(b.getAttribute("data-move"));
+    else if ((b = e.target.closest("[data-ns]"))) noshow(b.getAttribute("data-ns"));
+    else if (e.target.closest("#fin")) { E.unshift({ n: now.n, id: now.id, end: "Served by you · 10:52 AM" }); SM.toast("Visit with " + now.n + " finished"); now = null; draw(); }
+    else if ((b = e.target.closest("[data-back]"))) { p = E.splice(+b.getAttribute("data-back"), 1)[0]; W.push(P(p.n, p.id, p.top || "Something else", p.at || "10:05 AM")); draw(); SM.toast(p.n + " is back in line"); }
+    else if (e.target.closest('[data-open="add"]')) reset();
+  });
+  $("#a-go").addEventListener("click", add);
+  $("#mv-go").addEventListener("click", function () { var q = val("mv-qb"), n = get(cur).n; bad("mv-qb", "mv-e", !q); if (!q) return; drop(cur); SM.close("mv"); draw(); SM.toast(n + " was moved to " + q); });
+  $("#ns-go").addEventListener("click", function () { var p = get(cur); drop(cur); E.unshift({ n: p.n, id: p.id, top: p.top, at: p.at, end: "Didn't come when called · 10:41 AM", back: 1 }); SM.close("ns"); draw(); SM.toast(p.n + " was marked as a no-show"); });
+  document.addEventListener("pick", function (e) { if (e.target.id === "a-s") { bad("a-sb", "a-se", false); $("#a-tf").hidden = false; } if (e.target.id === "a-top") bad("a-tb", "a-te", false); if (e.target.id === "mv-q") bad("mv-qb", "mv-e", false); });
+  document.addEventListener("input", function (e) { if (e.target.id === "a-q") $("#a-l").innerHTML = people(e.target.value.trim().toLowerCase()); });
+  SM.onState(function (k) {
+    now = null; more = 0; reset();
+    W = /^(empty|closed)$/.test(k) ? [] : [P("Layla Rahman", "10473391", "Transcript", "10:26 AM", { match: 1, qa: [["What have you tried so far?", "Ordered it online twice, the payment page times out."]] }), P("Ethan Cole", "10488105", "Something else", "10:31 AM", { moved: "Needs a different department", note: "Asked about the honors program, has the form with him." }), P("Noah Brooks", "10469274", "Prerequisites", "10:36 AM", { hold: "10:50 AM", by: "Marcus Bell", miss: 1 })];
+    E = /^(closed|empty)$/.test(k) ? [] : [{ n: "Grace Kim", id: "10471128", end: "Served by you · 10:24 AM" }, { n: "Liam Murphy", id: "10485560", top: "Hold on my account", at: "9:48 AM", end: "Didn't come when called · 10:12 AM", back: 1 }, { n: "Ines Duarte", id: "10492043", end: "Left the line · 10:03 AM" }];
+    if (k === "many") { more = 14; for (var i = 0; i < 27; i++) W.push(P(["Maximiliana Oyelaran-Featherstonehaugh", "Dev Patel", "Hannah Lindqvist", "Tomas Vega", "Ruth Adeyemi"][i % 5], String(10493000 + i * 7), TOPICS[i % 5], "10:" + (37 + Math.floor(i / 9)) + " AM", { match: i % 4 === 0 })); }
+    if (!started && +FROM.w) { while (W.length > +FROM.w) W.pop(); for (var j = 0; W.length < +FROM.w; j++) W.push(P(["Dev Patel", "Hannah Lindqvist", "Tomas Vega", "Ruth Adeyemi", "Maya Torres", "Felix Grant"][j % 6], String(10493000 + j * 7), TOPICS[j % 5], "10:" + (37 + Math.floor(j / 3)) + " AM", {})); } started = true;
+    if (/serving|no-show/.test(k)) now = W.shift();
+    draw(); if (/^add/.test(k) || k === "error-saving") SM.open("add"); if (k === "add-filled" || k === "error-saving") { choose(); $("#a-tb > span").textContent = "Prerequisites"; $("#a-tb > span").className = ""; } if (k === "error-saving") add(); if (k === "add-errors") { choose(); add(); } if (k === "move") move("1"); if (k === "no-show") noshow("now");
+  });
+})();

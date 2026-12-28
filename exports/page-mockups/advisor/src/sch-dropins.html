@@ -1,0 +1,235 @@
+@@meta
+{ "states": [["default","On duty"],["off","Not on duty"],["start","Start hours"],["start-errors","Start hours, errors"],["error-saving","Error saving"],["extend","Extend"],["end","End hours"],["end-today","End for today"],["filters","Filters open"],["no-results","No results"],["many","Many rows"],["loading","Loading"],["empty","Empty"],["no-department","No department"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Drop-ins
+FOR: advisors, tutors and front desk staff who see students without an appointment
+PURPOSE: Shows every drop-in queue with who is on duty and how many are waiting, and opens or ends your own drop-in hours.
+LOOKS LIKE: the current live page (same queues, filters and actions) in our hierarchy: your own hours first, then the queues, open ones on top. Sample people are invented.
+URL: /arm/ui/scheduling/staff/dropins. The live page does not keep the filters in the address; keep them there (search, department, campus, open now, waiting, page, rows per page, sorting).
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, whether the user may open the admin tools.
+DATA (seen on the live page):
+  - Queues with department, today's hours, who is on duty and how many are waiting: /scheduling/dropins/api/queues.
+  - Your own hours: /scheduling/dropins/api/duty/me.
+  - Campuses for the filter: /scheduling/lookups/location-campuses and /scheduling/lookups/locations.
+  - Live updates: the list refreshes by itself when a student joins or leaves; if live updates fail, every 10 seconds.
+ACTIONS: start hours; extend or end your hours; open a queue; start the check-in kiosk; search and filter; sort; change page and rows per page.
+ITEMS:
+  - Queue row: name, department under it; status Badge; who is on duty; how many wait; Start hours and View queue.
+    Status: open = tone="success" "Open until <time>"; opens later = tone="primary" "Opens <time>"; ended = tone="neutral" "Closed for today"; none = tone="neutral" "No hours today". Full = tone="warning" "Full for today".
+    On duty: the names, or "Department pool" when the hours belong to the department and not to a person; "–" when closed.
+    Waiting: the number, or "–" for none. A closed queue with people left says "<n> still waiting".
+  - Your hours: one row per queue you are on duty for.
+SEEN: only closed queues without hours exist on the live system. The open queue, your hours, Start hours, Extend and End are drawn from the app's own texts, not from the screen.
+OPEN QUESTIONS:
+  1. How long started hours last. The app's texts have no "how long" question, only a maximum length and Extend. If there is a question, it goes first in the Start hours dialog.
+  2. Can a person be on duty for several queues at once? The mockup allows it (one row per queue).
+  3. Does Start hours always open the dialog, or start at once when there is nothing to choose? It was not pressed.
+  4. The Campus filter is disabled on the live page. Assumed: no campus is set up for the queues. Hide it then instead?
+  5. The longest time allowed in Extend.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <h2 class="vh">Drop-ins</h2>
+  <!-- state: whenever you are on duty for at least one queue; otherwise not on the page -->
+  <!-- ui-next: Card | first on the page because it is the person's own work right now; one row per queue -->
+  <!-- data: queue name, "You're on duty until <time>" ("On duty until <time>, scheduled" when the hours come from the weekly schedule), where you meet students, how many are waiting -->
+  <!-- ui-next: Badge | tone="success", "On duty" --><!-- ui-next: Stat | the number waiting -->
+  <!-- ui-next: DropdownMenu | trigger Button variant="outline" "Extend": 15 min, 30 min, 60 min, Choose a different duration -->
+  <!-- action: a length extends at once: toast variant="success" "Hours extended to <time>"; failed: toast variant="destructive" with the reason ("That's past the maximum drop-in session length.") and nothing changes -->
+  <!-- ui-next: Button | variant="outline", "End hours" --><!-- action: opens the confirmation -->
+  <!-- ui-next: AnchorButton | variant="primary", "Open queue" --><!-- action: a link to the queue -->
+  <!-- phone: name on top, the number waiting at its right, Open queue full width, Extend and End hours side by side under it -->
+  <section class="card" id="duty" aria-label="Your drop-in hours"></section>
+
+  <!-- ui-next: Toolbar | search, department and Filters on the left, the kiosk link on the right; always one row from 768px, the search field takes the free width -->
+  <!-- phone: search across the row, then department with Filters beside it, then the kiosk link full width -->
+  <div class="toolbar dbar" data-hide="loading empty no-department error-loading">
+    <div class="toolbar__end">
+      <!-- ui-next: SearchField | placeholder "Search queues" --><!-- rule: no visible label on purpose; keep one for screen readers. Filters by queue name while typing -->
+      <label class="search"><i data-ic="search"></i><span class="vh">Search queues</span><input id="q" type="search" placeholder="Search queues" /></label>
+      <!-- ui-next: SelectField | "All departments" and the departments you can see --><!-- rule: no visible label; the first choice names the filter. Accessible label "Department" -->
+      <span class="pos"><button class="select" type="button" aria-label="Department" aria-haspopup="listbox" aria-expanded="false" aria-controls="f-dep"><span>All departments</span><i data-ic="chevD"></i></button><div class="listbox" id="f-dep" role="listbox" aria-label="Department" hidden></div></span>
+      <!-- ui-next: Popover | trigger Button variant="outline", filter icon, "Filters", with a CountBadge of the filters in use (hidden at 0) -->
+      <!-- action: every choice works at once and goes back to page 1; the popover stays open; a click outside or Esc closes it -->
+      <!-- phone: the popover keeps 16px from the screen edges -->
+      <span class="pos"><button class="btn" type="button" id="f-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="f-pop"><i data-ic="filter"></i>Filters<span class="count" id="f-n" hidden></span></button>
+        <div class="popover fpop" id="f-pop" role="dialog" aria-label="Filters" hidden>
+          <!-- ui-next: CheckboxRow | two of them: "Open now", "Someone waiting" -->
+          <label class="crow"><input type="checkbox" id="f-open" /><span>Open now</span></label><label class="crow"><input type="checkbox" id="f-wait" /><span>Someone waiting</span></label>
+          <!-- ui-next: Field + SelectField | label "Campus", "All campuses" --><!-- rule: disabled while no campuses are set up, with the hint "No campuses are set up for these queues." (OPEN QUESTIONS 4) -->
+          <div class="field"><span class="lbl" id="f-cl">Campus</span><button class="select" type="button" aria-labelledby="f-cl" disabled><span>All campuses</span><i data-ic="chevD"></i></button><p class="hint">No campuses are set up for these queues.</p></div>
+        </div></span>
+    </div>
+    <!-- ui-next: AnchorButton | variant="outline", "Check-in kiosk", accessible name "Check-in kiosk (opens in a new tab)" -->
+    <!-- action: opens the kiosk set-up in a new tab (/arm/ui/scheduling/staff/check-in-kiosk) -->
+    <a class="btn kbtn" href="sch-kiosk.html#state=setup" target="_blank" rel="noopener" aria-label="Check-in kiosk (opens in a new tab)"><i data-ic="open"></i>Check-in kiosk</a>
+  </div>
+  <!-- ui-next: Text | as="p", small and grey, announced politely when it changes -->
+  <!-- data: queues that match the filters, how many of them are open, people waiting in them -->
+  <!-- ui-next: FilterChip | next to the text, one per filter chosen in Filters, with a remove button "Remove filter: <name>" --><!-- action: turns that filter off --><!-- rule: the line keeps its height with and without chips, so the table never moves -->
+  <div class="sum" data-hide="loading empty no-department error-loading"><p class="t2" id="sum" role="status"></p><span class="tags" id="chips"></span></div>
+
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading queues"><div class="skel"><div class="skel__row"><span style="width:26%"></span><span style="width:16%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:16%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:16%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:16%"></span><span style="width:22%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the drop-in queues", message "Check your connection and try again.", onRetry: fetches queues and your hours again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the drop-in queues</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Empty" and "No department" -->
+  <!-- ui-next: EmptyState | "No drop-in services are offered yet", or, for a user without a drop-in department, "You aren't set up for any drop-in department" -->
+  <div class="empty" data-show="empty"><span>No drop-in services are offered yet</span></div>
+  <div class="empty" data-show="no-department"><span>You aren't set up for any drop-in department</span></div>
+
+  <!-- ui-next: Card --><!-- ui-next: Table | columns Queue, Status, On duty, Waiting, and a last column with only a screen-reader heading "Actions" -->
+  <!-- ui-next: SortHeader | Queue, Status (default: open, opens later, closed, no hours; A to Z inside each) and Waiting; grey text, only the arrow gets darker -->
+  <!-- ui-next: Badge | the status, appearance="tint", size="sm"; words and tones in ITEMS -->
+  <!-- ui-next: Button | variant="outline", size="sm", clock icon, "Start hours", accessible name "Start hours for <queue>" -->
+  <!-- action: opens the Start hours dialog. Nothing opens for students yet --><!-- rule: hidden for a queue you are already on duty for -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "View queue", accessible name "View queue <name>" --><!-- action: a link to the queue -->
+  <!-- ui-next: EmptyState | "No queues match your filters" with a Button variant="outline" "Clear filters" under it, which empties search and filters -->
+  <!-- phone: below 1024px each queue is a card: name and department with the status top right, On duty and Waiting under it (side by side on a tablet, label and value lines on a phone), the buttons at the bottom -->
+  <section class="card panel" data-hide="loading empty no-department error-loading" aria-label="Drop-in queues"><div id="rows"></div></section>
+  <div class="clr" id="clr" hidden><button class="btn" type="button">Clear filters</button></div>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–14 of 14" and page buttons on the right -->
+  <!-- rule: hidden when nothing is listed. The live page has no pages; ours always has them -->
+  <!-- phone: centred, on two lines -->
+  <div id="pager" data-hide="loading empty no-department error-loading"></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Start hours for <queue>", one line under it, Cancel and Start hours at the bottom -->
+  <!-- state: after Start hours on a row --><!-- action: X, Cancel, Esc or a click outside closes it; nothing starts -->
+  <!-- phone: 16px from the screen edges, scrolls inside -->
+  <div class="dlg" id="st-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="st-t">
+    <div class="dhead"><div><h2 id="st-t"></h2><p class="t2">Students can join this queue as soon as you start.</p></div>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" --><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't start your drop-in hours.", detail: the reason. Known reasons: "You're already on duty for this queue.", "This queue doesn't accept drop-ins."; anything else: "Your choices are still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="alert alert--danger" id="st-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't start your drop-in hours.</b> Your choices are still here. Try again.</p></div></div>
+    <!-- ui-next: CheckboxGroup | label "How and where", hint "Students are told where to go, so pick the room, number or link for each way you meet." Choices: In person, Phone, Virtual -->
+    <!-- data: the ways to meet this queue allows and the department's places for each -->
+    <!-- rule: at least one is needed: "Pick at least one way to meet." CheckboxGroup has no required mark, so the group can't show the red * (put in words in the error only) -->
+    <!-- ui-next: SelectField | under each ticked way: "Where", starting at "<place> (department default)" -->
+    <!-- rule: without a default, in person needs a place: "Choose where students should go." A way with no places set up says "No <way> locations are set up for this department yet." -->
+    <fieldset class="field modes" id="st-modes"></fieldset>
+    <!-- ui-next: MultiSelectCombobox | label "Topics you'll cover", optional, placeholder "Any topic", hint "Serve next offers matching students to you first. Leave empty to take any topic." -->
+    <!-- rule: only for a queue with topics -->
+    <div class="field"><span class="lbl" id="tp-l">Topics you'll cover <span class="opt-t">(optional)</span></span><span class="pos multi"><button class="select" type="button" id="tp-b" aria-labelledby="tp-l tp-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="tp"><span class="ph">Any topic</span><i data-ic="chevD"></i></button><div class="listbox listbox--up" id="tp" role="listbox" aria-multiselectable="true" aria-labelledby="tp-l" hidden></div></span><p class="hint">Serve next offers matching students to you first. Leave empty to take any topic.</p></div>
+    <div class="dlg__foot">
+      <!-- ui-next: Button | variant="outline" --><button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; "Starting…" and disabled while it saves -->
+      <!-- action: checks the choices, opens the queue for students and puts you on duty. The window closes, your hours appear at the top, toast variant="success" "Drop-in hours started". Failed: the window stays with the Alert -->
+      <button class="btn btn--primary" type="button" id="st-go">Start hours</button></div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | title "Extend your hours" --><!-- state: after "Choose a different duration" -->
+  <div class="dlg" id="ex-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="ex-t"><h2 id="ex-t">Extend your hours</h2><p class="muted2" id="ex-now"></p>
+    <!-- ui-next: Field + NumberField | label "Extend by", unit "minutes", required --><!-- rule: a whole number from 1: "Enter how many minutes." Past the limit, from the server: "That's past the maximum drop-in session length." -->
+    <div class="field"><label for="ex-n">Extend by<span class="req" aria-hidden="true">*</span></label><div class="tf tf--unit"><input id="ex-n" type="text" inputmode="numeric" aria-required="true" /><span>minutes</span></div><p class="err" id="ex-e" hidden><i data-ic="err"></i><span>Enter how many minutes.</span></p></div>
+    <!-- ui-next: Button | variant="outline" and variant="primary" --><!-- action: Extend saves, closes and shows the same toast as the menu -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="ex-go">Extend</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "End drop-in hours for <queue>?" (started by hand) or "End <queue> for today?" (from the weekly schedule) -->
+  <!-- data: the text: "Students can't join after this, but you can still accept anyone already waiting." For scheduled hours it starts with "This closes your scheduled hours for the rest of today. Your weekly schedule doesn't change." -->
+  <!-- ui-next: Button | variant="outline" "Keep open"; variant="danger" "End hours" or "End for today" -->
+  <!-- action: ends your hours; your row leaves the top card; toast variant="success" "Drop-in hours ended". Failed: toast variant="destructive" "Couldn't end your drop-in hours. Try again." and the queue stays open -->
+  <div class="dlg" id="en-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="en-t" aria-describedby="en-d"><h2 id="en-t"></h2><p id="en-d"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep open</button><button class="btn btn--danger" type="button" id="en-go"></button></div></div></div>
+
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+#duty:empty { display: none; }
+.duty { display: flex; align-items: center; gap: 16px 32px; padding: 20px 24px; } .duty + .duty { border-top: 1px solid var(--border); }
+.duty__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; } .duty__t h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 18px; line-height: 24px; font-weight: 600; } .duty__t p { color: var(--text-2); }
+.duty__n { display: flex; align-items: baseline; gap: 8px; color: var(--text-2); } .duty__n b { font-size: 28px; line-height: 32px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.duty__a { display: flex; gap: 8px; } .duty .menu { min-width: 240px; }
+.fpop { top: calc(100% + 4px); left: 0; width: 280px; display: flex; flex-direction: column; gap: 12px; } .fpop .field { margin-top: 4px; }
+.dbar, .dbar .toolbar__end { flex-wrap: nowrap; } .dbar .toolbar__end { flex: 1; } .dbar .search { flex: 0 1 320px; width: auto; min-width: 160px; } .dbar .toolbar__end > .pos { flex: none; } .dbar .toolbar__end > .pos > .select { width: 200px; } .dbar .kbtn { flex: none; }
+.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 24px; margin-top: -4px; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .dhead p { margin-top: 4px; } .opt-t { font-weight: 400; color: var(--text-2); } .muted2 { color: var(--text-2); }
+.modes { margin: 0; padding: 0; border: 0; gap: 12px; } .modes legend { padding: 0; font-weight: 600; } .modes .hint { margin-bottom: 4px; }
+.mode { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 16px; align-items: center; min-height: 40px; } .mode .crow { align-items: center; } .mode .crow input { margin: 0; } .mode .err { grid-column: 2; }
+.multi .opt[aria-selected="true"] .cbx { background: var(--primary); border-color: var(--primary); } .multi .opt[aria-selected="true"] .cbx svg { display: block; }
+.dlg .listbox--up { max-height: 220px; } .clr { display: flex; justify-content: center; margin-top: -8px; }
+@media (max-width: 1023px) { .duty { flex-wrap: wrap; } .duty__a { flex: 1 0 100%; } .duty__a > .btn--primary { order: -1; } }
+@media (max-width: 767px) {
+  .duty { padding: 16px; } .duty__a { flex-wrap: wrap; } .duty__a > * { flex: 1 1 0; } .duty__a > .btn--primary { flex: 1 0 100%; } .duty__a .pos .menu { right: auto; left: 0; }
+  .dbar, .dbar .toolbar__end { flex-wrap: wrap; } .dbar .toolbar__end { flex: 0 0 100%; } .dbar .search { flex: 1 0 100%; } .dbar .toolbar__end > .pos.pos { width: auto; min-width: 0; } .dbar .toolbar__end > .pos.pos:nth-of-type(1) { flex: 1 1 0; } .dbar #f-b { width: auto; } .fpop.fpop { left: auto; right: 0; } .dbar .toolbar__end > .pos > .select { width: 100%; } .kbtn { width: 100%; } .mode { grid-template-columns: minmax(0, 1fr); } .mode .err { grid-column: 1; } #rows .rowacts { display: flex; } #rows .rowacts .btn { flex: 1; }
+}
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ic = SM.icon, AA = "Academic Advising", CO = "Counseling";
+  // name, department, kind, time, on duty, waiting
+  function base() { return [["Academic Probation", CO], ["Assessment / Placement", CO], ["Comprehensive Ed Plan", CO], ["Drop-In Tutoring", AA, "open", "3:00 PM", "Department pool", 1], ["Ed Plan Review", CO, "later", "2:00 PM"], ["EOPS Appointment", CO], ["GE Verification", AA, "later", "1:00 PM"], ["Major Change", CO], ["New Student Orientation", CO], ["Quick Question", AA, "open", "12:00 PM", "You, Priya Raman", 3], ["Quick Question (Drop-In)", CO, "ended", "", "", 2], ["Registration Help", AA, "full", "2:00 PM", "Marcus Bell", 9], ["Transfer Counseling", CO], ["Veterans Services", CO]].map(function (r) { return { n: r[0], d: r[1], k: r[2] || "none", t: r[3], who: r[4] || "", w: r[5] || 0 }; }); }
+  var Q = [], duty = [], f = {}, cur = null, ORD = { open: 0, full: 0, later: 1, ended: 2, none: 3 }, H = "#state=";
+  var B = { open: ["b-success", "Open until "], full: ["b-amber", "Full for today"], later: ["", "Opens "], ended: ["b-neutral", "Closed for today"], none: ["b-neutral", "No hours today"] };
+  var MODES = [["In person", ["Student Center, room 204", "Library, desk 3"], 1], ["Phone", ["Advising line, 555-0142"], 1], ["Virtual", ["Your video room"], 1]], TOPICS = ["Add or drop a class", "Hold on my account", "Prerequisites", "Transcript", "Something else"], picked = {}, bad = false;
+  function vis() { return Q.filter(function (r) { return (!f.q || r.n.toLowerCase().indexOf(f.q) > -1) && (!f.dep || r.d === f.dep) && (!f.open || /open|full/.test(r.k)) && (!f.wait || r.w > 0); }); }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, sort: ["Status", 1], none: "No queues match your filters", empty: "No queues match your filters", rows: vis, actsW: "232px",
+    cols: [{ h: "Queue", w: "26%", sort: function (r) { return r.n; }, cell: function (r) { return '<span class="two"><span class="t1">' + esc(r.n) + '</span><span class="t2">' + r.d + "</span></span>"; } },
+      { h: "Status", top: true, w: "168px", sort: function (r) { return ORD[r.k] + r.n; }, cell: function (r) { var b = B[r.k]; return '<span class="badge ' + b[0] + '">' + b[1] + (r.k === "open" || r.k === "later" ? r.t : "") + "</span>"; } },
+      { h: "On duty", cell: function (r) { return r.who ? esc(r.who) : '<span class="muted">–</span>'; } },
+      { h: "Waiting", w: "136px", sort: function (r) { return -r.w; }, cell: function (r) { return r.w ? '<span class="num">' + (r.k === "ended" ? r.w + " still waiting" : "<b>" + r.w + "</b>") + "</span>" : '<span class="muted">–</span>'; } }],
+    acts: function (r) { var on = duty.some(function (d) { return d.n === r.n; }); return '<span class="rowacts">' + (on ? "" : '<button class="btn btn--sm" type="button" data-start="' + esc(r.n) + '" aria-label="Start hours for ' + esc(r.n) + '">' + ic("clock") + "Start hours</button>") + '<a class="btn btn--tint" href="' + link(r) + '" aria-label="View queue ' + esc(r.n) + '">View queue</a></span>'; } });
+  // mockup-only: the queue page shows the queue you came from
+  function link(r) { return "sch-queue.html" + H + (/open|full/.test(r.k) ? (r.w ? "default" : "empty") : r.w ? "closed-waiting" : "closed") + "&q=" + encodeURIComponent(r.n) + "&d=" + encodeURIComponent(r.d) + "&w=" + r.w + (r.t ? "&t=" + encodeURIComponent(r.t) : "") + (r.k === "full" ? "&full=1" : ""); }
+  function draw() {
+    var on = (f.open ? 1 : 0) + (f.wait ? 1 : 0); $("#f-n").hidden = !on; $("#f-n").textContent = on; $("#f-open").checked = !!f.open; $("#f-wait").checked = !!f.wait;
+    $("#chips").innerHTML = [["open", "Open now"], ["wait", "Someone waiting"]].filter(function (c) { return f[c[0]]; }).map(function (c) { return '<span class="chip">' + c[1] + '<button type="button" data-off="' + c[0] + '" aria-label="Remove filter: ' + c[1] + '">' + ic("x") + "</button></span>"; }).join("");
+    list.draw(); var v = vis(), o = v.filter(function (r) { return /open|full/.test(r.k); }).length, w = v.reduce(function (n, r) { return n + r.w; }, 0);
+    $("#sum").textContent = v.length + (v.length === 1 ? " queue" : " queues") + " · " + o + " open · " + w + (w === 1 ? " person waiting" : " people waiting"); $("#clr").hidden = !!v.length || /loading|empty|no-dep/.test(SM.state);
+    $("#duty").innerHTML = /loading|empty|no-dep/.test(SM.state) ? "" : duty.map(function (d, i) { return '<div class="duty"><div class="duty__t"><h3>' + esc(d.n) + '<span class="badge b-success">On duty</span></h3><p>' + (d.sched ? "On duty until " + d.t + ", scheduled" : "You're on duty until " + d.t) + " · " + d.at + '</p></div><p class="duty__n"><b>' + d.w + "</b>waiting</p><div class=\"duty__a\"><span class=\"pos\"><button class=\"btn\" type=\"button\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-controls=\"ex" + i + '">Extend' + ic("chevD") + '</button><span class="menu" role="menu" id="ex' + i + '" hidden>' + [15, 30, 60].map(function (n) { return '<button class="mi" role="menuitem" type="button" data-ext="' + n + '" data-i="' + i + '">' + n + " min</button>"; }).join("") + '<button class="mi" role="menuitem" type="button" data-ext="0" data-i="' + i + '">Choose a different duration</button></span></span><button class="btn" type="button" data-end="' + i + '">End hours</button><a class="btn btn--primary" href="' + link(Q.filter(function (r) { return r.n === d.n; })[0]) + '">Open queue</a></div></div>'; }).join("");
+  }
+  function plus(t, m) { var p = t.match(/(\d+):(\d+) (\w+)/), x = (p[1] % 12 + (p[3] === "PM" ? 12 : 0)) * 60 + +p[2] + m, h = Math.floor(x / 60) % 24; return (h % 12 || 12) + ":" + ("0" + x % 60).slice(-2) + (h > 11 ? " PM" : " AM"); }
+  function extend(m) { duty[cur].t = plus(duty[cur].t, m); Q.forEach(function (r) { if (r.n === duty[cur].n) r.t = duty[cur].t; }); draw(); SM.toast("Hours extended to " + duty[cur].t); }
+  function modes() { $("#st-modes").innerHTML = '<legend>How and where</legend><p class="hint">Students are told where to go, so pick the room, number or link for each way you meet.</p>' + MODES.map(function (m, i) { var on = picked[i] != null; return '<div class="mode"><label class="crow"><input type="checkbox" data-m="' + i + '"' + (on ? " checked" : "") + "><span>" + m[0] + "</span></label>" + (on ? '<span class="pos"><button class="select" type="button" aria-label="Where, ' + m[0].toLowerCase() + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="w' + i + '"><span>' + m[1][picked[i]] + (picked[i] ? "" : " (department default)") + "</span>" + ic("chevD") + '</button><span class="listbox" role="listbox" id="w' + i + '" data-w="' + i + '" hidden>' + m[1].map(function (p, j) { return '<button class="opt" type="button" role="option" data-j="' + j + '" aria-selected="' + (picked[i] === j) + '">' + p + (j ? "" : " (department default)") + "</button>"; }).join("") + "</span></span>" : "") + "</div>"; }).join("") + (bad && !Object.keys(picked).length ? '<p class="err">' + ic("err") + "<span>Pick at least one way to meet.</span></p>" : ""); }
+  function start(n) { cur = n; picked = { 0: 0 }; bad = false; $("#st-t").textContent = "Start hours for " + n; $("#st-alert").hidden = true; modes(); $("#tp").innerHTML = TOPICS.map(function (t) { return '<button class="opt" type="button" role="option" aria-selected="false"><span class="cbx">' + ic("check") + "</span><span>" + t + "</span></button>"; }).join(""); topics(); SM.open("st-dlg"); $("#st-modes input").focus({ preventScroll: true }); }
+  function topics() { var s = SM.$$('#tp [aria-selected="true"]').map(function (o) { return o.textContent; }), l = $("#tp-b > span"); l.textContent = !s.length ? "Any topic" : s.length < 3 ? s.join(", ") : s.length + " topics"; l.className = s.length ? "" : "ph"; }
+  function go() { bad = true; if (!Object.keys(picked).length) { modes(); $("#st-modes input").focus(); return; } if (SM.state === "error-saving") { $("#st-alert").hidden = false; return; }
+    var at = Object.keys(picked).map(function (i) { return MODES[i][0] + (i === "0" ? ", " + MODES[0][1][picked[0]] : ""); }).join(" and "), r = Q.filter(function (x) { return x.n === cur; })[0]; if (!/open|full/.test(r.k)) { r.k = "open"; r.t = "12:40 PM"; } r.who = r.who ? "You, " + r.who : "You"; duty.push({ n: cur, t: r.t, w: r.w, at: at }); SM.close("st-dlg"); draw(); SM.toast("Drop-in hours started"); window.scrollTo(0, 0); }
+  function end(i) { cur = i; var d = duty[i]; $("#en-t").textContent = d.sched ? "End " + d.n + " for today?" : "End drop-in hours for " + d.n + "?"; $("#en-d").textContent = (d.sched ? "This closes your scheduled hours for the rest of today. Your weekly schedule doesn't change. " : "") + "Students can't join after this, but you can still accept anyone already waiting."; $("#en-go").textContent = d.sched ? "End for today" : "End hours"; SM.open("en-dlg"); }
+  function other() { $("#ex-n").value = ""; $("#ex-e").hidden = true; $("#ex-n").parentNode.classList.remove("is-invalid"); $("#ex-now").textContent = duty[cur].n + " is open until " + duty[cur].t + "."; SM.open("ex-dlg"); }
+  document.addEventListener("click", function (e) { var b;
+    if ((b = e.target.closest("[data-off]"))) { f[b.getAttribute("data-off")] = false; list.page = 1; draw(); $("#f-b").focus(); }
+    else if ((b = e.target.closest("[data-start]"))) start(b.getAttribute("data-start"));
+    else if ((b = e.target.closest("[data-ext]"))) { cur = +b.getAttribute("data-i"); var m = +b.getAttribute("data-ext"); if (m) extend(m); else other(); }
+    else if ((b = e.target.closest("[data-end]"))) end(+b.getAttribute("data-end"));
+  });
+  $("#st-go").addEventListener("click", go);
+  $("#ex-go").addEventListener("click", function () { var n = parseInt($("#ex-n").value, 10); if (!(n > 0)) { $("#ex-e").hidden = false; $("#ex-n").parentNode.classList.add("is-invalid"); $("#ex-n").focus(); return; } SM.close("ex-dlg"); extend(n); });
+  $("#en-go").addEventListener("click", function () { var d = duty.splice(cur, 1)[0]; Q.forEach(function (r) { if (r.n === d.n) { r.who = r.who.replace(/^You(, )?/, ""); if (!r.who) { r.k = "ended"; r.t = ""; } } }); SM.close("en-dlg"); draw(); SM.toast("Drop-in hours ended"); });
+  $("#st-modes").addEventListener("change", function (e) { var i = e.target.getAttribute("data-m"); if (e.target.checked) picked[i] = 0; else delete picked[i]; modes(); $('[data-m="' + i + '"]').focus(); });
+  document.addEventListener("pick", function (e) { var id = e.target.id; if (id === "tp") topics(); else if (id === "f-dep") { f.dep = e.detail.textContent === "All departments" ? "" : e.detail.textContent; list.page = 1; draw(); } else if (e.target.hasAttribute("data-w")) { picked[e.target.getAttribute("data-w")] = +e.detail.getAttribute("data-j"); modes(); } });
+  $("#q").addEventListener("input", function () { f.q = this.value.trim().toLowerCase(); list.page = 1; draw(); });
+  $("#f-open").addEventListener("change", function () { f.open = this.checked; list.page = 1; draw(); }); $("#f-wait").addEventListener("change", function () { f.wait = this.checked; list.page = 1; draw(); });
+  function clear() { f = {}; $("#q").value = ""; $('[aria-controls="f-dep"] > span').textContent = "All departments"; $("#f-dep").innerHTML = ["All departments", AA, CO].map(function (o, i) { return '<button class="opt" type="button" role="option" aria-selected="' + !i + '">' + o + "</button>"; }).join(""); }
+  $("#clr button").addEventListener("click", function () { clear(); draw(); $("#q").focus(); });
+  SM.onState(function (k) {
+    clear(); Q = base(); duty = [{ n: "Quick Question", t: "12:00 PM", w: 3, at: "In person, Student Center, room 204", sched: k === "end-today" }];
+    if (/^(off|start|error-saving)/.test(k)) { duty = []; Q[9].who = "Priya Raman"; }
+    if (k === "many") for (var i = 0; i < 48; i++) Q.push({ n: ["Financial aid and scholarship questions for transfer and returning students", "Career coaching", "Writing center", "International student check-in"][i % 4] + ", site " + (i + 1), d: i % 2 ? CO : AA, k: ["none", "later", "open", "ended"][i % 4], t: "4:00 PM", who: i % 4 === 2 ? "Dana Whitfield, Marcus Bell, Priya Raman" : "", w: i % 4 === 2 ? i % 7 : 0 });
+    if (k === "filters") { f.open = true; setTimeout(function () { $("#f-b").click(); }, 0); }
+    if (k === "no-results") { $("#q").value = "visa"; f.q = "visa"; }
+    list.page = 1; list.size = 25; list.sort = ["Status", 1]; draw();
+    if (/^(start|error-saving)/.test(k)) start("GE Verification");
+    if (k === "start-errors") { picked = {}; go(); } if (k === "error-saving") go();
+    if (/^end/.test(k)) end(0); if (k === "extend") { cur = 0; other(); }
+  });
+})();

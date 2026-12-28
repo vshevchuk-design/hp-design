@@ -1,0 +1,101 @@
+@@meta
+{ "states": [["default","Default"],["details","Course details open"],["no-past-due","Nothing past due"],["many","Many rows"],["empty","No courses"],["never","Never signed in"],["loading-record","Loading record"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Student record, Canvas
+FOR: advisors who check how a student is doing in class between grade reports
+PURPOSE: Shows what the student hasn't handed in on time, the current score in every Canvas course, and when they were last in Canvas.
+LOOKS LIKE: the live tab with the same three parts and the same facts. Changed: past due assignments and scores lead, the last sign-in and Canvas ID are one line above them, "Unlock at" and "Lock at" are called Opened and Closes. The student and all scores are invented.
+URL: /arm/ui/student-lookup/search/<student ID>/<career>/canvas. The live page doesn't keep the sorting in the address.
+KNOWN BEFORE LOAD: the signed-in user, the institution, the student ID and career from the address, and whether the student is in Canvas (the tab is only there then).
+DATA:
+  - Canvas user (last sign-in, Canvas ID), past due assignments, courses with scores: /arm/api/graphql (seen on the live page; which query fills which part was not checked, OPEN QUESTIONS 1).
+ACTIONS: sort both tables; open an assignment in Canvas; open and close the details of a course.
+ITEMS:
+  - Past due assignment: name, a link to it in Canvas in a new tab; course code; state Badge; due date with the time under it; when it opened; when it closes ("–" when there is no such date).
+  - State: "Not submitted" tone="danger", "Submitted late" tone="warning"; any other state in plain words, tone="neutral".
+  - Course: code, name, term; current and final score, each with its letter grade when Canvas has one. No score yet: "–".
+  - Course details: SIS course ID, role, state, type; plain words for Canvas codes ("Student" for StudentEnrollment, "Active" for active). A missing value is "Not set".
+OPEN QUESTIONS:
+  1. Which GraphQL queries fill each part, and does the page read Canvas live or a stored copy? If stored, it should say how old it is.
+  2. The live student had nothing past due, so the state values here are assumed. Which ones does Canvas send?
+  3. The live query also reads a link per assignment, but it is not clear how the live page shows it. The draft makes the name a link.
+  4. Role and Type say nearly the same for a student ("StudentEnrollment", "student"). Do advisors need both?
+  5. The live page prints "Default Term" for courses without a term. The draft shows whatever term name Canvas sends.
+  6. Does Current leave out ungraded work and Final count it as zero, as in Canvas itself? The line under "Courses" says so.
+-->
+
+@@style
+.cvfacts { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.cv td:first-child, .cv th:first-child { padding-left: 24px; } .cv td:last-child, .cv th:last-child { padding-right: 24px; } .cv .pgr .foot { padding: 12px 24px; border-top: 1px solid var(--border); }
+.cv a { font-weight: 600; overflow-wrap: anywhere; } .cname { display: flex; align-items: center; gap: 8px; min-width: 0; } .cname > span { font-weight: 600; } .cname .iconbtn { margin-left: -8px; } .cname .iconbtn svg { width: 20px; height: 20px; transition: transform .12s ease; } .cname [aria-expanded="true"] svg { transform: rotate(90deg); }
+.sc { display: inline-flex; align-items: baseline; gap: 8px; } .sc b { font-weight: 600; } .sc .t2 { font-size: 12px; }
+tr:has(+ .xrow) td { border-bottom: 0; } .xrow td { padding: 0 24px 16px 72px; } .xrow dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; margin: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--surface-dim); } .xrow dt { color: var(--text-2); font-size: 12px; line-height: 16px; } .xrow dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.cv .c-only { display: none; }
+@media (max-width: 1023px) {
+  .cv td.x-only { display: none; } .cv .c-only { display: block; font-weight: 400; } .cname { align-items: flex-start; } .cname > .cname__t { padding-top: 6px; } #crs td.mc-top { padding-top: 6px; }
+  .cv td:first-child, .cv td:last-child { padding-left: 0; padding-right: 0; } .cv .mcards tr { padding: 16px 24px; }
+  .cv .mcards tr.xrow { display: block; border-top: 0; padding: 0 24px 16px; } .cv .mcards tr.xrow td { padding: 0; } .xrow dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) { .cv .mcards tr { padding: 16px; } .cv .mcards tr.xrow { padding: 0 16px 16px; } .cvfacts { flex-direction: column; } }
+
+@@body
+  <!-- state: "Loading" and "Loading record" --><!-- ui-next: SkeletonLine | grey lines in the shape of the tables; no spinner -->
+  <section class="card" data-show="loading loading-record" aria-busy="true" aria-label="Loading Canvas data"><div class="skel"><div class="skel__row"><span style="width:28%"></span><span style="width:12%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:32%"></span><span style="width:12%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:16%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:12%"></span><span style="width:20%"></span></div></div></section>
+  <!-- state: "Error loading": Canvas didn't answer --><!-- ui-next: ErrorState | title "Couldn't load Canvas data", message "Canvas may be busy. Try again in a moment.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load Canvas data</p><p class="errst__m">Canvas may be busy. Try again in a moment.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div class="cv stack" data-hide="loading loading-record error-loading">
+    <!-- ui-next: LabelValue | two in a row: "Last sign-in to Canvas", "Canvas ID" --><!-- rule: never signed in: "Never" --><!-- phone: one under the other -->
+    <div class="cvfacts"><span class="stat">Last sign-in to Canvas <b id="cv-last"></b></span><span class="stat">Canvas ID <b>30771</b></span></div>
+    <!-- ui-next: Card | title Text as="h3" "Past due assignments" -->
+    <!-- ui-next: Table | columns Assignment, Course, State, Due, Opened, Closes --><!-- ui-next: SortHeader | every column; opens sorted by Due, oldest first; the header text stays grey, only the arrow changes -->
+    <!-- ui-next: Badge | the state, size="sm"; tones in ITEMS -->
+    <!-- action: the assignment name opens it in Canvas in a new tab -->
+    <!-- ui-next: EmptyState | "Nothing past due" -->
+    <!-- phone: below 1024px every row is a card, the state top right, no sorting -->
+    <section class="card panel"><div class="scard__head"><h3 class="h3">Past due assignments</h3></div><div id="due"></div>
+      <!-- ui-next: TablePaginationControl | under the table of this card; only with more than 25 rows (the live page has none) -->
+      <div class="pgr" id="due-p"></div></section>
+    <!-- ui-next: Card | title Text as="h3" "Courses", under it "Current leaves out work that isn't graded yet. Final counts it as zero." -->
+    <!-- ui-next: Table | columns Course, Name, Term, Current score, Final score --><!-- ui-next: SortHeader | every column; opens sorted by Course, A to Z -->
+    <!-- ui-next: IconButton | variant="ghost", size="sm", chevron, aria-label "Show details of <course>" / "Hide details of <course>" -->
+    <!-- action: opens the details (DefinitionList, four in a row) under the course; several can be open -->
+    <!-- ui-next: EmptyState | "No courses in Canvas" -->
+    <!-- phone: below 1024px every course is a card: the code with the name under it, the term top right, then both scores; details under it two in a row -->
+    <section class="card panel"><div class="scard__head"><div><h3 class="h3">Courses</h3><p class="t2">Current leaves out work that isn't graded yet. Final counts it as zero.</p></div></div><div id="crs"></div></section>
+  </div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, S = SM.student, k = "", open = {}, D = '<span class="muted">–</span>';
+  function dt(d) { return d ? '<span class="two mc-nodot"><span>' + S.date(d[0]) + '</span><span class="t2">' + d[1] + "</span></span>" : D; } function key(d) { return d ? d[0] : ""; }
+  var DUE = [
+      { n: "Methods section, first draft", c: "ENGL 240", s: "Not submitted", due: ["2026-11-06", "11:59 PM"], o: ["2026-10-19", "8:00 AM"], l: ["2026-11-20", "11:59 PM"] },
+      { n: "Problem set 8: magnetic fields", c: "PHYS 152", s: "Submitted late", due: ["2026-11-09", "5:00 PM"], o: ["2026-11-02", "8:00 AM"], l: null },
+      { n: "Problem set 9: induction", c: "PHYS 152", s: "Not submitted", due: ["2026-11-13", "5:00 PM"], o: ["2026-11-09", "8:00 AM"], l: null }],
+    SC = { "BIOL 310": ["88.4", "B+", "71.2", "C-"], "BIOL 310L": ["93", "", "76.5", ""], "COMM 110": ["91", "A-", "80.6", "B-"], "ENGL 240": ["79.5", "C+", "58.3", "F"], "PHYS 152": ["68.2", "D+", "54.9", "F"] };
+  function courses() { return S.classes.filter(function (c) { return !c.wait; }).map(function (c) { var lab = /A$/.test(c.section), id = c.code + (lab ? "L" : ""); return { c: id, n: c.title, t: "Fall 2026", v: SC[id] || ["", "", "", ""], sis: "2268-" + c.nbr }; }); }
+  function due() { if (k === "empty" || k === "no-past-due" || k === "never") return []; if (k !== "many") return DUE; var a = DUE.slice(); for (var i = 0; i < 40; i++) a.push({ n: i % 5 ? "Weekly reading response " + (i + 1) : "Field journal entry " + (i + 1) + ": observations, species list, weather notes and photographs from the Alder watershed", c: ["BIOL 310", "COMM 110", "ENGL 240"][i % 3], s: i % 4 ? "Not submitted" : "Submitted late", due: ["2026-10-" + String(1 + i % 28).padStart(2, "0"), "11:59 PM"], o: ["2026-09-14", "8:00 AM"], l: null }); return a; }
+  function crs() { if (k === "empty" || k === "never") return []; var a = courses(); if (k === "many") for (var i = 0; i < 24; i++) a.push({ c: "ORG " + (100 + i), n: i % 6 ? "Student workshop " + (i + 1) : "Undergraduate research community: ecology, conservation and environmental communication", t: "Default Term", v: ["", "", "", ""], sis: "" }); return a; }
+  function sc(v, g) { return v ? '<span class="sc"><b class="num">' + v + "%</b>" + (g ? '<span class="t2">Grade ' + g + "</span>" : "") + "</span>" : D; }
+  var A = SM.list({ el: "#due", foot: "#due-p", empty: "Nothing past due", none: "", sort: ["Due", 1], rows: due, cols: [
+      { h: "Assignment", sort: function (r) { return r.n; }, cell: function (r) { return '<a href="#" data-toast="Opens the assignment in Canvas in a new tab">' + esc(r.n) + "</a>"; } },
+      { h: "Course", w: "112px", sort: function (r) { return r.c; }, cell: function (r) { return r.c; } },
+      { h: "State", w: "152px", top: true, sort: function (r) { return r.s; }, cell: function (r) { return '<span class="badge ' + (r.s === "Not submitted" ? "b-danger" : "b-amber") + '">' + r.s + "</span>"; } },
+      { h: "Due", w: "136px", sort: function (r) { return key(r.due); }, cell: function (r) { return dt(r.due); } },
+      { h: "Opened", w: "136px", sort: function (r) { return key(r.o); }, cell: function (r) { return dt(r.o); } },
+      { h: "Closes", w: "144px", sort: function (r) { return key(r.l); }, cell: function (r) { return dt(r.l); } }] }),
+    C = SM.list({ el: "#crs", size: 100, empty: "No courses in Canvas", none: "", sort: ["Course", 1], rows: crs, cols: [
+      { h: "Course", w: "200px", sort: function (r) { return r.c; }, cell: function (r) { var o = !!open[r.c]; return '<div class="cname"><button class="iconbtn" type="button" data-x="' + r.c + '" aria-expanded="' + o + '" aria-label="' + (o ? "Hide" : "Show") + " details of " + r.c + '">' + SM.icon("chev") + "</button><span class=\"cname__t\">" + r.c + '<span class="c-only">' + esc(r.n) + "</span></span></div>"; } },
+      { h: "Name", cls: "x-only", sort: function (r) { return r.n; }, cell: function (r) { return esc(r.n); } },
+      { h: "Term", w: "160px", top: true, sort: function (r) { return r.t; }, cell: function (r) { return r.t; } },
+      { h: "Current score", w: "184px", sort: function (r) { return +r.v[0] || -1; }, cell: function (r) { return sc(r.v[0], r.v[1]); } },
+      { h: "Final score", w: "184px", sort: function (r) { return +r.v[2] || -1; }, cell: function (r) { return sc(r.v[2], r.v[3]); } }] });
+  var ad = A.draw, cd = C.draw;
+  A.draw = function () { ad(); $("#due-p").hidden = due().length <= 25; };
+  C.draw = function () { cd(); crs().forEach(function (r) { var b = open[r.c] && $('[data-x="' + r.c + '"]'); if (b) b.closest("tr").insertAdjacentHTML("afterend", '<tr class="xrow"><td colspan="5"><dl><div><dt>SIS course ID</dt><dd>' + (r.sis || '<span class="muted">Not set</span>') + "</dd></div><div><dt>Role</dt><dd>Student</dd></div><div><dt>State</dt><dd>Active</dd></div><div><dt>Type</dt><dd>Student</dd></div></dl></td></tr>"); }); };
+  document.addEventListener("click", function (e) { var a = e.target.closest('a[href="#"]'), b = e.target.closest("[data-x]"); if (a) e.preventDefault(); if (b) { var c = b.getAttribute("data-x"); open[c] = !open[c]; C.draw(); $('[data-x="' + c + '"]').focus(); } });
+  SM.onState(function (s) { k = s; open = s === "details" ? { "BIOL 310": true } : {}; $("#cv-last").textContent = s === "never" ? "Never" : "Nov 15, 2026, 9:42 PM"; A.reset(); C.reset(); });
+})();

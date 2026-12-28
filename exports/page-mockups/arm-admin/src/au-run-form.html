@@ -1,0 +1,147 @@
+@@meta
+{ "title": "New run control", "back": ["au-runs", "Back to Run Controls"], "narrow": true,
+  "states": [["default","New"],["query-open","New, choosing a query"],["filled","New, filled in"],["errors","New, errors"],["too-long","New, ID too long"],["preview","Preview students"],["preview-loading","Preview, loading"],["preview-none","Preview, no students"],["preview-error","Preview, error"],["edit","Edit"],["leaving","Leaving unsaved"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Action Item Automation, New and edit run control
+FOR: administrators who create action items for many students at once
+PURPOSE: Says which students a run finds and which action item each of them gets.
+LOOKS LIKE: the current live form (same fields and choices) in three groups. The new form was seen live. EDITING WAS NOT: there is no record in the live system, so the edit state is the same form filled in; what can be changed there is assumed (OPEN QUESTIONS 2).
+URL: new /arm/ui/action-item-automation/run-control/new; edit /arm/ui/action-item-automation/run-control/<id>/edit. What is typed is not kept.
+KNOWN BEFORE LOAD: the signed-in user; the institution chosen in Preferences, which is the starting value of Institution.
+DATA:
+  - Queries, institutions, action item types, the run control being edited, the students a query finds: /arm/api/graphql (seen on the live page; which query fills which part was not checked, OPEN QUESTIONS 1).
+ACTIONS: choose a query; preview its students; clear the query; open Query Manager; create or save; cancel.
+ITEMS:
+  - Query choice: its name, and its description after it when it has one.
+  - Action item type choice: its name; only the active types of the chosen institution.
+OPEN QUESTIONS:
+  1. Which GraphQL query fills which part.
+  2. Editing: can the ID and the institution be changed? The mockup shows the ID as text.
+  3. The live form does not mark Query as required. What does a run control without a query do? If nothing, it should be required.
+  4. The live preview's texts name only a row number and a student ID. Could it show the student's name too, and how many rows can come back?
+  5. Can the student see the comment? The Degree Audit form warns that they can; this one says nothing.
+  6. Does changing the institution empty the type and the query?
+  7. Editing a run control whose type was deleted: the mockup empties the field and says so. Is that what the live form does?
+-->
+
+@@body
+  <!-- state: "Loading", when editing or while the choices are fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the form; no spinner -->
+  <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading the run control"><span class="sk" style="width:24%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:60%"></span></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this run control", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><h2 class="errst__t">Couldn't load this run control</h2><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="edit">Try again</button></div></section>
+
+  <!-- ui-next: Card | three groups with a line between them; group title Text as="h2" and a line of help on the left, fields on the right -->
+  <!-- rule: the page title in the TopBar is "New run control"; when editing "Edit run control" -->
+  <!-- phone: below 1024px the group title goes above its fields; below 768px the card is full width and every field takes a full line -->
+  <form class="card" data-hide="loading error-loading" novalidate id="form">
+    <!-- ui-next: Alert | tone="danger", title "Couldn't save the run control.", detail "Your entries are still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="fa" id="f-alert" hidden><div class="alert alert--danger" role="alert"><i data-ic="err"></i><div><p><b>Couldn't save the run control.</b> Your entries are still here. Try again.</p></div></div></div>
+    <section class="grp" aria-labelledby="g1"><div class="grp__t"><h2 id="g1">Name</h2><p class="t2">How you find this run control later.</p></div><div class="grp__f">
+      <!-- ui-next: Field + TextInput | label "Run control ID", required, hint "30 characters at most." -->
+      <!-- rule: empty: "Enter a run control ID." Longer than 30: "Use 30 characters at most." Editing: LabelValue, not a field -->
+      <div class="field" data-f="id"><label for="rid" id="rid-l">Run control ID<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="rid" type="text" autocomplete="off" aria-required="true" aria-describedby="rid-h" /></div><p class="hint" id="rid-h">30 characters at most.</p><p class="err" hidden></p></div>
+      <div class="field" id="rid-ro" hidden><span class="lbl">Run control ID</span><span id="rid-v"></span></div>
+    </div></section>
+
+    <section class="grp" aria-labelledby="g2"><div class="grp__t"><h2 id="g2">Students</h2><p class="t2">Every student the query finds gets the action item.</p></div><div class="grp__f">
+      <!-- ui-next: LabelValue | label "Selection tool", value "PS Query" --><!-- rule: text, not a disabled select as live: PS Query is the only choice. If more tools come, SelectField -->
+      <div class="field"><span class="lbl">Selection tool</span><span>PS Query</span></div>
+      <!-- ui-next: Field + SelectField | label "Query", placeholder "Choose a query", search inside the list ("Search queries"), hint as shown -->
+      <!-- action: choosing one turns on Preview students and shows Clear -->
+      <div class="field"><div id="f-q"></div>
+        <p class="hint">Not in the list? The query must output H_AR_ACTITM_BND.EMPLID without aggregation, and have no prompts or unions.</p>
+        <div class="qacts">
+          <!-- ui-next: Button | variant="outline", size="sm", eye icon, "Preview students" (live "Preview Selection Results") --><!-- action: opens the "Students in <query>" DialogWindow; nothing is saved or run --><!-- rule: disabled until a query is chosen -->
+          <button class="btn btn--sm" type="button" id="q-prev"><i data-ic="eye"></i>Preview students</button>
+          <!-- ui-next: Button | variant="ghost", size="sm", "Clear" (live "Clear Selection") --><!-- action: empties the query --><!-- state: only with a query chosen -->
+          <button class="btn btn--sm btn--ghost" type="button" id="q-clear">Clear</button>
+          <!-- ui-next: AnchorButton | variant="link", open icon, "Open Query Manager": the classic PeopleSoft page, in a new tab --><!-- rule: hidden when the user has no address for it -->
+          <a class="plink" href="#" data-ext>Open Query Manager<i data-ic="open"></i></a></div></div>
+    </div></section>
+
+    <section class="grp" aria-labelledby="g3"><div class="grp__t"><h2 id="g3">Action item</h2><p class="t2">What each student gets.</p></div><div class="grp__f">
+      <div class="fgrid">
+        <!-- ui-next: Field + SelectField | label "Institution", required; starts as the one from Preferences --><!-- rule: empty: "Choose an institution." -->
+        <div class="field" data-f="inst" id="f-inst"></div>
+        <!-- ui-next: Field + SelectField | label "Type", required, placeholder "Choose an action item type", search inside the list ("Search types") --><!-- rule: empty: "Choose an action item type." Editing one whose type was deleted since: the field is empty from the start, with "This type was deleted. Choose another." -->
+        <div class="field" data-f="type" id="f-type"></div></div>
+      <!-- ui-next: RadioGroupField | label "If the student already has an item of this type" (live "Policy"), required, three RadioRows with a line of help each; starts at "No duplicate items" -->
+      <!-- rule: the live form hides these explanations behind an info button; here they sit under each choice -->
+      <div class="field" role="radiogroup" aria-labelledby="p-l"><span class="lbl" id="p-l">If the student already has an item of this type<span class="req" aria-hidden="true">*</span></span><div class="rgroup">
+        <label class="crow"><input type="radio" name="pol" value="n" /><span><b>No duplicate items</b><span class="t2">Create nothing if they have one, open or closed.</span></span></label>
+        <label class="crow"><input type="radio" name="pol" value="s" /><span><b>Single open item</b><span class="t2">Create nothing if they have an open one.</span></span></label>
+        <label class="crow"><input type="radio" name="pol" value="a" /><span><b>Always issue</b><span class="t2">Create a new one on every run. Use it only when repeating the same item is intended.</span></span></label></div></div>
+      <!-- ui-next: Field + TextArea | label "Comment", required, hint "The first comment on each action item." --><!-- rule: empty: "Enter a comment." -->
+      <div class="field" data-f="com"><label for="com">Comment<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="com" aria-required="true" aria-describedby="com-h"></textarea></div><p class="hint" id="com-h">The first comment on each action item.</p><p class="err" hidden></p></div>
+    </div></section>
+
+    <!-- phone: the two buttons share the width -->
+    <div class="scard__foot"><span class="t2">Saving doesn't run it. You run it from the list.</span>
+      <!-- ui-next: AnchorButton | variant="outline": a link back to the list --><!-- action: with changes, asks "Leave without saving?" first -->
+      <a class="btn" href="au-runs.html" id="f-cancel">Cancel</a>
+      <!-- ui-next: Button | variant="primary", "Create run control"; editing "Save run control"; while saving it is disabled and says "Saving…" -->
+      <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Worked: back to the list, toast variant="success" "Run control created" / "Run control saved". Failed: the Alert at the top, nothing is lost -->
+      <!-- rule: always active -->
+      <button class="btn btn--primary" type="submit" id="f-save">Create run control</button></div>
+  </form>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Students in <query>", under it "<n> students right now"; Close at the bottom -->
+  <!-- ui-next: Table | columns Row (on the right) and Student ID; stays a table on a phone, it has two short columns; the rows scroll inside the window, so the pages and Close stay in view -->
+  <!-- ui-next: TablePaginationControl | under the table -->
+  <!-- ui-next: LoadingState | label "Finding the students" --><!-- state: "Preview, loading" -->
+  <!-- ui-next: EmptyState | "No students match this query" --><!-- state: "Preview, no students" -->
+  <!-- ui-next: ErrorState | title "Couldn't run the query", message "Nothing was saved. Try again.", onRetry: asks for the students again --><!-- state: "Preview, error" -->
+  <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" --><!-- action: X, Close, Esc or a click outside closes the window; the form stays as it was -->
+  <!-- phone: 16px from the screen edges, scrolls inside -->
+  <div class="dlg" id="p-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="p-t"><div class="dhead"><div><h2 id="p-t"></h2><p class="t2" id="p-n"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div><div id="p-body"></div><div id="p-pg"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Close</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Leave without saving?", text "Your changes to this run control will be lost.", buttons "Keep editing" and "Leave" (variant="danger") --><!-- action: Keep editing closes the window; Leave drops the changes and goes where the person was going -->
+  <!-- state: leaving by Cancel, the back arrow or any other link with something changed -->
+  <div class="dlg" id="l-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="l-t"><h2 id="l-t">Leave without saving?</h2><p>Your changes to this run control will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><a class="btn btn--danger" href="au-runs.html" data-leave>Leave</a></div></div></div>
+
+@@style
+.grp { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px 32px; padding: 24px; } .grp + .grp { border-top: 1px solid var(--border); }
+.grp__t { display: flex; flex-direction: column; gap: 4px; } .grp__f { display: flex; flex-direction: column; gap: 20px; min-width: 0; max-width: 640px; }
+.fa { padding: 24px 24px 0; } .crow b { font-weight: 600; } .qacts { display: flex; align-items: center; gap: 8px; } .plink { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-left: auto; font-size: 12px; font-weight: 600; } .plink svg { width: 16px; height: 16px; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); color: #fff; } a.btn:hover { text-decoration: none; }
+.lsearch { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 4px; background: var(--surface); } .lsearch .search { width: 100%; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .dhead h2 { overflow-wrap: anywhere; }
+#p-body .tablewrap { max-height: 400px; overflow-y: auto; } #p-body thead th { position: sticky; top: 0; background: var(--surface); box-shadow: inset 0 -1px 0 var(--border); }
+#p-body .tablewrap { border: 1px solid var(--border); border-radius: 8px; } #p-body th:first-child, #p-body td:first-child { width: 80px; } #p-body td { padding-top: 8px; padding-bottom: 8px; }
+@media (max-width: 1023px) { .grp { grid-template-columns: minmax(0, 1fr); } .grp__f { max-width: none; } }
+@media (max-width: 767px) { .grp { padding: 20px 16px; } .fa { padding: 16px 16px 0; } }
+@media (max-width: 559px) { .qacts { flex-wrap: wrap; } .plink { margin-left: 0; flex: 1 0 100%; } }
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, V, dirty, edit, EID = (location.hash.match(/id=(\w+)/) || [])[1] || "ADVISE_NO_APPT_FALL";
+  var REC = { ADVISE_NO_APPT_FALL: ["HP_NO_APPT_THIS_TERM", "Needs Advising", "You haven't met with an advisor this term. Please book a time.", "s"], EARLY_ALERT_WK4: ["HP_EARLY_ALERT_WK4", "Early Alert Follow-Up", "Your instructor flagged a concern in week 4.", "n"], GRAD_TRANSCRIPTS: ["HP_GRAD_MISSING_TRANSCRIPT", "Submit Official Transcripts", "We still need your official transcript to complete your admission.", "n"], TUTORING_LOW_MATH: ["HP_MATH_BELOW_C", "", "Free math tutoring is open to you this term.", "a"] };
+  var O = { q: ["HP_EARLY_ALERT_WK4", "HP_GRAD_MISSING_TRANSCRIPT", "HP_MATH_BELOW_C", "HP_NO_APPT_THIS_TERM"], inst: ["Your University", "Your University Online"], type: ["Advising Referral", "Career Services Referral", "Early Alert Follow-Up", "Grad Admissions", "Mentoring Referral", "Needs Advising", "Needs Tutoring", "Seeking Mentorship", "Submit Official Transcripts"] };
+  var L = { q: ["Query", "Choose a query", "Search queries", "No queries match"], inst: ["Institution", "Choose an institution"], type: ["Type", "Choose an action item type", "Search types", "No types match"] };
+  function draw(k) { var l = L[k], v = V[k], r = k !== "q"; $("#f-" + k).innerHTML = '<span class="lbl" id="' + k + 'l"' + (r ? "" : ' style="display:block;margin-bottom:8px;font-weight:600"') + ">" + l[0] + (r ? '<span class="req" aria-hidden="true">*</span>' : "") + '</span><div class="pos"><button class="select" type="button" id="' + k + 'b" aria-labelledby="' + k + "l " + k + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="s-' + k + '"><span class="' + (v ? "" : "ph") + '">' + (v || l[1]) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="s-' + k + '" hidden>' + (l[2] ? '<div class="lsearch"><label class="search">' + ic("search") + '<span class="vh">' + l[2] + '</span><input type="search" placeholder="' + l[2] + '" data-ls /></label></div><p class="t2" style="padding:8px" hidden>' + l[3] + "</p>" : "") + O[k].map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === v) + '">' + o + "</button>"; }).join("") + "</div></div>" + (r ? '<p class="err" hidden></p>' : ""); if (k === "q") { $("#q-prev").disabled = !v; $("#q-clear").hidden = !v; } }
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(".err", w), b = $(".tf, .select", w); b.classList.toggle("is-invalid", !!m); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + m + "</span>" : ""; }
+  function idErr() { var v = $("#rid").value.trim(); return edit ? "" : !v ? "Enter a run control ID." : v.length > 30 ? "Use 30 characters at most." : ""; }
+  function check() { err("id", idErr()); err("inst", V.inst ? "" : "Choose an institution."); err("type", V.type ? "" : "Choose an action item type."); err("com", $("#com").value.trim() ? "" : "Enter a comment."); var x = $("#form .is-invalid"); if (x) (x.querySelector("input, textarea") || x).focus(); return !x; }
+  function fill(id, v, com, pol) { V = v; $("#rid").value = id; $("#rid-v").textContent = id; $("#com").value = com; $('[name="pol"][value="' + pol + '"]').checked = true; ["q", "inst", "type"].forEach(draw); }
+  var IDS = 0, list = SM.list({ el: "#p-body", foot: "#p-pg", empty: "No students match this query", none: "", rows: function () { var a = []; for (var i = 0; i < IDS; i++) a.push([i + 1, "SM" + (10214 + i * 7)]); return a; }, cols: [{ h: "Row", cell: function (r) { return r[0]; } }, { h: "Student ID", cell: function (r) { return r[1]; } }] });
+  function preview(m) { $("#p-t").textContent = "Students in " + V.q; IDS = m ? 0 : 128; $("#p-n").textContent = m ? "" : "128 students right now"; list.reset(); var w = $("#p-body .tablewrap"); if (w) w.classList.remove("mcards"); if (m === "load") $("#p-body").innerHTML = '<div class="loading" role="status">Finding the students</div>'; if (m === "err") $("#p-body").innerHTML = '<div class="errst"><p class="errst__t">Couldn\'t run the query</p><p class="errst__m">Nothing was saved. Try again.</p><button class="btn" type="button" id="p-again">Try again</button></div>'; if ($("#p-dlg").hidden) SM.open("p-dlg"); }
+  document.addEventListener("pick", function (e) { var k = e.target.id.slice(2); if (e.target.id.indexOf("s-") || !L[k]) return; V[k] = e.detail.textContent; dirty = true; draw(k); });
+  document.addEventListener("input", function (e) { if (e.target.matches("[data-ls]")) { var b = e.target.closest(".listbox"), n = 0, q = e.target.value.toLowerCase(); $$(".opt", b).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(q) < 0; n += !o.hidden; }); $("p", b).hidden = n > 0; } else if (e.target.closest("#form")) { dirty = true; if (e.target.id === "rid") err("id", ""); if (e.target.id === "com") err("com", ""); } });
+  document.addEventListener("click", function (e) { var t = e.target, a = t.closest("a[href]"); if (t.closest("[data-ext]")) { e.preventDefault(); SM.toast("Opens Query Manager in a new tab"); } else if (a && dirty && !a.closest(".mk") && !a.hasAttribute("data-leave")) { e.preventDefault(); $("[data-leave]").href = a.href; SM.open("l-dlg"); } if (t.closest("#p-again")) preview(); });
+  $("#q-prev").addEventListener("click", function () { preview(); }); $("#q-clear").addEventListener("click", function () { V.q = ""; dirty = true; draw("q"); $("#qb").focus(); });
+  $("#form").addEventListener("submit", function (e) { e.preventDefault(); $("#f-alert").hidden = true; if (!check()) return; if (SM.state === "error-saving") { $("#f-alert").hidden = false; window.scrollTo(0, 0); return; } dirty = false; SM.toast(edit ? "Run control saved" : "Run control created"); setTimeout(function () { location.href = "au-runs.html"; }, 900); });
+  SM.onState(function (k) {
+    edit = k === "edit" || k === "loading" || k === "error-loading"; dirty = false; $("#f-alert").hidden = true;
+    $(".topbar h1").textContent = edit ? "Edit run control" : "New run control"; $("#f-save").textContent = edit ? "Save run control" : "Create run control"; $('[data-f="id"]').hidden = edit; $("#rid-ro").hidden = !edit;
+    var rec = REC[EID] || REC.ADVISE_NO_APPT_FALL;
+    if (edit) fill(EID, { q: rec[0], inst: "Your University", type: rec[1] }, rec[2], rec[3]); else if (/filled|preview|leaving|error-saving|too-long/.test(k)) fill(k === "too-long" ? "ADVISE_STUDENTS_WITH_NO_APPOINTMENT_FALL" : "ADVISE_NO_APPT_FALL", { q: "HP_NO_APPT_THIS_TERM", inst: "Your University", type: "Needs Advising" }, "You haven't met with an advisor this term. Please book a time.", "s"); else fill("", { q: "", inst: "Your University", type: "" }, "", "n");
+    ["id", "inst", "type", "com"].forEach(function (f) { err(f, ""); }); if (edit && !V.type) err("type", "This type was deleted. Choose another.");
+    if (k === "errors" || k === "too-long") check(); if (k === "error-saving") $("#f-alert").hidden = false; if (k === "query-open") $("#qb").click();
+    if (/^preview/.test(k)) preview({ "preview-loading": "load", "preview-none": "none", "preview-error": "err" }[k]); if (k === "leaving") { dirty = true; SM.open("l-dlg"); }
+  });
+})();

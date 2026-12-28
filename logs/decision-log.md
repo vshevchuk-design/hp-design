@@ -2123,3 +2123,43 @@ User: PeopleSoft released a chat UI; how does HighPoint stay competitive when pe
 ## 2026-12-26 (cont.) — HighPoint inside ChatGPT and Claude, and livelier answer blocks
 
 After talking through implementation (Oracle's PeopleTools 8.63 MCP Server gives a generic connection; per-student sign-in, ready commands, rules and the look of the answers are left to someone, which is HighPoint's opening), the user asked for the same concept as if it ran inside ChatGPT or Claude, with answer blocks that are more interactive and interesting, like the site's live cards, not dry CRM blocks. Built as a separate page and client instead of changing round 1, so the two directions (own chat, bridge) can be compared. Every block now lets the person try something and see the consequence (slider, blocking hours, pushing a domino, regrouping people). One frame with a skin switch rather than two pages, to show that the blocks stay the same whoever owns the chat. No logos of the chat companies, and a visible "Concept mockup, not a real integration" strip on wide screens and in the page description.
+
+## 2026-12-28 — Mobile QA skill
+
+User asked for skills that fit our design process (mobile QA, consistency, UX). Read the candidates' sources; built our own mobile one first.
+- Own skill rather than an installed one: the public ones need Playwright and flag everything under 44px, while DS controls are 32-40px on purpose. Ideas come from help-me-test/free-qa-skills and jezweb/claude-skills (both MIT).
+- The script clicks through the state switcher. The first trial measured only the opening screen and missed both real sideways-scroll bugs (staff Scheduling roster at 360, History at 1023).
+- Tap target floor is 24px (WCAG 2.2 AA), a FAIL only when another target is right next to it.
+- Scope decided by the user: only prototypes after Advisors, starting with Progress Reports; older ones are with the developers and stay untouched.
+- Rejected Impeccable (runs on every edit, downloads its own engine, has its own taste rules). Next candidates: our own consistency check, and `evaluate` from ghaida/intent for UX.
+
+## 2026-12-28 (cont.) — Phone fixes, and the consistency, UX and design process skills
+
+- Action Items moved back to active: the user wants to redo it and Advisor Scheduling from the live pages, after the skills are finished.
+- Fixed on active prototypes: Roster sideways scroll at 360, the Progress Reports "Who gets the email" table as cards, inputs under 16px, small tap areas. Text and controls keep their size; only an invisible 4px area was added around links.
+- User: the × on a chip is not a tap problem, people aim at the chip. It is now a 24px ghost button (Settings and ARM Admin base.css) and the script ignores it.
+- User: consistency means the element comes from the design system, not something similar. So the script lists home-made controls first, even if their sizes match.
+- ui-next gallery read through the user's Chrome. Its button sizes equal hp-design's, so the prototypes' wider padding is our copying mistake, not a DS question. Its colours and font differ; hp-design still wins on looks.
+- User: one skill should start the design process from the guide's prompts and say when to run the others: `design-page`.
+- UX method adapted from `evaluate` in ghaida/intent (CC0) instead of installing it: it writes a file per review and routes to 12 other skills we don't have.
+
+## 2026-12-28 (cont.) — Buttons in active prototypes brought to the DS
+
+- User said yes to fixing the button drift. All values taken from `docs/button.html`; the ui-next gallery has the same padding and border.
+- The danger red is one token (`fill.danger`), so red counters and status dots changed with the buttons, to #de394b.
+- Outline button icons kept grey: the user asked for that on 2026-12-16, although the DS page has icon.default. Recorded in `ACCEPTED` in the consistency script. If the DS should follow, change the token.
+- Row menu and close icons are 16px in a 32px button, as the DS draws Button ghost sm.
+
+## 2026-12-28 (cont.) — Composition skill, one borrowed skill, borrowed rules
+
+- User asked to look at six popular design skills. Only diagram-design was added, to be used when needed. Rules taken from ui-ux-pro-max (forms, charts), impeccable (empty states, extremes) and taste (copy) went into our own skills. Not installed: impeccable (it triggers on product pages and rejects big-number tiles), ui-ux-pro-max and taste (they generate their own style), archify, Understand-Anything.
+- User asked for a skill that sees interfaces for beauty and composition: piles of filters, and especially controls that travel while resizing. `composition` measures that. Its main rule: a toolbar changes its layout only at 1280, 1024, 768 or 560; any other width is accidental wrapping.
+- User: charts must come from the real library. The live app bundles Recharts v3, though its Scheduling Appointments dashboard draws its charts by hand. The Analytics drafts load the real Recharts from `exports/page-mockups/analytics/vendor/`.
+
+## 2026-12-28 (cont.) — Raw drafts of every ARM page
+
+- User asked for raw drafts of all pages in the ARM inventory except "Being retired", redone from the live pages where a prototype existed, so that only review and fixing remain. Two rounds of agents, each page drafted and then checked by a second agent against the live page. Live system: looked at only.
+- Three pages were not in the inventory but are in the live app, so they were drawn too: Degree Audit automation, Student Signals tab, staff Open Sessions. User accepted the Signals tab.
+- The student's own pages were already with the developers. "Student" pages in this round are the record an advisor opens in Student Lookup.
+- Scheduling Admin calendar: "Hide advisors with no events" moved into Display and the filters joined the day row, because the pile above the calendar was too high.
+- Analytics is grouped by questions, one leading chart per dashboard, instead of the live wall of equal charts.

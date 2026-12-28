@@ -1,0 +1,99 @@
+@@meta
+{ "title": "Realtime diagnostics", "back": ["sch-dropins","Back to drop-ins"], "tab": "sch-dropins", "narrow": true, "states": [["default","Default"],["counters","Counters loaded"],["counters-loading","Counters loading"],["counters-error","Counters failed"],["checking","Checking"],["late","No reply"],["reconnecting","Reconnecting"],["never","Nothing received yet"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Realtime diagnostics
+FOR: support staff and administrators, when a queue or a kiosk doesn't update by itself
+PURPOSE: Shows whether live updates reach this browser and where they stop.
+LOOKS LIKE: the current live page (three parts: browser connection, live delivery, server counters), in the same order, which is the order to read them in.
+URL: /arm/ui/scheduling/staff/dropins/realtime. No menu leads to it; support opens it by its address. Nothing is kept in it.
+KNOWN BEFORE LOAD: the signed-in user. The page draws at once; the connection's state follows within seconds.
+DATA:
+  - Browser connection: the browser's own socket: its state and the last ping.
+  - Live delivery: the answer to a small check that goes through the whole chain; the page's own check calls /scheduling/api/realtime/liveness (seen).
+  - Server counters: fetched only after Load counters; which call was not checked, as the button was not pressed (OPEN QUESTIONS 1).
+ACTIONS: check delivery now; load or refresh the counters. Both only read.
+ITEMS:
+  - Connection state Badge: open = "Connected" tone="success"; connecting = "Connecting" tone="warning"; closed = "Disconnected" tone="danger". Only "open" was seen.
+  - Delivery Badge: verified = "Working" tone="success"; checking = "Checking" tone="primary"; no reply = "Not working" tone="danger". Only "verified" was seen.
+  - Counter: a name and a value; "–" when the server has none.
+SEEN: the page with a working connection, counters not loaded. The counters' names come from the app's texts; the other states are assumed.
+OPEN QUESTIONS:
+  1. Which call returns the counters, and since when they count (since the server started, or today).
+  2. The live list has at least one more counter after "Last action"; its name couldn't be read. Add it as one more row.
+  3. The live page names a file, SETUP.md, for what to do when delivery fails. Staff can't open it from here. Link to it, or put its steps on this page?
+  4. Who may open this page. It has no link in the menus.
+  5. The full list of states of the connection and of the check.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <!-- phone: the Admin link in the TopBar is hidden here so the title has room -->
+  <!-- ui-next: Text | as="p" -->
+  <p class="lead">Live updates travel from PeopleSoft through a PeopleTools push notification and PSWebsockServlet to this browser. Read the three parts in order: the first one that fails is where they stop. The steps to fix it are in <code>SETUP.md</code>.</p>
+
+  <!-- ui-next: Card | heading Text as="h2" "Browser connection" with its Badge next to it -->
+  <!-- ui-next: DefinitionList | "Last ping received": date and time, or "Never" -->
+  <!-- state: "Reconnecting": the line "Trying to reconnect. Screens refresh every 10 seconds until then." -->
+  <!-- phone: full width, no side borders -->
+  <section class="card" aria-labelledby="c1"><div class="scard__head"><div><h2 id="c1">Browser connection <span id="b1"></span></h2><p class="t2" id="x1"></p></div></div><dl class="dl"><dt>Last ping received</dt><dd class="num" id="v1"></dd></dl></section>
+
+  <!-- ui-next: Card | heading Text as="h2" "Live delivery" with its Badge, "Check now" on the right -->
+  <!-- ui-next: Button | variant="outline", "Check now"; "Checking…" and disabled while it waits for the answer -->
+  <!-- action: sends one check through the whole chain and waits for it. The Badge and "Last verified" change; no toast -->
+  <!-- ui-next: DefinitionList | "Last verified": date and time, or "Never" -->
+  <!-- ui-next: Alert | tone="danger", title "The check got no answer", detail "This screen now refreshes every 10 seconds and is reconnecting." --><!-- state: "No reply" -->
+  <!-- phone: Check now moves under the heading, full width -->
+  <section class="card" aria-labelledby="c2"><div class="scard__head"><div><h2 id="c2">Live delivery <span id="b2" role="status"></span></h2><p class="t2">Every open screen runs this check each minute. If an answer never comes, the screen refreshes every 10 seconds and reconnects.</p></div><button class="btn" type="button" id="chk">Check now</button></div>
+    <div class="apad" data-show="late"><div class="alert alert--danger" role="alert"><i data-ic="err"></i><div><p><b>The check got no answer</b></p><p>This screen now refreshes every 10 seconds and is reconnecting.</p></div></div></div>
+    <dl class="dl"><dt>Last verified</dt><dd class="num" id="v2"></dd></dl></section>
+
+  <!-- ui-next: Card | heading Text as="h2" "Server counters", one button on the right -->
+  <!-- ui-next: Button | variant="outline", "Load counters" at first, "Refresh" after that; "Loading…" and disabled while it fetches -->
+  <!-- action: fetches the counters and shows them; they don't refresh by themselves -->
+  <!-- ui-next: EmptyState | "Counters aren't loaded yet" --><!-- state: before the first load -->
+  <!-- ui-next: SkeletonLine | while loading --><!-- ui-next: ErrorState | title "Couldn't load the counters", message "The server didn't answer.", onRetry: fetches them again -->
+  <!-- ui-next: DefinitionList | Successful pushes, Failed pushes, Last push, Last action -->
+  <!-- phone: the button moves under the heading, full width; name on the left, value on the right -->
+  <section class="card" aria-labelledby="c3"><div class="scard__head"><div><h2 id="c3">Server counters</h2><p class="t2">How many updates the server sent, and the latest one.</p></div><button class="btn" type="button" id="ref"></button></div><div id="cnt" aria-live="polite"></div></section>
+
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.lead { max-width: 760px; color: var(--text-2); line-height: 20px; } .lead code { padding: 2px 4px; border-radius: 4px; background: var(--sunken); color: var(--text); font-size: 12px; }
+.scard__head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; line-height: 24px; } .scard__head h2 > span { display: inline-flex; } .apad { padding: 0 24px 20px; } #cnt > .skel { padding: 0 24px 20px; border: 0; } #cnt .skel__row { height: 32px; border: 0; } #x1:empty { display: none; } #cnt .empty { padding-top: 4px; } #cnt .errst { padding-top: 16px; }
+@media (max-width: 767px) { .topbar .btn--ghost { display: none; } .scard__head:has(> .btn) { flex-wrap: wrap; } .scard__head > .btn { width: 100%; } .apad { padding: 0 16px 16px; } #cnt > .skel { padding: 0 16px 16px; } }
+
+@@script
+(function () {
+  var $ = SM.$, NOW = "Mon, Dec 14, 10:40 AM", t, tc;
+  function b(c, x) { return '<span class="badge ' + c + '">' + x + "</span>"; }
+  function delivery(s) { $("#b2").innerHTML = s === "check" ? b("", "Checking") : s === "late" ? b("b-danger", "Not working") : b("b-success", "Working"); $("#chk").disabled = s === "check"; $("#chk").textContent = s === "check" ? "Checking…" : "Check now"; }
+  function counters(s) {
+    $("#ref").disabled = s === "loading"; $("#ref").textContent = s === "loading" ? "Loading…" : s === "on" ? "Refresh" : "Load counters"; $("#ref").hidden = s === "error";
+    $("#cnt").innerHTML = s === "loading" ? '<div class="skel" aria-busy="true"><div class="skel__row"><span style="width:24%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:16%"></span><span style="width:24%"></span></div></div>' : s === "error" ? '<div class="errst"><p class="errst__t">Couldn\'t load the counters</p><p class="errst__m">The server didn\'t answer.</p><button class="btn" type="button" id="again">Try again</button></div>' : s === "on" ? '<dl class="dl num"><dt>Successful pushes</dt><dd>1,284</dd><dt>Failed pushes</dt><dd>3</dd><dt>Last push</dt><dd>' + NOW + "</dd><dt>Last action</dt><dd>Student joined a queue</dd></dl>" : '<div class="empty"><span>Counters aren\'t loaded yet</span></div>';
+  }
+  function load() { counters("loading"); clearTimeout(tc); tc = setTimeout(function () { counters("on"); }, 900); }
+  document.addEventListener("click", function (e) { if (e.target.closest("#ref, #again")) load(); if (e.target.closest("#chk")) { delivery("check"); clearTimeout(t); t = setTimeout(function () { delivery("on"); $("#v2").textContent = NOW; SM.$$('[data-show="late"]').forEach(function (x) { x.hidden = true; }); }, 1200); } });
+  SM.onState(function (k) {
+    clearTimeout(t); clearTimeout(tc); var re = k === "reconnecting", nv = k === "never";
+    $("#b1").innerHTML = re ? b("b-danger", "Disconnected") : nv ? b("b-amber", "Connecting") : b("b-success", "Connected"); $("#x1").textContent = re ? "Trying to reconnect. Screens refresh every 10 seconds until then." : ""; $("#v1").textContent = nv ? "Never" : re ? "Mon, Dec 14, 10:36 AM" : NOW;
+    delivery(k === "checking" || nv ? "check" : k === "late" || re ? "late" : "on"); $("#v2").textContent = nv ? "Never" : k === "late" || re ? "Mon, Dec 14, 10:36 AM" : NOW;
+    counters({ counters: "on", "counters-loading": "loading", "counters-error": "error" }[k] || "off");
+  });
+})();

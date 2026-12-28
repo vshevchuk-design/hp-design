@@ -1,0 +1,166 @@
+@@meta
+{ "states": [["default","Default"],["rules","Contact requirements"],["rules-none","No requirements"],["rules-error","Requirements, error"],["many","Many rows"],["no-results","No results"],["date","Choose a date"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Caseload
+FOR: advisors who look after assigned students and student groups
+PURPOSE: Shows which of your students still need contact this term, so you can schedule them.
+LOOKS LIKE: the current live page (same filters, columns and row actions), drawn like the HighPoint design pages. Students are invented.
+URL: /arm/ui/scheduling/staff/caseload. Keep career, term, compliance, group, "not contacted since", sorting, page and rows per page in the address; the live page keeps none of them.
+KNOWN BEFORE LOAD: the signed-in user, the institution, and the career and term to start with (live: Undergraduate, 2026 Fall).
+DATA:
+  - Students, one page at a time, already filtered and sorted: /scheduling/appointments/api/caseload. It includes your advisees and the student groups you may view.
+  - Careers: /scheduling/lookups/career. Terms: /scheduling/lookups/term. All seen on the live page.
+ACTIONS: choose career and term; filter by compliance, group and last contact; sort; schedule an appointment for a student; read a student's contact requirements; change page and rows per page.
+ITEMS:
+  - Student row: name and ID; student groups as Pills with the group's name, the first two and then "+<n>" (all names in its tooltip); last contact date or "Never"; compliance Badge; two actions.
+    Compliance: Not met tone="danger"; At risk tone="warning"; Met tone="success"; no requirement applies: plain grey text "No rules", no Badge. If several requirements apply, the worst one is shown (to be confirmed, OPEN QUESTIONS 2).
+  - Requirement in the panel: student group; compliance Badge; how many contacts are done out of how many needed, with a bar; what counts; what period it is measured over. The fields come from the Contact requirements card in Settings, Compliance.
+OPEN QUESTIONS:
+  1. No live student had a contact requirement, so the panel with requirements is assumed from the Settings page. What does it hold, and does it list the contacts that counted?
+  2. How is a student's compliance decided when several requirements apply?
+  3. What makes a requirement "At risk"?
+  4. "Not contacted since": does it include students who were never contacted?
+  5. Should there be a search by name or ID? The live page has none, with 173 students in the list, so none is drawn.
+  6. Should a name open the student's record? It is plain text on the live page.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Alerts" -->
+  <!-- action: the same Alerts as on every staff Scheduling page; what it opens is described on the Today page and was not opened from here -->
+  <!-- phone: icon only -->
+  <button class="btn" type="button" aria-label="Alerts" data-toast="Alerts are part of the shared Scheduling header"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <h2 class="vh">Caseload</h2>
+  <!-- ui-next: Text | as="p", one line above the filters -->
+  <p class="intro">Your advisees and the student groups you can view, with their contact requirements for the term.</p>
+  <!-- ui-next: Toolbar | the compliance tabs on the left, the filters on the right -->
+  <!-- phone: tabs on their own line (they scroll sideways if needed), then two by two: Career and Term, group and "Not contacted since" (without its calendar icon). From 768 to 1023px: the tabs, with the four filters in one row under them -->
+  <div class="toolbar" data-hide="error-loading">
+    <!-- ui-next: SegmentedTabs | All, Not met, At risk, Met; accessible name "Compliance" -->
+    <!-- action: filters the list; back to page 1. This is the live page's Compliance filter ("Any status") -->
+    <div class="seg" role="tablist" aria-label="Compliance" id="tabs"></div>
+    <div class="toolbar__end">
+      <!-- ui-next: SelectField | the careers you can see --><!-- rule: always has a value. No visible label; accessible label "Career". Changing it loads that career's terms and picks the current one -->
+      <span class="pos w1"><button class="select" type="button" aria-label="Career" aria-haspopup="listbox" aria-expanded="false" aria-controls="f-car"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="f-car" role="listbox" aria-label="Career" hidden></div></span>
+      <!-- ui-next: SelectField | the terms of the career, newest first --><!-- rule: always has a value. No visible label; accessible label "Term" -->
+      <span class="pos w1"><button class="select" type="button" aria-label="Term" aria-haspopup="listbox" aria-expanded="false" aria-controls="f-term"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="f-term" role="listbox" aria-label="Term" hidden></div></span>
+      <!-- ui-next: SelectField | with a search inside the list; "All groups" first, then the groups you may view --><!-- rule: no visible label; the first choice names the filter. Accessible label "Student group". Nothing found inside the list: "No groups match" -->
+      <span class="pos w2"><button class="select" type="button" aria-label="Student group" aria-haspopup="listbox" aria-expanded="false" aria-controls="f-grp"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="f-grp" role="listbox" aria-label="Student group" hidden></div></span>
+      <!-- ui-next: DateField | placeholder "Not contacted since" --><!-- rule: no visible label; the placeholder names the filter. With a date it reads "Not since Nov 1, 2026" and the calendar has "Clear date". Days after today can't be chosen -->
+      <!-- action: keeps students whose last contact is before the date --><!-- state: "Choose a date" -->
+      <span class="pos w3"><button class="select" type="button" id="d-b" aria-label="Not contacted since" aria-haspopup="dialog" aria-expanded="false"><i data-ic="cal"></i><span class="ph">Not contacted since</span></button><div class="calpop" id="d-p" role="dialog" aria-label="Not contacted since" hidden></div></span>
+    </div>
+  </div>
+
+  <!-- state: "Loading"; also while a filter loads, with the toolbar still usable -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading students"><div class="skel"><div class="skel__row"><span style="width:20%"></span><span style="width:26%"></span><span style="width:12%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:18%"></span><span style="width:12%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:18%"></span><span style="width:28%"></span><span style="width:12%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:20%"></span><span style="width:12%"></span><span style="width:10%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load your caseload", message "Check your connection and try again.", onRetry: fetches the students again with the same filters -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load your caseload</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card --><!-- ui-next: Table | columns Student, Groups, Last contact, Compliance, and a last column with only a screen-reader heading "Actions" -->
+  <!-- ui-next: SortHeader | Student, Last contact ("Never" first), Compliance (default: Not met, At risk, Met, No rules); grey text, only the arrow gets darker -->
+  <!-- ui-next: Pill | a student group's name, neutral --><!-- ui-next: Badge | the compliance, appearance="tint", size="sm"; tones in ITEMS -->
+  <!-- ui-next: Button | variant="outline", size="sm", "Requirements", accessible name "Contact requirements for <student>" --><!-- action: opens the Contact requirements panel -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "Schedule", accessible name "Schedule an appointment for <student>" --><!-- action: a link to Add appointment with the student chosen -->
+  <!-- ui-next: EmptyState | nobody in this career and term: "No students in your caseload for this term"; filters find nothing: "No students match these filters", with a Button variant="outline" "Clear filters" under it that keeps career and term -->
+  <!-- phone: below 1024px each student is a card: name and ID, compliance top right, groups and last contact under them, the two buttons at the bottom (half the width each below 560px) -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Students"><div id="rows"></div></section>
+  <div class="clr" id="clr" hidden><button class="btn" type="button">Clear filters</button></div>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–16 of 16" and page buttons on the right -->
+  <!-- rule: hidden when nothing is listed --><!-- phone: centred, on two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: Sheet | title "Contact requirements", under it "<student> · <ID> · <term>" --><!-- state: after "Requirements" -->
+  <!-- phone: full screen width -->
+  <div class="sheet" id="rq" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="rq-t">
+    <div class="sheet__head"><div class="grow"><h2 id="rq-t">Contact requirements</h2><p class="t2" id="rq-s"></p></div>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" --><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- data: the student's requirements for the term, fetched when the panel opens (LoadingState "Loading requirements" until then). One block per requirement, see ITEMS -->
+    <!-- ui-next: Progress | contacts done out of the minimum; red, amber or green like the Badge --><!-- ui-next: DefinitionList | Last contact, Counts, Measured over -->
+    <!-- ui-next: EmptyState | "No contact requirements this term" and one small line under it: "A primary-term requirement doesn't apply during a summer session." --><!-- state: "No requirements" -->
+    <!-- ui-next: ErrorState | title "Couldn't load the requirements", message "Check your connection and try again.", onRetry: fetches them again --><!-- state: "Requirements, error" -->
+    <div class="sheet__body" id="rq-b"></div>
+    <!-- ui-next: AnchorButton | variant="primary", "Schedule appointment" --><!-- action: a link to Add appointment with the student chosen -->
+    <div class="sheet__foot"><a class="btn btn--primary" href="sch-add.html">Schedule appointment</a></div></div></div>
+
+@@style
+.intro { color: var(--text-2); } .grow { flex: 1; min-width: 0; } .grow p { margin-top: 4px; }
+.toolbar, .toolbar__end { gap: 12px 8px; } .toolbar .select { min-width: 0; } .w1 .select { width: 156px; } .w1 + .w1 .select { width: 128px; } .w2 .select { width: 168px; } .w3 .select { width: 212px; } #d-b[aria-expanded="true"] > svg { transform: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; } .chips .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: block; } #rows .chip { line-height: 24px; }
+.clr { display: flex; justify-content: center; margin-top: -8px; } .lsearch { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 8px; background: var(--surface); } .lsearch .search { width: 100%; }
+.calpop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; width: 280px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); }
+.cal__h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-weight: 600; } .cal__g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; } .cal__g span { padding: 8px 0; color: var(--text-2); } .cal__g button { height: 36px; border: 0; border-radius: var(--radius); background: none; font-size: 14px; cursor: pointer; } .cal__g button:disabled { color: var(--text-disabled); cursor: default; background: none; } .cal__g button:hover { background: var(--neutral-hover); } .cal__g button[aria-pressed="true"] { background: var(--primary); color: #fff; } .calpop > .btn { width: 100%; margin-top: 8px; }
+.rq { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); } .rq__h { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .rq__h h3 { font-size: 16px; line-height: 24px; font-weight: 600; } .rq__n b { font-size: 20px; line-height: 24px; font-weight: 600; }
+.fbar { display: block; height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; } .fbar i { display: block; height: 100%; border-radius: 999px; }
+.facts { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 16px; margin: 0; line-height: 20px; } .facts dt { color: var(--text-2); } .facts dd { margin: 0; }
+.none2 { display: flex; flex-direction: column; align-items: center; margin: auto 0; text-align: center; } .rq .badge { flex: none; }
+@media (max-width: 1023px) { .toolbar { flex-direction: column; align-items: flex-start; } }
+@media (max-width: 767px) { .toolbar .toolbar__end { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .toolbar .select { width: 100%; } .w1 + .w1 .select { width: 100%; } #d-b > svg { display: none; } .seg { width: 100%; } .seg .tab { flex: 1; justify-content: center; } }
+@media (max-width: 559px) { #rows .rowacts { display: flex; } #rows .rowacts .btn { flex: 1; height: 32px; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ic = SM.icon, C = [["Not met", "b-danger", "var(--danger-fill)"], ["At risk", "b-amber", "var(--warn-icon)"], ["Met", "b-success", "var(--success-fill)"], ["No rules"]], TODAY = 28;
+  var G = ["Academic Excellence", "Athlete", "CalWORKs", "English as a Second Language", "First-year Experience", "Honors", "International", "Transfer", "Veteran"], f = {};
+  // name, ID, groups, days since last contact (-1 never), compliance
+  var BASE = [["Aisha Karim", "STU10214", [1], 71, 0], ["Ben Ortega", "STU10388", [8, 3], -1, 0], ["Carla Mendes", "STU10451", [2], 40, 1], ["Felix Grant", "STU10672", [1, 5], 33, 1], ["Hana Sato", "STU10733", [6], 26, 1], ["Ivan Kovac", "STU10801", [1], 6, 2], ["Jade Thompson", "STU10866", [2, 4, 7], 12, 2], ["Kofi Mensah", "STU10902", [6, 1], 3, 2], ["Lena Fischer", "STU11015", [5], 18, 2], ["Milo Bennett", "STU11120", [], -1, 3], ["Nora Lindqvist", "STU11207", [7], 54, 3], ["Omar Rashid", "STU11318", [3], -1, 3], ["Priya Nair", "STU11402", [0, 5], 88, 3], ["Rosa Delgado", "STU11466", [4], -1, 3], ["Samuel Okoye", "STU11529", [8], 21, 3], ["Tessa Moreau", "STU11604", [], -1, 3]], MANY = [];
+  for (var i = 0; i < 173; i++) { var b = BASE[i % 16]; MANY.push([i % 9 === 4 ? "Maximiliana Alexandra Konstantinopoulos-Featherstonehaugh" : b[0].split(" ")[0] + " " + BASE[(i * 7 + 3) % 16][0].split(" ")[1], "STU" + (12000 + i * 13), i % 9 === 4 ? [3, 4, 0, 6] : b[2], (i * 11) % 90 - 1, b[4]]); }
+  function day(n) { var d = new Date(2026, 11, TODAY - n); return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
+  function all() { return SM.state === "empty" ? [] : SM.state === "many" ? MANY : BASE; }
+  function rows() { return all().filter(function (r) { return (f.c == null || r[4] === f.c) && (f.g == null || r[2].indexOf(f.g) > -1) && (!f.d || r[3] < 0 || new Date(2026, 11, TODAY - r[3]) < f.d); }); }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, sort: ["Compliance", 1], actsW: "216px", empty: "No students match these filters", none: "", rows: rows,
+    cols: [{ h: "Student", w: "24%", sort: function (r) { return r[0]; }, cell: function (r) { return '<span class="two"><span class="t1">' + esc(r[0]) + '</span><span class="t2">' + r[1] + "</span></span>"; } },
+      { h: "Groups", cell: function (r) { var g = r[2].map(function (x) { return G[x]; }); return g.length ? '<span class="chips">' + g.slice(0, 2).map(function (x) { return '<span class="chip">' + x + "</span>"; }).join("") + (g.length > 2 ? '<span class="chip" title="' + g.slice(2).join(", ") + '" aria-label="and ' + g.slice(2).join(", ") + '">+' + (g.length - 2) + "</span>" : "") + "</span>" : '<span class="muted">–</span>'; } },
+      { h: "Last contact", w: "14%", sort: function (r) { return r[3] < 0 ? -9999 : -r[3]; }, cell: function (r) { return r[3] < 0 ? '<span class="muted">Never</span>' : '<span class="num">' + day(r[3]) + "</span>"; } },
+      { h: "Compliance", w: "13%", top: true, sort: function (r) { return r[4]; }, cell: function (r) { var c = C[r[4]]; return c[1] ? '<span class="badge ' + c[1] + '">' + c[0] + "</span>" : '<span class="muted">' + c[0] + "</span>"; } }],
+    acts: function (r) { return '<span class="rowacts"><button class="btn btn--sm" type="button" data-rq="' + r[1] + '" aria-label="Contact requirements for ' + esc(r[0]) + '">Requirements</button><a class="btn btn--tint" href="sch-add.html" aria-label="Schedule an appointment for ' + esc(r[0]) + '">Schedule</a></span>'; } });
+  function draw() { list.draw(); var no = !rows().length && !/loading/.test(SM.state); $("#clr").hidden = !no || !all().length; if (no && !all().length) $("#rows").innerHTML = '<div class="empty"><span>No students in your caseload for this term</span></div>'; }
+  function redo() { list.page = 1; draw(); }
+  function opts(id, a, cur) { $("#" + id).innerHTML = (id === "f-grp" ? '<div class="lsearch"><label class="search">' + ic("search") + '<span class="vh">Search groups</span><input type="search" id="g-q" placeholder="Search groups"></label></div>' : "") + a.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === cur) + '">' + o + "</button>"; }).join("") + (id === "f-grp" ? '<p class="t2" id="g-0" style="padding:8px" hidden>No groups match</p>' : ""); $('[aria-controls="' + id + '"] > span').textContent = cur; }
+  function tabs() { $("#tabs").innerHTML = ["All", "Not met", "At risk", "Met"].map(function (t, i) { return '<button class="tab" role="tab" type="button" data-tab="' + (i - 1) + '" aria-selected="' + ((f.c == null ? -1 : f.c) === i - 1) + '">' + t + "</button>"; }).join(""); }
+  function setD(d) { f.d = d || null; var s = $("#d-b > span"); s.textContent = d ? "Not since " + d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "Not contacted since"; s.className = d ? "" : "ph"; shut(); redo(); }
+  function shut() { $("#d-p").hidden = true; $("#d-b").setAttribute("aria-expanded", "false"); }
+  // off: months from the current one; days after today can't be chosen
+  function cal(off) { var d = f.d || new Date(2026, 11, TODAY), y = d.getFullYear(), m = d.getMonth(); if (off != null) { m = off; y = 2026; } var a = new Date(y, m, 1), at = (a.getFullYear() - 2026) * 12 + a.getMonth(), n = new Date(y, m + 1, 0).getDate(), now = new Date(2026, 11, TODAY), h = "", i, x;
+    for (i = 0; i < a.getDay(); i++) h += "<i></i>";
+    for (i = 1; i <= n; i++) { x = new Date(y, m, i); h += '<button type="button" data-d="' + (+x) + '" aria-label="' + x.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + '" aria-pressed="' + (!!f.d && +f.d === +x) + '"' + (x > now ? " disabled" : "") + ">" + i + "</button>"; }
+    $("#d-p").innerHTML = '<div class="cal__h"><button class="iconbtn" type="button" aria-label="Previous month" data-mon="' + (at - 1) + '">' + ic("chevL") + "</button>" + a.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + '<button class="iconbtn" type="button" aria-label="Next month" data-mon="' + (at + 1) + '"' + (at >= 11 ? " disabled" : "") + ">" + ic("chev") + '</button></div><div class="cal__g">' + "SMTWTFS".split("").map(function (x) { return "<span>" + x + "</span>"; }).join("") + h + "</div>" + (f.d ? '<button class="btn btn--sm" type="button" data-d="">Clear date</button>' : ""); $("#d-p").hidden = false; $("#d-b").setAttribute("aria-expanded", "true"); SM.fit($("#d-p")); }
+  function clear() { f = {}; tabs(); opts("f-grp", ["All groups"].concat(G), "All groups"); setD(null); }
+  function rq(id, err) { var r = all().filter(function (x) { return x[1] === id; })[0], c = C[r[4]], min = 3, n = r[4] === 2 ? 3 : r[4] === 1 ? 2 : r[3] < 0 ? 0 : 1;
+    $("#rq-s").textContent = r[0] + " · " + r[1] + " · " + $('[aria-controls="f-term"] > span').textContent;
+    $("#rq-b").innerHTML = err ? '<div class="errst none2"><p class="errst__t">Couldn\'t load the requirements</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-rq="' + id + '">Try again</button></div>' : r[4] === 3 ? '<div class="none2"><div class="empty"><span>No contact requirements this term</span></div><p class="t2">A primary-term requirement doesn\'t apply during a summer session.</p></div>' :
+      r[2].slice(0, 2).map(function (g, i) { var k = i ? C[2] : c, m = i ? 1 : min, d = i ? 1 : n; return '<section class="rq"><div class="rq__h"><h3>' + G[g] + '</h3><span class="badge ' + k[1] + '">' + k[0] + '</span></div><p class="rq__n"><b class="num">' + d + "</b> of " + m + (m === 1 ? " contact" : " contacts") + '</p><span class="fbar" role="img" aria-label="' + d + " of " + m + '"><i style="width:' + Math.min(100, d / m * 100) + "%;background:" + k[2] + '"></i></span><dl class="facts"><dt>Last contact</dt><dd>' + (r[3] < 0 ? "Never" : day(r[3])) + "</dd><dt>Counts</dt><dd>" + (i ? "Completed appointments" : "Appointments and drop-ins") + "</dd><dt>Measured over</dt><dd>Each primary term</dd></dl></section>"; }).join("");
+    if ($("#rq").hidden) SM.open("rq"); }
+  document.addEventListener("click", function (e) { var b;
+    if (e.target.closest("#d-b")) { if ($("#d-p").hidden) { SM.closeFloat(); cal(); } else shut(); return; }
+    if ((b = e.target.closest("[data-mon]"))) { cal(+b.getAttribute("data-mon")); return; }
+    if ((b = e.target.closest("[data-d]"))) { var v = b.getAttribute("data-d"); setD(v ? new Date(+v) : null); $("#d-b").focus(); return; }
+    if (!e.target.closest("#d-p")) shut();
+    if ((b = e.target.closest("[data-rq]"))) rq(b.getAttribute("data-rq"));
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  document.addEventListener("tab", function (e) { if (e.target.closest("#tabs")) { f.c = +e.detail < 0 ? null : +e.detail; redo(); } });
+  document.addEventListener("pick", function (e) { if (e.target.id === "f-grp") { var g = G.indexOf(e.detail.textContent); f.g = g < 0 ? null : g; } if (/^f-/.test(e.target.id)) redo(); });
+  document.addEventListener("input", function (e) { if (e.target.id !== "g-q") return; var q = e.target.value.trim().toLowerCase(), n = 0; SM.$$("#f-grp .opt").forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(q) < 0; if (!o.hidden) n++; }); $("#g-0").hidden = !!n; });
+  $("#clr button").addEventListener("click", function () { clear(); redo(); });
+  SM.onState(function (k) {
+    opts("f-car", ["Undergraduate", "Graduate", "Extended Education"], "Undergraduate"); opts("f-term", ["2027 Spring", "2026 Fall", "2026 Summer", "2026 Spring"], "2026 Fall");
+    list.size = 25; list.sort = ["Compliance", 1]; clear();
+    if (k === "no-results") { f.c = 0; tabs(); f.g = 5; opts("f-grp", ["All groups"].concat(G), "Honors"); redo(); }
+    if (k === "date") { setD(new Date(2026, 10, 1)); cal(); } if (k === "rules") rq("STU10672"); if (k === "rules-none") rq("STU11120"); if (k === "rules-error") rq("STU10214", true);
+  });
+})();

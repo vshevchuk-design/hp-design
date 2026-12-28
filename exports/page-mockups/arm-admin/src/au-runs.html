@@ -1,0 +1,169 @@
+@@meta
+{ "states": [["default","Default"],["many","Many rows"],["no-results","No search results"],["menu","Row menu"],["run","Run"],["run-date","Run, choosing a date"],["run-error","Run, error"],["submitted","Run submitted"],["delete","Delete"],["delete-error","Delete, error"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Action Item Automation, Run Controls
+FOR: administrators who create action items for many students at once
+PURPOSE: Lists the saved run controls (a query that finds students plus the action item each of them gets) and runs them.
+LOOKS LIKE: the current live page, drawn like the HighPoint design pages. The live list was EMPTY, so what a row shows, the row menu, the run window and the messages come from the texts of the live app, not from a record we saw. Sample rows are invented.
+URL: /arm/ui/action-item-automation/run-control. The live page was not seen keeping the search in the address (OPEN QUESTIONS 2).
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA:
+  - Run controls (ID, action item type, query, policy, comment): /arm/api/graphql (seen on the live page; which query fills which part was not checked, OPEN QUESTIONS 1).
+  - Servers, time zones, recurrences and the process list in the run window: OPEN QUESTIONS 1.
+ACTIONS: search; open a run control; create one; run one; delete one; change page and rows per page; go to Run History (the tab).
+ITEMS:
+  - Run control row: its ID, a link to the form; under it the comment, one line, cut with "…"; action item type and under it the policy in words; the query name; Run and a menu.
+    Policy words: NoDuplicateItems "No duplicate items"; SingleOpenItem "Single open item"; AlwaysIssue "Always issue".
+    Action item type deleted since: Badge tone="warning" "Type deleted" in place of the name (the live app prints "<deleted type>"). No query: "–".
+OPEN QUESTIONS:
+  1. Which calls fill the list and the run window, and which one starts a run.
+  2. Should the search be kept in the address, and are the results paged by the server? The live app says nothing about pages.
+  3. The live search finds IDs that BEGIN WITH the text. Can it look anywhere in the ID? The mockup keeps "begins with".
+  4. Can a run control whose type was deleted, or that has no query, still be run? If not, Run should be disabled and say why.
+  5. Which run window fields are required, and is the server really optional? The process name and its type and format in the sample are invented.
+-->
+
+@@body
+  <h2 class="vh">Run controls</h2>
+  <!-- ui-next: Toolbar | search on the left, New run control on the right -->
+  <!-- rule: no "Run History" button as on the live page: it is a tab now -->
+  <!-- phone: the search takes a full line, the button a full line under it -->
+  <div class="toolbar" data-hide="error-loading">
+    <!-- ui-next: SearchField | placeholder "Run control ID begins with…", accessible label "Search run controls" -->
+    <!-- rule: no visible label on purpose -->
+    <!-- action: filters the list while typing, back to page 1. Capital and small letters are the same -->
+    <label class="search"><i data-ic="search"></i><span class="vh">Search run controls</span><input id="q" type="search" placeholder="Run control ID begins with…" autocomplete="off" /></label>
+    <!-- ui-next: AnchorButton | variant="primary", size="base", plus icon, "New run control" -->
+    <!-- action: a link to the empty form (/run-control/new) -->
+    <a class="btn btn--primary" href="au-run-form.html"><i data-ic="plus"></i>New run control</a>
+  </div>
+
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading run controls"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:18%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load run controls", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load run controls</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Run control, Action item type, Query, and a last column with only a screen-reader heading "Actions"; sorted by ID, A to Z, no sort buttons (the live page has none) -->
+  <!-- ui-next: AnchorButton | variant="link", the ID: a link to the form (/run-control/<id>/edit) -->
+  <!-- ui-next: Button | variant="tint", size="sm", "Run", accessible name "Run <id>" --><!-- action: opens the "Run" DialogWindow; nothing runs yet -->
+  <!-- ui-next: DropdownMenu | behind IconButton variant="ghost", size="sm", aria-label "Actions for <id>": Edit (the same link as the ID), a line, Delete (red) --><!-- action: Delete asks first -->
+  <!-- ui-next: EmptyState | "No run controls yet"; with a search that finds nothing "No run controls match your search" -->
+  <!-- phone: below 1024px every row is a card: ID and comment on top, then action item type and query (side by side on a tablet, label and value lines on a phone), Run and the menu at the bottom, Run taking the width on a phone -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Run controls"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–4 of 4" and page buttons on the right -->
+  <!-- rule: hidden while the list is empty, loading or failed -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Run <id>"; Cancel and Run now at the bottom. The live app calls it "Process Scheduler Request" -->
+  <!-- state: after Run -->
+  <!-- action: X, Cancel, Esc or a click outside closes it; nothing runs -->
+  <!-- phone: 16px from the screen edges, fields one under another, scrolls inside -->
+  <div class="dlg" id="run-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="r-t">
+    <div class="dhead"><div><h2 id="r-t"></h2><p class="t2" id="r-s"></p></div>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div id="r-form" class="rform">
+      <!-- ui-next: Alert | tone="danger", title "Couldn't start the run.", detail "Nothing was created. Your choices are still here. Try again." -->
+      <!-- state: "Run, error" -->
+      <div class="alert alert--danger" id="r-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't start the run.</b> Nothing was created. Your choices are still here. Try again.</p></div></div>
+      <div class="fgrid">
+        <!-- ui-next: Field + DateField | label "Run date", starts as today --><!-- action: opens a month calendar; choosing a day closes it. A later day turns "Run now" into "Schedule run" -->
+        <div class="field"><span class="lbl" id="rd-l">Run date</span><div class="pos"><button class="select" type="button" id="rd" aria-labelledby="rd-l rd" aria-expanded="false"><i data-ic="cal"></i><span></span><i data-ic="chevD"></i></button><div class="calpop" id="rd-pop" role="dialog" aria-label="Choose a date" hidden></div></div></div>
+        <!-- ui-next: Field + TimePicker | label "Run time", starts as now; every 15 minutes in the list -->
+        <!-- ui-next: Button | variant="link", "Use now" on the label's line, accessible name "Use the current date and time" (live "Reset to Current Date/Time") --><!-- action: puts Run date and Run time back to now -->
+        <div class="field"><div class="lblrow"><span class="lbl" id="rtl">Run time</span><button class="linkbtn" type="button" id="r-now" aria-label="Use the current date and time">Use now</button></div><div id="f-rt"></div></div>
+        <!-- ui-next: Field + SelectField | label "Time zone", code and name of each, starts as the user's own -->
+        <div class="field" id="f-tz"></div>
+        <!-- ui-next: Field + SelectField | label "Repeat" (live "Recurrence"), first choice "Doesn't repeat" (live "(none)"), then the recurrences set up in PeopleSoft -->
+        <div class="field" id="f-rec"></div>
+        <!-- ui-next: Field + SelectField | label "Server", placeholder "Choose a server" -->
+        <div class="field" id="f-srv"></div>
+      </div>
+      <!-- ui-next: DefinitionList | title Text as="h3" "What runs": the process with its name, type and output (live table "Process List": Process Name, Process Type, Type, Format), and the ID of the user it runs as (live "User ID"). The run control's ID is in the title -->
+      <!-- rule: read only here; the live app may let people change Type and Format, OPEN QUESTIONS 5 -->
+      <div class="what"><h3>What runs</h3><dl class="facts2"><div><dt>Process</dt><dd>H_AR_ACTITM</dd></div><div><dt>Process type</dt><dd>Application Engine</dd></div><div><dt>Output</dt><dd>Web, TXT</dd></div><div><dt>Runs as</dt><dd>DWHITFIELD</dd></div></dl></div>
+      <div class="dlg__foot">
+        <!-- ui-next: Button | variant="outline" -->
+        <button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary"; "Schedule run" when the date and time are later or it repeats; while sending it is disabled and says "Submitting…" -->
+        <!-- action: hands the run to the Process Scheduler. Worked: the same window shows "Run submitted". Failed: the Alert above -->
+        <button class="btn btn--primary" type="button" id="r-go">Run now</button></div>
+    </div>
+    <!-- state: "Run submitted" -->
+    <!-- ui-next: Alert | tone="success", title "Run submitted.", detail "Process instance <number>. Its STDOUT log has the detailed output." -->
+    <div id="r-done" class="rform" hidden><div class="alert alert--success" role="status"><i data-ic="ok"></i><div><p><b>Run submitted.</b> Process instance 48213. Its STDOUT log has the detailed output.</p></div></div>
+      <div class="dlg__foot dlg__foot--3">
+        <!-- ui-next: AnchorButton | variant="outline", open icon, "Process Monitor": the classic PeopleSoft page, in a new tab --><!-- rule: hidden when the user has no address for it -->
+        <a class="btn" href="#" data-ext="Process Monitor"><i data-ic="open"></i>Process Monitor</a>
+        <!-- ui-next: AnchorButton | variant="outline", "See run history": a link to the Run History tab -->
+        <a class="btn" href="au-history.html">See run history</a>
+        <!-- ui-next: Button | variant="primary" --><!-- action: closes the window -->
+        <button class="btn btn--primary" type="button" data-close>Done</button></div></div>
+  </div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Delete this run control?", text "<id> will be removed. This can't be undone.", buttons "Keep it" and "Delete" (variant="danger") -->
+  <!-- action: Worked: the row goes, toast variant="success" "Run control deleted". Failed: the window stays open with InlineAlert tone="error" "Couldn't delete it. Try again." -->
+  <div class="dlg" id="del-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="d-t" aria-describedby="d-x"><h2 id="d-t">Delete this run control?</h2><p id="d-x"></p><p class="err" id="d-err" role="alert" hidden><i data-ic="err"></i><span>Couldn't delete it. Try again.</span></p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep it</button><button class="btn btn--danger" type="button" id="d-go">Delete</button></div></div></div>
+
+@@style
+.panel, .panel .tablewrap { overflow: visible; }
+.toolbar .search { flex: 0 1 320px; width: auto; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.rid { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } #rows .menu { min-width: 180px; text-align: left; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .dhead h2 { overflow-wrap: anywhere; }
+.rform { display: flex; flex-direction: column; gap: 20px; } .what { display: flex; flex-direction: column; gap: 12px; } .what h3 { font-size: 14px; font-weight: 600; }
+.facts2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--surface-dim); } .facts2 dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .facts2 dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.lblrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; } #rtl { font-weight: 600; } #f-rt .lbl { display: none; }
+#rd > svg:first-child { color: var(--icon-2); transform: none; } .lblrow .linkbtn { font-size: 12px; line-height: 16px; }
+.calpop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 280px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); }
+.cal__h { display: flex; align-items: center; justify-content: space-between; font-weight: 600; margin-bottom: 8px; } .cal__g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; } .cal__g span { padding: 8px 0; color: var(--text-2); } .cal__g button { height: 32px; border: 0; border-radius: var(--radius); background: none; font-size: 14px; cursor: pointer; } .cal__g button:hover { background: var(--neutral-hover); } .cal__g button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+@media (min-width: 560px) and (max-width: 1023px) { #rows td:first-child { flex-basis: 100% !important; } }
+@media (max-width: 1023px) { .rid { padding: 4px 0; margin: -4px 0; } }
+@media (max-width: 767px) { .toolbar .search { flex: 1 0 100%; } .toolbar > .btn { width: 100%; } }
+@media (max-width: 559px) { .facts2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dlg__foot--3 { flex-direction: column-reverse; } #rows .rowacts { display: flex; } #rows .rowacts > .btn { flex: 1; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ic = SM.icon, D, cur, MON = new Date(2026, 11, 1), TIMES = [], POL = { n: "No duplicate items", s: "Single open item", a: "Always issue" };
+  function base() { return [["ADVISE_NO_APPT_FALL", "Needs Advising", "HP_NO_APPT_THIS_TERM", "s", "You haven't met with an advisor this term. Please book a time."], ["EARLY_ALERT_WK4", "Early Alert Follow-Up", "HP_EARLY_ALERT_WK4", "n", "Your instructor flagged a concern in week 4."], ["GRAD_TRANSCRIPTS", "Submit Official Transcripts", "HP_GRAD_MISSING_TRANSCRIPT", "n", "We still need your official transcript to complete your admission."], ["TUTORING_LOW_MATH", "", "HP_MATH_BELOW_C", "a", "Free math tutoring is open to you this term."]]; }
+  function many() { var o = [], n = ["ADVISE_NO_APPT", "EARLY_ALERT_WEEK", "GRAD_TRANSCRIPTS_MISSING_ALL", "MENTOR_FIRST_GEN", "TUTORING_LOW_MATH"], t = ["Needs Advising", "Early Alert Follow-Up", "Submit Official Transcripts for Graduate and Professional Admission", "Mentoring Referral", "Needs Tutoring"]; for (var i = 0; i < 58; i++) o.push([n[i % 5] + "_" + (10 + i), t[i % 5], "HP_AAI_POPULATION_" + (100 + i), "nsa"[i % 3], base()[i % 4][4]]); return o; }
+  var list = SM.list({ el: "#rows", foot: "#pager", search: "#q", sort: ["Run control", 1], empty: "No run controls yet", none: "No run controls match your search", rows: function () { return D; }, match: function (r, q) { return r[0].toLowerCase().indexOf(q) === 0; },
+    cols: [{ h: "Run control", w: "40%", cell: function (r) { return '<span class="two"><a class="rid" href="au-run-form.html#state=edit&id=' + r[0] + '">' + esc(r[0]) + '</a><span class="t2">' + esc(r[4]) + "</span></span>"; } },
+      { h: "Action item type", cell: function (r) { return '<span class="two"><span>' + (r[1] ? esc(r[1]) : '<span class="badge b-amber">Type deleted</span>') + '</span><span class="t2">' + POL[r[3]] + "</span></span>"; } },
+      { h: "Query", cell: function (r) { return '<span style="overflow-wrap:anywhere">' + esc(r[2] || "–").replace(/_/g, "_<wbr>") + "</span>"; } }],
+    actsW: "128px", acts: function (r) { var id = "m-" + r[0]; return '<span class="rowacts"><button class="btn btn--tint" type="button" data-run="' + r[0] + '" aria-label="Run ' + r[0] + '">Run</button><span class="pos"><button class="iconbtn" type="button" aria-label="Actions for ' + r[0] + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden><a class="mi" role="menuitem" href="au-run-form.html#state=edit&id=' + r[0] + '" style="color:inherit;text-decoration:none">' + ic("edit") + 'Edit</a><span class="mi-sep" style="display:block"></span><button class="mi mi--danger" role="menuitem" type="button" data-del="' + r[0] + '">' + ic("trash") + "Delete</button></span></span></span>"; } });
+  for (var h = 0; h < 96; h++) TIMES.push((Math.floor(h / 4) % 12 || 12) + ":" + ("0" + h % 4 * 15).slice(-2) + (h < 48 ? " AM" : " PM"));
+  function sel(box, id, label, opts, v, ph) { $(box).innerHTML = '<span class="lbl" id="' + id + 'l">' + label + '</span><div class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span class="' + (v ? "" : "ph") + '">' + (v || ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" hidden>' + opts.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === v) + '">' + o + "</button>"; }).join("") + "</div></div>"; }
+  function setD(v) { $("#rd > span").textContent = v; }
+  function later() { return $("#rd > span").textContent !== "Dec 28, 2026" || $("#rtb > span").textContent !== "10:30 AM" || $("#recb > span").textContent !== "Doesn't repeat"; }
+  function lab() { $("#r-go").textContent = later() ? "Schedule run" : "Run now"; }
+  function now() { setD("Dec 28, 2026"); sel("#f-rt", "rt", "", TIMES, "10:30 AM"); }
+  function run(id) { cur = id; $("#r-t").textContent = "Run " + id; $("#r-s").textContent = "Creates the action items for every student its query finds."; $("#r-form").hidden = false; $("#r-done").hidden = true; $("#r-alert").hidden = true; now();
+    sel("#f-tz", "tz", "Time zone", ["EST Eastern Time (US)", "CST Central Time (US)", "MST Mountain Time (US)", "PST Pacific Time (US)"], "EST Eastern Time (US)"); sel("#f-rec", "rec", "Repeat", ["Doesn't repeat", "Daily", "Every Monday", "First of the month"], "Doesn't repeat"); sel("#f-srv", "srv", "Server", ["PSNT", "PSUNX"], "", "Choose a server"); lab(); SM.open("run-dlg"); }
+  function done() { $("#r-form").hidden = true; $("#r-done").hidden = false; $("#r-s").textContent = ""; }
+  function cal() { var c = $("#rd > span").textContent, d = "", y = MON.getFullYear(), m = MON.getMonth(), i, day; for (i = 0; i < MON.getDay(); i++) d += "<i></i>";
+    for (i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) { day = new Date(y, m, i).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); d += '<button type="button" data-day="' + day + '" aria-label="' + day + '" aria-pressed="' + (c === day) + '">' + i + "</button>"; }
+    $("#rd-pop").innerHTML = '<div class="cal__h"><button class="iconbtn" type="button" data-mon="-1" aria-label="Previous month">' + ic("chevL") + "</button>" + MON.toLocaleDateString("en-US", { month: "long", year: "numeric" }) + '<button class="iconbtn" type="button" data-mon="1" aria-label="Next month">' + ic("chev") + '</button></div><div class="cal__g">' + "SMTWTFS".split("").map(function (x) { return "<span>" + x + "</span>"; }).join("") + d + "</div>"; }
+  function shut(open) { if (open) { var v = new Date($("#rd > span").textContent); MON = new Date(v.getFullYear(), v.getMonth(), 1); } $("#rd-pop").hidden = !open; $("#rd").setAttribute("aria-expanded", String(!!open)); if (open) cal(); }
+  function del(id) { cur = id; $("#d-x").innerHTML = "<b>" + esc(id) + "</b> will be removed. This can't be undone."; $("#d-err").hidden = true; SM.open("del-dlg"); }
+  document.addEventListener("click", function (e) { var t = e.target, b;
+    if ((b = t.closest("[data-ext]"))) { e.preventDefault(); SM.toast("Opens " + b.getAttribute("data-ext") + " in a new tab"); }
+    if ((b = t.closest("[data-run]"))) run(b.getAttribute("data-run")); if ((b = t.closest("[data-del]"))) del(b.getAttribute("data-del"));
+    if ((b = t.closest("[data-mon]"))) { var w = b.getAttribute("data-mon"); MON = new Date(MON.getFullYear(), MON.getMonth() + +w, 1); cal(); $('#rd-pop [data-mon="' + w + '"]').focus(); return; }
+    if (t.closest("#rd")) shut($("#rd-pop").hidden); else if ((b = t.closest("[data-day]"))) { setD(b.getAttribute("data-day")); shut(); lab(); } else if (!t.closest(".calpop")) shut(); });
+  document.addEventListener("pick", function (e) { if (e.target.id === "rec" || e.target.id === "rt") lab(); });
+  $("#r-now").addEventListener("click", function () { now(); lab(); });
+  $("#r-go").addEventListener("click", function () { if (SM.state === "run-error") $("#r-alert").hidden = false; else done(); });
+  $("#d-go").addEventListener("click", function () { if (SM.state === "delete-error") { $("#d-err").hidden = false; return; } D = D.filter(function (r) { return r[0] !== cur; }); list.draw(); SM.close("del-dlg"); SM.toast("Run control deleted"); });
+  SM.onState(function (k) { D = k === "empty" ? [] : k === "many" ? many() : base(); shut(); list.reset();
+    if (k === "no-results") { $("#q").value = list.q = "SPRING"; list.draw(); }
+    if (k === "menu") $('#rows [aria-haspopup="menu"]').click();
+    if (/^run|submitted/.test(k)) run("ADVISE_NO_APPT_FALL"); if (k === "run-date") shut(true); if (k === "run-error") $("#r-go").click(); if (k === "submitted") done();
+    if (/^delete/.test(k)) del("EARLY_ALERT_WK4"); if (k === "delete-error") $("#d-go").click(); });
+})();

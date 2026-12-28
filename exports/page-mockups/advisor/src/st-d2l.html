@@ -1,0 +1,74 @@
+@@meta
+{ "states": [["default","Default"],["many","Many rows"],["no-grades","No grades"],["empty","Nothing in Brightspace"],["no-user","No Brightspace account"],["loading-record","Loading record"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Student record, D2L (Brightspace)
+FOR: advisors at a school that uses D2L Brightspace, who check how a student is doing in class
+PURPOSE: Shows the student's Brightspace courses and the grade of every graded assignment.
+LOOKS LIKE: the live tab with the same parts. The live student has no Brightspace data, so only the headings, columns and empty messages were seen; the student facts (ID, email, last sign-in) and the fields of each row come from the page's own data request. The rows are invented: this school used Brightspace until summer 2026 and Canvas after that, so the courses are the ones of the last two terms on the Academics tab.
+URL: /arm/ui/student-lookup/search/<student ID>/<career>/d2l. The live page doesn't keep the sorting in the address.
+KNOWN BEFORE LOAD: the signed-in user, the institution, the student ID and career from the address, and whether the student is in Brightspace (the tab is only there then).
+DATA:
+  - All from /arm/api/graphql, brightSpace: getUserInfo (Brightspace ID, email, last sign-in), getEnrollments (code, name, semester, start and end date), getGrades (course, assignment, displayed grade, modified date).
+ACTIONS: sort both tables; write to the student's Brightspace email address; change page and rows per page of the grades.
+ITEMS:
+  - Course: name, code, term, start date, end date. A missing date is "–".
+  - Grade: assignment, course, the grade exactly as Brightspace shows it (points, percent or letter), date it was last changed.
+OPEN QUESTIONS:
+  1. How the "Student information" part looks with data: live it is an empty heading. ID, email and last sign-in are assumed from the data request.
+  2. The data also has a release date per grade. Can staff see a grade that is not released to the student yet? If so, the row should say it.
+  3. The live tab is called D2L, its texts say Brightspace. Which name do schools use? The draft keeps D2L on the tab and Brightspace in the texts.
+  4. The live page shows no error when Brightspace doesn't answer. The error text here is new.
+  5. The live page sorts courses and grades by course name. The draft does the same; would newest grade first be more useful?
+-->
+
+@@style
+.dfacts { display: flex; flex-wrap: wrap; gap: 8px 32px; } .dfacts a { font-weight: 600; font-size: 14px; }
+.dl2 td:first-child, .dl2 th:first-child { padding-left: 24px; } .dl2 td:last-child, .dl2 th:last-child { padding-right: 24px; } .dl2 .pgr .foot { padding: 12px 24px; border-top: 1px solid var(--border); } .dl2 td { overflow-wrap: anywhere; }
+.dl2 .c-only { display: none; }
+@media (max-width: 1023px) { .dl2 td.x-only { display: none; } .dl2 .c-only { display: block; } .dl2 .c-sub { font-size: 12px; line-height: 16px; color: var(--text-2); } .dl2 td:first-child, .dl2 td:last-child { padding-left: 0; padding-right: 0; } .dl2 .mcards tr { padding: 16px 24px; } }
+@media (max-width: 767px) { .dl2 .mcards tr { padding: 16px; } .dfacts { flex-direction: column; } }
+
+@@body
+  <!-- state: "Loading" and "Loading record" --><!-- ui-next: SkeletonLine | grey lines in the shape of the tables; no spinner -->
+  <section class="card" data-show="loading loading-record" aria-busy="true" aria-label="Loading Brightspace data"><div class="skel"><div class="skel__row"><span style="width:28%"></span><span style="width:12%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:32%"></span><span style="width:12%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:16%"></span><span style="width:24%"></span></div></div></section>
+  <!-- state: "Error loading": Brightspace didn't answer --><!-- ui-next: ErrorState | title "Couldn't load Brightspace data", message "Brightspace may be busy. Try again in a moment.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load Brightspace data</p><p class="errst__m">Brightspace may be busy. Try again in a moment.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div class="dl2 stack" data-hide="loading loading-record error-loading">
+    <!-- ui-next: LabelValue | three in a row: "Last sign-in to Brightspace", "Brightspace ID", "Email" (a mail link) -->
+    <!-- rule: a missing value is left out; with none of them the whole line is not shown (State "No Brightspace account") --><!-- phone: one under the other -->
+    <div class="dfacts" data-hide="no-user loading loading-record error-loading"><span class="stat">Last sign-in to Brightspace <b>May 18, 2026, 4:06 PM</b></span><span class="stat">Brightspace ID <b>118204</b></span><span class="stat">Email <a id="d-mail"></a></span></div>
+    <!-- ui-next: Card | title Text as="h3" "Enrolled courses" -->
+    <!-- ui-next: Table | columns Course name, Code, Term, Start date, End date --><!-- ui-next: SortHeader | every column; opens sorted by Course name, A to Z; the header text stays grey, only the arrow changes -->
+    <!-- ui-next: EmptyState | "No courses in Brightspace" -->
+    <!-- phone: below 1024px every course is a card, the term top right, no sorting -->
+    <section class="card panel"><div class="scard__head"><h3 class="h3">Enrolled courses</h3></div><div id="enr"></div></section>
+    <!-- ui-next: Card | title Text as="h3" "Grades" -->
+    <!-- ui-next: Table | columns Course name, Assignment, Grade, Last changed --><!-- ui-next: SortHeader | every column; opens sorted by Course name, A to Z -->
+    <!-- ui-next: EmptyState | "No grades in Brightspace" -->
+    <!-- phone: below 1024px every grade is a card: the assignment with the course under it, the grade top right, then the date -->
+    <section class="card panel"><div class="scard__head"><h3 class="h3">Grades</h3></div><div id="grd"></div>
+      <!-- ui-next: TablePaginationControl | under the table of this card; only with more than 25 rows (the live page has none) -->
+      <div class="pgr" id="grd-p"></div></section>
+  </div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, S = SM.student, k = "", D = '<span class="muted">–</span>';
+  var DT = { "Spring 2026": ["2026-01-20", "2026-05-15"], "Fall 2025": ["2025-08-25", "2025-12-12"] }, G = [
+    ["Cell Biology", "Lab report 3", "42 / 50", "2026-04-20"], ["Cell Biology", "Final exam", "81%", "2026-05-14"], ["Organic Chemistry II", "Midterm exam", "64%", "2026-03-12"], ["Organic Chemistry II", "Final exam", "70%", "2026-05-13"], ["General Physics I", "Problem sets", "118 / 150", "2026-05-08"], ["Drawing I", "Portfolio", "A", "2026-05-11"], ["Genetics", "Final exam", "79%", "2025-12-11"], ["Statistics for the Life Sciences", "Data project", "B+", "2025-12-05"]];
+  $("#d-mail").textContent = S.email; $("#d-mail").href = "mailto:" + S.email;
+  function none() { return k === "empty" || k === "no-user"; }
+  function enr() { if (none()) return []; var a = []; S.grades.forEach(function (t) { if (DT[t.term]) t.rows.forEach(function (r) { a.push({ n: r.title, c: r.code, t: t.term, s: DT[t.term][0], e: DT[t.term][1] }); }); }); if (k === "many") for (var i = 0; i < 20; i++) a.push({ n: i % 5 ? "Student workshop " + (i + 1) : "Undergraduate research community: ecology, conservation and environmental communication", c: "ORG " + (100 + i), t: "No term", s: "", e: "" }); return a; }
+  function grd() { if (none() || k === "no-grades") return []; var a = G.map(function (g) { return { n: g[0], a: g[1], g: g[2], d: g[3] }; }); if (k === "many") for (var i = 0; i < 48; i++) a.push({ n: G[i % 8][0], a: i % 6 ? "Weekly quiz " + (i + 1) : "Reflection " + (i + 1) + " on the readings, the class discussion and the group work of this week", g: (6 + i % 5) + " / 10", d: "2026-0" + (2 + i % 3) + "-" + String(1 + i % 27).padStart(2, "0") }); return a; }
+  function col(h, p, o) { return Object.assign({ h: h, sort: function (r) { return r[p]; }, cell: function (r) { return r[p] ? esc(r[p]) : D; } }, o); }
+  function day(r, p) { return r[p] ? S.date(r[p]) : D; }
+  var E = SM.list({ el: "#enr", size: 100, empty: "No courses in Brightspace", none: "", sort: ["Course name", 1], rows: enr, cols: [
+      col("Course name", "n", { cell: function (r) { return '<span class="t1">' + esc(r.n) + "</span>"; } }), col("Code", "c", { w: "136px" }), col("Term", "t", { w: "160px", top: true }), col("Start date", "s", { w: "176px", cell: function (r) { return day(r, "s"); } }), col("End date", "e", { w: "184px", cell: function (r) { return day(r, "e"); } })] }),
+    R = SM.list({ el: "#grd", foot: "#grd-p", empty: "No grades in Brightspace", none: "", sort: ["Course name", 1], rows: grd, cols: [
+      col("Course name", "n", { cell: function (r) { return '<span class="t1 c-only">' + esc(r.a) + '</span><span class="c-sub">' + esc(r.n) + "</span>"; } }), col("Assignment", "a", { cls: "x-only", cell: function (r) { return '<span class="t1">' + esc(r.a) + "</span>"; } }), col("Grade", "g", { w: "160px", top: true, sort: function (r) { var p = r.g.split(" / "); return p[1] ? p[0] / p[1] : /%/.test(r.g) ? parseFloat(r.g) / 100 : ({ A: .95, "B+": .88 })[r.g] || 0; }, cell: function (r) { return '<b class="t1 num">' + r.g + "</b>"; } }), col("Last changed", "d", { w: "184px", cell: function (r) { return day(r, "d"); } })] });
+  var rd = R.draw; R.draw = function () { rd(); $("#grd-p").hidden = grd().length <= 25; };
+  SM.onState(function (s) { k = s; E.reset(); R.reset(); });
+})();

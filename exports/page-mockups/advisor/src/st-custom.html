@@ -1,0 +1,140 @@
+@@meta
+{ "states": [["default","Default"],["full-text","Full text"],["queries","Several queries"],["wide","Many columns"],["many","Many rows"],["empty","No records"],["empty-query","One query empty"],["loading-record","Loading record"],["loading","Loading"],["loading-query","Loading a query"],["error-loading","Error loading"],["error-query","Error, one query"],["no-tab","Tab not available"],["not-found","Student not found"]] }
+
+@@note
+<!--
+PAGE: Student record, custom tab (sample: Advisor Notes (Historical))
+FOR: advisors and other staff who look up a student; each query only for staff with its permission list
+PURPOSE: Shows the results of the institution's own PeopleSoft queries for this student.
+ONE PAGE FOR EVERY CUSTOM TAB: the institution makes these tabs in Settings, Custom Student Tabs (../settings/student-tabs.html): a name and one or more queries. The number of columns, their names and their values are not known in advance. "Several queries" and "Many columns" show other tabs an institution could have.
+LOOKS LIKE: the current live page (a table with the query's own columns, sorting, long values cut and opened in a window), drawn like the HighPoint design pages. All people and texts are invented.
+URL: /arm/ui/student-lookup/search/<student ID>/<career>/custom/<tab name>. Which query is chosen should be kept in the address too (OPEN QUESTIONS 1).
+KNOWN BEFORE LOAD: the signed-in user, the institution, the student ID, career and tab name from the address.
+DATA: /arm/api/graphql (seen on the live page). For the tab name: its queries (name, title, which one is first); for the chosen query, the student and the career: title, column names, rows. Every value is text.
+ACTIONS: choose a query; sort by a column; read a long value in full; open a link; change page and rows per page; change the career (header), which runs the query again.
+ITEMS:
+  - Query: its title from the server. The one marked "Shown first" in Settings opens.
+  - Column: its name exactly as the query gives it. A click sorts, first ascending, then descending; before that the rows are in the query's own order.
+  - Value, one of four: short text, as sent, wraps. Long text (over 50 characters): two lines, then "…" and "Read more", which opens the full text. When all of it fits in two lines there is no "Read more". A web address (http or https): a link in a new tab, long ones cut. Nothing: "–".
+SEEN / NOT SEEN: the live student had no records, so only the empty page was seen. The table, the sorting, the four kinds of value and the choice between queries are taken from the live app's own code, not from the screen.
+OPEN QUESTIONS:
+  1. How the live page lets you choose between several queries was not seen. SegmentedTabs are used here; is there a limit on the number of queries?
+  2. Can the query's rows be very many? The draft has pages; the live app seems to show all rows at once.
+  3. Do column names and dates come ready to read, or as PeopleSoft sends them (codes, 2025-04-16)? Dates must also sort as dates.
+  4. If the user has the permission for only some of the queries, are the others left out? And if for none, is the whole tab hidden?
+  5. The first column is the title of a card below 1024px. Is the first column always the one that tells rows apart?
+-->
+
+@@style
+.cu td, .cu th { vertical-align: top; } .cu td { overflow-wrap: anywhere; } .cu th:first-child, .cu td:first-child { padding-left: 24px; } .cu th:last-child, .cu td:last-child { padding-right: 24px; }
+.cu .sorth { max-width: 100%; } .cu .long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .cu .more { display: block; margin-top: 4px; } .cu .more[hidden] { display: none; }
+.cu #rows-w { position: relative; } .cu #rows-w::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 32px; background: linear-gradient(to right, transparent, rgba(21, 25, 30, .08)); pointer-events: none; opacity: 0; transition: opacity .12s; } .cu.has-more #rows-w::after { opacity: 1; }
+.cu .vh ~ .errst, .cu .vh ~ .loading { border-top: 0; }
+.cu .lnk { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; } .cu .lnk svg { width: 16px; height: 16px; } .cu .lnk span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cu .foot { padding: 0; margin-top: 16px; } .cutabs { align-self: flex-start; } .full { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 20px; }
+@media (min-width: 1024px) { .cu .tablewrap { position: relative; overflow-x: auto; } .cu table { min-width: var(--w); } .cu.is-wide th:first-child, .cu.is-wide td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--border); } }
+@media (max-width: 1023px) { .cu .tablewrap { border-top: 1px solid var(--border); } .cu td:first-child, .cu td:last-child { padding-left: 0; padding-right: 0; } .cu .mcards tr { padding: 16px 24px; } .cu .mcards td:first-child { font-weight: 600; } .cu .vh + #rows-w .tablewrap { border-top: 0; } .cu .mcards td[data-label] .long, .cu .mcards td[data-label] .more { font-size: 14px; line-height: 20px; } }
+@media (min-width: 560px) and (max-width: 1023px) { .cu .mcards tr:not(.mc-group) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .cu .mcards td:first-child { grid-column: 1 / -1; } .cu .mcards td[data-label] { grid-column: auto; min-width: 0; margin-top: 0; padding-top: 0; border-top: 0; } .cu .mcards tr:not(.mc-group) { row-gap: 12px; } .cu .mcards td[data-label].is-long { grid-column: 1 / -1; } }
+@media (max-width: 559px) { .cu .mcards tr { padding: 16px; } .cu .mcards td[data-label] { margin-top: 8px; align-items: flex-start; } .cu .mcards td[data-label].is-long { display: block; text-align: left; } .cu .mcards td[data-label].is-long::before { display: block; margin-bottom: 4px; } .cu .mcards td[data-label]:not(.is-long) > * { min-width: 0; } }
+
+@@body
+  <!-- state: "Loading record" (the page is opened) and "Loading" (the tab is opened or another career was chosen) -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the table; no spinner -->
+  <section class="card" data-show="loading loading-record" aria-busy="true" aria-label="Loading the records"><div class="skel"><div class="skel__row"><span style="width:12%"></span><span style="width:16%"></span><span style="width:20%"></span><span style="width:36%"></span></div><div class="skel__row"><span style="width:12%"></span><span style="width:20%"></span><span style="width:16%"></span><span style="width:32%"></span></div><div class="skel__row"><span style="width:12%"></span><span style="width:16%"></span><span style="width:20%"></span><span style="width:40%"></span></div><div class="skel__row"><span style="width:12%"></span><span style="width:20%"></span><span style="width:16%"></span><span style="width:28%"></span></div></div></section>
+
+  <!-- state: "Error loading": the tab's queries could not be fetched -->
+  <!-- ui-next: ErrorState | title "Couldn't load <tab name>", message "Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load Advisor Notes (Historical)</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- state: "Tab not available": the address names a tab that was renamed or deleted, or the user has no permission for any of its queries. No tab is marked as current -->
+  <!-- ui-next: ErrorState | title "This tab isn't available", message "It may have been renamed or removed, or you may not have access."; instead of "Try again" an AnchorButton "Go to Overview" -->
+  <section class="card" data-show="no-tab"><div class="errst"><h3 class="errst__t">This tab isn't available</h3><p class="errst__m">It may have been renamed or removed, or you may not have access.</p><a class="btn" href="st-overview.html">Go to Overview</a></div></section>
+
+  <!-- state: "Student not found": the same as on Overview; the header and the tabs are not shown -->
+  <!-- ui-next: ErrorState | title "Student not found", message "Check the ID, or ask an administrator if you should have access."; instead of "Try again" an AnchorButton "Back to Student Lookup" -->
+  <section class="card" data-show="not-found"><div class="errst"><h2 class="errst__t">Student not found</h2><p class="errst__m">Check the ID, or ask an administrator if you should have access.</p><a class="btn" href="sl-search.html">Back to Student Lookup</a></div></section>
+
+  <!-- ui-next: SegmentedTabs | one per query, its title -->
+  <!-- action: runs that query and shows its table; the other results are dropped, and the sorting and page start again -->
+  <!-- rule: only when the tab has more than one query -->
+  <!-- phone: the row scrolls sideways -->
+  <div class="seg cutabs" id="qs" role="tablist" aria-label="Queries"></div>
+
+  <div class="cu" id="cu" data-hide="loading loading-record error-loading no-tab not-found">
+    <!-- ui-next: Card | title Text as="h3" with the query's title; with several queries the title is already in the tabs and is there only for screen readers -->
+    <section class="card panel" aria-labelledby="q-t"><div class="scard__head" id="q-head"><h3 class="h3" id="q-t"></h3></div>
+      <!-- ui-next: Table | columns and rows from the query; SortHeader on every column. A column of short values is as wide as its longest value; columns with long values share the rest, 240px at least -->
+      <!-- ui-next: Button | variant="link", "Read more" under a long value that does not fit in two lines, accessible name "Read more: <column>, <first value of the row>". On the live page the cut value itself opens the window --><!-- action: opens the DialogWindow below -->
+      <!-- ui-next: AnchorButton | variant="link", open icon, opens a new tab: for a value that is a web address -->
+      <!-- rule: when the columns don't fit, the table scrolls sideways inside the card, the first column stays in place and a soft shadow on the right edge shows there is more -->
+      <!-- ui-next: EmptyState | "No records for this student". The live page says "No results match your search", though there is no search -->
+      <!-- phone: below 1024px every row is a card: the first column is its title. Tablet: the rest label above value, three in a row, a long text across the whole card, still two lines at most. Below 560px one under another, a long text under its label -->
+      <div id="rows-w"></div>
+      <!-- state: "Loading a query" --><!-- ui-next: LoadingState | label "Loading" -->
+      <div class="loading" data-show="loading-query" role="status">Loading</div>
+      <!-- state: "Error, one query": the tabs stay, so the other queries can still be opened -->
+      <!-- ui-next: ErrorState | title "Couldn't load <query title>", message "Try again, or choose another query.", onRetry: runs this query again -->
+      <div class="errst" data-show="error-query"><p class="errst__t">Couldn't load Requirements still open</p><p class="errst__m">Try again, or choose another query.</p><button class="btn" type="button" data-go="queries">Try again</button></div>
+    </section>
+    <!-- ui-next: TablePaginationControl | Rows per page 25, 50 or 100; hidden when there are no rows -->
+    <!-- phone: centred under the cards -->
+    <div id="pager-w"></div><div id="old" hidden></div>
+  </div>
+
+  <!-- ui-next: DialogWindow | title: the column's name; under it the row's first value; then the full text with its own line breaks -->
+  <!-- action: X, Close, Esc or a click outside closes it; nothing can be changed -->
+  <!-- phone: 16px from the screen edges; a long text scrolls inside -->
+  <div class="dlg" id="full" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" role="dialog" aria-modal="true" aria-labelledby="fu-t"><div style="display:flex;justify-content:space-between;gap:12px"><div><h2 id="fu-t"></h2><p class="t2" id="fu-s"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div><p class="full" id="fu-x"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Close</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, k = "", at = 0, set, q, L, tabEl = $('.sectabs [aria-current]'), NAME = tabEl.textContent;
+  var DOC = "https://docs.youruniversity.example/advising/";
+  var NOTES = { title: "Advisor notes, Fall 2024 to Summer 2025", head: ["Date", "Advisor", "Category", "Subject", "Note", "Document"], rows: [
+    ["Jul 22, 2025", "Dana Whitfield", "Registration", "Fall schedule", "Checked the fall schedule together. Genetics and Organic Chemistry I in one term is a heavy load, so we added Statistics instead of a third lab course. Elena will visit the Tutoring Center in the first two weeks.", ""],
+    ["Apr 16, 2025", "Dana Whitfield", "Degree planning", "Chemistry minor", "Elena would like to add the chemistry minor. We went over the five courses it needs and where they fit. She will declare it before the fall.", DOC + "degree-plans/chemistry-minor-2025.pdf"],
+    ["Feb 12, 2025", "Marcus Bell", "Academic progress", "Calculus repeat", "Taking Calculus I again this spring. The first weeks went well.\n\nAgreed to:\n1. Go to the Tuesday study group.\n2. See the instructor before the first midterm.\n3. Check in again in March.", ""],
+    ["Dec 4, 2024", "Dana Whitfield", "Academic progress", "End of first term", "Worried about Calculus I. Explained how a repeated class counts and what it does to the GPA.", DOC + "policies/repeat.pdf"],
+    ["Oct 9, 2024", "Dana Whitfield", "Advising session", "First meeting", "Settling in well. Interested in ecology and field work.", ""],
+    ["Aug 27, 2024", "Priya Raman", "Orientation", "Placement results", "Placed into Calculus I and College Writing.", ""]] };
+  var MANY = { title: NOTES.title, head: NOTES.head, rows: [] }; for (var i = 0; i < 64; i++) { var r = NOTES.rows[i % 6].slice(), d = new Date(2025, 6, 22 - i * 5); r[0] = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); if (i % 7 === 3) { r[1] = "Alexandrina Papadopoulos-Whitcombe"; r[2] = "Transfer credit and prior learning"; } MANY.rows.push(r); }
+  var PLAN = [
+    { title: "Graduation outlook", head: ["Plan", "Expected graduation", "Units left", "Outlook"], rows: [["Biology BS", "Spring 2028", "46", "On time with 15 units a term"], ["Chemistry minor", "Spring 2028", "11", "On time"]] },
+    { title: "Term-by-term plan", head: ["Term", "Course", "Units", "Status"], rows: [["Spring 2027", "BIOL 330 Microbiology", "4", "Planned"], ["Spring 2027", "CHEM 340 Biochemistry", "4", "Planned"], ["Fall 2027", "BIOL 420 Field Methods in Ecology", "4", "Planned"]] },
+    { title: "Requirements still open", head: ["Requirement", "Plan", "Units", "Note"], rows: [["Upper-division ecology elective", "Biology BS", "4", "Conservation Biology or Marine Ecology"], ["Physical chemistry", "Chemistry minor", "4", ""]] },
+    { title: "Courses not counting to degree", head: ["Course", "Term", "Units", "Why"], rows: [["MATH 141 Calculus I", "Fall 2024", "4", "Repeated in Spring 2025; the later grade counts"]] },
+    { title: "Majors being explored", head: ["Major", "Units that count", "Units left"], rows: [["Environmental Studies BA", "52", "68"]] }];
+  var WIDE = { title: "Transfer credit evaluation", head: ["Course taken", "School", "Term", "Units", "Grade", "Counts as", "Requirement", "Evaluated by", "Evaluated on", "Source", "Comment"], rows: [
+    ["SPAN 100 Spanish for Travel", "Fairview Community College", "Summer 2024", "3", "A", "Elective", "Free electives", "Office of the Registrar", "Sep 3, 2024", "Official transcript", "Counts as a free elective only, because the class had no graded exams"], ["GEOL 101 Earth Science", "Fairview Community College", "Summer 2024", "4", "B+", "GEOL 105", "Physical science", "Office of the Registrar", "Sep 3, 2024", "Official transcript", ""], ["CHEM 100 Chemistry Basics", "Fairview Community College", "Spring 2024", "3", "B", "Not accepted", "", "Marcus Bell", "Sep 10, 2024", "Unofficial transcript", "Below college level"]] };
+  function url(v) { return /^https?:\/\//.test(v); }
+  function cell(r, j) { var v = r[j]; if (!v) return '<span class="muted">–</span>'; if (url(v)) return '<a class="lnk" href="#" title="' + esc(v) + '"><span>' + esc(v.replace(/^https?:\/\//, "")) + "</span>" + SM.icon("open") + '<span class="vh">opens in a new tab</span></a>'; return v.length > 50 ? '<div><span class="long">' + esc(v) + '</span><button class="linkbtn more" type="button" hidden data-r="' + q.rows.indexOf(r) + '" data-c="' + j + '" aria-label="Read more: ' + esc(q.head[j] + ", " + r[0]) + '">Read more</button></div>' : "<span>" + esc(v) + "</span>"; }
+  function val(v) { return /^[\d.]+$/.test(v) ? +v : /^[A-Z][a-z]{2} \d+, \d{4}$/.test(v) ? Date.parse(v) : v; }
+  function isLong(j) { return q.rows.some(function (r) { return r[j].length > 50; }); }
+  function width(j) { var n = Math.max.apply(null, q.rows.map(function (r) { return r[j].length; }).concat(q.head[j].length + 4)); return isLong(j) ? 0 : Math.max(96, n * 8 + (j ? 40 : 48)); }
+  var N = 0;
+  function sticky() { var w = $("#cu .tablewrap"); $("#cu").classList.toggle("is-wide", !!w && w.scrollWidth > w.clientWidth + 1); edge(); $$("#cu .long").forEach(function (x) { x.nextElementSibling.hidden = x.scrollHeight <= x.clientHeight + 2; }); }
+  function edge() { var w = $("#cu .tablewrap"); $("#cu").classList.toggle("has-more", !!w && w.scrollWidth - w.clientWidth - w.scrollLeft > 2); }
+  document.addEventListener("scroll", function (e) { if (e.target.classList && e.target.classList.contains("tablewrap")) edge(); }, true);
+  new MutationObserver(sticky).observe($("#rows-w"), { childList: true, subtree: true }); // sorting and paging draw the rows again
+  if (document.fonts) document.fonts.ready.then(function () { sticky(); });
+  function build() { // a fresh list for every query: its columns are its own
+    q = set[at]; N++; $("#q-t").textContent = q.title; $("#q-head").classList.toggle("vh", set.length > 1);
+    ["rows", "pager"].forEach(function (x) { var o = $("#" + x + (N - 1)); if (o) { o.innerHTML = ""; $("#old").appendChild(o); } }); // list.js still looks for the earlier lists
+    $("#rows-w").innerHTML = '<div id="rows' + N + '"></div>'; $("#pager-w").innerHTML = '<div id="pager' + N + '"></div>';
+    var w = q.head.map(function (h, j) { return width(j); }), sum = w.reduce(function (a, b) { return a + (b || 240); }, 0); $("#cu").style.setProperty("--w", sum + "px");
+    var rows = /^empty/.test(k) ? [] : q.rows;
+    L = SM.list({ el: "#rows" + N, foot: "#pager" + N, empty: "No records for this student", none: "", rows: function () { return rows; }, cols: q.head.map(function (h, j) { return { h: h, w: w[j] ? w[j] + "px" : "", cls: q.rows.some(function (r) { return r[j].length > 50 && !url(r[j]); }) ? "is-long" : "", sort: function (r) { return val(r[j]); }, cell: function (r) { return cell(r, j); } }; }) });
+    var off = /loading-query|error-query/.test(k); $("#rows-w").hidden = $("#pager-w").hidden = off; if (!off) L.draw(); sticky();
+  }
+  window.addEventListener("resize", sticky);
+  function tabs() { var on = set.length > 1 && !/^(loading|loading-record|error-loading|no-tab|not-found)$/.test(k); $("#qs").hidden = !on; $("#qs").innerHTML = on ? set.map(function (x, i) { return '<button class="tab" type="button" role="tab" data-tab="' + i + '" aria-selected="' + (i === at) + '">' + esc(x.title) + "</button>"; }).join("") : ""; }
+  $("#qs").addEventListener("tab", function (e) { at = +e.detail; if (/-query$/.test(k)) { SM.set("queries"); at = +e.detail; tabs(); } build(); });
+  function full(r, c) { $("#fu-t").textContent = q.head[c]; $("#fu-s").textContent = q.head[0] + ": " + r[0]; $("#fu-x").textContent = r[c]; SM.open("full"); }
+  document.addEventListener("click", function (e) { var b = e.target.closest(".more"); if (b) full(q.rows[+b.getAttribute("data-r")], +b.getAttribute("data-c")); else if (e.target.closest(".lnk")) { e.preventDefault(); SM.toast("Opens the link in a new tab"); } });
+  document.addEventListener("career", function () { if (L) build(); });
+  SM.onState(function (s) {
+    k = s; var many = /quer/.test(s); set = many ? PLAN : s === "wide" ? [WIDE] : s === "many" ? [MANY] : [NOTES]; at = /-query$/.test(s) ? 2 : 0;
+    tabEl.textContent = many ? "Degree plan" : s === "wide" ? "Transfer credit" : NAME; tabEl.hidden = s === "no-tab";
+    tabs(); build(); if (s === "full-text") full(NOTES.rows[2], 4);
+  });
+})();

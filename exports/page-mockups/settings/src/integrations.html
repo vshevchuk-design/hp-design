@@ -1,35 +1,34 @@
 @@meta
-{ "states": [["default", "Default"], ["testing", "Testing"], ["passed", "Test passed"], ["missing", "Test found problems"], ["editing", "Unsaved credentials"], ["disconnect", "Disconnect Google Meet"], ["teams", "Teams tab"], ["zoom", "Zoom tab"], ["lms-connect", "Connect LMS"], ["lms-edit", "Edit LMS credentials"], ["lms-disconnect", "Disconnect LMS"], ["lms-remove", "Remove LMS"], ["nothing", "Nothing connected"], ["loading", "Loading"], ["error-loading", "Error loading"], ["error-saving", "Error saving"]] }
+{ "states": [["default", "Default"], ["testing", "Testing"], ["passed", "Test passed"], ["missing", "Test found problems"], ["editing", "Unsaved credentials"], ["disconnect", "Disconnect Google Meet"], ["teams", "Teams tab"], ["zoom", "Zoom tab"], ["connect-errors", "Connect Teams, errors"], ["student-sync", "Student sync on"], ["student-removing", "Student sync being removed"], ["forget", "Forget events"], ["lms-waiting", "LMS not authorized"], ["lms-ended", "LMS authorization ended"], ["lms-connect", "Connect LMS"], ["lms-edit", "Edit LMS credentials"], ["lms-disconnect", "Disconnect LMS"], ["lms-remove", "Remove LMS"], ["nothing", "Nothing connected"], ["loading", "Loading"], ["error-loading", "Error loading"], ["error-saving", "Error saving"]] }
 
 @@note
 <!--
 PAGE: Settings — Integrations
-FOR: staff who connect ARM to the institution's other systems (which permission exactly: OPEN QUESTIONS 9)
+FOR: staff who connect ARM to the institution's other systems (which permission exactly: OPEN QUESTIONS 8)
 PURPOSE: Connects the learning management system, the online meeting and calendar provider, and shows whether email and texting are connected.
 LOOKS LIKE: the current live page (same cards and order), drawn like the HighPoint design pages. The Google Meet form and its status lines are one step instead of two boxes.
 URL: /arm/ui/settings/integrations; the chosen provider tab isn't kept in the address
 KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
 DATA (all seen on the live page; parts matched to calls by name):
-  - Learning management system: GET /arm/api/settings/lms; GET /arm/api/settings/lms/canvas/admin-rights (what it changes on the page: OPEN QUESTIONS 3).
+  - Learning management system: GET /arm/api/settings/lms; GET /arm/api/settings/lms/canvas/admin-rights (whether the person who authorized ARM is an administrator there: the LMS statuses).
   - Online meetings: GET /scheduling/online-meeting/integration-status; email types GET /scheduling/lookups/email-type. Sync switches: probably GET /scheduling/institution-settings. GET /scheduling/ae-status is also called; what it fills wasn't clear.
   - Connection status: integration-status above, GET /scheduling/email-config/status, GET /scheduling/sms-config/status.
   - Whether this user may open the page: GET /arm/api/settings/access.
 SECRETS: keys and client secrets are write-only. The page never gets them back and never shows them, not even masked characters of the real length.
-ACTIONS: connect, edit, disconnect or remove an LMS; copy the redirect URL; turn calendar sync on or off; look at each meeting provider; update or disconnect a provider's credentials; run the connection test; verify the SMTP server; open About this section.
+ACTIONS: connect, authorize, edit, disconnect or remove an LMS; copy the redirect URL; turn calendar sync on or off; look at each meeting provider; connect a provider, update or disconnect its credentials; copy the PowerShell commands; run student calendar sync now, or forget events that can't be removed; run the connection test; verify the SMTP server; open About this section.
 ITEMS:
-  - LMS block: name, status, connection name, client ID, address, redirect URL, row menu. Same block for Canvas and D2L Brightspace.
+  - LMS block: name, status, connection name, client ID, address, redirect URL, row menu. Same block for Canvas and D2L Brightspace. Canvas asks for its full address, Brightspace for a host name only.
   - Provider: tab with its status, one sentence saying whether it is active, four steps (credentials, access at the provider, test, permissions). Same order for every provider; fields and scopes differ.
   - Permission row: what it allows, the scope to grant, "Allowed" or "Missing".
 OPEN QUESTIONS:
-  1. The Microsoft Teams and Zoom setup: fields, steps and permissions. They weren't opened, because they are credential forms and it wasn't certain that pressing the provider only changes the view.
-  2. The real fields of "Connect D2L Brightspace", "Connect Canvas" and "Edit credentials". Not opened; the ones here are a guess from the connected card.
-  3. LMS: which statuses exist besides authorized, whether both systems can be connected at once, how Disconnect differs from Remove, and what "admin rights" changes.
-  4. Do the two sync switches save at once? The live page shows no Save button for them. Should turning on sync for every advisor ask for confirmation first?
-  5. Error answers for a wrong key, an unknown EMPLID and a test that times out.
-  6. What the permission rows look like after a test; no test was run.
-  7. What "Verify" does (does it send an email?) and what it shows afterwards.
-  8. What happens to existing meetings, and to Teams or Meet when the other one is connected while this one is active.
-  9. Which roles can change integrations, and does anyone see them read-only?
+  1. Do the two sync switches save at once? The live page shows no Save button for them. Should turning on sync for every advisor ask for confirmation first?
+  2. Whether Canvas and Brightspace can be connected at the same time.
+  3. Student calendar sync could not be seen running, because Teams isn't connected here. Its texts come from the live page's code; which numbers it shows after "Last checked" is still to be confirmed.
+  4. Error answers for a wrong key, an unknown EMPLID and a test that times out.
+  5. What the permission rows look like after a test; no test was run.
+  6. What "Verify" does (does it send an email?) and what it shows afterwards.
+  7. What happens to Teams or Meet when the other one is connected while this one is active.
+  8. Which roles can change integrations, and does anyone see them read-only?
 -->
 
 @@style
@@ -37,11 +36,9 @@ OPEN QUESTIONS:
 .rowact { width: 32px; height: 32px; background: var(--surface); } .rowmenu { display: inline-flex; vertical-align: middle; } .rowmenu .menu { min-width: 180px; text-align: left; } td.right .rowmenu { text-align: left; }
 .lbsearch { display: flex; align-items: center; gap: 8px; position: sticky; top: -4px; z-index: 1; height: 40px; margin: -4px -4px 4px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); } .lbsearch input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 14px; } .lbsearch svg { color: var(--icon-2); }
 .lbnone { padding: 12px 8px; color: var(--text-2); }
-.sheet .btn[disabled], .card .btn[disabled] { background: var(--sunken); border-color: transparent; color: var(--text-disabled); cursor: not-allowed; }
 @media (min-width: 1024px) { .card .tablewrap th:first-child, .card .tablewrap td:first-child { padding-left: 24px; } .card .tablewrap th:last-child, .card .tablewrap td:last-child { padding-right: 24px; } }
 @media (min-width: 768px) and (max-width: 1023px) { .card .mcards tr { padding-left: 24px; padding-right: 24px; } }
 @media (max-width: 767px) { .scard__tools .search { width: 100%; } }
-.sheet .btn--ghost[disabled] { background: none; }
 .opt-t { font-weight: 400; } .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 .sheet__panel .listbox { max-height: 240px; }
 .card h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; } .sub h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -55,9 +52,11 @@ OPEN QUESTIONS:
 .scopes { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); } .scopes li { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-top: 1px solid var(--border); } .scopes li:first-child { border-top: 0; } .scopes li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .scopes .badge { flex: none; }
 .testrow { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; gap: 8px 12px; align-items: start; } .testrow > .btn { margin-top: 28px; }
 .stdl { align-items: baseline; } .stdl dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 400; } .stdl .full { flex: 0 0 100%; }
-.unseen { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-2); }
+.codebox { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .codebox__h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--border); } .codebox pre { margin: 0; padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 20px; }
+.nlist { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; } .c1 { overflow-wrap: anywhere; } .cgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: start; } .step p { max-width: 720px; }
+.stsync { display: flex; flex-direction: column; gap: 12px; padding: 0 24px 20px; } .stsync__r { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } .lmsnote { padding: 0; }
 @media (max-width: 767px) {
-  .sub, .prov, .steps { padding-left: 16px; padding-right: 16px; } .omwarn { padding: 0 16px 16px; } .half { max-width: none; } .testrow { grid-template-columns: minmax(0, 1fr); } .testrow > .btn { margin-top: 0; }
+  .sub, .prov, .steps { padding-left: 16px; padding-right: 16px; } .omwarn { padding: 0 16px 16px; } .half { max-width: none; } .testrow { grid-template-columns: minmax(0, 1fr); } .cgrid { grid-template-columns: minmax(0, 1fr); } .stsync { padding: 0 16px 16px; } .testrow > .btn { margin-top: 0; }
   .provseg { width: 100%; } .provseg .tab { flex: 1 1 0; flex-direction: column; justify-content: flex-start; gap: 4px; height: auto; padding: 8px 4px; font-size: 12px; white-space: normal; } .provseg .badge { padding: 0 6px; font-size: 11px; }
   .acts .btn { flex: 1 1 0; } .acts .badge { flex: none; margin-right: calc(100% - 128px); } .scopes li { flex-direction: column; align-items: flex-start; } .stdl dd { justify-content: flex-end; } .scard__acts .btn { flex: none; }
 }
@@ -88,7 +87,7 @@ OPEN QUESTIONS:
         <div class="scard__head"><div><h2 id="lms-h">Learning management system</h2><p class="t2">Connect Canvas or D2L Brightspace so staff see courses and grades in ARM.</p></div>
           <div class="scard__acts">
             <!-- ui-next: Button | variant="outline", size="sm" -->
-            <!-- action: opens the "Connect Canvas" Sheet. Its form wasn't seen: OPEN QUESTIONS 2 -->
+            <!-- action: opens the "Connect Canvas" Sheet. -->
             <!-- state: only while Canvas isn't connected (State "Nothing connected") -->
             <button class="btn btn--sm" type="button" data-show="nothing" data-lms="Canvas">Connect Canvas</button>
             <!-- ui-next: Button | variant="outline", size="sm" -->
@@ -98,13 +97,18 @@ OPEN QUESTIONS:
         <!-- One connected system; every system uses the same block -->
         <div class="sub" data-hide="nothing">
           <div class="sub__head"><div class="srow__text"><h3>Canvas
-              <!-- ui-next: StatusBadge | "Authorized" green. Other values weren't seen: OPEN QUESTIONS 3 -->
-              <span class="badge b-success">Authorized</span></h3>
+              <!-- ui-next: StatusBadge | "Authorized" green; "Not authorized" grey; "Not an administrator" and "Authorization ended" amber -->
+              <span class="badge b-success" data-hide="lms-waiting lms-ended">Authorized</span><span class="badge b-neutral" data-show="lms-waiting">Not authorized</span><span class="badge b-amber" data-show="lms-ended">Authorization ended</span></h3>
               <!-- data: the name the system gave the connection, then the client ID and address -->
               <span class="wrap">Connected as ARM Canvas Connector. Client ID 170000000000214 at https://psu.instructure.example</span></div>
             <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for" and the system's name; opens a DropdownMenu: "Edit credentials", "Disconnect" (red), "Remove" (red) -->
             <!-- action: "Edit credentials" opens the Sheet below. "Disconnect" and "Remove" each open their ConfirmDialog -->
             <span class="pos rowmenu"><button class="iconbtn rowact" type="button" aria-label="Actions for Canvas" aria-haspopup="menu" aria-expanded="false" aria-controls="lms-menu"><i data-ic="more"></i></button><div class="menu" id="lms-menu" role="menu" hidden><button class="mi" role="menuitem" type="button" data-act="lms-edit"><i data-ic="edit"></i>Edit credentials</button><button class="mi mi--danger" role="menuitem" type="button" data-act="lms-disconnect"><i data-ic="stop"></i>Disconnect</button><button class="mi mi--danger" role="menuitem" type="button" data-act="lms-remove"><i data-ic="trash"></i>Remove</button></div></span></div>
+          <!-- ui-next: Alert | tone="warning"; for "Not authorized" tone="info" with a Button (variant="outline", size="sm") "Authorize Canvas" -->
+          <!-- state: States "LMS not authorized" and "LMS authorization ended". "Not an administrator" uses the same warning: "[Name] isn't an administrator in Canvas, so staff may not see its data. Disconnect, then authorize ARM again with an administrator account." If the check itself fails, a line of grey text: "Couldn't reach Canvas to check whether [name] is an administrator there." -->
+          <!-- action: "Authorize Canvas" opens the system's own sign-in page; the person signs in there with an administrator account and comes back to this page -->
+          <div class="alert" data-show="lms-waiting"><i data-ic="info"></i><div><p>Canvas is saved but not authorized yet. Authorize it with an account that is an administrator in Canvas.</p><button class="btn btn--sm" type="button" data-toast="Opens Canvas to sign in as an administrator" style="margin-top:12px">Authorize Canvas</button></div></div>
+          <div class="alert alert--warn" data-show="lms-ended"><i data-ic="warn"></i><div><p>Canvas no longer accepts ARM's authorization, so staff don't see its data. Disconnect, then authorize ARM again.</p></div></div>
           <!-- ui-next: TextInput | label "Redirect URL", read-only, with an IconButton (copy icon, aria-label "Copy redirect URL") after it -->
           <!-- action: the IconButton copies the address; toast variant="default" "Redirect URL copied" -->
           <!-- phone: the button stays beside the field -->
@@ -123,39 +127,53 @@ OPEN QUESTIONS:
         <!-- state: State "Nothing connected", while neither Teams nor Meet is connected -->
         <div class="omwarn" data-show="nothing"><div class="alert alert--warn"><i data-ic="warn"></i><div><p><b>No calendar is connected.</b> Advisors can't take appointments until Microsoft Teams or Google Meet is connected.</p></div></div></div>
         <!-- ui-next: SwitchRow | one row per sync setting; heading "Calendar sync" above both -->
-        <!-- action: saves at once, without a Save button (assumed: OPEN QUESTIONS 4). The switch is disabled while it saves. Worked: toast variant="success" "Advisor calendar sync is on" or "… is off". Failed: the switch goes back, toast variant="destructive" "Couldn't change calendar sync. Try again." -->
+        <!-- action: saves at once, without a Save button (assumed: OPEN QUESTIONS 1). The switch is disabled while it saves. Worked: toast variant="success" "Advisor calendar sync is on" or "… is off". Failed: the switch goes back, toast variant="destructive" "Couldn't change calendar sync. Try again." -->
         <div class="srow"><div class="srow__text"><b id="s1">Sync every advisor's calendar</b><span>On: appointments are added to every advisor's calendar, and their busy times block bookings. Off: each advisor turns sync on in their own Calendar Sync settings.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="s1" id="adv-sync"></button></div>
         <!-- rule: the student switch works only while Microsoft Teams is connected; until then it is off and disabled, and the last line says why -->
-        <div class="srow"><div class="srow__text"><b id="s2">Sync students' calendars</b><span>Adds classes, holidays and exams to students' calendars.</span><span>Connect Microsoft Teams to turn this on.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="s2" disabled></button></div>
+        <!-- action: turning it off starts removing the events (State "Student sync being removed") -->
+        <div class="srow"><div class="srow__text"><b id="s2">Sync students' calendars</b><span data-hide="student-sync student-removing forget">Adds classes, holidays and exams to students' calendars.</span><span data-hide="student-sync student-removing forget">Connect Microsoft Teams to turn this on.</span><span data-show="student-sync">Each enrolled student's classes, term holidays and exams are in their own Outlook calendar and kept up to date. A student's own changes are kept until the class itself changes. Students don't need to sign in.</span><span data-show="student-removing forget">Off. The events already in students' calendars are being removed; Microsoft Teams stays connected until that finishes.</span></div><button class="sw" role="switch" type="button" aria-checked="false" aria-labelledby="s2" id="stu-sync" disabled></button></div>
+        <!-- ui-next: none | Text with the last check and its counts, then Buttons (variant="outline", size="sm") on the right -->
+        <!-- data: when the sync last ran and what it did (OPEN QUESTIONS 3) -->
+        <!-- state: States "Student sync on" and "Student sync being removed"; not there while Teams isn't connected -->
+        <!-- phone: the button goes under the text -->
+        <div class="stsync" data-show="student-sync student-removing forget">
+          <div class="stsync__r"><span class="t2"><span data-show="student-sync">Last checked December 24, 2026, 6:00 AM. 1,284 students up to date, 12 waiting.</span><span data-show="student-removing forget">Last checked December 24, 2026, 6:00 AM. 212 students still have events.</span></span>
+            <!-- action: "Run now" starts the sync at once: the button reads "Starting…", then toast variant="default" "Sync started. The counts update as it runs." Failed: toast variant="destructive" "Couldn't start the sync. Try again." -->
+            <button class="btn btn--sm" type="button" data-show="student-sync" data-toast="Sync started. The counts update as it runs.">Run now</button>
+            <!-- action: opens the ConfirmDialog "Forget the remaining events?" -->
+            <button class="btn btn--sm txt-danger" type="button" data-show="student-removing forget" data-open="stu-forget">Forget remaining events</button></div>
+          <!-- ui-next: Alert | tone="warning" -->
+          <!-- state: only while no schedule runs the sync. If Microsoft refuses to write to students' mailboxes, the same Alert says: "A Microsoft 365 administrator needs to let the app write to student mailboxes: grant Calendars.ReadWrite, and include students in any application access policy." -->
+          <div class="alert alert--warn" data-show="student-sync"><i data-ic="warn"></i><div><p>Not scheduled: students' calendars are updated only when you press Run now. Ask your PeopleSoft administrator to schedule the student calendar process (H_AR_SCH_STC).</p></div></div></div>
         <div class="prov">
-          <!-- ui-next: SegmentedTabs | "Microsoft Teams", "Google Meet", "Zoom", each with a Badge: "Active" (green), "Not connected" (grey). A warning icon after the Badge (screen readers hear "needs attention") when the provider's last check failed. Opens on the active provider, or on Microsoft Teams when there is none -->
-          <!-- action: shows that provider's setup below. It only changes the view; it never changes which provider is active (assumed: OPEN QUESTIONS 1) -->
+          <!-- ui-next: SegmentedTabs | "Microsoft Teams", "Google Meet", "Zoom", each with a Badge: "Active" (green: meetings are created here), "Connected" (green, Zoom), "Connected, not active" (grey), "Not connected" (grey), "Checking…" while its status loads. A warning icon after the Badge (screen readers hear "needs attention") when the provider's last check failed. Opens on the active provider, or on Microsoft Teams when there is none -->
+          <!-- action: shows that provider's setup below. It only changes the view; it never changes which provider is active -->
           <!-- phone: the three tabs share the full width, each Badge under its name -->
           <h3 id="pv-h">Meeting providers</h3>
           <div class="seg provseg" role="tablist" aria-labelledby="pv-h">
-            <button class="tab" role="tab" type="button" data-tab="teams" aria-selected="false">Microsoft Teams<span class="badge b-neutral">Not connected</span></button>
-            <button class="tab" role="tab" type="button" data-tab="meet" aria-selected="true">Google Meet<span class="pvb"><span class="badge b-success" data-hide="nothing">Active</span><span class="badge b-neutral" data-show="nothing">Not connected</span><span class="att" data-show="default editing disconnect error-saving lms-edit lms-connect lms-remove lms-disconnect missing teams zoom"><i data-ic="warn"></i><span class="vh">needs attention</span></span></span></button>
-            <button class="tab" role="tab" type="button" data-tab="zoom" aria-selected="false">Zoom<span class="badge b-neutral">Not connected</span></button></div>
+            <button class="tab" role="tab" type="button" data-tab="teams" aria-selected="false">Microsoft Teams<span class="badge b-neutral" data-hide="student-sync student-removing forget">Not connected</span><span class="badge b-success" data-show="student-sync student-removing forget">Active</span></button>
+            <button class="tab" role="tab" type="button" data-tab="meet" aria-selected="true">Google Meet<span class="pvb"><span class="badge b-success" data-hide="nothing student-sync student-removing forget">Active</span><span class="badge b-neutral" data-show="nothing student-sync student-removing forget">Not connected</span><span class="att" data-show="default editing disconnect error-saving lms-edit lms-connect lms-waiting lms-ended lms-remove lms-disconnect missing teams zoom connect-errors"><i data-ic="warn"></i><span class="vh">needs attention</span></span></span></button>
+            <button class="tab" role="tab" type="button" data-tab="zoom" aria-selected="false">Zoom<span class="badge b-neutral" id="z-badge">Not connected</span></button></div>
         </div>
 
-        <!-- One provider's setup. Google Meet is the only one that could be seen on the live page -->
+        <!-- One provider's setup; the same four steps for every provider -->
         <div class="steps" role="tabpanel" aria-label="Google Meet" data-panel="meet">
-          <p data-hide="nothing">Google Meet is active. New meetings are created here.</p>
-          <p data-show="nothing">Google Meet isn't connected.</p>
+          <p data-hide="nothing student-sync student-removing forget">Google Meet is active. New meetings are created here.</p>
+          <p data-show="nothing student-sync student-removing forget">Google Meet isn't connected.</p>
           <!-- ui-next: Alert | tone="warning", with a Button (variant="outline", size="sm") in it -->
           <!-- state: whenever the last recorded check failed (State "Default"). After a test run in this visit, step 4 shows the details instead and this goes -->
           <!-- action: "Run connection test" does the same as the button in step 3 -->
           <!-- phone: the button goes under the text, as on desktop -->
-          <div class="alert alert--warn" data-show="default editing disconnect error-saving lms-edit lms-connect lms-remove lms-disconnect teams zoom"><i data-ic="warn"></i><div><p><b>The last connection test failed.</b> Advisors can't pull attendance. Run the test again to see what is missing.</p><button class="btn btn--sm" type="button" data-run style="margin-top:12px">Run connection test</button></div></div>
+          <div class="alert alert--warn" data-show="default editing disconnect error-saving lms-edit lms-connect lms-waiting lms-ended lms-remove lms-disconnect teams zoom connect-errors"><i data-ic="warn"></i><div><p><b>The last connection test failed.</b> Advisors can't pull attendance. Run the test again to see what is missing.</p><button class="btn btn--sm" type="button" data-run style="margin-top:12px">Run connection test</button></div></div>
 
           <div class="step"><h3><span class="step__n">1</span>Credentials</h3>
             <!-- ui-next: DefinitionList -->
             <!-- data: the saved service account and email type, and whether attendance was verified. The key itself is never shown -->
             <!-- state: while credentials are saved -->
-            <dl class="dl dl--in" data-hide="nothing"><dt>Service account</dt><dd>arm-calendar@psu-advising.example</dd><dt>Email type</dt><dd>Google</dd><dt>Attendance</dt><dd><span data-show="passed">Verified</span><span data-show="default editing disconnect error-saving lms-edit lms-connect lms-remove lms-disconnect missing testing teams zoom">Not verified</span></dd></dl>
+            <dl class="dl dl--in" data-hide="nothing student-sync student-removing forget"><dt>Service account</dt><dd>arm-calendar@psu-advising.example</dd><dt>Email type</dt><dd>Google</dd><dt>Attendance</dt><dd><span data-show="passed">Verified</span><span data-show="default editing disconnect error-saving lms-edit lms-connect lms-waiting lms-ended lms-remove lms-disconnect missing testing teams zoom connect-errors">Not verified</span></dd></dl>
             <!-- ui-next: TextArea | label "Service account key (JSON)" -->
-            <!-- rule: a saved key is never sent back to the page. With a key saved, an empty field keeps it and typing replaces it. With none saved the field is required: "Paste the service account key." How a wrong key is reported: OPEN QUESTIONS 5 -->
-            <div class="field"><label for="key">Service account key (JSON)</label><div class="tf"><textarea id="key" autocomplete="off" spellcheck="false" placeholder="Paste the key file's contents"></textarea></div><p class="hint"><span data-hide="nothing">A key is saved. Leave this empty to keep it, or paste a new one to replace it. </span>Stored encrypted and never shown again.</p><p class="err" hidden><i data-ic="err"></i><span>Paste the service account key.</span></p></div>
+            <!-- rule: a saved key is never sent back to the page. With a key saved, an empty field keeps it and typing replaces it. With none saved the field is required: "Paste the service account key." How a wrong key is reported: OPEN QUESTIONS 4 -->
+            <div class="field"><label for="key">Service account key (JSON)</label><div class="tf"><textarea id="key" autocomplete="off" spellcheck="false" placeholder="Paste the key file's contents"></textarea></div><p class="hint"><span data-hide="nothing student-sync student-removing forget">A key is saved. Leave this empty to keep it, or paste a new one to replace it. </span>Stored encrypted and never shown again.</p><p class="err" hidden><i data-ic="err"></i><span>Paste the service account key.</span></p></div>
             <!-- ui-next: SelectField | label "Email type" -->
             <!-- data: PeopleSoft email types, GET /scheduling/lookups/email-type (seen on the live page) -->
             <div class="field half"><span class="lbl" id="et-l">Email type</span><div class="pos "><button class="select" type="button" id="et" aria-labelledby="et-l et" aria-haspopup="listbox" aria-expanded="false" aria-controls="et-lb"><span data-ph="Choose an email type">Google</span><i data-ic="chevD"></i></button><div class="listbox" id="et-lb" role="listbox" aria-labelledby="et-l" hidden><button class="opt" type="button" role="option" aria-selected="false" data-label="Business">Business</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Campus">Campus</button><button class="opt" type="button" role="option" aria-selected="true" data-label="Google">Google</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Home">Home</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Other">Other</button></div></div><p class="hint">The PeopleSoft email address ARM uses as each advisor's Google Workspace account.</p></div>
@@ -164,7 +182,7 @@ OPEN QUESTIONS:
             <!-- action: "Disconnect" opens its ConfirmDialog -->
             <!-- rule: "Update credentials" is disabled until something changes. Leaving the page with unsaved changes asks first, as on every settings page. "Disconnect" is hidden while nothing is connected -->
             <!-- phone: the buttons share the full width, the Badge above them -->
-            <div class="acts"><span class="badge b-amber" id="cr-b" hidden>Unsaved changes</span><button class="btn txt-danger" type="button" data-hide="nothing" data-open="g-dis">Disconnect</button><button class="btn btn--primary" type="button" id="cr-save" disabled><span data-hide="nothing">Update credentials</span><span data-show="nothing">Connect Google Meet</span></button></div></div>
+            <div class="acts"><span class="badge b-amber" id="cr-b" hidden>Unsaved changes</span><button class="btn txt-danger" type="button" data-hide="nothing student-sync student-removing forget" data-dis="Google Meet">Disconnect</button><button class="btn btn--primary" type="button" id="cr-save" disabled><span data-hide="nothing student-sync student-removing forget">Update credentials</span><span data-show="nothing student-sync student-removing forget">Connect Google Meet</span></button></div></div>
 
           <div class="step"><h3><span class="step__n">2</span>Allow access in Google</h3>
             <p>In the Google Workspace Admin console, go to Security, Access and data control, API controls, Domain-wide delegation. Authorize the service account from step 1 for these scopes:</p>
@@ -172,13 +190,13 @@ OPEN QUESTIONS:
             <!-- data: fixed text, the same for every institution -->
             <!-- phone: the Badge goes under the text -->
             <ul class="scopes"><li><div><span class="mono wrap">https://www.googleapis.com/auth/calendar</span><span class="t2">Creates Meet links</span></div><span class="badge b-neutral">Required</span></li><li><div><span class="mono wrap">https://www.googleapis.com/auth/meetings.space.readonly</span><span class="t2">Reads Meet attendance</span></div><span class="badge b-neutral">For attendance</span></li><li><div><span class="mono wrap">https://www.googleapis.com/auth/directory.readonly</span><span class="t2">Finds attendees' email addresses</span></div><span class="badge b-neutral">For attendance</span></li></ul>
-            <p class="t2">Google can take a few minutes to apply the change; then run step 3. Meet must be on for your domain, and attendance needs a Workspace edition that includes attendance reports.</p></div>
+            <p class="t2">Google can take a few minutes to apply the change; then run step 3. Meet must be on for your domain, and attendance needs Google Workspace Business Standard or Plus, Enterprise or Education Plus.</p></div>
 
           <div class="step"><h3><span class="step__n">3</span>Test the connection</h3>
             <p>Creates a meeting in a test mailbox and deletes it right away.</p>
             <div class="testrow">
               <!-- ui-next: TextInput | label "Test organizer EMPLID", optional, hint "Leave empty to use your own mailbox." -->
-              <!-- rule: optional. An EMPLID that doesn't exist: OPEN QUESTIONS 5 -->
+              <!-- rule: optional. An EMPLID that doesn't exist: OPEN QUESTIONS 4 -->
               <div class="field "><label for="emplid">Test organizer EMPLID <span class="muted opt-t">(optional)</span></label><div class="tf"><input id="emplid" type="text" placeholder="" value="" inputmode="numeric"/></div><p class="hint">Leave empty to use your own mailbox.</p></div>
               <!-- ui-next: Button | variant="primary", "Run connection test"; reads "Testing…" and is disabled while the test runs -->
               <!-- action: runs the test for the organizer entered. Passed: the warning goes, steps 1 and 4 update (State "Test passed"). Found missing permissions: step 4 lists them (State "Test found problems"). The test itself couldn't run: toast variant="destructive" "Couldn't run the test. Try again." -->
@@ -192,24 +210,86 @@ OPEN QUESTIONS:
           <div class="step"><h3><span class="step__n">4</span>Permissions</h3>
             <!-- ui-next: DefinitionList | one row per permission: what it allows, the scope to grant, StatusBadge "Allowed" (green) or "Missing" (red) -->
             <!-- data: read from Google by the test in step 3; the details are kept only until the page is left, only the result is saved -->
-            <!-- state: States "Test passed" and "Test found problems". Before a test in this visit: the line of text instead. The rows weren't seen live: OPEN QUESTIONS 6 -->
+            <!-- state: States "Test passed" and "Test found problems". Before a test in this visit: the line of text instead. The rows weren't seen live: OPEN QUESTIONS 5 -->
             <!-- phone: the Badge goes under the text -->
-            <p class="muted2" data-show="default editing disconnect error-saving lms-edit lms-connect lms-remove lms-disconnect teams zoom">The last test failed. Run the test in step 3 to see which permissions are missing.</p>
-            <p class="muted2" data-show="nothing">Connect Google Meet, then run the test in step 3.</p>
+            <p class="muted2" data-show="default editing disconnect error-saving lms-edit lms-connect lms-waiting lms-ended lms-remove lms-disconnect teams zoom connect-errors">The last test failed. Run the test in step 3 to see which permissions are missing.</p>
+            <p class="muted2" data-show="nothing student-sync student-removing forget">Connect Google Meet, then run the test in step 3.</p>
             <p class="muted2" data-show="testing">Waiting for the test to finish.</p>
             <ul class="scopes" data-show="passed missing"><li><div><span>Creates Meet links</span><span class="t2 mono wrap">https://www.googleapis.com/auth/calendar</span></div><span class="badge b-success">Allowed</span></li><li><div><span>Reads Meet attendance</span><span class="t2 mono wrap">https://www.googleapis.com/auth/meetings.space.readonly</span></div><span class="badge b-success" data-show="passed">Allowed</span><span class="badge b-danger" data-show="missing">Missing</span></li><li><div><span>Finds attendees' email addresses</span><span class="t2 mono wrap">https://www.googleapis.com/auth/directory.readonly</span></div><span class="badge b-success" data-show="passed">Allowed</span><span class="badge b-danger" data-show="missing">Missing</span></li></ul>
             <p class="t2" data-show="missing">Grant the missing scopes as described in step 2, then run the test again.</p></div>
         </div>
         <!-- state: when the "Microsoft Teams" tab is chosen -->
-        <!-- ui-next: none | the same steps as Google Meet, with Microsoft's own fields and permissions. Not designed: OPEN QUESTIONS 1 -->
-        <div class="steps" role="tabpanel" aria-label="Microsoft Teams" data-panel="teams" hidden><p>Microsoft Teams isn't connected.</p>
-          <!-- mockup-only: marks a part that could not be seen on the live page; do not build this box -->
-          <div class="unseen"><b>Not designed yet</b><span>The Microsoft Teams setup form wasn't opened on the live page because it asks for credentials. Its fields and steps are needed before this can be designed.</span></div></div>
+        <div class="steps" role="tabpanel" aria-label="Microsoft Teams" data-panel="teams" hidden>
+          <p data-hide="student-sync student-removing forget">Microsoft Teams isn't connected, so ARM can't create Teams meetings.</p><p data-show="student-sync student-removing forget">Microsoft Teams is active. New meetings are created here.</p>
+          <div class="step"><h3><span class="step__n">1</span>Credentials</h3>
+            <p>Enter the Microsoft Entra app registration that ARM signs in with. Teams links and advisors' Outlook calendar sync both use it.</p>
+            <!-- ui-next: DefinitionList -->
+            <!-- state: while credentials are saved -->
+            <dl class="dl dl--in" data-show="student-sync student-removing forget"><dt>Credentials</dt><dd>Saved</dd><dt>Attendance</dt><dd>Not verified</dd></dl>
+            <!-- ui-next: Field + TextInput | "Client ID", "Client secret" (password type), "Tenant ID", all required; Field + SelectField "Email type", required, placeholder "Choose an email type" -->
+            <!-- data: PeopleSoft email types, GET /scheduling/lookups/email-type -->
+            <!-- rule: errors under the field: "Enter the client ID.", "Enter the client secret.", "Enter the tenant ID.", "Choose an email type." A saved secret is never sent back; left empty, it is kept -->
+            <!-- phone: one field per row -->
+            <div class="cgrid"><div class="field" data-req><label for="t-cid">Client ID<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="t-cid" type="text" autocomplete="off" spellcheck="false" placeholder="" /></div><p class="err" hidden><i data-ic="err"></i><span>Enter the client ID.</span></p></div><div class="field" data-req><label for="t-sec">Client secret<span class="req" aria-hidden="true" data-hide="student-sync student-removing forget">*</span></label><div class="tf"><input id="t-sec" type="password" autocomplete="off" spellcheck="false" placeholder="" /></div><p class="hint"><span data-hide="student-sync student-removing forget">Stored encrypted and never shown again.</span><span data-show="student-sync student-removing forget">A secret is saved. Leave this empty to keep it.</span></p><p class="err" hidden><i data-ic="err"></i><span>Enter the client secret.</span></p></div><div class="field" data-req><label for="t-ten">Tenant ID<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="t-ten" type="text" autocomplete="off" spellcheck="false" placeholder="" /></div><p class="err" hidden><i data-ic="err"></i><span>Enter the tenant ID.</span></p></div><div class="field" data-req><span class="lbl" id="t-et-l">Email type<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="t-et" aria-labelledby="t-et-l t-et" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-et-lb"><span class="ph" data-ph="Choose an email type">Choose an email type</span><i data-ic="chevD"></i></button><div class="listbox" id="t-et-lb" role="listbox" aria-labelledby="t-et-l" hidden><button class="opt" type="button" role="option" aria-selected="false" data-label="Business">Business</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Campus">Campus</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Google">Google</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Home">Home</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Other">Other</button></div></div><p class="hint">The PeopleSoft email address ARM looks up as each advisor's mailbox.</p><p class="err" hidden><i data-ic="err"></i><span>Choose an email type.</span></p></div></div>
+            <!-- ui-next: Button | variant="primary", "Connect Microsoft Teams" ("Update credentials" once saved); "Disconnect" variant="outline", red text, once saved -->
+            <!-- action: checks the fields, then saves. Worked: toast variant="success" "Microsoft Teams connected", then run step 3. Failed: toast variant="destructive" "Couldn't save the credentials. Your changes are still here. Try again." -->
+            <div class="acts"><button class="btn txt-danger" type="button" data-show="student-sync student-removing forget" data-dis="Microsoft Teams">Disconnect</button><button class="btn btn--primary" type="button" data-conn="teams"><span data-hide="student-sync student-removing forget">Connect Microsoft Teams</span><span data-show="student-sync student-removing forget">Update credentials</span></button></div></div>
+
+          <div class="step"><h3><span class="step__n">2</span>Allow access in Microsoft</h3>
+            <p>Teams links work without this step. Attendance needs both parts below.</p>
+            <ol class="nlist"><li>In Azure, open Microsoft Entra ID, App registrations, API permissions. Add the two permissions below and choose Grant admin consent.</li><li>A Teams administrator runs the commands below once. They let ARM read meetings for the whole institution.</li></ol>
+            <!-- ui-next: DefinitionList | as step 2 of Google Meet -->
+            <ul class="scopes"><li><div><span class="mono wrap">OnlineMeetings.Read.All</span><span class="t2">Reads Teams meetings</span></div><span class="badge b-neutral">For attendance</span></li><li><div><span class="mono wrap">OnlineMeetingArtifact.Read.All</span><span class="t2">Reads who attended</span></div><span class="badge b-neutral">For attendance</span></li></ul>
+            <!-- ui-next: none | needs a new component: code block — monospace text that wraps, a title and a "Copy" Button (variant="ghost", size="sm") -->
+            <!-- data: fixed text. Once Teams is connected, the saved client ID and tenant ID are filled in -->
+            <!-- action: "Copy" copies all the lines; toast variant="default" "Commands copied" -->
+            <div class="codebox"><div class="codebox__h"><b>PowerShell commands</b><button class="btn btn--sm btn--ghost" type="button" data-toast="Commands copied"><i data-ic="copy"></i>Copy</button></div><pre class="mono">Install-Module -Name MicrosoftTeams -Scope CurrentUser
+Connect-MicrosoftTeams -TenantId &lt;tenant-id&gt;
+New-CsApplicationAccessPolicy -Identity ARM-Scheduling-Policy -AppIds "&lt;client-id&gt;" -Description "ARM Scheduling: read Teams meetings and attendance"
+Grant-CsApplicationAccessPolicy -PolicyName ARM-Scheduling-Policy -Global</pre></div>
+            <ul class="nlist t2"><li>For named advisors only, replace the last line with one line per advisor, ending in <span class="mono c1">-Identity advisor@psu.example</span> instead of <span class="mono">-Global</span>.</li><li>People who already have another policy keep it. Add ARM to that policy: <span class="mono c1">Set-CsApplicationAccessPolicy -Identity &lt;their-policy&gt; -AppIds @{Add="&lt;client-id&gt;"}</span></li><li>Microsoft can take 30 minutes or more to apply the change; then run step 3.</li><li>Students are recognized in attendance by the email address they were invited with, set in <a href="email-and-texting.html">Email and Texting</a>. Advisors identify anyone else themselves.</li></ul></div>
+
+          <!-- the same as step 3 of Google Meet -->
+          <!-- rule: the button is disabled while Microsoft Teams isn't connected -->
+          <div class="step"><h3><span class="step__n">3</span>Test the connection</h3>
+            <p>Creates a meeting in a test mailbox and deletes it right away.</p>
+            <div class="testrow"><div class="field"><label for="t-emplid">Test organizer EMPLID <span class="muted opt-t">(optional)</span></label><div class="tf"><input id="t-emplid" type="text" inputmode="numeric" /></div><p class="hint">Leave empty to use your own mailbox.</p></div>
+              <button class="btn btn--primary" type="button" id="t-run" data-toast="Works like the test on the Google Meet tab" disabled>Run connection test</button></div></div>
+          <!-- the same as step 4 of Google Meet, with Microsoft Teams's own permissions. If the provider returns none: "Microsoft Teams did not return its permissions. Fix step 3 first, then run the test again." -->
+          <div class="step"><h3><span class="step__n">4</span>Permissions</h3>
+            <p class="muted2" data-hide="student-sync student-removing forget">Connect Microsoft Teams, then run the test in step 3.</p><p class="muted2" data-show="student-sync student-removing forget">Run the test in step 3 to see which permissions are granted.</p></div>
+        </div>
         <!-- state: when the "Zoom" tab is chosen -->
-        <!-- ui-next: none | the same steps as Google Meet, with Zoom's own fields and permissions. Not designed: OPEN QUESTIONS 1 -->
-        <div class="steps" role="tabpanel" aria-label="Zoom" data-panel="zoom" hidden><p>Zoom isn't connected. It is optional.</p>
-          <!-- mockup-only: marks a part that could not be seen on the live page; do not build this box -->
-          <div class="unseen"><b>Not designed yet</b><span>The Zoom setup form wasn't opened on the live page because it asks for credentials. Its fields and steps are needed before this can be designed.</span></div></div>
+        <div class="steps" role="tabpanel" aria-label="Zoom" data-panel="zoom" hidden>
+          <p data-zoff>Zoom isn't connected, so ARM can't create Zoom meetings. It is optional.</p><p data-zon hidden>Zoom is connected. ARM can create Zoom links.</p>
+          <div class="step"><h3><span class="step__n">1</span>Credentials</h3>
+            <p>Enter the details of your Zoom Server-to-Server OAuth app. Step 2 says how to create it.</p>
+            <!-- ui-next: DefinitionList -->
+            <!-- state: while credentials are saved -->
+            <dl class="dl dl--in" data-zon hidden><dt>Credentials</dt><dd>Saved</dd><dt>Connection</dt><dd>Not verified</dd></dl>
+            <!-- ui-next: Field + TextInput | "Account ID", "Client ID", "Client secret" (password type), all required; Field + SelectField "Email type", required -->
+            <!-- rule: errors: "Enter the account ID.", "Enter the client ID.", "Enter the client secret.", "Choose an email type." -->
+            <!-- phone: one field per row -->
+            <div class="cgrid"><div class="field" data-req><label for="z-acc">Account ID<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="z-acc" type="text" autocomplete="off" spellcheck="false" placeholder="" /></div><p class="err" hidden><i data-ic="err"></i><span>Enter the account ID.</span></p></div><div class="field" data-req><label for="z-cid">Client ID<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="z-cid" type="text" autocomplete="off" spellcheck="false" placeholder="" /></div><p class="err" hidden><i data-ic="err"></i><span>Enter the client ID.</span></p></div><div class="field" data-req><label for="z-sec">Client secret<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="z-sec" type="password" autocomplete="off" spellcheck="false" placeholder="" /></div><p class="hint">Stored encrypted and never shown again.</p><p class="err" hidden><i data-ic="err"></i><span>Enter the client secret.</span></p></div><div class="field" data-req><span class="lbl" id="z-et-l">Email type<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="z-et" aria-labelledby="z-et-l z-et" aria-haspopup="listbox" aria-expanded="false" aria-controls="z-et-lb"><span class="ph" data-ph="Choose an email type">Choose an email type</span><i data-ic="chevD"></i></button><div class="listbox" id="z-et-lb" role="listbox" aria-labelledby="z-et-l" hidden><button class="opt" type="button" role="option" aria-selected="false" data-label="Business">Business</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Campus">Campus</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Google">Google</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Home">Home</button><button class="opt" type="button" role="option" aria-selected="false" data-label="Other">Other</button></div></div><p class="hint">The PeopleSoft email address ARM looks up as each advisor's Zoom login.</p><p class="err" hidden><i data-ic="err"></i><span>Choose an email type.</span></p></div></div>
+            <!-- ui-next: Button | variant="primary", "Connect Zoom" ("Update credentials" once saved); "Disconnect" as for Microsoft Teams -->
+            <!-- action: as for Microsoft Teams; toast "Zoom connected" -->
+            <div class="acts"><button class="btn txt-danger" type="button" data-zon hidden data-dis="Zoom">Disconnect</button><button class="btn btn--primary" type="button" data-conn="zoom"><span data-zoff>Connect Zoom</span><span data-zon hidden>Update credentials</span></button></div></div>
+
+          <div class="step"><h3><span class="step__n">2</span>Create the app in Zoom</h3>
+            <ol class="nlist"><li>In the Zoom App Marketplace, choose Develop, then Build App, and create a Server-to-Server OAuth app.</li><li>Copy its account ID, client ID and client secret into step 1.</li><li>Add the scope below to the app and activate it.</li></ol>
+            <ul class="scopes"><li><div><span class="mono wrap">meeting:write:admin</span><span class="t2">Creates Zoom links</span></div><span class="badge b-neutral">Required</span></li></ul>
+            <p class="t2">Advisors must be users of this Zoom account; single sign-on usually adds them. Without a Zoom user the appointment is still booked, but no link is created. Give the location a fixed meeting link for those advisors.</p></div>
+
+          <!-- the same as step 3 of Google Meet -->
+          <!-- rule: the button is disabled while Zoom isn't connected -->
+          <div class="step"><h3><span class="step__n">3</span>Test the connection</h3>
+            <p>Creates a meeting in a test mailbox and deletes it right away.</p>
+            <div class="testrow"><div class="field"><label for="z-emplid">Test organizer EMPLID <span class="muted opt-t">(optional)</span></label><div class="tf"><input id="z-emplid" type="text" inputmode="numeric" /></div><p class="hint">Leave empty to use your own mailbox.</p></div>
+              <button class="btn btn--primary" type="button" id="z-run" data-toast="Works like the test on the Google Meet tab" disabled>Run connection test</button></div></div>
+          <!-- the same as step 4 of Google Meet, with Zoom's own permissions. If the provider returns none: "Zoom did not return its permissions. Fix step 3 first, then run the test again." -->
+          <div class="step"><h3><span class="step__n">4</span>Permissions</h3>
+            <p class="muted2" data-zoff>Connect Zoom, then run the test in step 3.</p><p class="muted2" hidden data-zon>Run the test in step 3 to see which permissions are granted.</p></div>
+        </div>
       </section>
 
       <!-- ui-next: Card -->
@@ -219,43 +299,44 @@ OPEN QUESTIONS:
         <!-- ui-next: DefinitionList | name, value, and a StatusBadge: "Active" / "Configured" green, "Optional" grey -->
         <!-- rule: account numbers show only their last four characters -->
         <!-- phone: name on the left, value on the right, the Badge under the value -->
-        <dl class="dl stdl"><dt>Calendar connection</dt><dd data-hide="nothing"><span>Google Meet</span><span class="badge b-success">Active</span></dd><dd data-show="nothing"><span>Not connected</span></dd>
+        <dl class="dl stdl"><dt>Calendar connection</dt><dd data-hide="nothing student-sync student-removing forget"><span>Google Meet</span><span class="badge b-success">Active</span></dd><dd data-show="student-sync student-removing forget"><span>Microsoft Teams</span><span class="badge b-success">Active</span></dd><dd data-show="nothing"><span>Not connected</span></dd>
           <dt>Zoom</dt><dd><span>Not connected</span><span class="badge b-neutral">Optional</span></dd>
           <dt>Email sending</dt><dd><span>Platform SMTP</span></dd>
           <dt>SMTP server</dt><dd><span>mail.psu.example</span><span class="badge b-success">Configured</span>
             <!-- ui-next: Button | variant="outline", size="sm", "Verify" -->
-            <!-- action: checks that ARM can reach the mail server. What exactly it does and what the user sees afterwards: OPEN QUESTIONS 7 -->
+            <!-- action: checks that ARM can reach the mail server. What exactly it does and what the user sees afterwards: OPEN QUESTIONS 6 -->
             <button class="btn btn--sm" type="button" aria-label="Verify SMTP server" data-toast="Result of Verify: not designed here">Verify</button><span class="t2 full">Set in the PeopleSoft app server's SMTP settings (psappsrv.cfg).</span></dd>
           <dt>Text sending</dt><dd><span>Twilio (…4f21)</span><span class="badge b-success">Configured</span></dd></dl>
       </section>
     </div>
 
-    <!-- ui-next: Sheet | title "Connect" and the system's name; "Connect" and "Cancel" -->
-    <!-- state: State "Connect LMS". The live form was NOT opened; the fields follow what the connected card shows (address, client ID) plus a secret: OPEN QUESTIONS 2 -->
+    <!-- ui-next: Sheet | title "Connect" and the system's name; "Save" and "Cancel" -->
+    <!-- state: State "Connect LMS". Brightspace was seen on the live page; Canvas has the same fields with its own address field -->
     <!-- phone: covers the full width -->
     <div class="sheet" id="lms-new" hidden><div class="scrim" data-try></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="lms-new-t">
-      <div class="sheet__head"><div style="flex:1;min-width:0"><h2 id="lms-new-t">Connect D2L Brightspace</h2><p class="t2">Staff will see its courses and grades in ARM.</p></div>
+      <div class="sheet__head"><div style="flex:1;min-width:0"><h2 id="lms-new-t">Connect D2L Brightspace</h2><p class="t2" id="lms-new-d">Enter the developer key D2L Brightspace issued for ARM.</p></div>
         <!-- ui-next: IconButton | variant="ghost", size="sm", close icon, aria-label="Close" -->
         <!-- action: the same as Cancel -->
         <button class="iconbtn" type="button" aria-label="Close" data-try><i data-ic="x"></i></button></div>
       <div class="sheet__body">
-        <!-- ui-next: TextInput | label "Address", required -->
-        <!-- rule: required; error "Enter the address." -->
-        <div class="field " data-req><label for="ln-url">Address<span class="req">*</span></label><div class="tf"><input id="ln-url" type="text" placeholder="https://psu.brightspace.example" value="" /></div><p class="hint">The address staff use to open the LMS.</p><p class="err" hidden><i data-ic="err"></i><span>Enter the address.</span></p></div>
+        <!-- ui-next: TextInput | label "Redirect URL", read-only, with a copy IconButton; toast "Redirect URL copied" -->
+        <div class="field"><label for="ln-red">Redirect URL</label><div class="copyrow"><div class="tf"><input id="ln-red" readonly value="https://arm.psu.example/arm/d2l/oauth/ui/redirect" /></div><button class="iconbtn iconbtn--outline" type="button" aria-label="Copy redirect URL" data-toast="Redirect URL copied"><i data-ic="copy"></i></button></div><p class="hint">Register this address with the LMS as ARM's redirect URI.</p></div>
         <!-- ui-next: TextInput | label "Client ID", required -->
         <!-- rule: required; error "Enter the client ID." -->
         <div class="field " data-req><label for="ln-cid">Client ID<span class="req">*</span></label><div class="tf"><input id="ln-cid" type="text" placeholder="" value="" /></div><p class="err" hidden><i data-ic="err"></i><span>Enter the client ID.</span></p></div>
         <!-- ui-next: TextInput | password type, label "Client secret" -->
         <!-- rule: required; error "Enter the client secret." -->
         <div class="field " data-req><label for="ln-sec">Client secret<span class="req">*</span></label><div class="tf"><input id="ln-sec" type="password" placeholder="" value="" autocomplete="off"/></div><p class="hint">Stored encrypted and never shown again.</p><p class="err" hidden><i data-ic="err"></i><span>Enter the client secret.</span></p></div>
+        <!-- ui-next: TextInput | required. Brightspace: label "Brightspace host name", hint "The host name only, such as school.brightspace.com.", error "Enter the host name." Canvas: label "Canvas address", hint "The full address, such as https://school.instructure.com.", error "Enter the address." -->
+        <div class="field " data-req><label for="ln-url"><span id="ln-url-l">Brightspace host name</span><span class="req">*</span></label><div class="tf"><input id="ln-url" type="text" value="" /></div><p class="hint" id="ln-url-h">The host name only, such as school.brightspace.com.</p><p class="err" hidden><i data-ic="err"></i><span id="ln-url-e">Enter the host name.</span></p></div>
       </div>
-      <!-- ui-next: Button | variant="primary", "Connect"; variant="outline", "Cancel" -->
-      <!-- action: "Connect" saves the credentials and connects. Worked: the panel closes, the system's block appears, toast variant="success" with the system's name and "connected". Failed: the panel stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
-      <div class="sheet__foot"><button class="btn btn--primary" type="button" data-submit="D2L Brightspace connected">Connect</button><button class="btn" type="button" data-try>Cancel</button></div>
+      <!-- ui-next: Button | variant="primary", "Save"; variant="outline", "Cancel" -->
+      <!-- action: "Save" saves the credentials. Worked: the panel closes, the system's block appears as "Not authorized" with its "Authorize" button (State "LMS not authorized"), toast variant="success" with the system's name and "saved. Authorize it to finish." Failed: the panel stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
+      <div class="sheet__foot"><button class="btn btn--primary" type="button" data-submit="D2L Brightspace saved. Authorize it to finish.">Save</button><button class="btn" type="button" data-try>Cancel</button></div>
     </div></div>
 
     <!-- ui-next: Sheet | title "Edit" and the system's name "credentials"; "Save credentials" and "Cancel" -->
-    <!-- state: State "Edit LMS credentials". Not opened on the live page: OPEN QUESTIONS 2 -->
+    <!-- state: State "Edit LMS credentials" -->
     <!-- phone: covers the full width -->
     <div class="sheet" id="lms-edit" hidden><div class="scrim" data-try></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="lms-edit-t">
       <div class="sheet__head"><div style="flex:1;min-width:0"><h2 id="lms-edit-t">Edit Canvas credentials</h2></div>
@@ -265,13 +346,13 @@ OPEN QUESTIONS:
       <div class="sheet__body">
         <!-- ui-next: TextInput | label "Address", required -->
         <!-- rule: required; error "Enter the address." -->
-        <div class="field " data-req><label for="le-url">Address<span class="req">*</span></label><div class="tf"><input id="le-url" type="text" placeholder="https://psu.instructure.example" value="https://psu.instructure.example" /></div><p class="hint">The address staff use to open the LMS.</p><p class="err" hidden><i data-ic="err"></i><span>Enter the address.</span></p></div>
+        <div class="field " data-req><label for="le-url">Canvas address<span class="req">*</span></label><div class="tf"><input id="le-url" type="text" placeholder="https://psu.instructure.example" value="https://psu.instructure.example" /></div><p class="hint">The full address, such as https://school.instructure.com.</p><p class="err" hidden><i data-ic="err"></i><span>Enter the address.</span></p></div>
         <!-- ui-next: TextInput | label "Client ID", required -->
         <!-- rule: required; error "Enter the client ID." -->
         <div class="field " data-req><label for="le-cid">Client ID<span class="req">*</span></label><div class="tf"><input id="le-cid" type="text" placeholder="" value="170000000000214" /></div><p class="err" hidden><i data-ic="err"></i><span>Enter the client ID.</span></p></div>
         <!-- ui-next: TextInput | password type, label "Client secret" -->
-        <!-- rule: a saved secret is never sent back to the page or shown; left empty, the saved one is kept -->
-        <div class="field "><label for="le-sec">Client secret</label><div class="tf"><input id="le-sec" type="password" placeholder="" value="" autocomplete="off"/></div><p class="hint">A secret is saved. Leave this empty to keep it.</p></div>
+        <!-- rule: a saved secret is never sent back to the page or shown; left empty, the saved one is kept. Canvas only: with a new address the secret is required, "Enter the client secret for the new address." For Brightspace the first field is "Brightspace host name" and the hint is "A secret is saved. Leave this empty to keep it." -->
+        <div class="field "><label for="le-sec">Client secret</label><div class="tf"><input id="le-sec" type="password" placeholder="" value="" autocomplete="off"/></div><p class="hint">A secret is saved. Leave this empty to keep it, unless you change the Canvas address.</p><p class="err" hidden><i data-ic="err"></i><span>Enter the client secret for the new address.</span></p></div>
       </div>
       <!-- ui-next: Button | variant="primary", "Save credentials"; variant="outline", "Cancel" -->
       <!-- action: saves the credentials. Worked: the panel closes, toast variant="success" "Canvas credentials saved" (with the system's name). Failed: the panel stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
@@ -279,23 +360,31 @@ OPEN QUESTIONS:
     </div></div>
 
     <!-- ui-next: ConfirmDialog | title "Disconnect" and the system's name, danger confirm "Disconnect", cancel "Cancel" -->
-    <!-- state: State "Disconnect LMS". The difference between Disconnect and Remove is assumed: OPEN QUESTIONS 3 -->
+    <!-- state: State "Disconnect LMS". -->
     <!-- action: "Disconnect" acts at once. Worked: the Badge changes, toast variant="success" "Canvas disconnected". Failed: nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
     <!-- phone: 16px from the screen edges -->
-    <div class="dlg" id="l-dis" role="alertdialog" aria-modal="true" aria-labelledby="l-dis-t" aria-describedby="l-dis-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="l-dis-t">Disconnect Canvas?</h2><p id="l-dis-d">Staff won't see Canvas courses and grades in ARM until it is authorized again. The saved credentials are kept.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Canvas disconnected">Disconnect</button></div></div></div>
+    <div class="dlg" id="l-dis" role="alertdialog" aria-modal="true" aria-labelledby="l-dis-t" aria-describedby="l-dis-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="l-dis-t">Disconnect Canvas?</h2><p id="l-dis-d">Staff stop seeing Canvas data until an administrator authorizes ARM again. The saved credentials are kept.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Canvas disconnected">Disconnect</button></div></div></div>
 
     <!-- ui-next: ConfirmDialog | title "Remove" and the system's name, danger confirm "Remove", cancel "Cancel" -->
     <!-- state: State "Remove LMS" -->
+    <!-- data: the last sentence is for Canvas only; Brightspace has no action item automation -->
     <!-- action: "Remove" acts at once. Worked: the system's block goes, toast variant="success" "Canvas removed". Failed: as for Disconnect -->
     <!-- phone: 16px from the screen edges -->
-    <div class="dlg" id="l-rem" role="alertdialog" aria-modal="true" aria-labelledby="l-rem-t" aria-describedby="l-rem-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="l-rem-t">Remove Canvas?</h2><p id="l-rem-d">Staff won't see Canvas courses and grades in ARM. The saved credentials are deleted, so connecting again means entering them again.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Canvas removed">Remove</button></div></div></div>
+    <div class="dlg" id="l-rem" role="alertdialog" aria-modal="true" aria-labelledby="l-rem-t" aria-describedby="l-rem-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="l-rem-t">Remove Canvas?</h2><p id="l-rem-d">Staff stop seeing Canvas data in ARM, and the saved credentials are deleted. This also turns off Canvas action item automation and deletes its trigger rules.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Canvas removed">Remove</button></div></div></div>
 
     <!-- ui-next: ConfirmDialog | title "Disconnect" and the provider's name, danger confirm "Disconnect", cancel "Cancel" -->
     <!-- state: State "Disconnect Google Meet" -->
     <!-- action: "Disconnect" acts at once. Worked: the provider becomes "Not connected", toast variant="success" "Google Meet disconnected". Failed: nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
-    <!-- rule: for Teams and Meet the text says advisors can't take appointments; for Zoom only that new Zoom links stop. What happens to meetings already booked: OPEN QUESTIONS 8 -->
+    <!-- data: text by provider. Google Meet and Microsoft Teams: "ARM stops reading advisors' calendars and creating meetings for new appointments, and advisors can't take appointments until Google Meet or Microsoft Teams is connected. Meetings already created keep working." Zoom: "ARM stops creating Zoom meetings for new appointments. Meetings already created keep working." Then what is deleted: Google "The saved key is deleted; to connect again, paste it again." Teams and Zoom "The saved credentials are deleted; to connect again, enter them again." -->
+    <!-- rule: while students' calendars are synced, Teams stays connected until their events are removed (State "Student sync being removed") -->
     <!-- phone: 16px from the screen edges -->
-    <div class="dlg" id="g-dis" role="alertdialog" aria-modal="true" aria-labelledby="g-dis-t" aria-describedby="g-dis-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="g-dis-t">Disconnect Google Meet?</h2><p id="g-dis-d">ARM will stop creating Meet links and syncing advisors' calendars. Advisors can't take appointments until Google Meet or Microsoft Teams is connected.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Google Meet disconnected">Disconnect</button></div></div></div>
+    <div class="dlg" id="g-dis" role="alertdialog" aria-modal="true" aria-labelledby="g-dis-t" aria-describedby="g-dis-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="g-dis-t">Disconnect Google Meet?</h2><p id="g-dis-d"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="g-dis-y" data-yes="Google Meet disconnected">Disconnect</button></div></div></div>
+
+    <!-- ui-next: ConfirmDialog | title "Forget the remaining events?", danger confirm "Forget events", cancel "Cancel" -->
+    <!-- state: State "Forget events", from "Forget remaining events" -->
+    <!-- action: ARM stops tracking the events and Microsoft Teams can be disconnected. Toast variant="success" "Remaining events forgotten". Failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
+    <!-- phone: 16px from the screen edges -->
+    <div class="dlg" id="stu-forget" role="alertdialog" aria-modal="true" aria-labelledby="stu-forget-t" aria-describedby="stu-forget-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="stu-forget-t">Forget the remaining events?</h2><p id="stu-forget-d">Use this only when they can't be removed, for example because the Microsoft app registration was deleted. The events stay in students' calendars, and ARM can never remove them later.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Remaining events forgotten">Forget events</button></div></div></div>
 
     <!-- ui-next: ConfirmDialog | title "Discard your changes?", danger confirm "Discard changes", cancel "Keep editing" -->
     <!-- state: closing any side panel on this page (Cancel, X, Escape or a click outside) after something in it was changed; a panel with no changes closes at once -->
@@ -319,30 +408,38 @@ OPEN QUESTIONS:
   document.addEventListener("click", function (ev) {
     var t = ev.target, b;
     if ((b = t.closest("[data-try]"))) { tryClose(b.closest(".sheet")); return; }
-    if ((b = t.closest("[data-submit]"))) { var s = b.closest(".sheet"); if (!check(s)) return; if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return; } s._dirty = false; SM.close(s); SM.toast(b.getAttribute("data-submit")); return; }
+    if ((b = t.closest("[data-submit]"))) { var s = b.closest(".sheet"); if (s.id === "lms-edit") $("#le-sec").closest(".field").toggleAttribute("data-req", $("#le-url").value.trim() !== "https://psu.instructure.example"); if (!check(s)) return; if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return; } s._dirty = false; SM.close(s); SM.toast(b.getAttribute("data-submit")); return; }
     if ((b = t.closest("[data-yes]"))) { var d = b.closest(".dlg"); if (b.dataset.act === "discard") { d.hidden = true; $$(".sheet").forEach(function (x) { x._dirty = false; if (!x.hidden) SM.close(x); }); return; } SM.close(d); if (SM.state === "error-saving") { SM.toast(b.getAttribute("data-fail") || "Couldn't save. Nothing has changed. Try again.", true); return; } if (d._done) d._done(); SM.toast(b.getAttribute("data-yes")); return; }
   });
   // ----- mockup-only: provider tabs, test, credentials
   function panel(p) { $$("[data-panel]").forEach(function (x) { x.hidden = x.dataset.panel !== p; }); $$(".provseg [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.tab === p)); }); }
   function cred(on) { $("#cr-save").disabled = !on; $("#cr-b").hidden = !on; $("[data-runmain]").disabled = on || SM.state === "nothing" || SM.state === "testing"; }
-  function lms(n) { $("#lms-new-t").textContent = "Connect " + n; $("#lms-new [data-submit]").setAttribute("data-submit", n + " connected"); $$("#lms-new input").forEach(function (i) { i.value = ""; }); $("#ln-url").placeholder = n === "Canvas" ? "https://psu.instructure.example" : "https://psu.brightspace.example"; openSheet("lms-new"); }
+  function lms(n) { var c = n === "Canvas"; $("#lms-new-t").textContent = "Connect " + n; $("#lms-new-d").textContent = "Enter the developer key " + n + " issued for ARM."; $("#lms-new [data-submit]").setAttribute("data-submit", n + " saved. Authorize it to finish."); $$("#lms-new input:not([readonly])").forEach(function (i) { i.value = ""; }); $("#ln-red").value = "https://arm.psu.example/arm/" + (c ? "canvas" : "d2l") + "/oauth/ui/redirect"; $("#ln-url-l").textContent = c ? "Canvas address" : "Brightspace host name"; $("#ln-url-h").textContent = c ? "The full address, such as https://school.instructure.com." : "The host name only, such as school.brightspace.com."; $("#ln-url-e").textContent = c ? "Enter the address." : "Enter the host name."; openSheet("lms-new"); }
+  var TEAMS = /^(student-|forget)/;
+  function zoomOn(on) { $$("[data-zon]").forEach(function (x) { x.hidden = !on; }); $$("[data-zoff]").forEach(function (x) { x.hidden = on; }); var z = $("#z-badge"); z.textContent = on ? "Connected" : "Not connected"; z.className = "badge " + (on ? "b-success" : "b-neutral"); $("#z-run").disabled = !on; }
+  function dis(n) { $("#g-dis-t").textContent = "Disconnect " + n + "?"; $("#g-dis-y").setAttribute("data-yes", n + " disconnected"); $("#g-dis-d").textContent = (n === "Zoom" ? "ARM stops creating Zoom meetings for new appointments. " : "ARM stops reading advisors' calendars and creating meetings for new appointments, and advisors can't take appointments until Google Meet or Microsoft Teams is connected. ") + "Meetings already created keep working. " + (n === "Google Meet" ? "The saved key is deleted; to connect again, paste it again." : "The saved credentials are deleted; to connect again, enter them again."); $("#g-dis")._n = n; SM.open("g-dis"); }
+  function conn(p) { var root = $('[data-panel="' + p + '"]'), sec = $("#t-sec").closest(".field"), n = p === "zoom" ? "Zoom" : "Microsoft Teams"; if (TEAMS.test(SM.state)) sec.removeAttribute("data-req"); else sec.setAttribute("data-req", ""); if (!check(root)) return; if (p === "zoom") zoomOn(true); else if (!TEAMS.test(SM.state)) SM.set("student-sync"); SM.toast(n + " connected"); }
   document.addEventListener("tab", function (ev) { panel(ev.detail); });
   document.addEventListener("input", function (ev) { if (ev.target.id === "key") cred(true); });
   document.addEventListener("pick", function (ev) { if (ev.target.id === "et-lb") cred(true); });
   document.addEventListener("sw", function (ev) { if (ev.target.id === "adv-sync") SM.toast("Advisor calendar sync is " + (ev.target.getAttribute("aria-checked") === "true" ? "on" : "off")); });
   document.addEventListener("click", function (ev) { var b, t = ev.target;
+    if ((b = t.closest("[data-dis]"))) { dis(b.dataset.dis); return; } if ((b = t.closest("[data-conn]"))) { conn(b.dataset.conn); return; }
     if (t.closest("[data-run]")) { SM.set("testing"); setTimeout(function () { if (SM.state === "testing") SM.set("passed"); }, 1500); return; }
     if (t.closest("#cr-save")) { if (SM.state === "error-saving") { SM.toast("Couldn't save the credentials. Your changes are still here. Try again.", true); return; } $("#key").value = ""; if (SM.state === "nothing") SM.set("default"); cred(false); SM.toast("Google Meet credentials updated"); return; }
     if ((b = t.closest("[data-lms]"))) lms(b.dataset.lms);
     if ((b = t.closest("#lms-menu [data-act]"))) { if (b.dataset.act === "lms-edit") openSheet("lms-edit"); else SM.open(b.dataset.act === "lms-remove" ? "l-rem" : "l-dis"); } });
-  $("#g-dis")._done = function () { SM.set("nothing"); };
+  $("#g-dis")._done = function () { if (this._n === "Zoom") zoomOn(false); else SM.set("nothing"); };
+  document.addEventListener("sw", function (ev) { if (ev.target.id === "stu-sync") SM.set(ev.target.getAttribute("aria-checked") === "true" ? "student-sync" : "student-removing"); });
   SM.onState(function (k) {
-    panel("meet"); $("#key").value = ""; $("#emplid").value = ""; setSel("et", "Google"); $("#adv-sync").setAttribute("aria-checked", "false"); $("#adv-sync").disabled = k === "nothing"; cred(false);
+    panel(TEAMS.test(k) ? "teams" : "meet"); zoomOn(false); $("#t-run").disabled = !TEAMS.test(k); $("#stu-sync").disabled = !TEAMS.test(k); $("#stu-sync").setAttribute("aria-checked", String(k === "student-sync"));
+    $$('[data-panel="teams"] input, [data-panel="zoom"] input').forEach(function (i) { i.value = ""; clearErr(i); }); ["t-et", "z-et"].forEach(function (i) { setSel(i, ""); clearErr(document.getElementById(i)); });
+    if (TEAMS.test(k)) { $("#t-cid").value = "5b0e61c2-0000-4000-8000-3f2a9c7d1e84"; $("#t-ten").value = "a91d7f30-0000-4000-8000-6c4b2e8f5a17"; setSel("t-et", "Campus"); } $("#key").value = ""; $("#emplid").value = ""; setSel("et", "Google"); $("#adv-sync").setAttribute("aria-checked", "false"); $("#adv-sync").disabled = k === "nothing"; cred(false);
     $("#le-url").value = "https://psu.instructure.example"; $("#le-cid").value = "170000000000214"; $("#le-sec").value = "";
     if (k === "editing" || k === "error-saving") { setSel("et", "Campus"); cred(true); }
     if (k === "error-saving") $("#cr-save").click();
-    if (k === "teams") panel("teams"); if (k === "zoom") panel("zoom");
-    if (k === "disconnect") SM.open("g-dis"); if (k === "lms-connect") lms("D2L Brightspace"); if (k === "lms-edit") openSheet("lms-edit"); if (k === "lms-disconnect") SM.open("l-dis"); if (k === "lms-remove") SM.open("l-rem");
-    if (/^(passed|missing|testing|editing|error-saving|teams|zoom)$/.test(k)) setTimeout(function () { var y = $(k === "editing" || k === "error-saving" ? "#et" : k === "teams" || k === "zoom" ? ".prov" : "[data-runmain]"); y.scrollIntoView({ block: k === "teams" || k === "zoom" ? "start" : "center" }); }, 0); else window.scrollTo(0, 0);
+    if (k === "teams" || k === "connect-errors") panel("teams"); if (k === "connect-errors") conn("teams"); if (k === "forget") SM.open("stu-forget"); if (k === "zoom") panel("zoom");
+    if (k === "disconnect") dis("Google Meet"); if (k === "lms-connect") lms("D2L Brightspace"); if (k === "lms-edit") openSheet("lms-edit"); if (k === "lms-disconnect") SM.open("l-dis"); if (k === "lms-remove") SM.open("l-rem");
+    if (/^(passed|missing|testing|editing|error-saving|teams|zoom|connect-errors|student-sync|student-removing)$/.test(k)) setTimeout(function () { var y = $(k === "editing" || k === "error-saving" ? "#et" : k === "teams" || k === "zoom" || k === "connect-errors" ? ".prov" : /^student/.test(k) ? "#online-meetings" : "[data-runmain]"); y.scrollIntoView({ block: /^(teams|zoom|connect|student)/.test(k) ? "start" : "center" }); }, 0); else window.scrollTo(0, 0);
   });
 })();

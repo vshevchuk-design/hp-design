@@ -1,0 +1,83 @@
+@@meta
+{ "states": [["default","Default"],["many","Long values"],["partial","Little on file"],["empty","Nothing on file"],["loading-record","Loading record"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Student record, Profile
+FOR: advisors who need to reach the student, or check a name, before or after a meeting
+PURPOSE: Shows the student's contact details, names, personal details and emergency contacts. Nothing can be changed here.
+LOOKS LIKE: the current live page with the same facts. Changed: emails, phones and addresses are together in one card and come first; emails and phones are links. The student and all people are invented.
+URL: /arm/ui/student-lookup/search/<student ID>/<career>/profile. The career does not change this page.
+KNOWN BEFORE LOAD: the signed-in user, the institution, the student ID and career from the address.
+DATA:
+  - All parts: /arm/api/graphql (seen on the live page; which query fills which part was not checked, OPEN QUESTIONS 1).
+ACTIONS: write an email; call a number.
+ITEMS:
+  - Email, phone, address: the type as the label (Campus, Personal, Mobile, Home, Mailing…, as named in PeopleSoft), the value next to it. An address keeps its lines; an empty line or a missing city is left out, without a lone comma.
+  - Name: the type as the label (Preferred, Primary, Former…) and Pronouns. The live label "Maiden" is shown as "Former" (OPEN QUESTIONS 2).
+  - Emergency contact: name, Badge "Primary" tone="primary" for the primary one, relationship, phone numbers.
+  - A part with no value is left out; a card with nothing at all shows its EmptyState.
+OPEN QUESTIONS:
+  1. Which GraphQL queries fill each part.
+  2. Is "Former" a correct name for the PeopleSoft name type "Maiden", or should each name type keep its own label?
+  3. Date of birth is masked on the live page and there is no way to show it. Who may see it, and should they see it here?
+  4. Can other parts be masked or hidden by a permission (addresses, emergency contacts, marital status)?
+-->
+
+@@style
+.pfg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; } @container (min-width: 900px) { .pfg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pfs { padding: 16px 24px 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; } .pfs h4 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.pfs .dl { padding: 0; } .pfg .dl { grid-template-columns: 160px minmax(0, 1fr); } .pfg .dl dd { font-weight: 400; } .pfg .dl dd span { display: block; }
+.mask { letter-spacing: 2px; color: var(--text-2); }
+@media (max-width: 767px) { .pfg { gap: 16px; } .pfs { padding: 16px; } .pfg .dl { grid-template-columns: 112px minmax(0, 1fr); gap: 12px 16px; } }
+
+@@body
+  <!-- state: "Loading" and "Loading record" (the page is opened) -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+  <section class="card" data-show="loading loading-record" aria-busy="true" aria-label="Loading profile"><div class="skel"><div class="skel__row"><span style="width:16%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:12%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:16%"></span><span style="width:32%"></span></div><div class="skel__row"><span style="width:14%"></span><span style="width:20%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the profile", message "Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the profile</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- phone: one column: contact details, emergency contacts, names, personal details -->
+  <div class="pfg" data-hide="loading loading-record error-loading">
+    <div class="stack">
+      <!-- ui-next: Card | title Text as="h3" "Contact details"; three groups with Text as="h4": Emails, Phones, Addresses -->
+      <!-- ui-next: DefinitionList | the type is the label, the value next to it -->
+      <!-- action: an email opens a new message in the mail app; a phone number starts a call -->
+      <!-- rule: a group with no values shows "None on file" as its text. All three empty: EmptyState "No contact details" -->
+      <!-- phone: label left, value next to it; long emails break onto a second line -->
+      <section class="card"><div class="scard__head"><h3 class="h3">Contact details</h3></div><div id="contact"></div></section>
+      <!-- ui-next: Card | title Text as="h3" "Emergency contacts"; one group per person, the primary one first -->
+      <!-- ui-next: Badge | tone="primary", size="sm", "Primary" --><!-- ui-next: DefinitionList | Relationship and phone numbers -->
+      <!-- ui-next: EmptyState | "No emergency contacts" -->
+      <section class="card"><div class="scard__head"><h3 class="h3">Emergency contacts</h3></div><div id="emerg"></div></section>
+    </div>
+    <div class="stack">
+      <!-- ui-next: Card | title Text as="h3" "Names" --><!-- ui-next: DefinitionList | name types and pronouns --><!-- ui-next: EmptyState | "No names on file" -->
+      <section class="card"><div class="scard__head"><h3 class="h3">Names</h3></div><div id="names"></div></section>
+      <!-- ui-next: Card | title Text as="h3" "Personal details" (live: "Biographical Information") --><!-- ui-next: DefinitionList | date of birth, birth country, gender, marital status -->
+      <!-- rule: the date of birth is masked with dots; a screen reader hears "Hidden". The real value must not be sent to the page -->
+      <!-- ui-next: EmptyState | "No personal details" -->
+      <section class="card"><div class="scard__head"><h3 class="h3">Personal details</h3></div><div id="bio"></div></section>
+    </div>
+  </div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, S = SM.student;
+  function dl(rows, f) { return '<dl class="dl">' + rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + (f ? f(r[1]) : esc(r[1])) + "</dd>"; }).join("") + "</dl>"; }
+  function mail(v) { return '<a href="mailto:' + v + '">' + esc(v) + "</a>"; } function tel(v) { return '<a class="num" href="tel:' + v.replace(/[^\d+]/g, "") + '">' + esc(v) + "</a>"; } function addr(v) { return v.map(function (l) { return "<span>" + esc(l) + "</span>"; }).join(""); }
+  function none(t) { return '<div class="empty" style="border-top:1px solid var(--border)"><span>' + t + "</span></div>"; }
+  function grp(h, rows, f) { return '<div class="pfs"><h4>' + h + "</h4>" + (rows.length ? dl(rows, f) : '<p class="muted">None on file</p>') + "</div>"; }
+  SM.onState(function (k) {
+    var e = k === "empty", p = k === "partial", m = k === "many", mails = S.emails, phones = S.phones, ad = S.addresses, em = S.emergency, nm = S.names, bio = S.bio;
+    if (p) { mails = mails.slice(0, 1); phones = []; ad = [["Home", ["418 Alder Street"]]]; em = []; nm = nm.slice(1, 2); bio = bio.slice(0, 1); }
+    if (m) { mails = mails.concat([["Other", "elena.ruth.marsh-castell.biology.fieldnotes@longmailprovider.example"]]); phones = phones.concat([["Home", "(555) 010-0121"], ["Work", "(555) 010-0174"]]); ad = ad.concat([["Billing", ["c/o Ruth Marsh, Marsh and Castell Landscape Architecture", "2200 North Riverside Industrial Parkway, Building C, Suite 1450", "Fairview, CA 90002"]]]); em = em.concat([{ name: "Alexandrina Papadopoulos-Whitcombe", rel: "Grandparent", phones: [["Primary phone", "(555) 010-0131"], ["Work", "(555) 010-0132"]] }]); nm = nm.slice(0, 3).concat([["Legal", "Elena Ruth Alexandrina Marsh-Castell de la Fuente"]], nm.slice(3)); }
+    $("#contact").innerHTML = e ? none("No contact details") : grp("Emails", mails, mail) + grp("Phones", phones, tel) + grp("Addresses", ad, addr);
+    $("#emerg").innerHTML = e || !em.length ? none("No emergency contacts") : em.map(function (c) { return '<div class="pfs"><h4>' + esc(c.name) + (c.primary ? ' <span class="badge">Primary</span>' : "") + '</h4><dl class="dl"><dt>Relationship</dt><dd>' + c.rel + "</dd>" + c.phones.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + tel(x[1]) + "</dd>"; }).join("") + "</dl></div>"; }).join("");
+    $("#names").innerHTML = e ? none("No names on file") : '<div class="pfs">' + dl(nm) + "</div>";
+    $("#bio").innerHTML = e ? none("No personal details") : '<div class="pfs">' + dl(bio, function (v) { return v === null ? '<span class="mask" aria-hidden="true">••••••••</span><span class="vh">Hidden</span>' : esc(v); }) + "</div>";
+  });
+})();

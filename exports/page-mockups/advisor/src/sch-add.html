@@ -1,0 +1,347 @@
+@@meta
+{ "title": "Add appointment", "back": ["sch-appointments", "Back to Appointments"], "tab": "sch-appointments", "states": [["default","Default"],["ready","Filled in"],["custom","Another time"],["group","Several students"],["repeating","Repeating"],["conflicts","Repeating, conflicts"],["recurring-link","Opened as repeating"],["find-student","Finding a student"],["no-student","No student found"],["no-times","No open times"],["no-location","No location"],["errors","Errors"],["many","Many students"],["leave","Leaving"],["loading","Loading"],["loading-times","Loading times"],["empty","No services"],["error-loading","Error loading"],["error-times","Error, times"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Scheduling — Add appointment
+FOR: advisors and other staff who book appointments with students in their own schedule
+PURPOSE: Books one appointment, a group appointment, or a repeating series of either, for one or more students.
+LOOKS LIKE: the current live page (same fields and rules), drawn like the HighPoint design pages. Changed on purpose: the service comes first, because it decides whether several students can be added; the choices and the preview sit side by side with a summary; the second "First occurrence" field of a series is gone, because it repeats the date and time chosen above it. The sample people are invented.
+URL: four addresses, one form: /arm/ui/scheduling/staff/add, /add-group, /add-recurring and /add-recurring-group. The two "recurring" ones open with "Repeat this appointment" already on (seen live; State "Opened as repeating"). "add-group" looks the same as "add" until a service is chosen. What is typed is not kept in the address.
+KNOWN BEFORE LOAD: the signed-in advisor and the institution chosen in Preferences.
+DATA (paths seen on the live page; which call fills which part is a guess, OPEN QUESTIONS 1):
+  - Services the advisor offers, with their length: /scheduling/appointments/api/meeting-types
+  - Students, searched while typing: /scheduling/appointments/api/students/search
+  - The advisor's open times for a service, the next 14 days: /scheduling/appointments/api/my-slots
+  - Reasons of a service: /scheduling/services/(id)/reasons
+  - What each date of a series runs into: /scheduling/calendar-conflicts-check
+ACTIONS: choose a service, one or several students, a time (open or another), a location and a reason; repeat it by the week or by the day; leave out single dates; add the appointments; leave without adding.
+ITEMS:
+  - Service in the list: name and length ("Advising · 30 min").
+  - Student in the search: name, then the student ID. Once chosen: Avatar, name, ID, assigned advisor ("No assigned advisor" when there is none) and major.
+  - Location: way of meeting and the place ("In person · Library, Room 214").
+  - Date in the series preview: "Appointment" (blue), "On your calendar or teaching" (amber), "Holiday or exam" (red), "Another appointment or session" (violet), "Skipped" (grey, crossed out). Every date with a clash is also written out under the calendar, so colour is never the only sign.
+OPEN QUESTIONS:
+  1. Which call fills which part, and what each of them answers when it fails.
+  2. Several students: no service in the live system allows it, so the picker, the limit and the messages are assumed. Is there a lowest number of students?
+  3. No service had open times, so the calendar of days with its times is a proposal. The live page only says how many days it looks ahead (14).
+  4. A time always came back without a location in the live system. The list of locations, and that an appointment can't be added without one, are assumed.
+  5. The page asks for a service's reasons but none came back. The Reason field, and when it is required, are assumed from Settings, Services.
+  6. When a date of a series clashes, is it still added? The live button counts it. This mockup counts it too and says so.
+  7. A series seems to stop at 100 dates (a daily one ran to 99 plus 1 skipped). Is that the limit, and does a skipped date count towards "After 4 appointments"? Here it does.
+  8. Changing "Length" in a series: is it allowed for a time picked from the open times?
+  9. Where the page goes after adding. Here: the list of appointments. Adding was never pressed, so the success and failure messages are proposals.
+  10. Can another page open this one with the student already filled in?
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page. "Add appointment" is left out here: this is that page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Alerts" -->
+  <!-- action: the same Alerts as on every staff Scheduling page, described on the Today page; not opened from here -->
+  <!-- phone: icon only -->
+  <button class="btn" type="button" aria-label="Alerts" data-toast="Alerts are part of the shared Scheduling header"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button>
+
+@@style
+.addg { display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 24px; align-items: start; width: 100%; max-width: 1120px; margin: 0 auto; }
+.only { width: 100%; max-width: 1120px; margin: 0 auto; }
+.fs { padding: 24px; display: flex; flex-direction: column; gap: 16px; } .fs + .fs { border-top: 1px solid var(--border); } #p-svc { padding-bottom: 16px; } #p-stu { padding-top: 0; border-top: 0; }
+.fs h2, .sum h2 { font-size: 16px; line-height: 24px; font-weight: 600; } .fs .field { width: 100%; }
+.rrow { display: flex; flex-wrap: wrap; gap: 12px 24px; } .crow.is-off { color: var(--text-disabled); cursor: default; } .crow.is-off .t2 { color: var(--text-2); }
+.pick { padding: 0; max-height: none; overflow: hidden; } .pick .search { width: auto; margin: 8px; } .pick__l { max-height: 264px; overflow-y: auto; padding: 0 4px 4px; } .pick .empty { padding: 16px; } .opt .two { flex: 1; } .opt .avatar { margin: 0; }
+.stu { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); } .stu > div { flex: 1; min-width: 0; } .stu b { font-weight: 600; } .stu p { overflow-wrap: anywhere; }
+.stus { border: 1px solid var(--border); border-radius: var(--radius); } .stus .stu { padding: 8px 12px; border: 0; border-radius: 0; } .stus .stu + .stu { border-top: 1px solid var(--border); } .stus--many { max-height: 344px; overflow-y: auto; } .stu p { line-height: 20px; } .stu p + p { line-height: 16px; }
+/* DS Calendar, bare month grid */
+.cal { display: inline-block; vertical-align: top; } .cal__h { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 32px; margin-bottom: 8px; font-weight: 600; } .cal__h i, .cal__sp { width: 32px; }
+.cal__h .iconbtn { color: var(--icon); } .cal__h .iconbtn svg { width: 20px; height: 20px; } .cal__h .iconbtn:disabled { background: none; color: var(--text-disabled); }
+.cal__g { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; } .cal__w { display: flex; align-items: center; justify-content: center; height: 28px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.cal__d { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; cursor: pointer; } .cal__d:hover { background: var(--neutral-hover); } .cal__d:disabled { color: var(--text-disabled); background: none; cursor: default; } .cal__d.is-today { border-color: var(--border-strong); }
+.cal__d.is-on, .cal__d.is-on:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+.prev .cal__d:disabled { color: var(--text-2); }
+.prev .cal__d { width: 32px; height: 32px; margin: 2px; } .k-c, .cal__d.k-c:hover { background: var(--amber-bg); color: var(--amber-text); font-weight: 600; } .k-h, .cal__d.k-h:hover { background: var(--danger-bg); color: var(--danger-text); font-weight: 600; } .k-a, .cal__d.k-a:hover { background: #e8e4ff; color: #743ed8; font-weight: 600; } .k-s, .cal__d.k-s:hover { background: var(--sunken); color: var(--text-2); text-decoration: line-through; } .k-o { background: var(--primary); color: #fff; }
+.calpop { width: auto; padding: 12px; top: calc(100% + 4px); left: 0; }
+/* open times: the month and the times of the chosen day */
+.ot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; } .ot__t { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .ot__t h3 { font-size: 14px; line-height: 32px; font-weight: 600; } .ot .empty { padding: 24px 0; }
+/* DS ChoiceTile, label only */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; } .tile { position: relative; cursor: pointer; } .tile input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; } .tile span { display: flex; align-items: center; justify-content: center; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile:hover input:not(:checked) + span { background: var(--info-bg); border-color: var(--primary); } .tile input:checked + span { background: var(--primary-tint); border-color: var(--primary); } .tile input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dows { display: flex; flex-wrap: wrap; gap: 8px; } .dows .tile span { width: 56px; padding: 0; }
+.seg { align-self: flex-start; } .dt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; } .dt .select > svg:first-child { transform: none; } .dt .select, .ends .select { min-width: 0; }
+.num-u { display: flex; align-items: center; gap: 12px; } .stepin button:disabled { color: var(--text-disabled); cursor: default; } .stepin.is-off { background: #f5f6f7; } .stepin.is-off input { color: var(--text-disabled); background: #f5f6f7; }
+.ends { display: flex; flex-direction: column; gap: 12px; } .ends > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .ends .crow { min-width: 80px; } .ends .crow input { margin-top: 2px; } .ends .pos { width: 200px; }
+.prev { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; gap: 16px; } .prev__m { display: flex; justify-content: space-around; gap: 16px 20px; flex-wrap: wrap; } .prev h3 { font-size: 14px; font-weight: 600; }
+.leg { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--text-2); } .leg li { display: flex; align-items: center; gap: 8px; } .leg i { width: 12px; height: 12px; border-radius: 4px; }
+.clash { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); } .clash li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); } .clash li:last-child { border-bottom: 0; padding-bottom: 0; } .clash .two { flex: 1; } .clash .two > * { white-space: normal; }
+.sum { position: sticky; top: calc(var(--mkh, 0px) + 88px); padding: 24px; display: flex; flex-direction: column; gap: 16px; } .sum dl { display: flex; flex-direction: column; gap: 12px; margin: 0; } .sum dt { font-size: 12px; color: var(--text-2); } .sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } .sum dd.none { font-weight: 400; color: var(--text-muted); } .sum .btn { width: 100%; }
+@media (min-width: 1024px) and (max-width: 1199px) { .addg { grid-template-columns: minmax(0, 1fr) 264px; } .ends > div, .ends .num-u { gap: 8px; } }
+@media (max-width: 1023px) { .addg { grid-template-columns: minmax(0, 1fr); } .sum { position: static; } }
+@media (max-width: 767px) { .only { width: auto; margin: 0 -16px; } .addg { gap: 16px; } .fs, .sum { padding: 16px; } #p-stu { padding-top: 0; } .ot { grid-template-columns: minmax(0, 1fr); gap: 16px; justify-items: center; } .ot__t { width: 100%; } .ot__t h3 { line-height: 20px; } .dt { grid-template-columns: minmax(0, 1fr); } .prev { padding: 12px; } .dows { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .dows .tile span { width: auto; font-size: 12px; } .seg { width: 100%; } .seg .tab { flex: 1; justify-content: center; } .dlg__foot .btn { flex: 1; } }
+
+@@body
+  <!-- state: "Loading", while the services are being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the form and the summary; no spinner -->
+  <div class="addg" data-show="loading" aria-busy="true" aria-label="Loading the form"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:100%;height:40px"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:100%;height:40px"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:60%"></span></section><section class="card card__pad"><span class="sk" style="width:40%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:60%"></span></section></div>
+
+  <!-- state: "Error loading", when the services couldn't be fetched -->
+  <!-- ui-next: ErrorState | title "Couldn't load your services", message "Nothing has been added. Check your connection and try again.", onRetry: fetches them again -->
+  <section class="card only" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load your services</p><p class="errst__m">Nothing has been added. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- state: "No services", when the advisor offers none: nothing can be added -->
+  <!-- ui-next: EmptyState | "You don't offer any services yet" -->
+  <section class="card only" data-show="empty"><div class="empty"><span>You don't offer any services yet</span></div></section>
+
+  <!-- phone: from 1024 to 1199px the summary is narrower (264px), so the form keeps its two columns and two months; below 1024px the summary goes under the form; on a phone both cards run edge to edge -->
+  <div class="addg" id="form" data-hide="loading error-loading empty">
+    <!-- ui-next: Card | three parts with a Separator between them, each with a Text as="h2": "Service and students", "Time", "Repeat" -->
+    <section class="card" aria-label="New appointment">
+      <!-- ui-next: SelectField in Field | label "Service", required; options as in ITEMS -->
+      <!-- action: loads the service's open times and reasons. Choosing another service empties the time, location, reason and skipped dates; if the new one is one-on-one, only the first student stays -->
+      <!-- rule: empty: "Choose a service." -->
+      <div class="fs" id="p-svc"></div>
+
+      <!-- ui-next: RadioGroupField | label "Who is coming", choices "One student" and "Several students" side by side -->
+      <!-- rule: "Several students" is disabled until a service that allows groups is chosen. The hint next to it says why: "Choose a service first." or "This service is one-on-one." -->
+      <!-- ui-next: none | needs a new component: select with search (DS ComboboxField / InfiniteComboboxField) — label "Student", required, placeholder "Find a student"; opens a list with a SearchField "Name or student ID" on top -->
+      <!-- ui-next: MultiSelectCombobox | for several students: label "Students", with "3 of 8" at the end of the label, the same list with a tick on the chosen ones; it stays open while choosing -->
+      <!-- data: students found while typing, from the first letter; name and ID in each row -->
+      <!-- state: nothing typed: EmptyState "Type a name or student ID"; searching: LoadingState label "Searching"; nothing found: EmptyState "No students found" (State "No student found"); failed: InlineAlert tone="error" "Couldn't search. Try again." -->
+      <!-- rule: empty: "Choose a student." The group is full: the other rows are disabled -->
+      <!-- ui-next: LabelValue | under the field, the chosen student (ITEMS) with Avatar; for a group one row each with an IconButton variant="ghost", aria-label "Remove <name>" -->
+      <!-- phone: the list is as wide as the field -->
+      <div class="fs" id="p-stu"></div>
+
+      <!-- ui-next: SegmentedTabs | "Open times" and "Another time"; the heading is "Time", or "First appointment" while it repeats -->
+      <!-- rule: before a service is chosen only EmptyState "Choose a service first" -->
+      <!-- action: switching keeps nothing from the other tab: only one time can be chosen -->
+      <!-- ui-next: Calendar | the month; only days with open times in the next 14 days can be picked, today has a ring; next to it the chosen day's times -->
+      <!-- ui-next: ChipSelect | one choice, the start times of the chosen day ("9:30 AM"), accessible name "Times on Wednesday, January 13" -->
+      <!-- rule: the first day with open times is already chosen, so its times show at once; no time is chosen for the person -->
+      <!-- state: "Loading times": SkeletonLine instead of both; "No open times": EmptyState "No open times in the next 14 days. Use Another time."; "Error, times": ErrorState title "Couldn't load your open times", message "You can still pick another time.", onRetry: fetches them again -->
+      <!-- ui-next: Field + DateField "Date" and Field + TimePicker "Time", every 15 minutes, for "Another time"; hint "For a time outside your open hours. Notice rules, blocked and out-of-office time, and conflicts still apply." -->
+      <!-- rule: no time: "Choose a time."; under Another time: "Choose a date." and "Choose a time." -->
+      <!-- ui-next: RadioGroupField | label "Location", required; shown once a time is chosen; the first (the department's default) is already picked -->
+      <!-- ui-next: Alert | tone="warning", title "No location for this time", detail "Your hours at this time don't include a way of meeting with a default location. Choose another time, or ask an administrator to set a department default." -->
+      <!-- state: "No location" -->
+      <!-- ui-next: Field + SelectField | label "Reason", required or "(optional)" as the service says; only when the service has reasons -->
+      <!-- rule: empty while required: "Choose a reason." -->
+      <!-- phone: the times go under the calendar; date and time stack -->
+      <div class="fs" id="p-time"></div>
+
+      <!-- ui-next: CheckboxRow | "Repeat this appointment" -->
+      <!-- rule: disabled until a time is chosen, with the hint "Choose the first time above." If the page was opened as repeating it is ticked but still disabled until then -->
+      <!-- action: shows or hides everything below it; hiding it drops the series settings when the appointment is added -->
+      <!-- ui-next: Field + TextInput | "Series name", optional, placeholder "For example, Weekly check-ins" -->
+      <!-- ui-next: Field + NumberField | "Length", in minutes, starts at the service's length; "Every", followed by "week(s)" or "day(s)", starts at 1 -->
+      <!-- ui-next: RadioGroupField | "Repeats": Weekly, Daily -->
+      <!-- ui-next: ChipSelect | several choices, label "On", the seven days; the first appointment's day is picked to start with (the live page shows none picked and uses that day silently); only for Weekly -->
+      <!-- ui-next: RadioGroupField | "Ends": "After" + NumberField + "appointments" (starts at 4), or "On date" + DateField; the field of the other choice is disabled -->
+      <!-- rule: whole numbers, 1 or more: "Enter a whole number, 1 or more." No day: "Choose at least one day." End date missing or before the first: "Choose a date after the first appointment." -->
+      <!-- data: the preview is worked out again after each change; the clashes come from the server, and until they arrive the dates are shown without them -->
+      <!-- ui-next: Calendar | two months side by side, colours as in ITEMS, arrows for later months. A click on a date of the series leaves it out ("Skipped"); a second click puts it back. Other days can't be picked. Accessible name of a day: "Wednesday, January 13, appointment" -->
+      <!-- ui-next: Text | the list of clashes: date, what it clashes with, and Button variant="outline", size="sm" "Skip" / "Keep" (accessible name with the date). At most 5, then a Button variant="link" "Show all" -->
+      <!-- rule: a clash doesn't stop the appointment from being added (OPEN QUESTIONS 6) -->
+      <!-- phone: one month at a time, with the same arrows; the days of the week share one row -->
+      <div class="fs" id="p-rep"></div>
+    </section>
+
+    <!-- ui-next: Card | Text as="h2" "Summary", DefinitionList, the primary Button -->
+    <!-- data: only what is chosen in the form; "Not chosen yet" for what is missing; Location "None for this time" in State "No location"; Reason only when the service has reasons -->
+    <!-- rule: stays in view while the form scrolls, from 1024px -->
+    <aside class="card sum" aria-label="Summary"><h2>Summary</h2>
+      <!-- ui-next: Alert | tone="danger", title "Couldn't add the appointment", detail "Nothing was added and your entries are still here. Try again." If the server says the time has just been taken: title "That time was just taken", detail "Choose another time." and the times load again -->
+      <!-- state: "Error saving" -->
+      <div class="alert alert--danger" id="s-err" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't add the appointment</b></p><p>Nothing was added and your entries are still here. Try again.</p></div></div>
+      <dl id="s-dl"></dl>
+      <!-- ui-next: Button | variant="primary"; "Add appointment", or "Add 4 appointments" for a series ("Add appointment" while the series has no dates or one); while saving it is disabled and says "Adding…" -->
+      <!-- action: checks the form; if something is wrong, shows the errors and moves to the first one. Worked: opens the list of appointments, toast variant="success" "Appointment added" / "4 appointments added". Failed: the Alert above -->
+      <!-- rule: always active; the live page keeps it disabled without saying what is missing -->
+      <button class="btn btn--primary" type="button" id="add">Add appointment</button>
+    </aside>
+  </div>
+
+  <!-- ui-next: ConfirmDialog | title "Leave without adding?", text "What you entered here will be lost.", buttons "Keep editing" and "Leave" -->
+  <!-- state: "Leaving": a link, a tab or Back was pressed after something was entered. The live page shows the browser's own question; closing the browser tab still does -->
+  <div class="dlg" id="leave" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="lv-t" aria-describedby="lv-d"><h2 id="lv-t">Leave without adding?</h2><p id="lv-d">What you entered here will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--primary" type="button" id="lv-go">Leave</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
+  var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  // name, minutes, most students in a group (0 = one-on-one), reasons, reason required
+  var SVC = [["Academic Difficulty", 45, 0, ["Low grade", "Attendance", "Personal circumstances"], 1], ["Advising", 30, 0], ["Change of Major", 60, 0], ["Degree Planning", 30, 0], ["Education Plan", 30, 0], ["First-Year Planning Group", 60, 30], ["General", 15, 0], ["Graduation", 30, 0], ["Outreach", 30, 0], ["Probation", 30, 0], ["Study Skills Group", 60, 8]];
+  var STU = [["Milo Bennett", "10049381", "Dana Whitfield", "Biology BS"], ["Priya Raman", "20417702", "Dana Whitfield", "Computer Science BS"], ["Elena Marsh", "20418836", "Dana Whitfield", "Biology BS"], ["Tomas Okafor", "20419346", "Leah Novak", "History BA"], ["Hannah Brandt", "20416581", "", "Nursing BSN"], ["Maximiliana Featherstonehaugh-Montgomery", "20421075", "", "Interdisciplinary Studies in Public Health and Policy"], ["Owen Castellano", "20418220", "Leah Novak", "Economics BA"], ["Marisol Vega", "20422614", "Dana Whitfield", "Psychology BA"]];
+  "Noah Lindqvist,Amara Diallo,Joel Pereira,Sofia Kaminski,Caleb Thornton,Yuki Tanabe,Ruth Adeyemi,Felix Moreau,Ingrid Solberg,Darius Webb,Clara Nunes,Isaac Rowe,Mina Farouk,Leo Hartmann,Grace Osei,Victor Salas".split(",").forEach(function (n, i) { STU.push([n, String(20423010 + i * 37), i % 3 ? "Dana Whitfield" : "", ["Biology BS", "History BA", "Business BS"][i % 3]]); });
+  var LOC = ["In person · Library, Room 214", "Phone · 555-010-0142", "Virtual · https://meet.psu.example/advising"];
+  var CLASH = { "2027-01-18": "h", "2027-01-28": "a", "2027-02-11": "c", "2027-02-15": "h", "2027-03-09": "c", "2027-03-16": "a", "2027-03-31": "h" }, KIND = { o: "Appointment", c: "On your calendar or teaching", h: "Holiday or exam", a: "Another appointment or session", s: "Skipped" };
+  var HUE = ["blue", "green", "magenta", "teal", "violet"], TODAY = "2027-01-11", f, dirty = false, goto = "";
+  function D(s) { var p = s.split("-"); return new Date(+p[0], p[1] - 1, +p[2]); }
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function plus(s, n) { var d = D(s); d.setDate(d.getDate() + n); return iso(d); }
+  function long(s) { var d = D(s); return DAY[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate(); }
+  function short(s) { var d = D(s); return DAY[d.getDay()].slice(0, 3) + ", " + MON[d.getMonth()].slice(0, 3) + " " + d.getDate() + ", " + d.getFullYear(); }
+  function hm(m) { var h = Math.floor(m / 60); return (h % 12 || 12) + ":" + ("0" + m % 60).slice(-2) + (h < 12 ? " AM" : " PM"); }
+  function fresh() { return { svc: -1, multi: false, who: [], q: "", tab: "open", day: "", time: null, loc: 0, reason: "", rep: false, name: "", dur: 30, unit: "week", every: 1, dows: [], ends: "after", count: 4, until: "", skip: {}, view: "2027-01-01", dview: "2027-01-01", uview: "2027-01-01", pview: "", all: false, bad: false }; }
+  function sv() { return SVC[f.svc]; }
+  function err(on, m) { return on ? '<p class="err">' + ic("err") + "<span>" + m + "</span></p>" : ""; }
+  function req() { return '<span class="req" aria-hidden="true">*</span>'; }
+  function av(n) { var i = STU.map(function (s) { return s[0]; }).indexOf(n); return '<span class="avatar av-' + HUE[i % 5] + '" aria-hidden="true">' + n.split(" ").map(function (x) { return x[0]; }).slice(0, 2).join("") + "</span>"; }
+  function sel(id, lab, val, ph, opts, o) { o = o || {}; return '<div class="pos"><button class="select' + (o.bad ? " is-invalid" : "") + '" type="button" id="' + id + 'b" aria-labelledby="' + lab + " " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '">' + (o.icon ? ic(o.icon) : "") + '<span class="' + (val ? "" : "ph") + '">' + esc(val || ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" aria-labelledby="' + lab + '" id="' + id + '" hidden>' + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '"><span>' + esc(x) + "</span>" + ic("check").replace("<svg", '<svg class="tick"') + "</button>"; }).join("") + "</div></div>"; }
+  function slots(day) { var d = D(day).getDay(), out = [], len = sv()[1]; if (SM.state === "no-times" || d === 0 || d === 6 || CLASH[day] || day < TODAY || day > plus(TODAY, 13)) return out; for (var m = 540; m + len <= 1020; m += Math.max(len, 30)) if ((m < 720 || m >= 780) && (m * 7 + D(day).getDate() * 13 + len) % 5) out.push(m); return out; }
+  // DS Calendar: one month
+  function month(first, o) { var d = D(first), y = d.getFullYear(), m = d.getMonth(), n = new Date(y, m + 1, 0).getDate(), h = ""; for (var i = 0; i < d.getDay(); i++) h += "<i></i>"; for (i = 1; i <= n; i++) h += o.day(iso(new Date(y, m, i)), i);
+    return '<div class="cal"><div class="cal__h">' + (o.prev ? '<button class="iconbtn" type="button" aria-label="Previous month" data-nav="' + o.nav + ',-1"' + (o.noPrev ? " disabled" : "") + ">" + ic("chevL") + "</button>" : '<span class="cal__sp"></span>') + "<span>" + MON[m] + " " + y + "</span>" + (o.next ? '<button class="iconbtn" type="button" aria-label="Next month" data-nav="' + o.nav + ',1"' + (o.noNext ? " disabled" : "") + ">" + ic("chev") + "</button>" : '<span class="cal__sp"></span>') + '</div><div class="cal__g">' + ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(function (x) { return '<span class="cal__w">' + x + "</span>"; }).join("") + h + "</div></div>"; }
+  function dayBtn(s, i, attr, on, off) { return '<button class="cal__d' + (on ? " is-on" : "") + (s === TODAY ? " is-today" : "") + '" type="button" ' + attr + '="' + s + '" aria-label="' + long(s) + '" aria-pressed="' + on + '"' + (off ? " disabled" : "") + ">" + i + "</button>"; }
+  function datef(id, lab, val, attr, view, min, o) { o = o || {}; return '<div class="pos"><button class="select' + (o.bad ? " is-invalid" : "") + '" type="button" id="' + id + 'b" aria-labelledby="' + lab + " " + id + 'b" aria-expanded="false" aria-controls="' + id + '"' + (o.off ? " disabled" : "") + ">" + ic("cal") + '<span class="' + (val ? "" : "ph") + '">' + (val ? short(val) : "Select date") + "</span>" + ic("chevD") + '</button><div class="popover calpop" id="' + id + '" hidden>' + month(f[view], { nav: view, prev: 1, next: 1, noPrev: f[view] <= "2027-01-01", day: function (s, i) { return dayBtn(s, i, attr, s === val, s < min); } }) + "</div></div>"; }
+
+  // ---- parts of the form
+  function pSvc() { $("#p-svc").innerHTML = '<h2>Service and students</h2><div class="field"><span class="lbl" id="l-svc">Service' + req() + "</span>" + sel("d-svc", "l-svc", f.svc < 0 ? "" : label(f.svc), "Choose a service", SVC.map(function (_, i) { return label(i); }), { bad: f.bad && f.svc < 0 }) + err(f.bad && f.svc < 0, "Choose a service.") + "</div>"; }
+  function label(i) { return SVC[i][0] + " · " + SVC[i][1] + " min"; }
+  function rows() {
+    var q = f.q.trim().toLowerCase(), max = f.multi ? sv()[2] : 1; if (!q) return '<div class="empty"><span>Type a name or student ID</span></div>';
+    var r = STU.filter(function (s) { return (s[0] + " " + s[1]).toLowerCase().indexOf(q) >= 0; }); if (!r.length) return '<div class="empty"><span>No students found</span></div>';
+    return r.map(function (s) { var on = f.who.indexOf(s[0]) >= 0; return '<button class="opt" type="button" role="option" data-stu="' + esc(s[0]) + '" aria-selected="' + on + '"' + (f.multi && !on && f.who.length >= max ? " disabled" : "") + ">" + av(s[0]) + '<span class="two"><span>' + esc(s[0]) + '</span><span class="t2">' + s[1] + "</span></span>" + ic("check").replace("<svg", '<svg class="tick"') + "</button>"; }).join("");
+  }
+  function pStu() {
+    var g = f.svc >= 0 && sv()[2], bad = f.bad && !f.who.length;
+    $("#p-stu").innerHTML = '<div class="field" role="radiogroup" aria-labelledby="l-who"><span class="lbl" id="l-who">Who is coming</span><div class="rrow"><label class="crow"><input type="radio" name="who" value="1"' + (f.multi ? "" : " checked") + ' /><span>One student</span></label><label class="crow' + (g ? "" : " is-off") + '"><input type="radio" name="who" value="2"' + (f.multi ? " checked" : "") + (g ? "" : " disabled") + ' /><span>Several students<span class="t2">' + (g ? "Up to " + g + " in this service." : f.svc < 0 ? "Choose a service first." : "This service is one-on-one.") + "</span></span></label></div></div>" +
+      '<div class="field"><span class="lbl" id="l-stu">' + (f.multi ? "Students" : "Student") + req() + (f.multi ? ' <span class="t2 num" style="font-weight:400">' + f.who.length + " of " + g + "</span>" : "") + '</span><div class="pos"><button class="select' + (bad ? " is-invalid" : "") + '" type="button" id="stu-b" aria-labelledby="l-stu stu-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="d-stu"><span class="' + (!f.multi && f.who.length ? "" : "ph") + '">' + (!f.multi && f.who.length ? esc(f.who[0]) : f.multi && f.who.length ? "Add another student" : "Find a student") + "</span>" + ic("chevD") + '</button><div class="listbox pick" id="d-stu" aria-multiselectable="true" hidden><div class="search">' + ic("search") + '<input type="text" id="stu-q" autocomplete="off" aria-label="Name or student ID" placeholder="Name or student ID" value="' + esc(f.q) + '" /></div><div class="pick__l" role="listbox" aria-labelledby="l-stu" id="stu-l">' + rows() + "</div></div></div>" + err(bad, "Choose a student.") + "</div>" + chosen();
+  }
+  function chosen() {
+    if (!f.who.length) return "";
+    if (!f.multi) { var s = STU.filter(function (x) { return x[0] === f.who[0]; })[0]; return '<div class="stu">' + av(s[0]) + "<div><p><b>" + esc(s[0]) + '</b> <span class="t2">' + s[1] + '</span></p><p class="t2">' + (s[2] ? "Assigned advisor: " + esc(s[2]) : "No assigned advisor") + " · " + esc(s[3]) + "</p></div></div>"; }
+    return '<div class="stus' + (f.who.length > 5 ? " stus--many" : "") + '">' + f.who.map(function (n) { var s = STU.filter(function (x) { return x[0] === n; })[0]; return '<div class="stu">' + av(n) + "<div><p><b>" + esc(n) + '</b></p><p class="t2">' + s[1] + " · " + esc(s[3]) + '</p></div><button class="iconbtn" type="button" data-unstu="' + esc(n) + '" aria-label="Remove ' + esc(n) + '">' + ic("x") + "</button></div>"; }).join("") + "</div>";
+  }
+  function noLoc() { return f.tab === "own" && f.time !== null && (f.time < 480 || f.time >= 1020); }
+  function pTime() {
+    var h = '<h2>' + (f.rep ? "First appointment" : "Time") + "</h2>", k = SM.state;
+    if (f.svc < 0) { $("#p-time").innerHTML = h + '<div class="empty" style="padding:8px 0"><span>Choose a service first</span></div>'; return; }
+    h += '<div class="seg" role="tablist" aria-label="How to choose the time"><button class="tab" type="button" role="tab" data-tt="open" aria-selected="' + (f.tab === "open") + '">Open times</button><button class="tab" type="button" role="tab" data-tt="own" aria-selected="' + (f.tab === "own") + '">Another time</button></div>';
+    if (f.tab === "open") {
+      var days = []; for (var i = 0; i < 14; i++) if (slots(plus(TODAY, i)).length) days.push(plus(TODAY, i));
+      if (k === "loading-times") h += '<div class="ot" aria-busy="true" aria-label="Loading your open times"><span class="sk" style="width:252px;height:240px;border-radius:8px"></span><div><span class="sk" style="width:60%"></span><span class="sk" style="width:100%;height:40px;border-radius:8px"></span><span class="sk" style="width:100%;height:40px;border-radius:8px"></span></div></div>';
+      else if (k === "error-times") h += '<div class="errst" style="padding:16px 0"><p class="errst__t">Couldn\'t load your open times</p><p class="errst__m">You can still pick another time.</p><button class="btn" type="button" data-retry>Try again</button></div>';
+      else if (!days.length) h += '<div class="empty" style="padding:8px 0"><span>No open times in the next 14 days. Use Another time.</span></div>';
+      else h += '<div class="ot">' + month(f.view, { nav: "view", prev: 1, next: 1, noPrev: 1, noNext: 1, day: function (s, i) { return dayBtn(s, i, "data-day", s === f.day, days.indexOf(s) < 0); } }) + '<div class="ot__t">' + (f.day ? "<h3>" + long(f.day) + '</h3><div class="tiles" role="radiogroup" aria-label="Times on ' + long(f.day) + '">' + slots(f.day).map(function (m) { return '<label class="tile"><input type="radio" name="slot" value="' + m + '"' + (m === f.time ? " checked" : "") + " /><span>" + hm(m) + "</span></label>"; }).join("") + "</div>" : '<div class="empty"><span>Choose a day to see its times</span></div>') + "</div></div>";
+      h += err(f.bad && f.time === null, "Choose a time.");
+    } else {
+      var T = []; for (var m = 420; m <= 1260; m += 15) T.push(hm(m));
+      h += '<div class="dt"><div class="field"><span class="lbl" id="l-date">Date' + req() + "</span>" + datef("d-date", "l-date", f.day, "data-own", "dview", TODAY, { bad: f.bad && !f.day }) + err(f.bad && !f.day, "Choose a date.") + '</div><div class="field"><span class="lbl" id="l-tm">Time' + req() + "</span>" + sel("d-tm", "l-tm", f.time === null ? "" : hm(f.time), "Select time", T, { icon: "clock", bad: f.bad && f.time === null }) + err(f.bad && f.time === null, "Choose a time.") + '</div></div><p class="hint">For a time outside your open hours. Notice rules, blocked and out-of-office time, and conflicts still apply.</p>';
+    }
+    if (f.day && f.time !== null) h += noLoc() ? '<div class="alert alert--warn" role="status" id="noloc" tabindex="-1">' + ic("warn") + "<div><p><b>No location for this time</b></p><p>Your hours at this time don't include a way of meeting with a default location. Choose another time, or ask an administrator to set a department default.</p></div></div>" :
+      '<div class="field" role="radiogroup" aria-labelledby="l-loc"><span class="lbl" id="l-loc">Location' + req() + '</span><div class="rgroup">' + LOC.map(function (l, i) { return '<label class="crow"><input type="radio" name="loc" value="' + i + '"' + (i === f.loc ? " checked" : "") + ' /><span style="overflow-wrap:anywhere">' + esc(l) + "</span></label>"; }).join("") + "</div></div>";
+    if (sv()[3]) h += '<div class="field"><span class="lbl" id="l-rs">Reason' + req() + "</span>" + sel("d-rs", "l-rs", f.reason, "Choose a reason", sv()[3], { bad: f.bad && !f.reason }) + err(f.bad && !f.reason, "Choose a reason.") + "</div>";
+    $("#p-time").innerHTML = h;
+  }
+  function step(k, lab, off, bad) { return '<span class="stepin' + (off ? " is-off" : "") + (bad ? " is-invalid" : "") + '"><button type="button" data-step="' + k + ',-1" aria-label="' + lab + ', less"' + (off ? " disabled" : "") + '>−</button><input type="number" inputmode="numeric" min="1" data-n="' + k + '" aria-label="' + lab + '" value="' + f[k] + '"' + (off ? " disabled" : "") + ' /><button type="button" data-step="' + k + ',1" aria-label="' + lab + ', more"' + (off ? " disabled" : "") + ">+</button></span>"; }
+  function okn(k) { return /^\d+$/.test(String(f[k])) && +f[k] >= 1; }
+  // every date of the series, skipped ones included; at most 100
+  function dates() {
+    if (!f.day || f.time === null) return []; if (!f.rep) return [f.day]; if (!okn("every") || (f.ends === "after" && !okn("count")) || (f.ends === "on" && !f.until) || (f.unit === "week" && !f.dows.length)) return [];
+    var out = [], ev = +f.every, max = f.ends === "after" ? Math.min(+f.count, 100) : 100, w0 = D(f.day).getDay();
+    for (var i = 0; i < 3700 && out.length < max; i++) { var s = plus(f.day, i); if (f.ends === "on" && s > f.until) break; if (f.unit === "day" ? i % ev === 0 : f.dows.indexOf(D(s).getDay()) >= 0 && Math.floor((i + w0) / 7) % ev === 0) out.push(s); }
+    return out;
+  }
+  function words() { var n = +f.every, d = f.dows.slice().sort().map(function (x) { return DAY[x]; }), on = d.length > 1 ? d.slice(0, -1).join(", ") + " and " + d[d.length - 1] : d[0]; return (f.unit === "day" ? (n > 1 ? "Every " + n + " days" : "Every day") : n > 1 ? "Every " + n + " weeks on " + on : "Every " + on) + (f.ends === "on" ? (f.until ? " until " + short(f.until) : "") : ", " + f.count + (+f.count === 1 ? " time" : " times")); }
+  function pRep() {
+    var ready = f.day && f.time !== null, h = '<h2>Repeat</h2><label class="crow' + (ready ? "" : " is-off") + '"><input type="checkbox" id="rep"' + (f.rep ? " checked" : "") + (ready ? "" : " disabled") + ' /><span>Repeat this appointment' + (ready ? "" : '<span class="t2">Choose the first time above.</span>') + "</span></label>";
+    if (f.rep && ready) h += '<div class="field"><label for="sname">Series name <span class="t2" style="font-weight:400">(optional)</span></label><div class="tf"><input id="sname" type="text" placeholder="For example, Weekly check-ins" value="' + esc(f.name) + '" /></div></div>' +
+      '<div class="dt"><div class="field" role="radiogroup" aria-labelledby="l-un"><span class="lbl" id="l-un">Repeats</span><div class="rrow" style="min-height:40px;align-items:center"><label class="crow"><input type="radio" name="unit" value="week"' + (f.unit === "week" ? " checked" : "") + ' /><span>Weekly</span></label><label class="crow"><input type="radio" name="unit" value="day"' + (f.unit === "day" ? " checked" : "") + ' /><span>Daily</span></label></div></div>' +
+      '<div class="field"><span class="lbl">Every</span><div class="num-u">' + step("every", "Every", 0, !okn("every")) + '<span id="ev-u">' + unitWord() + "</span></div>" + err(!okn("every"), "Enter a whole number, 1 or more.") + "</div></div>" +
+      (f.unit === "week" ? '<div class="field" role="group" aria-labelledby="l-on"><span class="lbl" id="l-on">On</span><div class="dows">' + DAY.map(function (d, i) { return '<label class="tile"><input type="checkbox" data-dow="' + i + '" aria-label="' + d + '"' + (f.dows.indexOf(i) >= 0 ? " checked" : "") + " /><span>" + d.slice(0, 3) + "</span></label>"; }).join("") + "</div>" + err(!f.dows.length, "Choose at least one day.") + "</div>" : "") +
+      '<div class="dt"><div class="field" role="radiogroup" aria-labelledby="l-end"><span class="lbl" id="l-end">Ends</span><div class="ends"><div><label class="crow"><input type="radio" name="ends" value="after"' + (f.ends === "after" ? " checked" : "") + ' /><span>After</span></label><span class="num-u">' + step("count", "Number of appointments", f.ends !== "after", f.ends === "after" && !okn("count")) + '<span class="t2">appointments</span></span></div><div><label class="crow"><input type="radio" name="ends" value="on"' + (f.ends === "on" ? " checked" : "") + ' /><span id="l-ud">On date</span></label>' + datef("d-un", "l-ud", f.until, "data-until", "uview", plus(f.day, 1), { off: f.ends !== "on", bad: f.bad && f.ends === "on" && !f.until }) + "</div></div>" + err(f.ends === "after" && !okn("count"), "Enter a whole number, 1 or more.") + err(f.bad && f.ends === "on" && !f.until, "Choose a date after the first appointment.") + '</div><div class="field"><span class="lbl">Length</span><div class="num-u">' + step("dur", "Length in minutes", 0, !okn("dur")) + "<span>minutes</span></div>" + err(!okn("dur"), "Enter a whole number, 1 or more.") + "</div></div>" + '<div id="prev"></div>';
+    $("#p-rep").innerHTML = h; prev();
+  }
+  function unitWord() { return f.unit + (+f.every === 1 ? "" : "s"); }
+  function prev() {
+    var el = $("#prev"); if (!el) return; var L = dates(); if (!L.length) { el.innerHTML = ""; return; }
+    var kept = L.filter(function (s) { return !f.skip[s]; }), bad = L.filter(function (s) { return CLASH[s]; }), nb = bad.filter(function (s) { return !f.skip[s]; }).length, ns = L.length - kept.length, first = L[0].slice(0, 8) + "01", lastM = L[L.length - 1].slice(0, 8) + "01"; if (!f.pview || f.pview < first || f.pview > lastM) f.pview = first;
+    var one = window.innerWidth < 768, nx = iso(new Date(D(f.pview).getFullYear(), D(f.pview).getMonth() + 1, 1)), used = {};
+    L.forEach(function (s) { used[f.skip[s] ? "s" : CLASH[s] || "o"] = 1; });
+    function day(s, i) { var on = L.indexOf(s) >= 0, k = on ? (f.skip[s] ? "s" : CLASH[s] || "o") : ""; return '<button class="cal__d' + (k === "o" ? " is-on" : k ? " k-" + k : "") + '" type="button"' + (on ? ' data-skip="' + s + '" aria-pressed="' + !f.skip[s] + '"' : " disabled") + ' aria-label="' + long(s) + (on ? ", " + KIND[k].toLowerCase() : "") + '">' + i + "</button>"; }
+    var show = f.all ? bad : bad.slice(0, 5);
+    el.innerHTML = '<div class="prev"><div><h3>' + words() + '</h3><p class="t2">Click a date to leave it out.</p></div><div class="prev__m">' + month(f.pview, { nav: "pview", prev: 1, noPrev: f.pview <= first, next: one, noNext: f.pview >= lastM, day: day }) + (one ? "" : month(nx, { nav: "pview", next: 1, noNext: nx >= lastM, day: day })) + '</div><ul class="leg">' + ["o", "c", "h", "a", "s"].filter(function (k) { return used[k]; }).map(function (k) { return '<li><i class="k-' + k + '"></i>' + KIND[k] + "</li>"; }).join("") + "</ul>" +
+      (bad.length ? '<div><p style="padding-bottom:8px"><b>' + (nb ? nb + (nb === 1 ? " date has a conflict" : " dates have a conflict") : "Dates with a conflict are skipped") + '</b><br /><span class="t2">They are added anyway unless you skip them.</span></p><ul class="clash">' + show.map(function (s) { return '<li><span class="two"><span>' + short(s) + '</span><span class="t2">' + KIND[CLASH[s]] + '</span></span><button class="btn btn--sm" type="button" data-skip="' + s + '" aria-label="' + (f.skip[s] ? "Keep " : "Skip ") + long(s) + '">' + (f.skip[s] ? "Keep" : "Skip") + "</button></li>"; }).join("") + "</ul>" + (bad.length > 5 && !f.all ? '<button class="linkbtn" type="button" id="allc" style="margin-top:8px">Show all ' + bad.length + "</button>" : "") + "</div>" : "") + "</div>";
+  }
+  function sum() {
+    var L = dates().filter(function (s) { return !f.skip[s]; }), n = L.length, ready = f.day && f.time !== null, no = '<dd class="none">Not chosen yet</dd>', dur = f.rep && okn("dur") ? +f.dur : f.svc < 0 ? 0 : sv()[1], all = dates().length, bad = L.filter(function (s) { return CLASH[s]; }).length;
+    function row(t, v) { return "<div><dt>" + t + "</dt>" + (v ? "<dd>" + v + "</dd>" : no) + "</div>"; }
+    $("#s-dl").innerHTML = row(f.multi ? "Students" : "Student", f.who.length > 3 ? f.who.length + " students" : f.who.map(esc).join("<br />")) + row("Service", f.svc < 0 ? "" : esc(sv()[0]) + " · " + dur + " min") + row(f.rep ? "First appointment" : "When", ready ? short(L[0] || f.day) + "<br />" + hm(f.time) + " – " + hm(f.time + dur) : "") + row("Location", ready ? (noLoc() ? "None for this time" : esc(LOC[f.loc])) : "") + (f.svc >= 0 && sv()[3] ? row("Reason", esc(f.reason)) : "") + (f.rep && ready && all ? row("Repeats", words() + (all - n || bad ? '<br /><span class="t2" style="font-weight:400">' + [bad ? bad + " with a conflict" : "", all - n ? all - n + " skipped" : ""].filter(Boolean).join(" · ") + "</span>" : "")) : "");
+    $("#add").textContent = f.rep && ready && n > 1 ? "Add " + n + " appointments" : "Add appointment";
+  }
+  function draw() { pSvc(); pStu(); pTime(); pRep(); sum(); }
+  function first() { for (var i = 0; i < 14; i++) if (slots(plus(TODAY, i)).length) return plus(TODAY, i); return ""; }
+  function setSvc(i) { var keep = f.who, rep = f.rep; f.svc = i; f.day = ""; f.time = null; f.loc = 0; f.reason = ""; f.skip = {}; f.dur = SVC[i][1]; f.rep = rep; if (!SVC[i][2]) { f.multi = false; f.who = keep.slice(0, 1); } if (f.tab === "open") setTime(first(), null); }
+  function setTime(day, t) { if (day !== f.day) { f.skip = {}; f.pview = ""; if (day) f.dows = [D(day).getDay()]; f.until = f.until > day ? f.until : ""; } f.day = day; f.time = t; }
+  function touch() { dirty = true; }
+
+  // ---- behaviour
+  document.addEventListener("pick", function (e) {
+    var id = e.target.id, o = e.detail; touch();
+    if (id === "d-svc") { setSvc($$(".opt", e.target).indexOf(o)); draw(); $("#d-svcb").focus(); }
+    if (id === "d-tm") { f.time = 420 + 15 * $$(".opt", e.target).indexOf(o); pTime(); pRep(); sum(); $("#d-tmb").focus(); }
+    if (id === "d-rs") { f.reason = o.textContent; pTime(); sum(); $("#d-rsb").focus(); }
+    if (id === "d-stu") { var n = o.getAttribute("data-stu"), at = f.who.indexOf(n); if (!f.multi) { f.who = [n]; f.q = ""; pStu(); $("#stu-b").focus(); } else { if (at < 0) f.who.push(n); else f.who.splice(at, 1); pStu(); openStu(); } sum(); }
+  });
+  function openStu() { var p = $("#d-stu"); p.hidden = false; $("#stu-b").setAttribute("aria-expanded", "true"); $("#stu-q").focus({ preventScroll: true }); }
+  document.addEventListener("input", function (e) {
+    var t = e.target, k; if (!t.closest("#form")) return;
+    if (t.id === "stu-q") { f.q = t.value; $("#stu-l").innerHTML = rows(); return; } touch();
+    if (t.id === "sname") f.name = t.value;
+    if ((k = t.getAttribute("data-n"))) { f[k] = t.value; f.pview = ""; if (k === "every") $("#ev-u").textContent = unitWord(); prev(); sum(); }
+  });
+  document.addEventListener("change", function (e) {
+    var t = e.target; if (!t.closest("#form")) return;
+    if (t.name === "who") { f.multi = t.value === "2"; if (!f.multi) f.who = f.who.slice(0, 1); pStu(); sum(); refocus('[name="who"]:checked'); }
+    if (t.name === "slot") { f.time = +t.value; pTime(); pRep(); sum(); refocus('[name="slot"]:checked'); }
+    if (t.name === "loc") { f.loc = +t.value; sum(); }
+    if (t.id === "rep") { f.rep = t.checked; if (f.rep && !f.dows.length) f.dows = [D(f.day).getDay()]; pTime(); pRep(); sum(); refocus("#rep"); }
+    if (t.name === "unit" || t.name === "ends") { f[t.name] = t.value; f.pview = ""; if (f.ends === "on" && !f.until) { f.until = plus(f.day, 120); f.uview = f.until.slice(0, 8) + "01"; } pRep(); sum(); refocus('[name="' + t.name + '"]:checked'); }
+    if (t.hasAttribute("data-dow")) { var i = +t.getAttribute("data-dow"), a = f.dows.indexOf(i); if (a < 0) f.dows.push(i); else f.dows.splice(a, 1); f.pview = ""; pRep(); sum(); refocus('[data-dow="' + i + '"]'); }
+    if (t.hasAttribute("data-n")) { pRep(); }
+  });
+  function refocus(s) { var e = $(s); if (e) e.focus({ preventScroll: true }); }
+  document.addEventListener("click", function (e) {
+    var t = e.target, b, v;
+    if (t.closest("#stu-b") && !$("#d-stu").hidden) $("#stu-q").focus({ preventScroll: true });
+    if ((b = t.closest("[data-unstu]"))) { f.who = f.who.filter(function (n) { return n !== b.getAttribute("data-unstu"); }); pStu(); sum(); $("#stu-b").focus(); }
+    if ((b = t.closest("[data-tt]"))) { v = b.getAttribute("data-tt"); if (v !== f.tab) { f.tab = v; setTime(v === "open" ? first() : "", null); pTime(); pRep(); sum(); } refocus('[data-tt="' + v + '"]'); }
+    if ((b = t.closest("[data-day]"))) { touch(); v = b.getAttribute("data-day"); setTime(v, null); pTime(); pRep(); sum(); refocus('[data-day="' + v + '"]'); }
+    if ((b = t.closest("[data-own]"))) { touch(); setTime(b.getAttribute("data-own"), f.time); pTime(); pRep(); sum(); $("#d-dateb").focus(); }
+    if ((b = t.closest("[data-until]"))) { f.until = b.getAttribute("data-until"); f.pview = ""; pRep(); sum(); $("#d-unb").focus(); }
+    if ((b = t.closest("[data-nav]"))) { v = b.getAttribute("data-nav").split(","); var d = D(f[v[0]]); f[v[0]] = iso(new Date(d.getFullYear(), d.getMonth() + +v[1], 1)); if (v[0] === "pview") prev(); else { var id = v[0] === "dview" ? "d-date" : "d-un"; if (v[0] === "dview") pTime(); else pRep(); $("#" + id).hidden = false; $("#" + id + "b").setAttribute("aria-expanded", "true"); } refocus('[data-nav="' + v + '"]:not(:disabled)'); }
+    if ((b = t.closest("[data-skip]"))) { v = b.getAttribute("data-skip"); if (f.skip[v]) delete f.skip[v]; else f.skip[v] = 1; var inList = b.classList.contains("btn"); prev(); sum(); refocus((inList ? ".clash " : ".cal ") + '[data-skip="' + v + '"]'); }
+    if (t.closest("#allc")) { f.all = true; prev(); }
+    if ((b = t.closest("[data-step]"))) { v = b.getAttribute("data-step").split(","); var by = v[0] === "dur" ? 5 : 1; f[v[0]] = Math.max(by, (parseInt(f[v[0]], 10) || 0) + by * v[1]); f.pview = ""; touch(); pRep(); sum(); refocus('[data-step="' + v + '"]'); }
+    if (t.closest("[data-retry]")) { SM.set("default"); f = fresh(); setSvc(1); draw(); }
+    if (t.closest("#add")) add();
+    if (t.closest("#lv-go")) location.href = goto || "sch-appointments.html";
+  });
+  // a link while something is entered asks first
+  document.addEventListener("click", function (e) { var a = e.target.closest("a[href]"); if (!a || !dirty || a.closest(".mk, .dlg") || !$("#form") || $("#form").hidden) return; e.preventDefault(); goto = a.getAttribute("href"); SM.open("leave"); }, true);
+  function add() {
+    var L = dates().filter(function (s) { return !f.skip[s]; }); f.bad = true; $("#s-err").hidden = true;
+    var wrong = f.svc < 0 || !f.who.length || !f.day || f.time === null || noLoc() || (sv()[3] && !f.reason) || (f.rep && (!L.length || !okn("dur")));
+    if (wrong) { draw(); var x = $("#form .is-invalid, #form .err, #noloc"); if (x) { (x.querySelector && x.querySelector("input") || x).focus(); x.scrollIntoView({ block: "center" }); } return; }
+    if (SM.state === "error-saving") { $("#s-err").hidden = false; return; }
+    dirty = false; SM.toast(L.length > 1 ? L.length + " appointments added" : "Appointment added"); setTimeout(function () { location.href = "sch-appointments.html"; }, 1200);
+  }
+  var wide; window.addEventListener("resize", function () { var w = innerWidth < 768; if (w !== wide) { wide = w; prev(); } });
+  SM.onState(function (k) {
+    f = fresh(); dirty = false; goto = ""; wide = innerWidth < 768; $("#s-err").hidden = true;
+    if (/ready|repeating|conflicts|leave|error-saving/.test(k)) { setSvc(1); f.who = ["Milo Bennett"]; setTime("2027-01-13", 600); dirty = true; }
+    if (k === "ready" || k === "leave" || k === "error-saving") f.time = slots("2027-01-13")[1];
+    if (/repeating|conflicts/.test(k)) { f.tab = "own"; f.rep = true; f.name = "Weekly check-ins"; }
+    if (k === "conflicts") { f.name = "Daily check-ins"; f.unit = "day"; f.ends = "on"; f.until = "2027-04-02"; f.uview = "2027-04-01"; f.skip["2027-01-18"] = 1; }
+    if (/^(custom|no-location)$/.test(k)) { setSvc(1); f.who = ["Priya Raman"]; f.tab = "own"; setTime("2027-01-14", k === "custom" ? 495 : 1110); }
+    if (k === "group") { setSvc(10); f.multi = true; f.who = ["Milo Bennett", "Priya Raman", "Hannah Brandt"]; setTime("2027-01-13", null); f.time = slots("2027-01-13")[0]; }
+    if (k === "many") { setSvc(5); f.multi = true; f.who = STU.map(function (s) { return s[0]; }); setTime("2027-01-14", null); f.time = slots("2027-01-14")[0]; }
+    if (k === "recurring-link") f.rep = true;
+    if (/no-times|loading-times|error-times/.test(k)) { setSvc(1); f.who = ["Milo Bennett"]; }
+    if (k === "find-student") { setSvc(1); f.q = "mar"; } if (k === "no-student") { setSvc(1); f.q = "zimmer"; }
+    if (k === "errors") { setSvc(0); f.bad = true; }
+    draw(); if (/student$/.test(k)) openStu(); if (k === "leave") SM.open("leave"); if (k === "error-saving") $("#s-err").hidden = false;
+  });
+})();

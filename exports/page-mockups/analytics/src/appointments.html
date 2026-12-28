@@ -1,0 +1,258 @@
+@@meta
+{ "title": "Scheduling appointments", "back": ["home", "Back to Analytics"], "states": [["default","Charts"],["records","Records"],["filtered","Filters set"],["date","Date range open"],["expanded","Chart enlarged"],["long","Long names"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-chart","One chart failed"]] }
+
+@@note
+<!--
+PAGE: Analytics, Scheduling appointments
+FOR: advising directors, department leads and administrators
+PURPOSE: Shows how many appointments there were, how they ended, when students come and who carries the work, and lists the records behind the numbers.
+LOOKS LIKE: every number, chart, filter, column and export of the live "Scheduling – Appointments" page, in a new order: the total and its weekly line first, then results, timing, workload. The live page answers most questions with a ring chart; here comparisons are ranked bars. All data is invented; the numbers, charts and records of this mockup are counted from one set of sample appointments, so they always agree.
+MERGED FROM THE LIVE PAGE (nothing dropped):
+  - "Total" and "Weekly Trend": one box beside the weekly line ("Count by Week").
+  - "Completed" and "Completed - Trend", "No Shows" and "No Shows - Trend": one box each, the week in its last line.
+  - "Documentation Gap", "Completed, No Engagement", "Cancelled After Complete": the list "Do any records need checking?".
+  - "Count by Advisor" and "Appointments in <month>": one chart with a switch.
+URL: /arm/ui/analytics/scheduling-appointments. The live address does not change with filters or tabs (OPEN QUESTIONS 1).
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, today's date (the range starts as the last 90 days).
+DATA:
+  - Numbers and charts: /armx/analytics/api/scheduling-appointments/dashboard (seen on the live page). Filter choices: /armx/analytics/api/scheduling-appointments/filter-options (seen). Rows of the Records view: not checked (OPEN QUESTIONS 2).
+  - "Prior period" = the same number of days just before the chosen range.
+ACTIONS: switch between Charts and Records; change the date range and filters; open a chart larger with its numbers; switch the advisor chart to one month; choose columns, sort and page the records; open an appointment or a student; export a PDF (Charts) or a CSV (Records).
+CHART LIBRARY: Recharts, which the live app already bundles (the live charts here are drawn by hand). Each chart's note names the Recharts chart and the props that matter. Colours: the DS chart palette (chart-series 1 to 8); completed, no-show, cancelled use the state colours; the heatmap uses one blue from light to dark.
+ITEMS:
+  - Chart card: a question as the title, one line with the unit, the chart, and a button that opens it larger with every number in a table. The table is the accessible alternative of the chart.
+  - Chart tooltip: DS Tooltip surface; the name on top, then the value in bold with its unit. It follows the pointer and, on line and column charts, the arrow keys.
+  - Change pill: the difference from the prior period with an up or down arrow. Green or red only where more is clearly better or worse (Completed, Attended: more is better; No-shows and the three checks: more is worse); grey for the total.
+  - Status words: Completed, Upcoming, Past, Cancelled, No-show. Badge tones in the Records view: success, primary, neutral, warning, danger.
+OPEN QUESTIONS:
+  1. Should the date range, filters and the open view be kept in the address, so a view can be shared?
+  2. Which call fills the Records view, and does it sort and page on the server.
+  3. "Weekly Trend": the live help text says "the most recent full week", but the live page shows the current week "so far" and compares it with a whole week. Which one is right? The mockup names the week it counts and draws an unfinished week with a dashed line.
+  4. Back: the live page goes back to the Activity overview, also when you came from the catalog. The mockup goes to the catalog.
+  5. "Completed, no engagement" and "Cancelled after complete": the live help text says the system now prevents both, so they can only be old records. Keep them for everyone, or only while they are not 0?
+  6. "Reason" in the records is always empty on the live page: reason for the visit or for the cancellation?
+  7. What the exported PDF looks like, and whether a long CSV is prepared in the background (not tried on the live page).
+  8. A future idea, not on the live page: clicking a bar could open the Records view already filtered to it.
+-->
+
+@@body
+  <h2 class="vh">Appointments</h2>
+  <!-- ui-next: Toolbar | the view switch on the left, the exports on the right -->
+  <div class="abar">
+    <!-- ui-next: SegmentedTabs | "Charts", "Records"; the live tabs are called Chart and Table -->
+    <!-- action: switches the view below; the filters stay as they are and count for both -->
+    <div class="seg" role="tablist" aria-label="View"><button class="tab" role="tab" type="button" data-tab="charts" id="t-charts" aria-selected="true">Charts</button><button class="tab" role="tab" type="button" data-tab="records" id="t-records" aria-selected="false">Records</button></div>
+    <div class="abar__end" data-hide="loading empty error-loading">
+      <!-- state: Records view -->
+      <!-- ui-next: Button | variant="outline", columns icon, "Columns"; opens a Popover with a CheckboxRow per column -->
+      <!-- action: shows or hides the column at once; Student is always shown -->
+      <!-- phone: icon only, aria-label "Columns" -->
+      <span class="pos" id="cols" hidden></span>
+      <!-- ui-next: Button | variant="outline", download icon; "Export PDF" in Charts, "Export CSV" in Records -->
+      <!-- action: downloads the view with the current range and filters. While it is prepared the button is disabled and says "Preparing…". Worked: toast variant="success" "Exported". Failed: toast variant="destructive" "Couldn't export. Try again." -->
+      <!-- phone: icon only, with the same words as aria-label -->
+      <button class="btn" type="button" id="exp" data-toast="Exported"><i data-ic="dl"></i><span class="hide-sm">Export PDF</span></button>
+    </div>
+  </div>
+
+  <!-- ui-next: Toolbar | the filters; one row that stays under the TopBar while the page scrolls -->
+  <!-- ui-next: none | needs a new component: DateRangePicker, a field-like button that opens a Popover with presets (Today, Yesterday, Last 7 days, Last 30 days, This month, Last month, This quarter, Last quarter), two months to click a first and last day in, Reset and Apply. It exists in hp-design (docs/date-range-picker.html) and on the live page -->
+  <!-- action: Apply loads the range; Reset puts back the last 90 days; closing without Apply changes nothing -->
+  <!-- ui-next: MultiSelectCombobox | Department ("All departments") and Meeting type ("All meeting types"), a search field on top when there are more than 7 choices -->
+  <!-- ui-next: SelectField | Status: All statuses, Cancelled, Completed, No-show, Past, Upcoming; one at a time, as on the live page -->
+  <!-- ui-next: Button | variant="outline", filter icon, "More filters": a Popover with Meeting mode and Campus (MultiSelectCombobox), Student (TextInput, a name or one or more IDs) and Advisor (TextInput, a name) -->
+  <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label. A filter that is set turns blue and shows its value, or its name and how many are chosen -->
+  <!-- action: every choice applies at once: the page keeps its numbers, dimmed, until the new ones arrive -->
+  <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set; keeps the date range -->
+  <!-- phone: not fixed while scrolling; the date range takes a full row, the filters stand two in a row; the calendar shows one month and the presets become a row that scrolls sideways -->
+  <div class="afil" id="fil" role="group" aria-label="Filters"></div>
+  <p class="vh" role="status" id="live"></p>
+
+  <!-- state: "Error loading", when the whole dashboard could not be loaded -->
+  <!-- ui-next: ErrorState | title "Couldn't load the appointments", message "Your filters are still set. Check your connection and try again.", onRetry: loads the same range and filters again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the appointments</p><p class="errst__m">Your filters are still set. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Empty", no appointments in the range: "No appointments in this period"; with filters set: "No appointments match these filters" -->
+  <!-- ui-next: EmptyState -->
+  <section class="card" id="none" hidden><div class="empty"><span></span></div></section>
+
+  <!-- ===== CHARTS ===== -->
+  <div id="v-charts" class="stack" role="tabpanel" aria-labelledby="t-charts">
+    <div class="agrid">
+      <!-- ui-next: Card + Stat | the total in the largest size, the change against the prior period, both periods as two thin bars (Progress; this one blue, the one before grey), and the last week under a line -->
+      <!-- ui-next: InfoButton | what the number means, one per number; texts from the live page -->
+      <!-- data: dashboard numbers "Total" and "Weekly Trend" -->
+      <!-- rule: the week line is hidden when the range is too short to hold two weeks -->
+      <!-- phone: above the chart, full width -->
+      <div class="s4 herowrap" id="hero"></div>
+      <!-- ui-next: Card -->
+      <!-- chart: Recharts AreaChart | Area type="monotone", 2px blue line over a light gradient; CartesianGrid horizontal only; ReferenceLine with the average, dashed; ReferenceDot with the busiest week; Tooltip; syncId="weeks" so the no-show chart points at the same week. An unfinished week is a second Area with a dashed line -->
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Open larger with the numbers: <title>"; on every chart card -->
+      <!-- action: opens a DialogWindow with the chart and a Table of all its numbers -->
+      <!-- state: while loading a SkeletonLine shape in every chart card; if one chart fails, only its card shows ErrorState "Couldn't load this chart", "The other charts are up to date. Try this one again."; with nothing to show an EmptyState names what is missing -->
+      <section class="card ch s8" id="weekly"><div class="ch__head"><div><h3>How many appointments each week?</h3><p>Appointments by the week they take place, starting Monday</p></div></div><div class="ch__body"></div></section>
+    </div>
+    <!-- ui-next: Card + Stat | three numbers with their change, their share of all appointments, and the last week -->
+    <!-- chart: Progress | the share as a thin bar under the number -->
+    <!-- data: "Completed" and "Completed - Trend"; "Attended"; "No Shows" and "No Shows - Trend" -->
+    <!-- phone: one under the other, joined into one block -->
+    <div id="kpis"></div>
+
+    <section class="asec"><div class="asec__h"><h2>Results</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | layout="vertical", one stacked row, a Bar per status with 2px between parts; the numbers are in the legend below -->
+        <!-- data: "Count by Status". Order never changes: Completed, Upcoming, Past, Cancelled, No-show -->
+        <!-- phone: the legend stands two or three in a row -->
+        <section class="card ch s7" id="status"><div class="ch__head"><div><h3>How did the appointments end?</h3><p>All appointments by status. Past means the time is over, but nobody closed it</p></div></div><div class="ch__body"></div></section>
+        <!-- ui-next: Card + DefinitionList | the three checks: number, name, what it means (the live help text, shorter), change against the prior period -->
+        <!-- rule: the number is amber when it is not 0, grey when it is 0 -->
+        <section class="card ch s5" id="checks"><div class="ch__head"><div><h3>Do any records need checking?</h3><p>Appointments whose attendance and summary don't fit together</p></div></div><div class="ch__body"><ul class="chk"></ul></div></section>
+        <!-- chart: Recharts BarChart | layout="vertical", ranked, thin bars on a light track; the name and number stand above the bar (LabelList), so long names stay readable -->
+        <!-- data: "Count by Outcome Code"; only appointments with an outcome are counted -->
+        <section class="card ch s6" id="outcome"><div class="ch__head"><div><h3>What came out of the visits?</h3><p>Appointments by outcome code</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | columns up to 24px wide, rounded top, red because it is a state; ReferenceLine with the average; syncId="weeks" -->
+        <!-- data: "No Shows by Week" -->
+        <section class="card ch s6" id="noshow"><div class="ch__head"><div><h3>When did students miss their appointments?</h3><p>No-shows by week</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Timing and format</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts ScatterChart | one square per hour and day (custom shape sized from the plot area), six steps of one blue, the count inside; or a DS Table with tinted cells. 6 AM to 9 PM, Monday to Sunday, as on the live page -->
+        <!-- data: "Appointments by Day & Hour", by start time, in the institution's time zone -->
+        <!-- phone: the squares get narrow and lose their numbers; every third hour is named; touching a square shows its number -->
+        <section class="card ch s8" id="heat"><div class="ch__head"><div><h3>When do students come?</h3><p>Appointments by weekday and start time</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts PieChart | Pie innerRadius 74%, paddingAngle 2, rounded ends; the largest part in the middle, the parts listed with numbers. The only ring on the page, because one part is the message -->
+        <!-- data: "Count by Meeting Mode" -->
+        <section class="card ch s4" id="mode"><div class="ch__head"><div><h3>In person or online?</h3><p>Appointments by meeting mode</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Workload</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | ranked bars as in "What came out of the visits?"; the 7 largest, then "Other (n)" with its number and no bar, so it does not set the scale; the table in the larger view lists everyone -->
+        <!-- data: "Count by Advisor", and "Appointments in <month>": the same count for the last month of the range only -->
+        <!-- ui-next: SegmentedTabs | "Whole period" and the last month of the range -->
+        <!-- phone: the switch moves under the title -->
+        <section class="card ch s6" id="advisor"><div class="ch__head"><div><h3>Who takes the appointments?</h3><p>Appointments by advisor</p></div><div class="ch__acts"><div class="seg" role="tablist" aria-label="Period of this chart"><button class="tab" role="tab" type="button" data-tab="all" aria-selected="true">Whole period</button><button class="tab" role="tab" type="button" data-tab="month" id="mon" aria-selected="false">Dec</button></div></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | ranked bars; the department in small grey text beside the type -->
+        <!-- data: "Count by Meeting Type"; two departments may have a type with the same name, so the department is always shown -->
+        <section class="card ch s6" id="type"><div class="ch__head"><div><h3>What do students come for?</h3><p>Appointments by meeting type and its department</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | ranked bars with the share of all appointments at the end -->
+        <!-- data: "Count by Department" -->
+        <section class="card ch" id="dept"><div class="ch__head"><div><h3>Which departments do they come to?</h3><p>Appointments by department, and the share of all</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+  </div>
+
+  <!-- ===== RECORDS ===== -->
+  <!-- state: Records view -->
+  <div id="v-records" class="stack" role="tabpanel" aria-labelledby="t-records" hidden>
+    <!-- ui-next: Card + Table | all 21 columns of the live page; eight are shown first, the others are in "Columns". With more columns than fit, the table scrolls sideways -->
+    <!-- ui-next: SortHeader | Student, Career, Program, Plan, Advisor, Department, Meeting type, Starts (default, latest first), Ends, Status, Registered, Location; the others can't be sorted, as on the live page -->
+    <!-- ui-next: Badge | the status, appearance="tint", size="sm" -->
+    <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View appointment <ID>": the appointment's page. The student's name is a link to the student -->
+    <!-- phone: below 1024px every row is a card: student with the status top right, then the chosen columns. Tablet: side by side, label above value. Phone: label and value on one line each -->
+    <section class="card panel" aria-label="Appointment records"><div id="rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, "1–25 of n", page buttons -->
+    <div id="pager"></div>
+  </div>
+
+@@style
+#v-charts { gap: 32px; } #v-charts.stack > .agrid + #kpis { margin-top: -8px; } #v-records { gap: 16px; }
+.herowrap { display: flex; } .herowrap .kpi { flex: 1; } .herowrap .kpi { justify-content: flex-start; } .hero__w { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-2); } .hero__w b { display: block; margin-bottom: 4px; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
+.chk { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; } .chk li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0 12px; align-items: start; padding: 16px 0; border-top: 1px solid var(--border); } .chk li:first-child { padding-top: 0; border-top: 0; } .chk li:last-child { padding-bottom: 0; }
+.chk > li > b { font-size: 24px; line-height: 24px; font-weight: 700; letter-spacing: -.02em; color: var(--amber-text); } .chk > li.is-0 > b { color: var(--text-muted); } .chk p { font-weight: 600; } .chk p + p { margin-top: 4px; color: var(--text-2); font-size: 12px; font-weight: 400; line-height: 16px; }
+.wide table { min-width: var(--tw, 0); } .wide .tablewrap { overflow-x: auto; }
+@media (max-width: 1023px) { .wide table { min-width: 0; } .wide .tablewrap { overflow: visible; } }
+@media (max-width: 767px) { #v-charts, .asec { gap: 16px; } #v-charts > .asec { gap: 16px; } .asec__h { margin-top: 8px; } #advisor .ch__head { flex-wrap: wrap; } #advisor .ch__head > div:first-child { flex: 1 0 60%; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, TODAY = new Date(2026, 11, 13), FROM = new Date(2026, 8, 14), seed = 7;
+  function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function pick(a, w) { var t = 0, i, s = w.reduce(function (x, y) { return x + y; }, 0), r = R() * s; for (i = 0; i < a.length; i++) { t += w[i]; if (r < t) return a[i]; } return a[a.length - 1]; }
+  // ---- invented appointments, March 2026 to January 2027 ----
+  var AA = "Academic Advising", CO = "Counseling", CS = "Career Services", FA = "Financial Aid", TU = "Tutoring Center";
+  var TYPES = [["Education plan", AA, 26], ["Change of major", AA, 16], ["Registration help", AA, 13], ["Probation review", AA, 9], ["Transfer credit review", AA, 6], ["Personal counseling", CO, 9], ["Education plan", CO, 5], ["Resume review", CS, 6], ["Career planning", CS, 4], ["Aid appeal", FA, 5], ["Verification help", FA, 3], ["Writing support", TU, 4], ["Math support", TU, 4]], TW = TYPES.map(function (t) { return t[2]; });
+  var ADV = {}; ADV[AA] = [["Dana Whitfield", 30], ["Marcus Bell", 24], ["Priya Raman", 20], ["Owen Castillo", 15], ["Leah Novak", 11]]; ADV[CO] = [["Tomas Herrera", 6], ["Grace Okafor", 5]]; ADV[CS] = [["Nina Alvarez", 7], ["Samuel Price", 3]]; ADV[FA] = [["Ruth Kessler", 6], ["Ivan Petrov", 2]]; ADV[TU] = [["Claire Dubois", 5], ["Jonah Mills", 3]];
+  var FN = "Amara Ben Carla Derek Elena Felix Hana Isaac Jada Kofi Lucia Mateo Naomi Omar Paige Quinn Rosa Simon Tessa Victor Wendy Zane".split(" "), LN = "Abbott Brennan Chow Delgado Ellis Farrow Gupta Hayes Ibarra Jensen Kaplan Lindqvist Moreno Nakamura Osei Patel Rhodes Silva Tran Vaughn".split(" ");
+  var PLANS = [["Biology BS", "Science"], ["Psychology BA", "Liberal Arts"], ["Nursing BSN", "Health Careers"], ["Business BBA", "Business"], ["Computer Science BS", "Science"], ["History BA", "Liberal Arts"], ["Undeclared", "Liberal Arts"]], OUT = [["Plan updated", 38], ["Referred to another office", 17], ["Follow-up needed", 16], ["Hold removed", 11], ["No action needed", 9], ["Registered for classes", 9]];
+  var PEOPLE = []; for (var i = 0; i < 260; i++) { var pl = PLANS[Math.floor(R() * 7)], gr = R() < .12; PEOPLE.push({ n: FN[Math.floor(R() * 22)] + " " + LN[Math.floor(R() * 20)], id: "10" + (24810 + i * 37), career: gr ? "Graduate" : "Undergraduate", program: pl[1] + (gr ? " Graduate" : " Undergraduate"), plan: gr ? pl[0].replace(/ B.*$/, " MS") : pl[0] }); }
+  var SEASON = { 2: 9, 3: 12, 4: 9, 5: 5, 6: 5, 7: 10, 8: 13, 9: 15, 10: 14, 11: 13, 0: 8 }, HW = [0, 0, 5, 10, 14, 11, 4, 9, 13, 10, 7, 3, 1, .6, 0, 0], ALL = [], id = 20140;
+  for (var d = new Date(2026, 2, 2); d < new Date(2027, 0, 30); d = CH.add(d, 1)) {
+    var wd = d.getDay(), m = d.getMonth(), base = SEASON[m] * (wd === 0 ? 0 : wd === 6 ? .12 : [0, 1.2, 1.25, 1.3, 1.05, .75][wd]); if (m === 10 && d.getDate() > 22) base *= .25; if (m === 11 && d.getDate() > 19) base *= .1; if (m === 9 && d.getDate() > 11 && d.getDate() < 25) base *= 1.55; if (d > TODAY) base *= .5; if (m === 8 && d.getDate() < 21) base *= .8;
+    for (var c = Math.floor(base + R()); c > 0; c--) {
+      var t = pick(TYPES, TW), st = PEOPLE[Math.floor(R() * 260)], hr = pick([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], wd === 6 ? [0, 0, 0, 4, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : wd === 5 ? HW.map(function (x, k) { return k > 9 ? 0 : x; }) : HW), dur = R() < .55 ? 30 : 60, mode = pick(["In person", "Online", "Phone", "Not set"], [66, 24, 8, 2]), status = d > TODAY ? (R() < .06 ? "Cancelled" : "Upcoming") : pick(["Completed", "Past", "Cancelled", "No-show"], [70, 7, 15, 8]);
+      var start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hr, R() < .6 ? 0 : 30), att = status === "Completed" ? R() > .003 : status === "Past" ? R() < .45 : false;
+      ALL.push({ id: ++id, s: st, adv: pick(ADV[t[1]].map(function (a) { return a[0]; }), ADV[t[1]].map(function (a) { return a[1]; })), dept: t[1], type: t[0], mode: mode, campus: mode === "In person" ? pick(["Main campus", "North campus"], [8, 2]) : "", start: start, end: new Date(+start + dur * 6e4), dur: dur, status: status, att: att, sum: status === "Completed", cac: status === "Cancelled" && R() < .012, out: status === "Completed" && R() < .72 ? pick(OUT.map(function (o) { return o[0]; }), OUT.map(function (o) { return o[1]; })) : "", reg: CH.add(start, -Math.ceil(R() * 14)), loc: mode === "In person" ? pick(["Hall 210", "Hall 214", "Library 3", "Student Center 120"], [4, 3, 2, 2]) : mode === "Online" ? "Video call" : mode === "Phone" ? "Phone call" : "" });
+    }
+  }
+  var LONG = { "Dana Whitfield": "Alexandria Montgomery-Whitfield of the Honors College", "Education plan": "Comprehensive education plan for students in their final year", "Academic Advising": "Academic Advising and Student Success Center for Undergraduate Programs", "Plan updated": "Education plan reviewed, corrected and approved together with the student" }, nm = function (s) { return SM.state === "long" && LONG[s] || s; };
+
+  // ---- filters ----
+  var uniq = function (f) { var o = {}; ALL.forEach(function (r) { if (f(r)) o[f(r)] = 1; }); return Object.keys(o).sort(); };
+  var F = CH.filters("#fil", { today: TODAY, from: FROM, to: TODAY,
+    defs: [{ key: "dept", label: "Department", all: "All departments", options: uniq(function (r) { return r.dept; }) }, { key: "type", label: "Meeting type", all: "All meeting types", options: uniq(function (r) { return r.type + " (" + r.dept + ")"; }) }, { key: "status", label: "Status", all: "All statuses", one: 1, options: ["Cancelled", "Completed", "No-show", "Past", "Upcoming"] }],
+    more: [{ key: "mode", label: "Meeting mode", all: "All meeting modes", options: ["In person", "Online", "Phone", "Not set"] }, { key: "campus", label: "Campus", all: "All campuses", options: ["Main campus", "North campus"] }, { key: "student", label: "Student", text: "Name or IDs" }, { key: "advisor", label: "Advisor", text: "Name" }],
+    onChange: function () { CH.refetch(draw); } });
+  function rowsIn(a, b) { var v = F.v, z = CH.add(b, 1), ids = v.student.toLowerCase().split(/[,\s]+/).filter(Boolean); return ALL.filter(function (r) { return r.start >= a && r.start < z && (!v.dept.length || v.dept.indexOf(r.dept) >= 0) && (!v.type.length || v.type.indexOf(r.type + " (" + r.dept + ")") >= 0) && (!v.status || r.status === v.status) && (!v.mode.length || v.mode.indexOf(r.mode) >= 0) && (!v.campus.length || v.campus.indexOf(r.campus) >= 0) && (!v.advisor || r.adv.toLowerCase().indexOf(v.advisor.toLowerCase()) >= 0) && (!ids.length || r.s.n.toLowerCase().indexOf(v.student.toLowerCase()) >= 0 || ids.indexOf(r.s.id) >= 0); }); }
+  var is = function (s) { return function (r) { return r.status === s; }; }, cnt = function (a, f) { return a.filter(f).length; }, attd = function (r) { return r.att; };
+  function group(a, f, sub) { var o = {}; a.forEach(function (r) { var k = f(r); if (!k) return; var key = k + (sub ? "|" + sub(r) : ""); (o[key] = o[key] || { name: nm(k), sub: sub ? nm(sub(r)) : "", value: 0 }).value++; }); return Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return y.value - x.value; }); }
+
+  // ---- charts ----
+  var CUR = [], view = "charts", who = "all", U = "appointments", CHARTS = ["#weekly", "#status", "#outcome", "#noshow", "#heat", "#mode", "#advisor", "#type", "#dept"];
+  function ranked(id, data, head, empty, o) { var s = data.reduce(function (a, r) { return a + r.value; }, 0); CH.chart(id, { empty: empty, head: head.concat("Share"), rows: data.map(function (r) { return (head.length > 2 ? [r.name, r.sub] : [r.name]).concat(r.value, CH.pct(r.value, s)); }), draw: function (el, big) { CH.bars(el, Object.assign({ data: data, unit: U, top: big ? 14 : 7 }, o)); } }); }
+  function advisors() { var to = F.v.to, a = new Date(to.getFullYear(), to.getMonth(), 1); ranked("#advisor", group(who === "month" ? CUR.filter(function (r) { return r.start >= a; }) : CUR, function (r) { return r.adv; }), ["Advisor", "Appointments"], "No appointments in this month"); }
+  function draw() {
+    var v = F.v, P = F.prior(), prev = rowsIn(P.from, P.to); CUR = rowsIn(v.from, v.to);
+    var none = !CUR.length || SM.state === "empty", busy = /^(loading|error-loading)$/.test(SM.state);
+    $("#none").hidden = !none || busy; $("#none span").textContent = F.active() && SM.state !== "empty" ? "No appointments match these filters" : "No appointments in this period";
+    $("#v-charts").hidden = none || view !== "charts" || SM.state === "error-loading"; $("#v-records").hidden = none || view !== "records" || busy;
+    $("#cols").hidden = view !== "records"; $("#exp span").textContent = view === "records" ? "Export CSV" : "Export PDF"; $("#exp").setAttribute("aria-label", $("#exp span").textContent);
+    $("#live").textContent = busy ? "" : none ? $("#none span").textContent : CH.n(CUR.length) + " appointments";
+    if (SM.state === "loading") { $("#hero").innerHTML = '<div class="kpi kpi--hero" aria-busy="true"><span class="sk" style="width:48%"></span><span class="sk" style="width:64%;height:56px"></span><span class="sk" style="width:40%"></span></div>'; CH.kpis("#kpis", 3); CHARTS.forEach(function (c) { CH.state(c, "loading"); }); $("#checks .chk").innerHTML = '<li class="is-0" style="display:block"><span class="sk" style="width:80%"></span><span class="sk"></span></li><li style="display:block"><span class="sk" style="width:64%"></span><span class="sk"></span></li><li style="display:block"><span class="sk" style="width:72%"></span><span class="sk"></span></li>'; return; }
+    if (none || busy) return; if (view === "records") { recs(); return; }
+    var tot = CUR.length, W = [], days = Math.round((v.to - v.from) / 864e5) + 1;
+    for (var w = CH.wk(v.from); w <= v.to; w = CH.add(w, 7)) { var e = CH.add(w, 7), in7 = CUR.filter(function (r) { return r.start >= w && r.start < e; }); W.push({ x: CH.dm(w), full: "Week of " + CH.d(w), v: in7.length, no: cnt(in7, is("No-show")), done: cnt(in7, is("Completed")), end: CH.add(w, 6) }); }
+    var L = W[W.length - 1], B = W[W.length - 2], open = L.end > v.to, wk = days > 13 && B;
+    var week = function (k) { var x = L[k] - B[k]; return "Week of <b>" + L.x + "</b>" + (open ? " so far" : "") + ": <b>" + CH.n(L[k]) + "</b>, " + (x ? CH.n(Math.abs(x)) + (x > 0 ? " more" : " fewer") + " than the week before" : "same as the week before"); }, vs = "vs. " + F.range(P.from, P.to).replace(/, \d{4}$/, "");
+    var D = function (f, good) { return { n: cnt(CUR, f) - cnt(prev, f), good: good, vs: vs }; }, dw = wk && L.v - B.v;
+    $("#hero").innerHTML = CH.kpi({ id: "tot", hero: 1, label: "Appointments", value: tot, info: "Every appointment in the range, however it ended, also the cancelled ones. The shares on this page are parts of this number.", delta: { n: tot - prev.length } }, "t").replace(/<\/div>$/, '<div class="cmp">' + [[F.range(v.from, v.to), tot, "--c1"], [F.range(P.from, P.to), prev.length, "--c-prev"]].map(function (r) { return "<div><p><span>" + r[0] + "</span><b>" + CH.n(r[1]) + '</b></p><div class="meter" style="--mc:var(' + r[2] + ');--mt:var(--surface-dim)"><i style="width:' + r[1] / Math.max(tot, prev.length) * 100 + '%"></i></div></div>'; }).join("") + "</div>" + (wk ? '<div class="hero__w"><b>' + CH.n(L.v) + " in the week of " + L.x + "</b>" + (open ? "So far, " : "") + (dw ? CH.n(Math.abs(dw)) + (dw > 0 ? " more" : " fewer") + " than the week before" : "same as the week before") + "</div></div>" : "</div>"));
+    var part = function (f, label, info, good, color, track, k) { var n = cnt(CUR, f); return { label: label, value: n, info: info, delta: D(f, good), share: { pct: n / tot * 100, text: "of all appointments" }, color: color, track: track, note: wk && k ? week(k) : "" }; };
+    CH.kpis("#kpis", [part(is("Completed"), "Completed", "Appointments that were finished with a summary.", "up", "--st-good", "#edf9ef", "done"), part(attd, "Attended", "Appointments where someone started the meeting with the student, with or without a summary.", "up", "--c1", "", ""), part(is("No-show"), "No-shows", "The student did not come and this was recorded. Appointments cancelled ahead of time are not counted.", "down", "--st-bad", "#fff1f1", "no")]);
+    CH.chart("#weekly", { frame: 248, head: ["Week", "Appointments", "Completed", "No-shows"], rows: W.map(function (r) { return [r.full, r.v, r.done, r.no]; }), draw: function (el, big) { CH.line(el, { data: W, series: [{ key: "v", name: U, color: "--c1" }], unit: U, area: 1, avg: 1, peak: 1, partial: open, sync: big ? null : "weeks", height: big ? 320 : 248 }); } });
+    var S = [["Completed", "--st-good"], ["Upcoming", "--st-info"], ["Past", "--st-none"], ["Cancelled", "--st-warn"], ["No-show", "--st-bad"]].map(function (s) { return { name: s[0], value: cnt(CUR, is(s[0])), color: s[1] }; });
+    CH.chart("#status", { frame: 120, head: ["Status", "Appointments", "Share"], rows: S.map(function (s) { return [s.name, s.value, CH.pct(s.value, tot)]; }), draw: function (el) { CH.split(el, { data: S, unit: U }); } });
+    $("#checks .chk").innerHTML = [["Attended without a summary", "The meeting took place, but nobody wrote it down.", function (r) { return r.att && !r.sum && r.status !== "Cancelled"; }], ["Completed without a meeting", "Marked complete, but nobody started the meeting. Only older records.", function (r) { return r.status === "Completed" && !r.att; }], ["Cancelled after it was complete", "Attendance is complete on a cancelled appointment. Only older records.", function (r) { return r.cac; }]].map(function (c) { var n = cnt(CUR, c[2]); return '<li class="' + (n ? "" : "is-0") + '"><b>' + n + "</b><div><p>" + c[0] + "</p><p>" + c[1] + "</p></div>" + CH.delta({ n: n - cnt(prev, c[2]), good: "down" }) + "</li>"; }).join("");
+    ranked("#outcome", group(CUR, function (r) { return r.out; }), ["Outcome", "Appointments"], "No outcomes recorded in this period");
+    var NS = W.map(function (r) { return { x: r.x, full: r.full, v: r.no }; }); CH.chart("#noshow", { frame: 288, empty: "No missed appointments", head: ["Week", "No-shows", "Of all"], rows: cnt(CUR, is("No-show")) ? W.map(function (r) { return [r.full, r.no, CH.pct(r.no, r.v)]; }) : [], draw: function (el, big) { CH.columns(el, { data: NS, unit: "no-shows", color: "--st-bad", avg: 1, sync: big ? null : "weeks", height: big ? 320 : 288 }); } });
+    var DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], DF = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], HR = []; for (var q = 6; q < 22; q++) HR.push((q % 12 || 12) + (q < 12 ? " AM" : " PM")); var G = DAY.map(function () { return HR.map(function () { return 0; }); }); CUR.forEach(function (r) { G[(r.start.getDay() + 6) % 7][r.start.getHours() - 6]++; });
+    var HT = []; G.forEach(function (g, y) { g.forEach(function (n, x) { if (n) HT.push([DF[y], HR[x], n]); }); }); HT.sort(function (a, b) { return b[2] - a[2]; });
+    CH.chart("#heat", { frame: 260, head: ["Day", "Start time", "Appointments"], rows: HT, draw: function (el, big) { CH.heat(el, { days: DAY, daysFull: DF, hours: HR, values: G, unit: U, row: big ? 40 : 32 }); } });
+    var MC = { "In person": "--c1", Online: "--c2", Phone: "--c3", "Not set": "--c-rest" }, MD = Object.keys(MC).map(function (k) { return { name: k, value: cnt(CUR, function (r) { return r.mode === k; }), color: MC[k] }; }).filter(function (x) { return x.value; });
+    CH.chart("#mode", { frame: 176, head: ["Meeting mode", "Appointments", "Share"], rows: MD.map(function (r) { return [r.name, r.value, CH.pct(r.value, tot)]; }), draw: function (el) { CH.donut(el, { data: MD, unit: U }); } });
+    $("#mon").textContent = CH.months[v.to.getMonth()] + " " + v.to.getFullYear(); advisors();
+    ranked("#type", group(CUR, function (r) { return r.type; }, function (r) { return r.dept; }), ["Meeting type", "Department", "Appointments"], "No meeting types");
+    ranked("#dept", group(CUR, function (r) { return r.dept; }), ["Department", "Appointments"], "No departments", { share: 1 });
+    if (SM.state === "error-chart") CH.state("#outcome", "error");
+  }
+
+  // ---- records ----
+  var TONE = { Completed: "b-success", Upcoming: "", Past: "b-neutral", Cancelled: "b-amber", "No-show": "b-danger" }, time = function (d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }, two = function (a, b) { return '<span class="two"><span>' + a + '</span><span class="t2">' + b + "</span></span>"; }, yn = function (b) { return b ? "Yes" : '<span class="muted">No</span>'; }, dash = function (s) { return s ? esc(s) : '<span class="muted">–</span>'; };
+  function C(h, w, f, sort, on, x) { return Object.assign({ h: h, px: w, cell: f, sort: sort, on: on }, x); }
+  var COLS = [C("Student", 200, function (r) { return '<span class="two"><a class="t1" href="../advisor/st-overview.html">' + esc(r.s.n) + '</a><span class="t2 num">' + r.s.id + "</span></span>"; }, function (r) { return r.s.n; }, true, { lock: 1 }), C("Registration ID", 144, function (r) { return r.id; }), C("Career", 144, function (r) { return r.s.career; }, function (r) { return r.s.career; }), C("Program", 240, function (r) { return r.s.program; }, function (r) { return r.s.program; }), C("Plan", 184, function (r) { return r.s.plan; }, function (r) { return r.s.plan; }),
+    C("Advisor", 152, function (r) { return esc(nm(r.adv)); }, function (r) { return r.adv; }, true), C("Department", 168, function (r) { return esc(nm(r.dept)); }, function (r) { return r.dept; }, true), C("Meeting type", 176, function (r) { return esc(nm(r.type)); }, function (r) { return r.type; }, true), C("Meeting mode", 136, function (r) { return r.mode; }), C("Campus", 144, function (r) { return dash(r.campus); }),
+    C("Starts", 136, function (r) { return two(CH.d(r.start), time(r.start)); }, function (r) { return +r.start; }, true), C("Ends", 136, function (r) { return two(CH.d(r.end), time(r.end)); }, function (r) { return +r.end; }), C("Duration", 104, function (r) { return r.dur + " min"; }), C("Status", 120, function (r) { return '<span class="badge ' + TONE[r.status] + '">' + r.status + "</span>"; }, function (r) { return r.status; }, true, { top: true }),
+    C("Attended", 104, function (r) { return yn(r.att); }, null, true), C("Summary written", 152, function (r) { return yn(r.sum); }, null, true), C("Outcome", 200, function (r) { return dash(nm(r.out)); }), C("Reason", 104, function () { return dash(""); }), C("Registered", 136, function (r) { return two(CH.d(r.reg), time(r.reg)); }, function (r) { return +r.reg; }), C("Location", 160, function (r) { return dash(r.loc); }, function (r) { return r.loc; })];
+  var O = { el: "#rows", foot: "#pager", size: 25, sort: ["Starts", -1], none: "No appointments match these filters", empty: "No appointments match these filters", rows: function () { return CUR; }, cols: [], acts: function (r) { return '<a class="btn btn--tint" href="../advisor/sch-appointment.html" aria-label="View appointment ' + r.id + '">View</a>'; }, actsW: "88px" }, list = SM.list(O);
+  function recs(keep) { O.cols = COLS.filter(function (c) { return c.on; }); var t = O.cols.reduce(function (a, c) { return a + c.px; }, 88); O.cols.forEach(function (c) { c.w = c.px / t * 100 + "%"; }); $("#rows").className = "wide"; $("#rows").style.setProperty("--tw", (O.cols.length > 8 ? t : 0) + "px"); if (!keep) list.page = 1; list.draw(); }
+  function menu() { CH.columnsMenu("#cols", COLS, function () { recs(true); }); $("#cols .btn").setAttribute("aria-label", "Columns"); }
+  menu();
+
+  function show(k) { view = k; SM.$$(".abar [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === k)); }); draw(); }
+  document.addEventListener("tab", function (e) { if (e.target.closest(".abar")) show(e.detail); else if (e.target.closest("#advisor")) { who = e.detail; advisors(); } });
+  SM.onState(function (k) {
+    F.reset(); who = "all"; SM.$$("#advisor [data-tab]").forEach(function (b, i) { b.setAttribute("aria-selected", String(!i)); }); COLS.forEach(function (c) { c.on = /^(Student|Advisor|Department|Meeting type|Starts|Status|Attended|Summary written)$/.test(c.h); }); list.size = 25; list.sort = ["Starts", -1];
+    if (k === "filtered") { F.set("dept", ["Academic Advising", "Counseling"]); F.set("status", "Completed"); F.set("mode", ["In person"]); }
+    show(k === "records" ? "records" : "charts");
+    if (k === "date") setTimeout(function () { $("[data-frange]").click(); }, 50);
+    if (k === "expanded") setTimeout(function () { $("#advisor [data-chx]").click(); }, 100);
+  });
+})();

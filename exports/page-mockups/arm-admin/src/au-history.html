@@ -1,0 +1,69 @@
+@@meta
+{ "states": [["default","Default"],["many","Many rows"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Action Item Automation, Run History
+FOR: administrators who create action items for many students at once
+PURPOSE: Shows whether each run started, finished or failed.
+LOOKS LIKE: the current live page, drawn like the HighPoint design pages. The live list was EMPTY: the columns and the kinds of status come from the texts of the live app, the rows are invented.
+URL: /arm/ui/action-item-automation/run-control/history; nothing is kept in the address.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA: runs (process instance, run control, status, requested, started, ended): /arm/api/graphql (seen on the live page; which query was not checked, OPEN QUESTIONS 1).
+ACTIONS: open Process Monitor; change page and rows per page.
+ITEMS:
+  - Run row: process instance number; run control ID, plain text because the run control may be deleted by now; status Badge; requested, started and ended date and time.
+    Status = the words PeopleSoft gives. Tone: Success "success"; Error, No Success, Blocked "danger"; Processing, Initiated "primary"; Queued, Pending, Hold, Cancel, Cancelled, Delete "neutral". Any other: "neutral" (OPEN QUESTIONS 2).
+    Not started or not ended yet: "–".
+OPEN QUESTIONS:
+  1. Which GraphQL query fills the list, whose runs it returns (only mine or everyone's), how far back, and in pages or all at once.
+  2. The full list of statuses and which ones the team counts as a problem.
+  3. Does the list refresh while a run is going? The live app shows no refresh button, so none is drawn.
+  4. Can a row link to its own entry in Process Monitor? Useful for a failed run.
+  5. The live section has a third tab, Degree Audit (rules for students flagged as Off-Track). It has no mockup yet, so the tab is missing here on purpose. Its Run History button opens this same page.
+-->
+
+@@body
+  <h2 class="vh">Run history</h2>
+  <!-- ui-next: Toolbar | one line of text on the left, Process Monitor on the right -->
+  <!-- rule: no "Return to Search" as on the live page: the Run Controls tab does it -->
+  <!-- phone: the button goes under the text, full width -->
+  <div class="toolbar" data-hide="error-loading"><p class="tbt">Runs from Run Controls and Degree Audit, newest first.</p>
+    <!-- ui-next: AnchorButton | variant="outline", size="base", open icon, "Process Monitor": the classic PeopleSoft page with the logs, in a new tab --><!-- rule: hidden when the user has no address for it -->
+    <a class="btn" href="#" data-ext><i data-ic="open"></i>Process Monitor</a></div>
+
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading runs"><div class="skel"><div class="skel__row"><span style="width:10%"></span><span style="width:24%"></span><span style="width:36%"></span></div><div class="skel__row"><span style="width:10%"></span><span style="width:20%"></span><span style="width:36%"></span></div><div class="skel__row"><span style="width:10%"></span><span style="width:26%"></span><span style="width:36%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the run history", message "Your runs are not affected. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the run history</p><p class="errst__m">Your runs are not affected. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Run control, Status, Requested, Started, Ended, Process instance --><!-- rule: newest first, no sort buttons (the live page has none); the live page starts with Process instance, here the name comes first because people know it -->
+  <!-- ui-next: Badge | the status, appearance="tint", size="sm"; tones in ITEMS -->
+  <!-- ui-next: EmptyState | "No runs yet" -->
+  <!-- phone: below 1024px every row is a card: run control with the status top right, the rest side by side on a tablet, label and value lines on a phone -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Runs"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–6 of 6" and page buttons on the right -->
+  <!-- rule: hidden while the list is empty, loading or failed -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+@@style
+.tbt { flex: 1 1 200px; color: var(--text-2); }
+#rows .t1 { overflow-wrap: anywhere; }
+@media (max-width: 559px) { .toolbar > .btn { width: 100%; } .tbt { flex-basis: 100%; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, TONE = { Success: "b-success", Error: "b-danger", "No Success": "b-danger", Blocked: "b-danger", Processing: "", Queued: "b-neutral", Cancelled: "b-neutral" };
+  var BASE = [["ADVISE_NO_APPT_FALL", "Processing", "Dec 28, 10:30 AM", "Dec 28, 10:31 AM", "", 48213], ["OFFTRACK_HOLDS_UGRD", "Queued", "Dec 28, 10:12 AM", "", "", 48209], ["EARLY_ALERT_WK4", "Success", "Dec 21, 9:02 AM", "Dec 21, 9:03 AM", "Dec 21, 9:05 AM", 47988], ["GRAD_TRANSCRIPTS", "No Success", "Dec 18, 4:40 PM", "Dec 18, 4:41 PM", "Dec 18, 4:41 PM", 47902], ["GRAD_TRANSCRIPTS", "Cancelled", "Dec 18, 4:22 PM", "", "", 47897], ["ADVISE_NO_APPT_FALL", "Success", "Dec 14, 8:00 AM", "Dec 14, 8:01 AM", "Dec 14, 8:06 AM", 47651]];
+  BASE.forEach(function (r) { [2, 3, 4].forEach(function (i) { if (r[i]) r[i] = r[i].replace(", ", ", 2026, "); }); });
+  function at(t) { return t.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", " + t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+  var MANY = []; for (var i = 0; i < 74; i++) { var t = new Date(2026, 11, 28, 10, 30) - i * 19.7 * 36e5; MANY.push([i % 5 ? BASE[i % 6][0] : "GRAD_TRANSCRIPTS_MISSING_ALL_" + (10 + i), i < 1 ? "Processing" : i < 2 ? "Queued" : ["Success", "Success", "No Success", "Success", "Error"][i % 5], at(new Date(t)), i === 1 ? "" : at(new Date(t + 6e4)), i < 2 ? "" : at(new Date(t + 24e4)), 48213 - i * 37]); }
+  var d = function (n) { return function (r) { return r[n] || "–"; }; };
+  var list = SM.list({ el: "#rows", foot: "#pager", empty: "No runs yet", none: "", rows: function () { return SM.state === "empty" ? [] : SM.state === "many" ? MANY : BASE; },
+    cols: [{ h: "Run control", w: "24%", cell: function (r) { return '<span class="t1">' + esc(r[0]) + "</span>"; } }, { h: "Status", w: "128px", top: true, cell: function (r) { return '<span class="badge ' + TONE[r[1]] + '">' + r[1] + "</span>"; } }, { h: "Requested", cls: "num", cell: d(2) }, { h: "Started", cls: "num", cell: d(3) }, { h: "Ended", cls: "num", cell: d(4) }, { h: "Process instance", w: "160px", cls: "num", cell: d(5) }] });
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-ext]")) { e.preventDefault(); SM.toast("Opens Process Monitor in a new tab"); } });
+  SM.onState(function () { list.reset(); });
+})();

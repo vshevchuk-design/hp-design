@@ -1,0 +1,153 @@
+@@meta
+{ "states": [["default","Default"],["one-term","One term"],["filtered","Filtered"],["no-results","No results"],["other-career","Other career"],["many","Many rows"],["empty","Nothing on file"],["loading-record","Loading record"],["loading","Loading"],["error-loading","Error loading"],["error-download","Download failed"]] }
+
+@@note
+<!--
+PAGE: Student record, Academics
+FOR: advisors who plan classes with a student or check how the last terms went
+PURPOSE: Shows what the student takes this term, all grades by term, and the student's groups, honors and awards.
+LOOKS LIKE: the current live page with the same four parts and the same facts. Changed: the parts of one class meeting stay together (day, room, instructor, dates on one line), the three column filters of Grades are in one row above the table, and Grades opens with all terms. The student and all people are invented.
+URL: /arm/ui/student-lookup/search/<student ID>/<career>/academics. The live page does not keep the terms or the filters in the address.
+KNOWN BEFORE LOAD: the signed-in user, the institution, the student ID and career from the address.
+DATA:
+  - Class schedule per term, grades per term, student groups, honors and awards: /arm/api/graphql (seen on the live page; which query fills which part was not checked, OPEN QUESTIONS 1).
+ACTIONS: change the career (header); change the term of the schedule; filter grades by term, grade, grade points and repeat code; download grades.
+ITEMS:
+  - Class: code and section, class number and title under it; one line per meeting (days and time, room, instructor, dates); units; Badge tone="warning" "Waitlist 3" when waitlisted. A missing room, time or instructor is "Not set". An online class says "Online".
+  - Grade row: code and section, class number and title under it; grade ("In progress" when there is none yet); grading basis; grade points per unit ("–" when the grade gives none); repeat code in words; units.
+  - Term heading: the term, its GPA and units. GPA is left out while the term has no grades. The cumulative GPA is in the header and not repeated.
+  - Student group: name, code; Active tone="success" or Inactive tone="neutral" (live: the letters A and I); as-of date.
+  - Honor or award: name, description under it only when it differs from the name; who gave it; date received.
+OPEN QUESTIONS:
+  1. Which GraphQL queries fill each part, and whether all terms can be loaded at once.
+  2. Download was not pressed: which file it makes, and whether it follows the chosen term and filters. The draft says it does.
+  3. The repeat code filter opened nothing for the live student (no codes on file). The words here are examples; which codes are there?
+  4. The live page opens Grades with the current term. Is opening with all terms right?
+  5. A term without grades shows GPA 0.0 on the live page. The draft leaves it out. Is that correct for a term of only non-graded classes too?
+-->
+
+@@style
+.mt { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 16px; } .mt + .mt { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.ac td:first-child, .ac th:first-child { padding-left: 24px; } .ac td:last-child, .ac th:last-child { padding-right: 24px; } .ac .two > * { white-space: normal; overflow-wrap: anywhere; }
+.ac .scard__head { align-items: center; } .ac .scard__head .select { width: 176px; min-width: 0; }
+.fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 24px 16px; } .fbar .select { width: 176px; min-width: 0; } .fbar .tf { width: 208px; align-items: center; padding-left: 12px; } .fbar .tf label { color: var(--text-muted); white-space: nowrap; } .fbar .tf input { padding: 0 8px; }
+.termrow td { background: var(--surface-dim); padding-top: 8px; padding-bottom: 8px; } .termrow div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; } .termrow b { font-weight: 600; } .termrow span b { color: var(--text); }
+.acg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; } @container (min-width: 1200px) { .acg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lgu { display: none; }
+@media (max-width: 1023px) {
+  .lgu { display: inline; }
+  .ac td:first-child, .ac td:last-child { padding-left: 0; padding-right: 0; } .ac .mcards tr { padding: 16px 24px; } .ac .mcards tr.termrow { padding: 8px 24px; }
+  .ac .mcards td.meets { flex: 0 0 100%; grid-column: 1 / -1; margin-top: 12px; } .mt { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
+  .ac .mcards tr:has(.meets) td:nth-child(3) { order: -1; margin-left: auto; }
+}
+@media (max-width: 767px) {
+  .acg { gap: 16px; } .ac .mcards tr { padding: 16px; } .ac .mcards tr.termrow { padding: 8px 16px; } .fbar { padding: 0 16px 16px; } .fbar .pos, .fbar .select, .fbar .tf, .fbar .btn { width: 100%; }
+  .ac .mcards tr:has(.meets) td:first-child, .ac .mcards tr:has(.meets) td:nth-child(3) { order: 0; grid-row: 1; } .ac .mcards tr:has(.meets) td:nth-child(3) { grid-column: 2; }
+  .ac .mcards td.nil { display: none; } .fbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .fbar .tf { order: 1; grid-column: 1 / -1; } .fbar .btn { order: 2; grid-column: 1 / -1; }
+  .mt { grid-template-columns: minmax(0, 1fr); gap: 4px; font-size: 12px; line-height: 16px; } .ac #cls .scard__head { flex-wrap: nowrap; }
+  .ac .grhead { flex-wrap: wrap; } .ac .grhead .scard__acts { width: 100%; flex-wrap: nowrap; } .ac .grhead .pos { flex: 1; } .ac .grhead .select { width: 100%; }
+  #cls .scard__head .select { width: 152px; }
+}
+
+@@body
+  <!-- state: "Loading" (another career was chosen) and "Loading record" (the page is opened) -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the tables; no spinner -->
+  <section class="card" data-show="loading loading-record" aria-busy="true" aria-label="Loading academics"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:30%"></span></div><div class="skel__row"><span style="width:26%"></span><span style="width:18%"></span><span style="width:24%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load academics", message "Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load academics</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div class="ac stack" data-hide="loading loading-record error-loading">
+    <!-- ui-next: Card | title Text as="h3" "Class schedule", under it "Times in Pacific Time" -->
+    <section class="card" id="cls"><div class="scard__head"><div><h3 class="h3">Class schedule</h3><p class="t2">Times in Pacific Time</p></div>
+      <!-- ui-next: SelectField | the student's terms in this career, newest first; opens with the current term -->
+      <!-- action: loads the classes of that term; only this card changes -->
+      <!-- rule: no visible label, the value names it; accessible label "Term of the class schedule" -->
+      <span class="pos"><button class="select" type="button" aria-label="Term of the class schedule" aria-haspopup="listbox" aria-expanded="false" aria-controls="t1"><span>Fall 2026</span><i data-ic="chevD"></i></button><span class="listbox listbox--end" style="right:0;left:auto" role="listbox" id="t1" hidden></span></span></div>
+      <!-- ui-next: Table | columns Class, Days and times, Room, Instructor, Dates, Units; a class with several meetings has one line per meeting inside its row -->
+      <!-- ui-next: Badge | tone="warning", size="sm", "Waitlist <position>" -->
+      <!-- ui-next: EmptyState | "No classes in this term" -->
+      <!-- phone: below 1024px every class is a card: class and title, units top right, then each meeting as its own block (tablet: two columns, phone: one line each) -->
+      <div id="sched"></div></section>
+
+    <!-- ui-next: Card | title Text as="h3" "Grades" -->
+    <section class="card"><div class="scard__head grhead"><h3 class="h3">Grades</h3><div class="scard__acts">
+      <!-- ui-next: SelectField | All terms (default), then the student's terms, newest first --><!-- action: shows only that term -->
+      <span class="pos"><button class="select" type="button" aria-label="Term of the grades" aria-haspopup="listbox" aria-expanded="false" aria-controls="t2"><span>All terms</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" id="t2" hidden></span></span>
+      <!-- ui-next: Button | variant="outline", download icon, "Download" -->
+      <!-- action: downloads the grades shown (term and filters). Failed: toast variant="destructive" "Couldn't download the grades. Try again." -->
+      <!-- rule: disabled when no grades are shown -->
+      <button class="btn" type="button" id="dl"><i data-ic="dl"></i>Download</button></div></div>
+      <!-- ui-next: Toolbar | filters of the grades table -->
+      <!-- ui-next: SelectField | "Any grade", then the grades this student has; "Any repeat code", then the codes this student has -->
+      <!-- ui-next: NumberField | label inside the field "Points up to", 0 to 4, one decimal: classes with that many grade points per unit or fewer -->
+      <!-- action: filters at once on each change (the number after typing stops); nothing is saved -->
+      <!-- ui-next: Button | variant="ghost", "Clear filters"; only while a filter is on -->
+      <!-- rule: a class without grade points is hidden while the points filter is on. A term with no matching class is hidden -->
+      <!-- phone: Grade and Repeat code side by side, Points under them, full width -->
+      <div class="fbar" id="fbar">
+        <span class="pos"><button class="select" type="button" aria-label="Grade" aria-haspopup="listbox" aria-expanded="false" aria-controls="f1"><span>Any grade</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" id="f1" hidden></span></span>
+        <span class="tf"><label for="f2">Points up to</label><input id="f2" type="text" inputmode="decimal" autocomplete="off" /></span>
+        <span class="pos"><button class="select" type="button" aria-label="Repeat code" aria-haspopup="listbox" aria-expanded="false" aria-controls="f3"><span>Any repeat code</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" id="f3" hidden></span></span>
+        <button class="btn btn--ghost" type="button" id="fclear" hidden>Clear filters</button></div>
+      <!-- ui-next: Table | columns Class, Grade, Grading basis, Points per unit, Repeat code, Units; one heading row per term with its GPA and units -->
+      <!-- ui-next: EmptyState | "No grades on file"; with a filter on: "No grades match these filters" -->
+      <!-- phone: below 1024px every class is a card with the grade top right; the term rows stay as grey headings between them. On a phone, points and repeat code are left out when there are none -->
+      <div id="grades"></div></section>
+
+    <div class="acg">
+      <!-- ui-next: Card | title Text as="h3" "Student groups" --><!-- ui-next: Table | columns Group, Status, As of --><!-- ui-next: EmptyState | "Not in any group" -->
+      <!-- phone: below 1024px every group is a card, the status top right -->
+      <section class="card panel"><div class="scard__head"><h3 class="h3">Student groups</h3></div><div id="groups"></div></section>
+      <!-- ui-next: Card | title Text as="h3" "Honors and awards" --><!-- ui-next: Table | columns Name, Given by, Received --><!-- ui-next: EmptyState | "No honors or awards" -->
+      <!-- phone: below 1024px every award is a card -->
+      <section class="card panel"><div class="scard__head"><h3 class="h3">Honors and awards</h3></div><div id="honors"></div></section>
+    </div>
+  </div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, S = SM.student, NS = '<span class="muted">Not set</span>', k = "", F = {}, st = "Fall 2026";
+  function two(a, b) { return '<span class="two"><span class="t1">' + esc(a) + "</span>" + (b ? '<span class="t2">' + b + "</span>" : "") + "</span>"; }
+  function opts(id, a, v) { $("#" + id).innerHTML = a.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === v) + '">' + esc(x) + "</button>"; }).join(""); $('[aria-controls="' + id + '"] > span').textContent = v; }
+  function all() {
+    if (k === "empty") return []; if (S.career === "EXTD") return [{ term: "Summer 2026", gpa: "4.000", rows: [{ code: "EXFM 010", section: "1", nbr: "9012", title: "Field Methods in Ecology", grade: "A", basis: "Graded", points: 4, repeat: "", units: 3 }] }];
+    if (k !== "many") return S.grades; var o = S.grades.slice(); ["Summer 2024", "Spring 2024", "Fall 2023", "Spring 2023", "Fall 2022"].forEach(function (t, i) { o.push({ term: t, gpa: S.grades[1 + i % 5].gpa, rows: S.grades[1 + i % 5].rows.map(function (r, j) { return j ? r : Object.assign({}, r, { title: "Special topics in interdisciplinary environmental science, writing and field practice" }); }) }); }); return o;
+  }
+  function sched() {
+    var rows = k === "empty" ? [] : S.career === "EXTD" ? [{ code: "EXFM 010", section: "1", nbr: "9012", title: "Field Methods in Ecology", units: 3, wait: 0, meets: [{ days: "Sat", time: "9:00 AM – 1:00 PM", room: "", who: "Priya Raman", dates: "Jun 13 – Aug 8" }] }] : st === "Fall 2026" ? S.classes : (all().filter(function (t) { return t.term === st; })[0] || { rows: [] }).rows.map(function (r, i) { return { code: r.code, section: r.section, nbr: r.nbr, title: r.title, units: r.units, wait: 0, meets: [{ days: i % 2 ? "Tue, Thu" : "Mon, Wed, Fri", time: i % 2 ? "10:30 – 11:45 AM" : "9:00 – 9:50 AM", room: i % 3 ? "Science Hall 101" : "", who: i % 2 ? "Ines Moreau" : "Karim Haddad", dates: /Fall/.test(st) ? "Aug 25 – Dec 12" : /Summer/.test(st) ? "Jun 9 – Aug 1" : "Jan 20 – May 15" }] }; });
+    if (!rows.length) { $("#sched").innerHTML = '<div class="empty" style="border-top:1px solid var(--border)"><span>No classes in this term</span></div>'; return; }
+    $("#sched").innerHTML = '<div class="tablewrap mcards"><table><colgroup><col style="width:26%"><col><col style="width:88px"></colgroup><thead><tr><th>Class</th><th><div class="mt"><span>Days and times</span><span>Room</span><span>Instructor</span><span>Dates</span></div></th><th class="right">Units</th></tr></thead><tbody>' + rows.map(function (c) {
+      return "<tr><td>" + two(c.code + "-" + c.section, esc(c.title) + " · " + c.nbr) + (c.wait ? '<span class="badge b-amber" style="margin-top:4px">Waitlist ' + c.wait + "</span>" : "") + '</td><td class="meets">' + c.meets.map(function (m) { return '<div class="mt"><span>' + esc(m.days) + (m.time ? " · " + m.time : m.days === "Online" ? "" : " · " + NS) + "</span><span>" + (m.room || (m.days === "Online" ? '<span class="muted">No room</span>' : NS)) + "</span><span>" + (esc(m.who) || NS) + "</span><span>" + m.dates + "</span></div>"; }).join("") + '</td><td class="right num"><span>' + c.units + '<span class="lgu"> units</span></span></td></tr>'; }).join("") + "</tbody></table></div>";
+  }
+  function grades() {
+    var on = !!(F.grade || F.pts !== undefined || F.rep), terms = all().filter(function (t) { return !F.term || t.term === F.term; }).map(function (t) { return { t: t, rows: t.rows.filter(function (r) { return (!F.grade || (r.grade || "In progress") === F.grade) && (!F.rep || r.repeat === F.rep) && (F.pts === undefined || (r.points !== null && r.points <= F.pts)); }) }; }).filter(function (x) { return x.rows.length; });
+    $("#fclear").hidden = !on; $("#dl").disabled = !terms.length; $("#fbar").hidden = !all().length;
+    if (!terms.length) { $("#grades").innerHTML = '<div class="empty" style="border-top:1px solid var(--border)"><span>' + (all().length ? "No grades match these filters" : "No grades on file") + "</span></div>"; return; }
+    $("#grades").innerHTML = '<div class="tablewrap mcards"><table><colgroup><col style="width:34%"><col style="width:136px"><col><col style="width:152px"><col><col style="width:88px"></colgroup><thead><tr><th>Class</th><th>Grade</th><th>Grading basis</th><th class="right">Points per unit</th><th>Repeat code</th><th class="right">Units</th></tr></thead><tbody>' + terms.map(function (x) {
+      var u = x.t.rows.reduce(function (a, r) { return a + r.units; }, 0);
+      return '<tr class="mc-group termrow"><td colspan="6"><div><b>' + x.t.term + '</b><span class="t2 num">' + (x.t.gpa ? "Term GPA <b>" + x.t.gpa + "</b> · " : "") + u + " units</span></div></td></tr>" + x.rows.map(function (r) {
+        return "<tr><td>" + two(r.code + "-" + r.section, esc(r.title) + " · " + r.nbr) + '</td><td class="mc-top">' + (r.grade ? '<b class="t1">' + r.grade + "</b>" : r.basis === "Not graded" ? '<span class="muted">–</span>' : '<span class="badge">In progress</span>') + '</td><td data-label="Grading basis">' + r.basis + '</td><td data-label="Points per unit" class="right num' + (r.points === null ? " nil" : "") + '">' + (r.points === null ? '<span class="muted">–</span>' : r.points.toFixed(1)) + '</td><td data-label="Repeat code" class="' + (r.repeat ? "" : "nil") + '">' + (r.repeat || '<span class="muted">–</span>') + '</td><td data-label="Units" class="right num">' + r.units + "</td></tr>"; }).join(""); }).join("") + "</tbody></table></div>";
+  }
+  var GR = SM.list({ el: "#groups", size: 100, empty: "Not in any group", none: "", rows: function () { return k === "empty" ? [] : S.groups; },
+    cols: [{ h: "Group", cell: function (r) { return two(r.name, r.code); } }, { h: "Status", w: "128px", top: true, cell: function (r) { return '<span class="badge ' + (r.active ? 'b-success">Active' : 'b-neutral">Inactive') + "</span>"; } }, { h: "As of", w: "160px", cell: function (r) { return S.date(r.date); } }] }),
+    HO = SM.list({ el: "#honors", size: 100, empty: "No honors or awards", none: "", rows: function () { return k === "empty" ? [] : S.honors; },
+    cols: [{ h: "Name", cell: function (r) { return two(r.name, r.desc === r.name ? "" : esc(r.desc)); } }, { h: "Given by", cell: function (r) { return r.by ? esc(r.by) : NS; } }, { h: "Received", w: "160px", cell: function (r) { return S.date(r.date); } }] });
+  function filters() {
+    var t = all().map(function (x) { return x.term; }), g = {}, p = {}; all().forEach(function (x) { x.rows.forEach(function (r) { if (r.basis !== "Not graded") g[r.grade || "In progress"] = 1; if (r.repeat) p[r.repeat] = 1; }); });
+    opts("t1", t.length ? t : [st], st); opts("t2", ["All terms"].concat(t), F.term || "All terms"); opts("f1", ["Any grade"].concat(Object.keys(g).sort(function (a, b) { return a[0] === b[0] ? "+-".indexOf(a[1] || "~") - "+-".indexOf(b[1] || "~") : a.localeCompare(b); })), F.grade || "Any grade"); opts("f3", ["Any repeat code"].concat(Object.keys(p)), F.rep || "Any repeat code"); $("#f2").value = F.pts === undefined ? "" : F.pts;
+  }
+  function draw() { filters(); sched(); grades(); GR.draw(); HO.draw(); }
+  document.addEventListener("pick", function (e) { var id = e.target.id, v = e.detail.textContent.trim();
+    if (id === "t1") { st = v; sched(); } else if (id === "t2") { F.term = v === "All terms" ? "" : v; grades(); } else if (id === "f1") { F.grade = v === "Any grade" ? "" : v; grades(); } else if (id === "f3") { F.rep = v === "Any repeat code" ? "" : v; grades(); } });
+  $("#f2").addEventListener("input", function () { var v = parseFloat(this.value); F.pts = isNaN(v) ? undefined : v; grades(); });
+  $("#fclear").addEventListener("click", function () { F = { term: F.term }; draw(); $("#f2").focus(); });
+  $("#dl").addEventListener("click", function () { if (k === "error-download") SM.toast("Couldn't download the grades. Try again.", true); else SM.toast("Grades downloaded"); });
+  document.addEventListener("career", function (e) { F = {}; st = e.detail === "EXTD" ? "Summer 2026" : "Fall 2026"; draw(); });
+  SM.onState(function (s) {
+    k = s; S.setCareer(s === "other-career" ? "EXTD" : "UGRD");
+    if (s === "one-term") F = { term: "Spring 2026" }; if (s === "filtered") F = { pts: 2 }; if (s === "no-results") F = { term: "Summer 2025", grade: "A" };
+    draw(); if (s === "error-download") $("#dl").click();
+  });
+})();

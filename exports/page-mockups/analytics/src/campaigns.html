@@ -1,0 +1,293 @@
+@@meta
+{ "title": "Scheduling campaigns", "back": ["home", "Back to Analytics"], "states": [["default","Charts"],["records","Records"],["filtered","Filters set"],["date","Date range open"],["expanded","Chart enlarged"],["nobody","Nobody booked"],["long","Long names"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-chart","One chart failed"]] }
+
+@@note
+<!--
+PAGE: Analytics, Scheduling campaigns
+FOR: advising directors, department leads and advisors who send campaigns
+PURPOSE: Shows whether campaign invitations turn into booked appointments, where students are lost on the way, and which campaigns and advisors work best.
+LOOKS LIKE: every number, chart, filter, column and export of the live "Scheduling – Campaigns" page. The conversion rate and the way from invited to booked come first, then sending, then campaigns, advisors, departments and meeting types. All data is invented; numbers, charts and records are counted from one set of sample invitations, the same as on the Activity overview.
+WORDS: "Booked" = Converted on the live page, "Not sent" = Error / Errored, as on the campaign's own page.
+MERGED FROM THE LIVE PAGE (nothing dropped):
+  - "Invited", "Sent", "Read", "Converted": the four steps of the funnel, each with its change.
+  - "Conversion Rate": the opening number.
+  - "Outreach Funnel" (a ring of statuses) and "Skipped": the card "Did every invitation go out?".
+  - "Outreach by Week" and "Outreach Trend": the weekly chart and the line under it.
+URL: /arm/ui/analytics/scheduling-campaigns. The live address does not change with filters or tabs (OPEN QUESTIONS 1).
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, today's date (the range starts as the last 90 days).
+DATA:
+  - Numbers and charts: /armx/analytics/api/scheduling-campaigns/dashboard. Filter choices: /armx/analytics/api/scheduling-campaigns/filter-options. Rows of the Records view: /armx/analytics/api/scheduling-campaigns/table. All seen on the live page.
+  - "Prior period" = the same number of days just before the chosen range.
+ACTIONS: switch between Charts and Records; change the date range and filters; open a chart larger with its numbers; choose columns, sort and page the records; open a campaign or a student; export a PDF (Charts) or a CSV (Records).
+CHART LIBRARY: Recharts, which the live app already bundles (the live charts here are drawn by hand). Each chart's note names the Recharts chart and the props that matter. Colours: one blue from light to dark for the funnel, light blue for invited and blue for booked; statuses use the state colours (Sent green, Pending grey, Not sent red, Skipped amber), the same as their Badges.
+ITEMS:
+  - Funnel step: name with an InfoButton, the number, the change from the prior period, and how many of the step before it stayed ("89% of invited"). Invited says "students chosen by campaigns".
+  - Campaign or advisor row: name, "<booked> of <invited>", the share booked; under it a light bar for everyone invited with the booked part in blue. Sorted by invited. The 7 largest, then "Other (n)" with its numbers and no bar; the larger view lists everyone.
+  - Chart card: a question as the title, one line with the unit, the chart, and a button that opens it larger with every number in a table. The table is the accessible alternative of the chart.
+  - Chart tooltip: DS Tooltip surface; the name on top, then the value in bold with its unit.
+  - Change pill: the difference from the prior period with an up or down arrow. Green or red only where more is clearly better or worse (Conversion rate and Booked: more is better; Skipped: more is worse); grey for the rest.
+  - Status words and Badge tones in the records: Sent success, Pending neutral, Not sent danger, Skipped warning, as on the campaign's own page.
+OPEN QUESTIONS:
+  1. Should the date range, filters and the open view be kept in the address, so a view can be shared?
+  2. Sent: the live number said 30 while the live ring showed 44% of 928 as Sent. They count different things. The mockup counts both the same way: the message went out. Which count is right?
+  3. Can a student book without the message being recorded as read? Then "% of read" can be misleading and the step should say "of sent". On the live page Read (33) was also higher than Sent (30).
+  4. The live charts count only invitations by campaign and by advisor. The booked part comes from the Converted column of the records. Can the dashboard call give it? If not, the rows are plain bars.
+  5. A student in two campaigns is counted twice in Invited. Is that meant? The live help text says "students".
+  6. Which date puts an invitation into a week: the day it was sent or the day the campaign chose the student? "Sent at" was empty on the live rows that were checked, also for sent ones.
+  7. "Outreach Trend": the live help text says "the most recent full week", but the live page shows the current week "so far". The mockup names the week it counts.
+  8. Status filter "Converted" is not a status in the records but the Converted column. Here it is called Booked and picks the booked invitations.
+  9. Detail texts: seen live were an advisor without open times, without an active schedule, no advisor assigned, and a missing permission. The list of all texts, also for Skipped, is not known.
+  10. Back: the live page goes back to the Activity overview, also from the catalog. The mockup goes to the catalog.
+-->
+
+@@body
+  <h2 class="vh">Campaigns</h2>
+  <!-- ui-next: Toolbar | the view switch on the left, the exports on the right -->
+  <div class="abar">
+    <!-- ui-next: SegmentedTabs | "Charts", "Records"; the live tabs are called Chart and Table -->
+    <!-- action: switches the view below; the filters stay as they are and count for both -->
+    <div class="seg" role="tablist" aria-label="View"><button class="tab" role="tab" type="button" data-tab="charts" id="t-charts" aria-selected="true">Charts</button><button class="tab" role="tab" type="button" data-tab="records" id="t-records" aria-selected="false">Records</button></div>
+    <div class="abar__end" data-hide="loading empty error-loading">
+      <!-- state: Records view -->
+      <!-- ui-next: Button | variant="outline", columns icon, "Columns"; opens a Popover with a CheckboxRow per column -->
+      <!-- action: shows or hides the column at once; Student is always shown -->
+      <!-- phone: icon only, aria-label "Columns" -->
+      <span class="pos" id="cols" hidden></span>
+      <!-- ui-next: Button | variant="outline", download icon; "Export PDF" in Charts, "Export CSV" in Records -->
+      <!-- action: downloads the view with the current range and filters. While it is prepared the button is disabled and says "Preparing…". Worked: toast variant="success" "Exported". Failed: toast variant="destructive" "Couldn't export. Try again." -->
+      <!-- phone: icon only, with the same words as aria-label -->
+      <button class="btn" type="button" id="exp" data-toast="Exported"><i data-ic="dl"></i><span class="hide-sm">Export PDF</span></button>
+    </div>
+  </div>
+
+  <!-- ui-next: Toolbar | the filters; one row that stays under the TopBar while the page scrolls -->
+  <!-- ui-next: none | needs a new component: DateRangePicker, as on Scheduling appointments (hp-design docs/date-range-picker.html) -->
+  <!-- action: Apply loads the range; Reset puts back the last 90 days; closing without Apply changes nothing -->
+  <!-- ui-next: MultiSelectCombobox | Department ("All departments") and Campaign ("All campaigns"), a search field on top when there are more than 7 choices -->
+  <!-- ui-next: SelectField | Status: All statuses, Booked, Sent, Pending, Not sent, Skipped; one at a time, as on the live page -->
+  <!-- ui-next: Button | variant="outline", filter icon, "More filters": a Popover with Meeting type and Campus (MultiSelectCombobox), Student (TextInput, a name or one or more IDs) and Advisor (TextInput, a name) -->
+  <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label. A filter that is set turns blue and shows its value, or its name and how many are chosen -->
+  <!-- action: every choice applies at once: the page keeps its numbers, dimmed, until the new ones arrive -->
+  <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set; keeps the date range -->
+  <!-- phone: not fixed while scrolling; the date range takes a full row, the filters stand two in a row; the calendar shows one month and the presets become a row that scrolls sideways -->
+  <div class="afil" id="fil" role="group" aria-label="Filters"></div>
+  <p class="vh" role="status" id="live"></p>
+
+  <!-- state: "Error loading", when the whole dashboard could not be loaded -->
+  <!-- ui-next: ErrorState | title "Couldn't load the campaigns", message "Your filters are still set. Check your connection and try again.", onRetry: loads the same range and filters again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the campaigns</p><p class="errst__m">Your filters are still set. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Empty", nobody was invited in the range: "No campaign invitations in this period"; with filters set: "No invitations match these filters" -->
+  <!-- ui-next: EmptyState -->
+  <section class="card" id="none" hidden><div class="empty"><span></span></div></section>
+
+  <!-- ===== CHARTS ===== -->
+  <div id="v-charts" class="stack" role="tabpanel" aria-labelledby="t-charts">
+    <div class="agrid">
+      <!-- ui-next: Card + Stat | the conversion rate in the largest size, its change in points, both periods as two thin bars out of 100% (Progress; this one blue, the one before grey), and the booked students under a line -->
+      <!-- ui-next: InfoButton | what the number means; texts from the live page -->
+      <!-- rule: when nobody was invited in the prior period, its bar says "No invitations" and there is no change pill -->
+      <!-- data: "Conversion Rate" -->
+      <!-- phone: above the funnel, full width -->
+      <div class="s4 herowrap" id="hero"></div>
+      <!-- ui-next: Card + Stat | four steps side by side with hairlines between them, the funnel running through all four -->
+      <!-- chart: Recharts AreaChart | one Area with a range value [-n/2, n/2], type="linear": flat under each number, then a smooth step down to the next; a horizontal gradient from dark to light blue; no axes; Tooltip with the step under the pointer -->
+      <!-- data: "Invited", "Sent", "Read", "Converted" -->
+      <!-- state: "Nobody booked": the funnel ends in a point, the last step is 0 and the rate is 0% -->
+      <!-- phone: no funnel shape; the steps stand under each other, each with its number, change and a thin bar -->
+      <section class="card ch s8" id="funnel"><div class="ch__head"><div><h3>Where do students drop off?</h3><p>Invited students, step by step, until they book an appointment</p></div></div><div class="ch__body"></div></section>
+    </div>
+
+    <section class="asec"><div class="asec__h"><h2>Sending</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | columns up to 24px wide, rounded top; ReferenceLine with the average; the highest week is labelled -->
+        <!-- data: "Outreach by Week"; under the chart "Outreach Trend" with its InfoButton. An unfinished week says "so far" -->
+        <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Open larger with the numbers: <title>"; on every chart card -->
+        <!-- action: opens a DialogWindow with the chart and a Table of all its numbers -->
+        <!-- state: while loading a SkeletonLine shape in every chart card; if one chart fails, only its card shows ErrorState "Couldn't load this chart", "The other charts are up to date. Try this one again."; with nothing to show an EmptyState names what is missing -->
+        <!-- rule: the week line is hidden when the range is too short to hold two weeks -->
+        <section class="card ch s7" id="weekly"><div class="ch__head"><div><h3>When were students invited?</h3><p>Invitations by week, starting Monday</p></div></div><div class="ch__body"></div><div class="wkline" id="wkline"></div></section>
+        <!-- chart: Recharts PieChart | Pie innerRadius 74%, paddingAngle 2, rounded ends; the share of the largest status in the middle, all four listed with numbers -->
+        <!-- data: "Outreach Funnel" of the live page, by status -->
+        <!-- ui-next: Stat | "Skipped" with its InfoButton and change, under a line -->
+        <section class="card ch s5" id="status"><div class="ch__head"><div><h3>Did every invitation go out?</h3><p>By status. Not sent: something stopped it, such as no open times</p></div></div><div class="ch__body"></div><div class="wkline" id="skline"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>What works</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | layout="vertical", two stacked Bars 8px high: booked (blue), the rest of the invited (light blue); name and numbers above the bar (LabelList). See ITEMS -->
+        <!-- data: "Count by Campaign" -->
+        <!-- phone: the same; a long name is cut with "…" -->
+        <section class="card ch s6" id="camp"><div class="ch__head"><div><h3>Which campaigns get students to book?</h3><p>Invited students by campaign, and how many booked</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | as in "Which campaigns get students to book?" -->
+        <!-- data: "Count by Advisor" -->
+        <section class="card ch s6" id="advisor"><div class="ch__head"><div><h3>Whose invitations get booked?</h3><p>Invited students by advisor, and how many booked</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>What students are invited to</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | layout="vertical", ranked thin bars on a light track, name and number above the bar; the 5 largest, then "Other (n)" -->
+        <!-- data: "Count by Meeting Type" -->
+        <section class="card ch s7" id="type"><div class="ch__head"><div><h3>Which meetings do campaigns offer?</h3><p>Invitations by meeting type</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | layout="vertical", one stacked row, a Bar per department with 2px between; below it a row per department with its colour, number and share, hairlines between. A department keeps its colour on every scheduling dashboard. More than 5: the smallest fold into "Other (n)" -->
+        <!-- data: "Count by Department" -->
+        <section class="card ch s5" id="dept"><div class="ch__head"><div><h3>Which departments reach out?</h3><p>Invitations by department, and the share of all</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+  </div>
+
+  <!-- ===== RECORDS ===== -->
+  <!-- state: Records view -->
+  <div id="v-records" class="stack" role="tabpanel" aria-labelledby="t-records" hidden>
+    <!-- ui-next: Card + Table | all columns of the live page; Student holds the live columns Student Name and Student ID. Seven are shown first (Student, Campaign, Advisor, Status, Read, Booked, Sent at), the others are in "Columns". With more columns than fit, the table scrolls sideways -->
+    <!-- ui-next: SortHeader | Student, Campaign, Career, Program, Plan, Department, Meeting type, Advisor, Status, Sent at (default, latest first); Campus, Booked, Read and Detail can't be sorted, as on the live page -->
+    <!-- ui-next: Badge | the status, appearance="tint", size="sm" -->
+    <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View campaign <name>": the campaign's page. The student's name is a link to the student -->
+    <!-- rule: "Sent at" is "–" until the message went out; these rows come last. Detail says why an invitation is pending, was not sent or was skipped -->
+    <!-- phone: below 1024px every row is a card: student with the status top right, then the chosen columns. Tablet: side by side, label above value. Phone: label and value on one line each -->
+    <section class="card panel" aria-label="Invitation records"><div id="rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, "1–25 of n", page buttons -->
+    <div id="pager"></div>
+  </div>
+
+@@style
+#v-charts { gap: 32px; } #v-records { gap: 16px; }
+.herowrap { display: flex; } .herowrap .kpi { flex: 1; justify-content: flex-start; } .hero__w { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-2); } .hero__w b { display: block; margin-bottom: 4px; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
+/* the funnel: four numbers, one shape running under all of them */
+#funnel > .ch__body { padding: 20px 0 0; justify-content: flex-start; } #funnel > .ch__body:has(.errst, .fr, .empty) { padding: 20px 24px 24px; }
+.fun { position: relative; flex: 1; display: flex; } .fun__s { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); } .fun__s li { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px 16px 176px 24px; border-left: 1px solid var(--border); } .fun__s li:first-child { border-left: 0; }
+.fun__l { display: flex; align-items: center; gap: 4px; color: var(--text-2); line-height: 20px; } .fun__l .infobtn { margin: -2px 0; } .fun__l .popover { top: calc(100% + 4px); left: 0; width: 260px; font-size: 14px; line-height: 20px; } .fun__s li:last-child .popover { left: auto; right: 0; }
+.fun__v { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .fun__v b { font-size: 28px; line-height: 40px; font-weight: 700; letter-spacing: -.02em; } .fun__k { color: var(--text-2); font-size: 12px; line-height: 16px; } .fun .meter { display: none; }
+.fun__c { position: absolute; left: 0; right: 0; bottom: 16px; height: 144px; }
+.chx .fun { border: 1px solid var(--border); border-radius: var(--radius); } .chx .fun__s { border-top: 0; }
+.wkline { margin: 0 24px; padding: 16px 0 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-2); } .wkline:empty { display: none; } .wkline b { color: var(--text); font-weight: 600; } .wkline .infobtn { margin: -4px 0; } .wkline .pos .popover { bottom: calc(100% + 4px); top: auto; left: auto; right: 0; width: 280px; } #skline .pos .popover { right: auto; left: 0; } #skline .delta { margin-left: auto; }
+#dept .parts { display: none; } #dept .dlist { gap: 0; margin-top: 12px; } #dept .dlist li { min-height: 44px; padding: 8px 0; } :is(#camp, #advisor, #type) .ch__body { justify-content: flex-start; } #dept .dlist li + li { border-top: 1px solid var(--border); } #dept .ch__body:has(.dlist) { justify-content: flex-start; }
+.wide table { min-width: var(--tw, 0); } .wide .tablewrap { position: relative; overflow-x: auto; }
+/* Clear filters stays on the row: the filters give up their icon and some padding first */
+@media (min-width: 1024px) and (max-width: 1200px) { .afil .select { padding: 0 8px; gap: 4px; max-width: 168px; } .afil .select[data-frange] { max-width: none; } .afil .select > svg:not(:last-child) { display: none; } .afil > .btn { padding: 0 8px; } }
+@media (min-width: 768px) { .chx td:first-child { white-space: nowrap; } }
+@media (max-width: 1023px) { .wide table { min-width: 0; } .wide .tablewrap { overflow: visible; } .fun__s li { padding-left: 16px; padding-right: 8px; } .fun__s li:first-child { padding-left: 24px; } }
+@media (max-width: 767px) {
+  #v-charts, .asec { gap: 16px; } .asec__h { margin-top: 8px; } .wkline { margin: 0 16px; padding: 12px 0 16px; flex-wrap: nowrap; }
+  .fun__c { display: none; } .fun__s { grid-template-columns: minmax(0, 1fr); } .fun__s li, .fun__s li:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 16px; border-left: 0; border-top: 1px solid var(--border); } .fun__s li:first-child { border-top: 0; } .fun__v { grid-column: 2; grid-row: 1 / 3; } .fun__v b { order: 2; font-size: 20px; line-height: 24px; } .fun .meter { display: block; grid-column: 1 / -1; margin-top: 4px; } .fun__s li:last-child .popover { left: 0; right: auto; }
+}
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, TODAY = new Date(2026, 11, 13), FROM = new Date(2026, 8, 14), seed = 7;
+  function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  // ---- invented students, the same as on the other scheduling dashboards ----
+  var AA = "Academic Advising", CO = "Counseling", CS = "Career Services", FA = "Financial Aid", TU = "Tutoring Center";
+  var FN = "Amara Ben Carla Derek Elena Felix Hana Isaac Jada Kofi Lucia Mateo Naomi Omar Paige Quinn Rosa Simon Tessa Victor Wendy Zane".split(" "), LN = "Abbott Brennan Chow Delgado Ellis Farrow Gupta Hayes Ibarra Jensen Kaplan Lindqvist Moreno Nakamura Osei Patel Rhodes Silva Tran Vaughn".split(" ");
+  var PLANS = [["Biology BS", "Science"], ["Psychology BA", "Liberal Arts"], ["Nursing BSN", "Health Careers"], ["Business BBA", "Business"], ["Computer Science BS", "Science"], ["History BA", "Liberal Arts"], ["Undeclared", "Liberal Arts"]];
+  var PEOPLE = []; for (var i = 0; i < 260; i++) { var pl = PLANS[Math.floor(R() * 7)], gr = R() < .12; PEOPLE.push({ n: FN[Math.floor(R() * 22)] + " " + LN[Math.floor(R() * 20)], id: "10" + (24810 + i * 37), career: gr ? "Graduate" : "Undergraduate", program: pl[1] + (gr ? " Graduate" : " Undergraduate"), plan: gr ? pl[0].replace(/ B.*$/, " MS") : pl[0] }); }
+  var AA = "Academic Advising", CO = "Counseling", CS = "Career Services", FA = "Financial Aid", TU = "Tutoring Center";
+  // ---- invented campaigns, March to December 2026: the same rows feed the Activity overview and the Campaigns dashboard ----
+  var qs = 41; function Q() { qs = (qs * 16807) % 2147483647; return qs / 2147483647; }
+  for (i = 260; i < 1100; i++) { var p2 = PLANS[Math.floor(Q() * 7)], g2 = Q() < .12; PEOPLE.push({ n: FN[Math.floor(Q() * 22)] + " " + LN[Math.floor(Q() * 20)], id: "10" + (24810 + i * 37), career: g2 ? "Graduate" : "Undergraduate", program: p2[1] + (g2 ? " Graduate" : " Undergraduate"), plan: g2 ? p2[0].replace(/ B.*$/, " MS") : p2[0] }); }
+  var CA = ["Dana Whitfield", "Marcus Bell", "Priya Raman", "Owen Castillo", "Leah Novak"], CAMP = []; // name, department, meeting type, advisors, launch, students, read, booked
+  [["Spring registration check-in", AA, "Registration help", CA, [9, 12], 236, .74, .44], ["Meet your advisor", AA, "Education plan", CA.slice(0, 3), [8, 21], 168, .7, .38], ["Midterm check-in", AA, "Probation review", CA.slice(1, 4), [9, 26], 122, .66, .3], ["Graduation audit", AA, "Education plan", CA.slice(0, 2), [11, 7], 110, .62, .3], ["Undeclared majors", AA, "Change of major", CA.slice(2), [10, 9], 96, .6, .34], ["Aid renewal reminder", FA, "Aid appeal", ["Ruth Kessler", "Ivan Petrov"], [10, 30], 88, .8, .46], ["Career week follow-up", CS, "Resume review", ["Nina Alvarez", "Samuel Price"], [9, 19], 74, .55, .28], ["Probation support", AA, "Probation review", CA.slice(1, 3), [8, 28], 64, .78, .56], ["Math placement help", TU, "Math support", ["Claire Dubois", "Jonah Mills"], [8, 14], 58, .64, .4], ["Transfer credit follow-up", AA, "Transfer credit review", CA.slice(3), [9, 5], 52, .75, .5], ["Wellness check-in", CO, "Personal counseling", ["Tomas Herrera", "Grace Okafor"], [10, 2], 48, .58, .24], ["Writing center welcome", TU, "Writing support", ["Claire Dubois", "Jonah Mills"], [8, 21], 42, .52, .26],
+    ["Welcome new students", AA, "Education plan", CA, [7, 24], 210, .68, .33], ["Fall registration reminder", AA, "Registration help", CA, [6, 13], 134, .6, .3], ["Summer check-in", AA, "Education plan", CA.slice(0, 2), [5, 22], 96, .5, .2], ["Aid documents due", FA, "Verification help", ["Ruth Kessler", "Ivan Petrov"], [7, 10], 64, .72, .4], ["Spring midterm check-in", AA, "Probation review", CA.slice(1, 4), [2, 16], 118, .62, .3], ["Fall registration opens", AA, "Registration help", CA, [3, 13], 190, .7, .4]].forEach(function (c, ci) {
+    var off = Math.floor(Q() * PEOPLE.length), step = 7;
+    for (var k = 0; k < c[5]; k++) {
+      var s = PEOPLE[(off + k * step) % PEOPLE.length], w = Q(), day = w < .55 ? Math.floor(Q() * 3) : w < .82 ? 7 + Math.floor(Q() * 3) : 14 + Math.floor(Q() * 3), at = new Date(2026, c[4][0], c[4][1] + day, 9 + Math.floor(Q() * 3), Math.floor(Q() * 6) * 10), u = Q(), adv = c[3][Math.floor(Q() * c[3].length)], late = at > CH.add(TODAY, 1);
+      if (late) at = new Date(2026, 11, 9 + k % 3, 9, 0); // chosen, the message waits
+      var status = late ? "Pending" : u < .04 ? "Skipped" : u < .1 ? "Not sent" : "Sent", read = status === "Sent" && Q() < c[6], book = read && Q() < c[7];
+      CAMP.push({ s: s, camp: c[0], dept: c[1], type: c[2], adv: adv, campus: Q() < .8 ? "Main campus" : "North campus", status: status, read: read, book: book, at: at, sent: status === "Sent", detail: status === "Pending" ? adv + " has no open times yet" : status === "Skipped" ? "No longer eligible when the campaign ran" : status === "Not sent" ? [adv + " has no available times in " + c[1], adv + " has no active schedule for " + c[1], adv + " can't take appointments in " + c[1]][k % 3] : "" });
+    }
+  });
+  var DC = {}; DC[AA] = "--c1"; DC[TU] = "--c5"; DC[CS] = "--c7"; DC[FA] = "--c4"; DC[CO] = "--c3"; // a department keeps its colour on every scheduling dashboard
+  var LONG = { "Dana Whitfield": "Alexandria Montgomery-Whitfield of the Honors College", "Spring registration check-in": "Spring 2027 registration check-in for students with fewer than twelve planned units", "Academic Advising": "Academic Advising and Student Success Center for Undergraduate Programs", "Education plan": "Comprehensive education plan for students in their final year" }, nm = function (s) { return SM.state === "long" && LONG[s] || s; };
+
+  // ---- filters ----
+  var uniq = function (f) { var o = {}; CAMP.forEach(function (r) { o[f(r)] = 1; }); return Object.keys(o).sort(); };
+  var F = CH.filters("#fil", { today: TODAY, from: FROM, to: TODAY,
+    defs: [{ key: "dept", label: "Department", all: "All departments", options: uniq(function (r) { return r.dept; }) }, { key: "camp", label: "Campaign", all: "All campaigns", options: uniq(function (r) { return r.camp; }) }, { key: "status", label: "Status", all: "All statuses", one: 1, options: ["Booked", "Sent", "Pending", "Not sent", "Skipped"] }],
+    more: [{ key: "type", label: "Meeting type", all: "All meeting types", options: uniq(function (r) { return r.type; }) }, { key: "campus", label: "Campus", all: "All campuses", options: ["Main campus", "North campus"] }, { key: "student", label: "Student", text: "Name or IDs" }, { key: "advisor", label: "Advisor", text: "Name" }],
+    onChange: function () { CH.refetch(draw); } });
+  function rowsIn(a, b) { var v = F.v, z = CH.add(b, 1), ids = v.student.toLowerCase().split(/[,\s]+/).filter(Boolean), has = function (k, x) { return !v[k].length || v[k].indexOf(x) >= 0; }; return CAMP.filter(function (r) { return r.at >= a && r.at < z && has("dept", r.dept) && has("camp", r.camp) && has("type", r.type) && has("campus", r.campus) && (!v.status || (v.status === "Booked" ? r.book : r.status === v.status)) && (!v.advisor || r.adv.toLowerCase().indexOf(v.advisor.toLowerCase()) >= 0) && (!ids.length || r.s.n.toLowerCase().indexOf(v.student.toLowerCase()) >= 0 || ids.indexOf(r.s.id) >= 0); }).map(function (r) { return SM.state === "nobody" && r.book ? Object.assign({}, r, { book: false }) : r; }); }
+  var cnt = function (a, f) { return a.filter(f).length; }, st = function (s) { return function (r) { return r.status === s; }; }, sent = function (r) { return r.sent; }, read = function (r) { return r.read; }, book = function (r) { return r.book; };
+  function group(f) { var o = {}; CUR.forEach(function (r) { var k = f(r), g = o[k] = o[k] || { raw: k, name: nm(k), value: 0, book: 0 }; g.value++; g.book += r.book; }); return Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return y.value - x.value; }); }
+  function info(id, label, text) { return '<span class="pos"><button class="infobtn" type="button" aria-label="What ' + label + ' means" aria-expanded="false" aria-controls="' + id + '">' + SM.icon("info") + '</button><div class="popover" id="' + id + '" hidden><p>' + text + "</p></div></span>"; }
+
+  // ---- two charts composed here from Recharts parts ----
+  var RC = window.RC, h = CH.h, still = matchMedia("(prefers-reduced-motion: reduce)").matches || /Headless/.test(navigator.userAgent), cx = document.createElement("canvas").getContext("2d");
+  function wide(t, f) { cx.font = f; return cx.measureText(t).width; }
+  function fit(t, w) { var f = "14px 'Plus Jakarta Sans'"; if (wide(t, f) <= w) return t; while (t.length > 1 && wide(t + "…", f) > w) t = t.slice(0, -1); return t.trim() + "…"; }
+  // invited as a light bar, booked as its blue part
+  function PairRow(p) { var w = RC.useChartWidth() || 0, d = p.data[p.index], y = p.y - 10, n = CH.n(d.book) + " of " + CH.n(d.value), nw = wide(n, "14px 'Plus Jakarta Sans'"); return h("g", { fontSize: 14 }, h("text", { x: 0, y: y, fill: "var(--text)" }, fit(d.name, w - nw - 64)), h("text", { x: w - 48, y: y, textAnchor: "end", fill: "var(--text-2)" }, n), h("text", { x: w, y: y, textAnchor: "end", fontWeight: 700, fill: "var(--text)" }, CH.pct(d.book, d.value))); }
+  function pairs(el, data, top) {
+    var D = data.slice(); if (D.length > top + 1) { var r = D.slice(top); D = D.slice(0, top).concat({ name: "Other (" + r.length + ")", rest: 1, value: r.reduce(function (a, x) { return a + x.value; }, 0), book: r.reduce(function (a, x) { return a + x.book; }, 0) }); }
+    var max = Math.max.apply(null, D.map(function (r) { return r.rest ? 0 : r.value; }).concat(1)), e = max * 1e-6; D = D.map(function (r) { return Object.assign({ a: r.rest ? e : Math.max(r.book, e), b: r.rest ? 0 : r.value - r.book }, r); });
+    CH.mount(el, h("div", null, CH.legend([{ name: "Booked", color: "--q4" }, { name: "Invited, not booked", color: "--q2" }]), h("div", { className: "rc" }, h(RC.ResponsiveContainer, { width: "100%", height: D.length * 48, initialDimension: { width: 600, height: D.length * 48 } }, h(RC.BarChart, { layout: "vertical", data: D, margin: { top: 8, right: 0, bottom: -8, left: 0 }, barSize: 8 }, h(RC.XAxis, { type: "number", hide: true, domain: [0, max] }), h(RC.YAxis, { type: "category", dataKey: "name", hide: true, width: 0 }),
+      h(RC.Tooltip, { cursor: { fill: "none" }, isAnimationActive: false, wrapperStyle: { zIndex: 20 }, allowEscapeViewBox: { x: false, y: true }, content: function (p) { var x = p.active && p.payload && p.payload[0] && p.payload[0].payload; return x ? h("div", { className: "ctip" }, h("p", null, x.name), h("div", null, h("b", null, CH.n(x.book)), h("span", null, "booked")), h("div", null, h("b", null, CH.n(x.value)), h("span", null, "invited"))) : null; } }),
+      h(RC.Bar, { stackId: "a", dataKey: "a", fill: "var(--q4)", radius: 4, isAnimationActive: !still, animationDuration: 600 }, h(RC.LabelList, { dataKey: "a", content: function (p) { return h(PairRow, Object.assign({}, p, { data: D })); } })),
+      h(RC.Bar, { stackId: "a", dataKey: "b", fill: "var(--q2)", isAnimationActive: !still, animationDuration: 600, shape: function (p) { return p.width > 2 ? h(RC.Rectangle, { x: p.x + 2, y: p.y, width: p.width - 2, height: p.height, radius: 4, fill: p.fill }) : null; } }))))));
+  }
+  function funnel(el, V, big) {
+    var top = Math.max(V[0].n, 1), D = [], N = 24; V.forEach(function (s, i) { for (var k = 0; k < N; k++) { var t = k / N, u = t < .5 || i > 2 ? 0 : (t - .5) * 2, e = u * u * (3 - 2 * u), n = i > 2 ? s.n : s.n + (V[i + 1].n - s.n) * e; D.push({ x: i + t, r: [-n / 2, n / 2], i: i }); } }); D.push({ x: 4, r: [-V[3].n / 2, V[3].n / 2], i: 3 });
+    CH.unmount(el); el.innerHTML = '<div class="fun"><ol class="fun__s">' + V.map(function (s, i) { return '<li><span class="fun__l">' + s.name + (big ? "" : info("fi-" + i, s.name, s.info)) + '</span><span class="fun__v"><b>' + CH.n(s.n) + "</b>" + CH.delta({ n: s.n - s.p, good: s.good }) + '</span><span class="fun__k">' + s.keep + '</span><div class="meter" style="--mc:var(--q4)"><i style="width:' + s.n / top * 100 + '%"></i></div></li>'; }).join("") + '</ol><div class="fun__c"></div></div>';
+    var g = "fg" + Math.random().toString(36).slice(2, 7);
+    CH.mount(SM.$(".fun__c", el), h("div", { className: "rc", "aria-hidden": true }, h(RC.ResponsiveContainer, { width: "100%", height: 144, initialDimension: { width: 800, height: 144 } }, h(RC.AreaChart, { data: D, margin: { top: 0, right: 0, bottom: 0, left: 0 }, accessibilityLayer: false }, h("defs", null, h("linearGradient", { id: g, x1: 0, y1: 0, x2: 1, y2: 0 }, [["0%", "--q6"], ["33%", "--q5"], ["66%", "--q4"], ["100%", "--q3"]].map(function (c) { return h("stop", { key: c[0], offset: c[0], stopColor: "var(" + c[1] + ")" }); }))),
+      h(RC.XAxis, { type: "number", dataKey: "x", domain: [0, 4], hide: true }), h(RC.YAxis, { type: "number", domain: [-top / 2, top / 2], hide: true }),
+      h(RC.Tooltip, { cursor: false, isAnimationActive: false, wrapperStyle: { zIndex: 20 }, allowEscapeViewBox: { x: false, y: true }, content: function (p) { var x = p.active && p.payload && p.payload[0]; if (!x) return null; var s = V[x.payload.i]; return h("div", { className: "ctip" }, h("p", null, s.name), h("div", null, h("b", null, CH.n(s.n)), h("span", null, s.n === 1 ? "student" : "students")), h("small", null, s.keep)); } }),
+      h(RC.Area, { type: "linear", dataKey: "r", stroke: "none", fill: "url(#" + g + ")", fillOpacity: 1, activeDot: false, isAnimationActive: !still, animationDuration: 700 })))));
+  }
+
+  // ---- charts ----
+  var CUR = [], view = "charts", U = "invitations", CHARTS = ["#funnel", "#weekly", "#status", "#camp", "#advisor", "#type", "#dept"];
+  function draw() {
+    var v = F.v, P = F.prior(), prev = rowsIn(P.from, P.to); CUR = rowsIn(v.from, v.to);
+    var none = !CUR.length || SM.state === "empty", busy = /^(loading|error-loading)$/.test(SM.state);
+    $("#none").hidden = !none || busy; $("#none span").textContent = F.active() && SM.state !== "empty" ? "No invitations match these filters" : "No campaign invitations in this period";
+    $("#v-charts").hidden = none || view !== "charts" || SM.state === "error-loading"; $("#v-records").hidden = none || view !== "records" || busy;
+    $("#cols").hidden = view !== "records"; $("#exp span").textContent = view === "records" ? "Export CSV" : "Export PDF"; $("#exp").setAttribute("aria-label", $("#exp span").textContent);
+    $("#live").textContent = busy ? "" : none ? $("#none span").textContent : CH.n(CUR.length) + " invitations";
+    if (SM.state === "loading") { $("#hero").innerHTML = '<div class="kpi kpi--hero" aria-busy="true"><span class="sk" style="width:48%"></span><span class="sk" style="width:64%;height:56px"></span><span class="sk" style="width:40%"></span></div>'; $("#wkline").innerHTML = $("#skline").innerHTML = ""; CHARTS.forEach(function (c) { CH.state(c, "loading"); }); return; }
+    if (none || busy) return; if (view === "records") { recs(); return; }
+    var tot = CUR.length, days = Math.round((v.to - v.from) / 864e5) + 1, nb = cnt(CUR, book), rate = Math.round(nb / tot * 100), pr = prev.length ? Math.round(cnt(prev, book) / prev.length * 100) : 0;
+
+    // the opening
+    $("#hero").innerHTML = CH.kpi({ id: "rate", hero: 1, label: "Conversion rate", value: rate + "%", info: "The share of invited students who booked an appointment from the campaign that invited them, rounded to a whole percent.", delta: prev.length ? { n: rate - pr, good: "up", fmt: function (x) { return x + " pts"; } } : null }, "t").replace(/<\/div>$/, '<div class="cmp">' + [[F.range(v.from, v.to), rate, "--c1"], [F.range(P.from, P.to), pr, "--c-prev"]].map(function (r) { return "<div><p><span>" + r[0] + "</span><b>" + (r[2] === "--c-prev" && !prev.length ? "No invitations" : r[1] + "%") + '</b></p><div class="meter" style="--mc:var(' + r[2] + ');--mt:var(--surface-dim)"><i style="width:' + r[1] + '%"></i></div></div>'; }).join("") + '</div><div class="hero__w"><b>' + CH.n(nb) + (nb === 1 ? " student" : " students") + " booked</b>of " + CH.n(tot) + " invited</div></div>");
+    var V = [["Invited", function () { return true; }, "Students a campaign chose to contact, whether or not the message went out."], ["Sent", sent, "Invitations that went out. Pending, stopped and skipped ones are not counted."], ["Read", read, "Invitations the student opened, as recorded by Message Center."], ["Booked", book, "Invited students who booked an appointment from the campaign that invited them, without those who dropped it later.", "up"]].map(function (s) { return { name: s[0], n: cnt(CUR, s[1]), p: cnt(prev, s[1]), info: s[2], good: s[3] }; });
+    V.forEach(function (s, i) { s.keep = i ? CH.pct(s.n, V[i - 1].n) + " of " + V[i - 1].name.toLowerCase() : "chosen by campaigns"; });
+    CH.chart("#funnel", { frame: 240, head: ["Step", "Students", "Of the step before", "Of invited", "Prior period"], rows: V.map(function (s, i) { return [s.name, s.n, i ? CH.pct(s.n, V[i - 1].n) : "100%", CH.pct(s.n, tot), s.p]; }), draw: function (el, big) { funnel(el, V, big); } });
+
+    // sending
+    var W = []; for (var w = CH.wk(v.from); w <= v.to; w = CH.add(w, 7)) { var e = CH.add(w, 7), in7 = CUR.filter(function (r) { return r.at >= w && r.at < e; }); W.push({ x: CH.dm(w), full: "Week of " + CH.d(w), v: in7.length, sent: cnt(in7, sent), book: cnt(in7, book), end: CH.add(w, 6) }); }
+    var L = W[W.length - 1], B = W[W.length - 2], x = B && L.v - B.v;
+    if (L.end > v.to) L.tip = "So far, this week isn't over";
+    CH.chart("#weekly", { frame: 240, head: ["Week", "Invitations", "Sent", "Booked"], rows: W.map(function (r) { return [r.full, r.v, r.sent, r.book]; }), draw: function (el, big) { CH.columns(el, { data: W, unit: U, avg: 1, height: big ? 320 : 240 }); } });
+    $("#wkline").innerHTML = days > 13 && B ? "<span><b>" + CH.n(L.v) + " in the week of " + L.x + "</b>" + (L.end > v.to ? " so far" : "") + ", " + (x ? CH.n(Math.abs(x)) + (x > 0 ? " more" : " fewer") + " than the week before" : "the same as the week before") + "</span>" + info("ki-wk", "the weekly trend", "Invitations in the last week of the period, compared with the week before it.") : "";
+    var S = [["Sent", "--st-good"], ["Pending", "--st-none"], ["Not sent", "--st-bad"], ["Skipped", "--st-warn"]].map(function (s) { return { name: s[0], value: cnt(CUR, st(s[0])), color: s[1] }; }), sk = S[3].value, dsk = sk - cnt(prev, st("Skipped"));
+    CH.chart("#status", { frame: 200, head: ["Status", "Invitations", "Share"], rows: S.map(function (s) { return [s.name, s.value, CH.pct(s.value, tot)]; }), draw: function (el) { CH.donut(el, { data: S, unit: U }); } });
+    $("#skline").innerHTML = "<span><b>" + CH.n(sk) + " skipped</b></span>" + info("ki-sk", "Skipped", "Students the campaign chose but did not contact, because they were no longer eligible when it ran.") + CH.delta({ n: dsk, good: "down" }) + '<span class="kpi__f">vs. prior period</span>';
+
+    // what works
+    [["#camp", "Campaign", function (r) { return r.camp; }], ["#advisor", "Advisor", function (r) { return r.adv; }]].forEach(function (c) { var D = group(c[2]); CH.chart(c[0], { frame: 384, head: [c[1], "Invited", "Booked", "Conversion"], rows: D.map(function (r) { return [r.name, r.value, r.book, CH.pct(r.book, r.value)]; }), draw: function (el, big) { CH.unmount(el); pairs(el, D, big ? 14 : 7); } }); });
+    var T = group(function (r) { return r.type; }), D = group(function (r) { return r.dept; }), D5 = D.length > 5 ? D.slice(0, 4).concat({ name: "Other (" + (D.length - 4) + ")", value: D.slice(4).reduce(function (a, r) { return a + r.value; }, 0) }) : D, share = function (r) { return [r.name, r.value, CH.pct(r.value, tot)]; };
+    CH.chart("#type", { frame: 288, head: ["Meeting type", "Invitations", "Share"], rows: T.map(share), draw: function (el, big) { CH.unmount(el); /* a shorter list than before breaks the row labels of CH.bars */ CH.bars(el, { data: T, unit: U, top: big ? 14 : 5 }); } });
+    CH.chart("#dept", { frame: 120, head: ["Department", "Invitations", "Share"], rows: D.map(share), draw: function (el, big) { var X = D5.map(function (r) { return { name: r.name, value: r.value, color: DC[r.raw] || "--c-rest" }; }); if (big) { CH.split(el, { data: X, unit: U }); return; }
+      if (!$(".dsplit", el)) { CH.unmount(el); el.innerHTML = '<div class="dsplit"></div><ul class="dnl dlist"></ul>'; } CH.split($(".dsplit", el), { data: X, unit: U });
+      $(".dlist", el).innerHTML = X.map(function (r) { return '<li><i class="key" style="--k:var(' + r.color + ')"></i><span>' + esc(r.name) + "</span><b>" + CH.n(r.value) + "</b><em>" + CH.pct(r.value, tot) + "</em></li>"; }).join(""); } });
+    if (SM.state === "error-chart") { CH.state("#weekly", "error"); $("#wkline").innerHTML = ""; }
+  }
+
+  // ---- records ----
+  var TONE = { Sent: "b-success", Pending: "b-neutral", "Not sent": "b-danger", Skipped: "b-amber" }, time = function (d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }, two = function (a, b) { return '<span class="two"><span>' + a + '</span><span class="t2">' + b + "</span></span>"; }, yn = function (b) { return b ? "Yes" : '<span class="muted">No</span>'; }, dash = function (s) { return s ? esc(s) : '<span class="muted">–</span>'; };
+  function C(h, w, f, sort, on, x) { return Object.assign({ h: h, px: w, cell: f, sort: sort, on: on, first: on }, x); }
+  var COLS = [C("Student", 184, function (r) { return '<span class="two"><a class="t1" href="../advisor/st-overview.html">' + esc(r.s.n) + '</a><span class="t2 num">' + r.s.id + "</span></span>"; }, function (r) { return r.s.n; }, true, { lock: 1 }), C("Campaign", 224, function (r) { return esc(nm(r.camp)); }, function (r) { return r.camp; }, true), C("Career", 144, function (r) { return r.s.career; }, function (r) { return r.s.career; }), C("Program", 240, function (r) { return r.s.program; }, function (r) { return r.s.program; }), C("Plan", 184, function (r) { return r.s.plan; }, function (r) { return r.s.plan; }),
+    C("Department", 168, function (r) { return esc(nm(r.dept)); }, function (r) { return r.dept; }), C("Campus", 144, function (r) { return dash(r.campus); }), C("Meeting type", 176, function (r) { return esc(nm(r.type)); }, function (r) { return r.type; }), C("Advisor", 152, function (r) { return esc(nm(r.adv)); }, function (r) { return r.adv; }, true),
+    C("Status", 112, function (r) { return '<span class="badge ' + TONE[r.status] + '">' + r.status + "</span>"; }, function (r) { return r.status; }, true, { top: true }), C("Read", 80, function (r) { return yn(r.read); }, null, true), C("Booked", 88, function (r) { return yn(r.book); }, null, true), C("Sent at", 136, function (r) { return r.sent ? two(CH.d(r.at), time(r.at)) : dash(""); }, function (r) { return r.sent ? +r.at : 0; }, true), C("Detail", 280, function (r) { return dash(r.detail); }, null)];
+  var O = { el: "#rows", foot: "#pager", size: 25, sort: ["Sent at", -1], none: "No invitations match these filters", empty: "No invitations match these filters", rows: function () { return CUR; }, cols: [], acts: function (r) { return '<a class="btn btn--tint" href="../advisor/sch-campaign.html" aria-label="View campaign ' + esc(r.camp) + '">View</a>'; }, actsW: "88px" }, list = SM.list(O);
+  function recs(keep) { O.cols = COLS.filter(function (c) { return c.on; }); var t = O.cols.reduce(function (a, c) { return a + c.px; }, 88); O.cols.forEach(function (c) { c.w = c.px / t * 100 + "%"; }); $("#rows").className = "wide"; $("#rows").style.setProperty("--tw", (O.cols.length > 8 ? t : 0) + "px"); if (!keep) list.page = 1; list.draw(); }
+  CH.columnsMenu("#cols", COLS, function () { recs(true); }); $("#cols .btn").setAttribute("aria-label", "Columns");
+
+  function show(k) { view = k; SM.$$(".abar [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === k)); }); draw(); }
+  document.addEventListener("tab", function (e) { if (e.target.closest(".abar")) show(e.detail); });
+  SM.onState(function (k) {
+    F.reset(); COLS.forEach(function (c) { c.on = !!c.first; }); SM.$$("#cols [data-col]").forEach(function (i) { i.checked = COLS[+i.getAttribute("data-col")].on; }); list.size = 25; list.sort = ["Sent at", -1];
+    if (k === "filtered") { F.set("dept", ["Academic Advising"]); F.set("camp", ["Meet your advisor", "Midterm check-in", "Undeclared majors"]); F.set("advisor", "Priya Raman"); }
+    show(k === "records" ? "records" : "charts");
+    if (k === "date") setTimeout(function () { $("[data-frange]").click(); }, 50);
+    if (k === "expanded") setTimeout(function () { $("#funnel [data-chx]").click(); }, 100);
+  });
+})();

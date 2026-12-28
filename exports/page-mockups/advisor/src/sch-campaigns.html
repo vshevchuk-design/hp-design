@@ -1,0 +1,101 @@
+@@meta
+{ "states": [["default","Default"],["many","Many rows"],["no-results","No results"],["archived","Just archived"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Campaigns
+FOR: advisors and department staff who invite groups of students to book an appointment
+PURPOSE: Lists every invitation campaign you can see and starts a new one.
+LOOKS LIKE: the current live page (same columns and search), drawn like the HighPoint design pages. Names are invented samples.
+URL: /arm/ui/scheduling/staff/campaigns. The live address keeps nothing; keep the search text, page and rows per page, so Back from a campaign returns to the same place.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA:
+  - Campaigns (name, message subject, status, first and last day): /scheduling/campaigns (seen on the live page). It returned the whole list at once.
+ACTIONS: search by name or subject; open a campaign; start a new campaign; change page and rows per page.
+ITEMS:
+  - Campaign row: name; the message subject under it, left out when it is the same as the name; status Badge; the days it runs; View.
+    Status: Active tone="success"; Ended tone="neutral"; Cancelled tone="danger". These three were seen live.
+    Dates: "Oct 2 – Dec 31, 2026"; the year is repeated only when the two differ. The live page prints 2026-10-02.
+  - Order: newest start date first, as live. Two campaigns may have the same name.
+OPEN QUESTIONS:
+  1. Is there another status, for example for a campaign that starts later? None was in the live list.
+  2. Where do archived campaigns go, and can they be seen or brought back? The live page has no filter for them.
+  3. Whose campaigns are listed: yours, your department's or everyone's? The row does not say who made it.
+  4. Most live rows are ended or cancelled. Should the page filter by status? The live page can't, so no filter is drawn.
+  5. Does the server search and page the list, or does the page do it? The live page shows all rows without pages.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Alerts" -->
+  <!-- action: the same Alerts as on every staff Scheduling page; what it opens is described on the Today page and was not opened from here -->
+  <!-- phone: icon only -->
+  <button class="btn" type="button" aria-label="Alerts" data-toast="Alerts are part of the shared Scheduling header"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <h2 class="vh">Campaigns</h2>
+  <!-- ui-next: Toolbar | search on the left, New campaign on the right -->
+  <!-- phone: search full width, then New campaign full width under it -->
+  <div class="toolbar" data-hide="loading error-loading">
+    <!-- ui-next: SearchField | placeholder "Search by name or subject" -->
+    <!-- rule: no visible label on purpose; keep one for screen readers. Filters while typing, upper and lower case are the same, goes back to page 1. Hidden while there are no campaigns at all -->
+    <label class="search" id="sbox"><i data-ic="search"></i><span class="vh">Search campaigns by name or subject</span><input id="q" type="search" placeholder="Search by name or subject" /></label>
+    <!-- ui-next: AnchorButton | variant="primary", size="base", plus icon, "New campaign" -->
+    <!-- action: a link to the New campaign page (/campaigns/create) -->
+    <a class="btn btn--primary newc" href="sch-campaign-form.html"><i data-ic="plus"></i>New campaign</a>
+  </div>
+
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading campaigns"><div class="skel"><div class="skel__row"><span style="width:34%"></span><span style="width:12%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:12%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:38%"></span><span style="width:12%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:12%"></span><span style="width:18%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load campaigns", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load campaigns</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Campaign, Status, Runs, and a last column with only a screen-reader heading "Actions" -->
+  <!-- data: one row per campaign, as in ITEMS -->
+  <!-- ui-next: Badge | the status, appearance="tint", size="sm"; tones in ITEMS -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View <name>, <dates>" (names repeat) -->
+  <!-- action: a link to the campaign (/campaigns/<id>) -->
+  <!-- rule: a long name or subject ends with "…" in the table and wraps in a card -->
+  <!-- ui-next: EmptyState | no campaigns at all: "No campaigns yet"; nothing found: "No campaigns match your search" -->
+  <!-- state: "Empty" and "No results" -->
+  <!-- phone: below 1024px each campaign is a card: name and subject, status top right, the dates under them, View at the bottom (full width below 560px) -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Campaigns"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–12 of 12" and page buttons on the right -->
+  <!-- rule: hidden when nothing is listed. The live page has no pages; ours always has them -->
+  <!-- phone: centred, on two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+@@style
+#sbox { width: 300px; } .newc { margin-left: auto; }
+@media (max-width: 767px) { #sbox, .newc { width: 100%; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, B = { a: ["b-success", "Active"], e: ["b-neutral", "Ended"], c: ["b-danger", "Cancelled"] };
+  var BASE = [["Spring 2027 registration check-in", "Time to plan your spring classes", "a", "Nov 30, 2026 – Jan 15, 2027", ""], ["Education plan review", "Review your education plan before registration", "c", "Nov 20 – Dec 4, 2026", "cancelled"], ["Advisor introduction", "Meet your advisor", "c", "Oct 28 – Nov 11, 2026", "cancelled"], ["Probation follow-up, fall 2026", "Let's make a plan together", "a", "Oct 19 – Dec 31, 2026", "errored"], ["Transfer planning, fall 2026", "Planning to transfer? Book a time with us", "e", "Oct 6 – Nov 20, 2026", "ended"], ["Tutoring center study session", "Tutoring center study session", "c", "Sep 25 – Oct 2, 2026", "cancelled"], ["Fall outreach", "Let's schedule your advising check-in", "e", "Sep 8 – Oct 3, 2026", "ended"], ["Summer advising check-in", "Summer advising check-in", "e", "Jul 2 – Jul 31, 2026", "ended"], ["Career exploration", "Not sure about your major?", "e", "Apr 30 – May 31, 2026", "ended"], ["Fall advising", "Fall advising", "e", "Mar 1 – Apr 30, 2025", "legacy"], ["Pre-enrollment review", "Pre-enrollment review", "e", "Mar 1 – May 31, 2025", "legacy"], ["Winter break sign-off", "Winter break sign-off", "e", "Dec 12 – Dec 20, 2024", "legacy"]], MANY = [];
+  var N = ["Meet your advisor", "Undeclared students in the College of Liberal Arts and Sciences who still need an education plan for next year", "Honors check-in", "Graduation review"];
+  for (var i = 0; i < 57; i++) MANY.push([N[i % 4], i % 3 ? N[i % 4] : "Book your appointment before priority registration opens", i < 3 ? "a" : "eec"[i % 3], (i < 3 ? "Dec 1 – Dec 31" : ["Oct 1 – Oct 31", "Sep 1 – Sep 30", "Apr 7 – Apr 25", "Feb 3 – Mar 14"][Math.floor((i - 3) % 16 / 4)]) + ", " + (2026 - Math.floor(Math.max(i - 3, 0) / 16)), ["", "ended", "cancelled"][i < 3 ? 0 : i % 3 === 2 ? 2 : 1]]);
+  var list = SM.list({ el: "#rows", foot: "#pager", search: "#q", size: 25, actsW: "96px", empty: "No campaigns yet", none: "No campaigns match your search",
+    rows: function () { return SM.state === "empty" ? [] : SM.state === "many" ? MANY : SM.state === "archived" ? BASE.filter(function (r) { return r[0] !== "Transfer planning, fall 2026"; }) : BASE; },
+    match: function (r, q) { return (r[0] + " " + r[1]).toLowerCase().indexOf(q) > -1; },
+    cols: [{ h: "Campaign", cell: function (r) { return '<span class="two"><span class="t1" title="' + esc(r[0]) + '">' + esc(r[0]) + "</span>" + (r[1] === r[0] ? "" : '<span class="t2">' + esc(r[1]) + "</span>") + "</span>"; } },
+      { h: "Status", w: "16%", top: true, cell: function (r) { return '<span class="badge ' + B[r[2]][0] + '">' + B[r[2]][1] + "</span>"; } },
+      { h: "Runs", w: "24%", cell: function (r) { return '<span class="num">' + r[3] + "</span>"; } }],
+    acts: function (r) { return '<a class="btn btn--tint" href="sch-campaign.html' + (r[4] ? "#state=" + r[4] : "") + '" aria-label="View ' + esc(r[0]) + ", " + r[3] + '">View</a>'; } });
+  SM.onState(function (k) {
+    list.reset(); $("#sbox").hidden = k === "empty";
+    if (k === "no-results") { $("#q").value = "scholarship"; list.q = "scholarship"; list.draw(); }
+    if (k === "archived") SM.toast("Campaign archived");
+  });
+})();

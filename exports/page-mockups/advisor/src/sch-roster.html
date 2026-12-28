@@ -1,0 +1,156 @@
+@@meta
+{ "title": "Roster", "back": ["sch-workshop", "Back to Choosing a major"], "tab": "sch-workshops", "narrow": true, "states": [["default","Default"],["full","Full"],["over","Over the limit"],["many","Many rows, no limit"],["empty","Empty"],["register","Register students"],["searching","Finding a student"],["no-student","No student found"],["picked","Students chosen"],["too-many","More than seats left"],["register-error","Register, error"],["partial","Some not registered"],["unregister","Unregister"],["loading","Loading"],["error-loading","Error loading"],["not-found","Series not found"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Series roster
+FOR: advisors and department staff who manage workshops
+PURPOSE: Shows who is registered for a series of a workshop, and lets staff register or unregister students.
+LOOKS LIKE: the current live roster (same columns and actions). The form for registering moved from the top of the page into a side panel, so the list comes first. People are invented.
+URL: /arm/ui/scheduling/staff/workshops/<id>/series/<series id>/roster. On the live system the Roster button of a workshop opens the same content in a side panel. The page number and rows per page should be kept in the address.
+KNOWN BEFORE LOAD: the workshop's id, the series' id, the signed-in user, the institution.
+SEEN LIVE: the empty roster, a roster with one student, and the list of students found while typing. Not seen: results after registering (their texts come from the app), a full series, and what Unregister asks. Nothing that saves was pressed.
+DATA:
+  - The workshop, its series and seats: /scheduling/workshops/api/workshops/<id> (seen on the live page).
+  - Registered students, and the students found while typing: OPEN QUESTIONS 1.
+ACTIONS: register one or more students, also past the limit; unregister a student; change page and rows per page.
+ITEMS:
+  - Row: student's name and ID; when they registered; Unregister.
+  - Seats line: "14 of 20 seats open · 6 registered"; full "No seats left · 20 registered"; over the limit "2 over the limit · 22 registered for 20 seats"; no limit "134 registered · no limit".
+  - Student found: name, ID. Someone already on the roster is shown, disabled, with "Registered".
+OPEN QUESTIONS:
+  1. Which calls fill the roster and the student search.
+  2. Does Unregister ask first on the live page? The window here is assumed. Is the student told?
+  3. The live roster shows only names. The ID is added here because two students can have the same name. Is it in the answer?
+  4. In what order are students listed? Assumed: the latest first. Is a search wanted for long rosters? The live page has none.
+  5. Can the server say why a student could not be registered (already registered, not eligible, full)? The live page gives only the number; the reason under each name here needs it.
+  6. Can staff still register students for a series that is locked, past or cancelled? Not limited on the live page.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.sinfo { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .sinfo p { color: var(--text-2); } .sinfo a { font-weight: 600; } .sinfo b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tb { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.grow { flex: 1; min-width: 0; } .grow p { margin-top: 4px; }
+.pick { max-height: none; padding: 0; overflow: hidden; } .pick__l { max-height: 280px; overflow-y: auto; padding: 4px; } .pick .empty { padding: 16px; } .opt .two { flex: 1; } .opt .two > * { white-space: normal; overflow-wrap: anywhere; } .opt:disabled { cursor: default; color: var(--text-disabled); background: none; } .opt:disabled .t2 { color: inherit; } .opt:disabled .avatar { opacity: .5; }
+.sheet .search { width: 100%; } .search.is-invalid { border-color: var(--danger-text); } .chosen { display: flex; flex-direction: column; gap: 8px; } .chosen h3 { font-size: 14px; line-height: 20px; font-weight: 600; margin: 0; }
+.stu { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); } .stu > div { flex: 1; min-width: 0; } .stu b { font-weight: 600; } .stu p { overflow-wrap: anywhere; } .stu .why { color: var(--danger-text); }
+.crow .t2 { font-weight: 400; } #rows td.act .btn { min-width: 96px; }
+@media (min-width: 560px) and (max-width: 1023px) { #rows.r1 tr { flex-wrap: nowrap; align-items: center; } #rows.r1 td { margin: 0; padding: 0; border: 0; order: 0; } #rows.r1 td:first-child { flex: 1 1 0; min-width: 0; } #rows.r1 td[data-label] { flex: 0 0 176px; } #rows.r1 td.act { flex: none; } }
+@media (max-width: 767px) { .tb { flex-direction: column; align-items: stretch; } .dlg__foot .btn { flex: 1; } }
+
+@@body
+  <h2 class="vh">Registered students</h2>
+  <!-- state: "Loading" --><!-- ui-next: SkeletonLine | the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the roster"><div class="skel"><div class="skel__row"><span style="width:28%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:32%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:24%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the roster", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the series and its roster again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the roster</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Series not found": it was removed, or you may not see it --><!-- ui-next: EmptyState | "This series no longer exists" -->
+  <section class="card" data-show="not-found"><div class="empty"><span>This series no longer exists</span></div></section>
+
+  <!-- ui-next: Toolbar | the series and its seats on the left, Register students on the right -->
+  <!-- action: the series' name is a link to Manage series -->
+  <!-- phone: the button goes under the text, full width -->
+  <div class="tb" data-hide="loading error-loading not-found">
+    <div class="sinfo"><p><a href="sch-series.html">Series 1</a> · Choosing a major</p>
+      <!-- data: seats and the number registered, see ITEMS; refreshed after every change -->
+      <p id="seats"></p></div>
+    <!-- ui-next: Button | variant="primary", plus icon, "Register students" --><!-- action: opens the Register students panel, empty -->
+    <button class="btn btn--primary" type="button" data-open="reg"><i data-ic="plus"></i>Register students</button>
+  </div>
+  <!-- ui-next: Card --><!-- ui-next: Table | columns Student, Registered, and a last one with only a screen-reader heading "Actions" -->
+  <!-- ui-next: Button | variant="outline", size="sm", "Unregister", accessible name "Unregister <student>" --><!-- action: opens the question below -->
+  <!-- ui-next: EmptyState | "No students registered yet" -->
+  <!-- phone: below 1024px each student is a card. Tablet: one line, name and ID, then "Registered" above the time, Unregister on the right. Phone: name and ID, when they registered, Unregister full width at the bottom -->
+  <section class="card panel" data-hide="loading error-loading not-found" aria-label="Registered students"><div id="rows" class="r1"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–6 of 6" and page buttons on the right -->
+  <!-- rule: hidden while the list is empty, loading or failed --><!-- phone: centred, on two lines -->
+  <div id="pager" data-hide="loading error-loading not-found"></div>
+
+  <!-- ui-next: Sheet | title "Register students", one line under it, Register and Cancel at the bottom --><!-- state: "Register students" -->
+  <!-- action: X, Cancel, Esc or a click outside closes it and drops the choice --><!-- phone: full screen width -->
+  <div class="sheet" id="reg" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="r-t">
+    <div class="sheet__head"><div class="grow"><h2 id="r-t">Register students</h2><p class="t2">Each student gets a calendar invitation or an email.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body">
+      <!-- ui-next: Alert | tone="danger", title "Couldn't register the students", detail "Your choice is still here. Try again." --><!-- state: "Error saving" -->
+      <!-- ui-next: Alert | tone="warning", title "Registered 2 of 3 students", detail "1 could not be registered and is still below." --><!-- state: "Some not registered": the registered ones are already on the roster -->
+      <div id="r-al" role="alert"></div>
+      <!-- ui-next: MultiSelectCombobox | label "Students", required, placeholder "Name or student ID"; the list opens under the field while typing, name and ID in each row -->
+      <!-- data: students found while typing, after a short pause -->
+      <!-- state: searching: LoadingState label "Searching"; nothing found: EmptyState "No students found"; failed: InlineAlert tone="error" "Couldn't search. Try again." -->
+      <!-- action: a click adds the student to the list below, empties the field and keeps it ready for the next one -->
+      <!-- rule: nobody chosen: "Choose at least one student." -->
+      <div class="field" id="r-f"><label for="r-q">Students<span class="req" aria-hidden="true">*</span></label><div class="pos"><div class="search"><i data-ic="search"></i><input id="r-q" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="r-list" aria-required="true" placeholder="Name or student ID" /></div><div class="listbox pick" id="r-pop" data-keep hidden><div class="pick__l" id="r-list" role="listbox" aria-label="Students found"></div></div></div><p class="err" id="r-e" hidden></p></div>
+      <!-- ui-next: LabelValue | one row per chosen student with Avatar, name, ID and IconButton variant="ghost", aria-label "Remove <name>"; after a partial result the reason in red under the name -->
+      <div class="chosen" id="r-c"></div>
+      <!-- ui-next: CheckboxRow | "Register past the limit", hint with the seats left --><!-- rule: not shown for a series with no limit. Off every time the panel opens -->
+      <!-- rule: more students than seats left and this is off: error under it "Only <n> seats are left. Remove some students or register past the limit." -->
+      <div id="r-o"></div>
+    </div>
+    <!-- ui-next: Button | variant="primary"; "Register" and the number: "Register 3 students"; while saving disabled, "Registering…" -->
+    <!-- action: Worked: the panel closes, roster and seats refresh, toast variant="success" "Student registered" / "3 students registered". Some failed: the panel stays, see the Alert. All failed: the other Alert -->
+    <!-- rule: always active -->
+    <div class="sheet__foot"><button class="btn btn--primary" type="button" id="r-go">Register students</button><button class="btn" type="button" data-close>Cancel</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Unregister <student>?", red confirm button --><!-- state: "Unregister". Text assumed, OPEN QUESTIONS 2 -->
+  <!-- action: Worked: the row goes away, the seat is free, toast variant="success" "<student> unregistered". Failed: the window stays, toast variant="destructive" "Couldn't unregister the student. Try again." -->
+  <!-- phone: the two buttons share the width -->
+  <div class="dlg" id="un" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="u-t" aria-describedby="u-d"><h2 id="u-t"></h2><p id="u-d" style="color:var(--text-2)">They lose their place in all upcoming sessions of Series 1, and the seat becomes free.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep registered</button><button class="btn btn--danger" type="button" id="u-go">Unregister</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, R = [], C = [], CAP = 20, over = false, bad = "", un = null, why = {};
+  SM.onState(function () { $("#al-1").checked = true; $("#al-2").checked = false; $("#al-2").disabled = false; $("#al-e").hidden = true; });
+  var N = "Noah Lindqvist,Amara Diallo,Joel Pereira,Sofia Kaminski,Caleb Thornton,Yuki Tanabe,Ruth Adeyemi,Felix Moreau,Ingrid Solberg,Darius Webb,Clara Nunes,Isaac Rowe,Mina Farouk,Leo Hartmann,Grace Osei,Victor Salas,Priya Raman,Tomas Okafor,Elena Marsh,Hannah Brandt,Miles Bennett,Marisol Vega,Owen Castellano,Aisha Karim,Ben Ortega,Carla Mendes,Kofi Mensah,Nora Lind,Omar Rashid,Maximiliana Featherstonehaugh-Montgomery".split(","), HUE = ["blue", "green", "magenta", "teal", "violet"];
+  function st(i) { return { n: N[i % 30] + (i < 30 ? "" : " " + "ABCDEFGH"[Math.floor(i / 30) - 1] + "."), id: String(20423010 + i * 37), i: i }; }
+  function when(i) { var d = new Date(2026, 11, 8, 16, 12); d.setDate(d.getDate() - Math.floor(i / 3)); d.setHours(16 - i % 3 * 3); d.setMinutes((i * 17 + 12) % 60); return "Sun Mon Tue Wed Thu Fri Sat".split(" ")[d.getDay()] + ", " + "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d.getMonth()] + " " + d.getDate() + ", " + (d.getHours() % 12 || 12) + ":" + ("0" + d.getMinutes()).slice(-2) + (d.getHours() < 12 ? " AM" : " PM"); }
+  function av(s) { return '<span class="avatar av-' + HUE[s.i % 5] + '" aria-hidden="true">' + s.n.split(" ").map(function (x) { return x[0]; }).slice(0, 2).join("") + "</span>"; }
+  function sts(n) { return n + (n === 1 ? " student" : " students"); } function left() { return Math.max(0, CAP - R.length); }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, actsW: "144px", empty: "No students registered yet", none: "", rows: function () { return R; }, cols: [{ h: "Student", w: "46%", cell: function (r) { return '<span class="person">' + av(r) + '<span class="two"><span class="t1">' + esc(r.n) + '</span><span class="t2">' + r.id + "</span></span></span>"; } }, { h: "Registered", cell: function (r) { return r.w; } }], acts: function (r) { return '<button class="btn btn--sm" type="button" data-un="' + r.id + '" aria-label="Unregister ' + esc(r.n) + '">Unregister</button>'; } });
+  function draw() { var n = R.length; $("#seats").innerHTML = !CAP ? "<b>" + n + " registered</b> · no limit" : "<b>" + (n > CAP ? n - CAP + " over the limit" : n === CAP ? "No seats left" : CAP - n + " of " + CAP + " seats open") + "</b> · " + n + " registered" + (n > CAP ? " for " + CAP + " seats" : ""); list.draw(); }
+  function find(q) { var p = $("#r-pop"), i = $("#r-q"); q = q.trim().toLowerCase(); p.hidden = !q; i.setAttribute("aria-expanded", String(!!q)); if (!q) return; var L = N.map(function (_, k) { return st(k); }).filter(function (s) { return (s.n + " " + s.id).toLowerCase().indexOf(q) >= 0 && !C.some(function (c) { return c.id === s.id; }); });
+    $("#r-list").innerHTML = L.length ? L.map(function (s) { var on = R.some(function (r) { return r.id === s.id; }); return '<button class="opt" type="button" role="option" aria-selected="false" data-add="' + s.i + '"' + (on ? " disabled" : "") + ">" + av(s) + '<span class="two"><span>' + esc(s.n) + '</span><span class="t2">' + s.id + "</span></span>" + (on ? '<span class="t2">Registered</span>' : "") + "</button>"; }).join("") : '<div class="empty"><span>No students found</span></div>'; }
+  function panel() {
+    var e = $("#r-e"), none = bad && !C.length, much = CAP && !over && C.length > left(); $("#r-f .search").classList.toggle("is-invalid", !!none); e.hidden = !none; e.innerHTML = ic("err") + "<span>Choose at least one student.</span>";
+    $("#r-c").hidden = !C.length; $("#r-c").innerHTML = "<h3>" + sts(C.length) + " chosen</h3>" + C.map(function (s) { return '<div class="stu">' + av(s) + "<div><p><b>" + esc(s.n) + '</b></p><p class="t2">' + s.id + "</p>" + (why[s.id] ? '<p class="t2 why">' + why[s.id] + "</p>" : "") + '</div><button class="iconbtn" type="button" data-rm="' + s.id + '" aria-label="Remove ' + esc(s.n) + '">' + ic("x") + "</button></div>"; }).join("");
+    $("#r-o").innerHTML = !CAP ? "" : '<label class="crow"><input type="checkbox" id="r-over"' + (over ? " checked" : "") + ' /><span>Register past the limit<span class="t2">' + (left() ? left() + " of " + CAP + " seats are open." : "All " + CAP + " seats are taken.") + "</span></span></label>" + (bad && much ? '<p class="err" style="margin-top:8px">' + ic("err") + "<span>" + (left() ? "Only " + left() + (left() === 1 ? " seat is left." : " seats are left.") : "No seats are left.") + " Remove some students or register past the limit.</span></p>" : "");
+    $("#r-go").textContent = "Register " + (C.length ? sts(C.length) : "students"); return !none && !much;
+  }
+  function al(t, h, m) { $("#r-al").hidden = !t; $("#r-al").innerHTML = t ? '<div class="alert alert--' + t + '">' + ic(t === "warn" ? "warn" : "err") + "<div><p><b>" + h + "</b></p><p>" + m + "</p></div></div>" : ""; }
+  function fresh() { C = []; why = {}; over = false; bad = ""; al(); $("#r-q").value = ""; find(""); panel(); }
+  function add(i) { C.push(st(i)); $("#r-q").value = ""; find(""); panel(); $("#r-q").focus({ preventScroll: true }); }
+  document.addEventListener("click", function (e) { var t = e.target, b;
+    if (t.closest('[data-open="reg"]')) fresh(); if ((b = t.closest("[data-add]"))) add(+b.getAttribute("data-add")); else if (!t.closest("#r-f")) { $("#r-pop").hidden = true; $("#r-q").setAttribute("aria-expanded", "false"); }
+    if ((b = t.closest("[data-rm]"))) { C = C.filter(function (c) { return c.id !== b.getAttribute("data-rm"); }); panel(); $("#r-q").focus({ preventScroll: true }); }
+    if (t.closest("#r-go")) { bad = 1; if (!panel()) { (C.length ? $("#r-over") : $("#r-q")).focus(); return; } if (SM.state === "error-saving") { al("danger", "Couldn't register the students", "Your choice is still here. Try again."); return; } var n = C.length; R = C.map(function (c) { c.w = "Wed, Dec 9, 9:00 AM"; return c; }).concat(R); SM.close("reg"); fresh(); draw(); SM.toast(n === 1 ? "Student registered" : n + " students registered"); }
+    if ((b = t.closest("[data-un]"))) ask(b.getAttribute("data-un"));
+    if (t.closest("#u-go")) { if (SM.state === "error-saving") { SM.toast("Couldn't unregister the student. Try again.", true); return; } R = R.filter(function (r) { return r !== un; }); SM.close("un"); draw(); SM.toast(un.n + " unregistered"); }
+  });
+  function ask(id) { un = R.filter(function (r) { return r.id === id; })[0]; $("#u-t").textContent = "Unregister " + un.n + "?"; SM.open("un"); }
+  $("#r-q").addEventListener("input", function () { find(this.value); }); $("#r-q").addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#r-pop").hidden) { e.stopPropagation(); find(""); } });
+  document.addEventListener("change", function (e) { if (e.target.id === "r-over") { over = e.target.checked; panel(); $("#r-over").focus(); } });
+  SM.onState(function (k) {
+    var n = { full: 20, "too-many": 18, over: 22, many: 134, empty: 0, partial: 8 }[k]; if (n === undefined) n = 6; CAP = k === "many" ? 0 : 20; R = []; for (var i = 0; i < n; i++) { var s = st(i); s.w = when(i); R.push(s); }
+    list.page = 1; list.size = 25; draw(); fresh(); if (/loading|not-found/.test(k)) return;
+    if (/^register|searching|no-student|picked|too-many|partial|error-saving/.test(k)) { SM.open("reg"); if (/picked|error-saving/.test(k)) C = [st(16), st(17), st(20)]; if (k === "too-many") { C = [st(20), st(21), st(22)]; bad = 1; } if (k === "register-error") bad = 1; if (k === "partial") { C = [st(17)]; why[C[0].id] = "Not eligible for this series"; al("warn", "Registered 2 of 3 students", "1 could not be registered and is still below."); } panel(); if (k === "searching") { $("#r-q").value = "ma"; find("ma"); } if (k === "no-student") { $("#r-q").value = "zimmer"; find("zimmer"); } if (k === "error-saving") al("danger", "Couldn't register the students", "Your choice is still here. Try again."); }
+    if (k === "unregister") ask(R[1].id);
+  });
+})();

@@ -1,0 +1,102 @@
+<!-- STUDENT HEADER: the same on every tab of the student record -->
+<!-- ui-next: AnchorButton | variant="outline", size="base", back arrow only, aria-label "Back to Student Lookup"; it sits in the TopBar, before the title -->
+<!-- action: a link back to the search results the advisor came from, with the same filters; opened from a direct link it goes to the empty search -->
+<a class="iconbtn iconbtn--outline" id="st-back" href="sl-search.html" aria-label="Back to Student Lookup"><i data-ic="back"></i></a>
+<!-- Quick search: it sits in the TopBar, before the Settings button -->
+<!-- ui-next: SelectField | what to search by: ID/Email (default), Name, Phone -->
+<!-- ui-next: SearchField | placeholder follows the choice: "ID or email address", "First or last name", "Phone number" -->
+<!-- ui-next: Button | variant="outline", "Search" -->
+<!-- action: Search or Enter: opens Student Lookup with this search; exactly one student found: opens that student. OPEN QUESTION: does the live page do the same with one match -->
+<!-- rule: neither field has a visible label, on purpose; both keep an accessible one. Empty: nothing happens, focus stays in the field -->
+<!-- phone: below 1024px only an IconButton with the search icon is left; it opens the same fields in a DialogWindow -->
+<div id="st-find"><form class="stfind" role="search"><span class="pos"><button class="select" type="button" aria-label="Search by" aria-haspopup="listbox" aria-expanded="false" aria-controls="st-kind1"><span>ID/Email</span><i data-ic="chevD"></i></button><span class="listbox st-kind" role="listbox" id="st-kind1" hidden><button class="opt" type="button" role="option" aria-selected="true">ID/Email</button><button class="opt" type="button" role="option" aria-selected="false">Name</button><button class="opt" type="button" role="option" aria-selected="false">Phone</button></span></span><span class="search"><i data-ic="search"></i><input type="text" placeholder="ID or email address" aria-label="Find a student by id or email" /></span><button class="btn" type="submit">Search</button></form><button class="iconbtn iconbtn--outline" type="button" id="st-findbtn" data-open="st-finddlg" aria-label="Find another student"><i data-ic="search"></i></button></div>
+
+<!-- ui-next: DetailHeader | Avatar with initials or photo, the student's name as="h2", pronouns, ID; facts under it; Career, Send message and Actions on the right -->
+<!-- data: the student record of the ID and career in the address (/student-lookup/search/<ID>/<career>/<tab>) -->
+<!-- state: "Loading record": grey lines in the same shape (SkeletonLine), the tabs stay; "Student not found": the header and the tabs are not shown -->
+<!-- phone: below 1024px Send message is only in Actions. Below 768px: avatar, name and Actions on one row, then one summary line ("Junior · GPA 2.746 · 60 units") that opens the career and all facts -->
+<section class="sthead" id="sthead" aria-label="Student">
+  <div class="sthead__top">
+    <div class="person"><span class="avatar avatar--lg av-violet" id="st-avatar" aria-hidden="true"></span><div class="sthead__id">
+      <div class="sthead__n"><h2 id="st-name"></h2>
+        <!-- ui-next: Badge | tone="warning", size="sm", warning icon, "1 hold" / "<n> holds" -->
+        <!-- data: how many negative service indicators the student has -->
+        <!-- action: a link to Overview, where they are listed first -->
+        <!-- rule: hidden when there are none -->
+        <a class="badge b-amber" id="st-hold" href="st-overview.html"></a></div>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", copy icon, aria-label "Copy student ID" -->
+      <!-- action: copies the ID; toast "Student ID copied" -->
+      <div class="sthead__m"><span id="st-pron"></span><span aria-hidden="true">·</span><span>ID <span class="num" id="st-id"></span></span><button class="iconbtn" type="button" id="st-copy" aria-label="Copy student ID"><i data-ic="copy"></i></button></div>
+    </div></div>
+    <div class="sthead__acts">
+      <!-- ui-next: SelectField | the student's careers, no visible label (the value names it), accessible label "Career" -->
+      <!-- action: loads the header, Overview and Academics for that career; kept in the address, so every tab opens with it -->
+      <!-- rule: with one career it is plain text, not a select -->
+      <span class="pos st-car"><button class="select" type="button" aria-label="Career" aria-haspopup="listbox" aria-expanded="false" aria-controls="st-career"><span id="st-career-v"></span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" id="st-career" aria-label="Career" hidden></span></span>
+      <!-- ui-next: Button | variant="outline", chat icon --><!-- action: opens the new message form over the page (drawn on the Messages tab) -->
+      <a class="btn sthead__msg" href="st-messages.html#state=new"><i data-ic="chat"></i>Send message</a>
+      <!-- ui-next: DropdownMenu | trigger Button variant="outline" "Actions" with a chevron -->
+      <!-- action: Send message, Add note and New action item open their forms over the page (drawn on the Messages and Notes tabs). Add appointment opens the booking page with this student chosen. Add to student list opens the DialogWindow below -->
+      <!-- action: "Act as student" links open that student page in a new tab, signed in as the student -->
+      <!-- rule: an action the advisor has no permission for is not shown; no "Act as student" links, no group heading -->
+      <span class="pos st-act"><button class="btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="st-menu">Actions<i data-ic="chevD"></i></button><span class="menu" role="menu" id="st-menu" aria-label="Actions" hidden>
+        <a class="mi" role="menuitem" href="st-messages.html#state=new"><i data-ic="chat"></i>Send message</a>
+        <a class="mi" role="menuitem" href="st-notes.html#state=add-note"><i data-ic="edit"></i>Add note</a>
+        <a class="mi" role="menuitem" href="st-notes.html#state=add-item"><i data-ic="task"></i>New action item</a>
+        <a class="mi" role="menuitem" href="sch-add.html"><i data-ic="cal"></i>Add appointment</a>
+        <button class="mi" role="menuitem" type="button" id="st-addbtn"><i data-ic="plus"></i>Add to student list</button>
+        <span class="mi-sep" role="separator" style="display:block"></span><span class="mi-h" style="display:block">Act as student</span>
+        <button class="mi" role="menuitem" type="button" data-toast="Opens the student's dashboard in a new tab"><i data-ic="open"></i>Dashboard</button>
+        <button class="mi" role="menuitem" type="button" data-toast="Opens the student's degree progress in a new tab"><i data-ic="open"></i>Degree progress</button>
+        <button class="mi" role="menuitem" type="button" data-toast="Opens the student's unofficial transcript in a new tab"><i data-ic="open"></i>Unofficial transcript</button>
+        <button class="mi" role="menuitem" type="button" data-toast="Opens Schedule Builder for staff in a new tab"><i data-ic="open"></i>Schedule Builder (staff)</button>
+      </span></span>
+    </div>
+  </div>
+  <button class="stmore" type="button" id="st-more" aria-expanded="false" aria-controls="st-facts"><span id="st-sum"></span><i data-ic="chevD"></i></button>
+  <!-- ui-next: LabelValue | six in a row: Term, Level, Cumulative GPA, Total units, In progress, Open action items -->
+  <!-- data: the student's latest started term in the chosen career; future terms are left out, a graduate keeps the final term. Open action items count all careers -->
+  <!-- rule: a fact with no value shows "Not set"; the live page leaves the place empty -->
+  <!-- phone: one per line, label left, value right, only when opened -->
+  <dl class="stfacts" id="st-facts">
+    <div><dt>Term</dt><dd id="st-term"></dd></div>
+    <!-- ui-next: InfoButton | Popover with "Where these numbers come from" -->
+    <span class="pos"><button class="infobtn" type="button" aria-label="Where these numbers come from" aria-haspopup="dialog" aria-expanded="false" aria-controls="st-info"><i data-ic="info"></i></button><span class="popover" id="st-info" hidden><b>Where these numbers come from</b><span class="t2">Term, level, GPA and units are from the student's most recent term in this career. Future terms are not counted. For a graduate it is the final term.</span></span></span>
+    <div><dt>Level</dt><dd id="st-level"></dd></div><div><dt>Cumulative GPA</dt><dd id="st-gpa"></dd></div><div><dt>Total units</dt><dd id="st-units"></dd></div><div><dt>In progress</dt><dd id="st-prog"></dd></div>
+    <!-- action: the number is a link to the open action items on the Notes and Action Items tab -->
+    <div><dt>Open action items</dt><dd><a id="st-items" href="st-notes.html"></a></dd></div>
+  </dl>
+</section>
+
+<!-- ui-next: DialogWindow | "Find a student", only below 1024px -->
+<div class="dlg" id="st-finddlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="st-ft"><h2 id="st-ft">Find a student</h2><form class="stfind" role="search"><span class="pos"><button class="select" type="button" aria-label="Search by" aria-haspopup="listbox" aria-expanded="false" aria-controls="st-kind2"><span>ID/Email</span><i data-ic="chevD"></i></button><span class="listbox st-kind" role="listbox" id="st-kind2" hidden><button class="opt" type="button" role="option" aria-selected="true">ID/Email</button><button class="opt" type="button" role="option" aria-selected="false">Name</button><button class="opt" type="button" role="option" aria-selected="false">Phone</button></span></span><span class="search"><i data-ic="search"></i><input type="text" placeholder="ID or email address" aria-label="Find a student by id or email" /></span><span class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="submit">Search</button></span></form></div></div>
+
+<!-- ui-next: DialogWindow | "Add to student list", the student's name and ID under the title -->
+<!-- action: X, Cancel, Esc or a click outside closes it and drops the entries -->
+<!-- phone: 16px from the screen edges; it scrolls inside when taller than the screen -->
+<div class="dlg" id="st-addlist" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--lg" style="width:min(520px,100%);overflow:visible" role="dialog" aria-modal="true" aria-labelledby="al-t">
+  <div style="display:flex;justify-content:space-between;gap:12px"><div><h2 id="al-t">Add to student list</h2><p class="t2" id="al-who"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+  <!-- ui-next: SegmentedTabs | "Existing list" (default), "New list" -->
+  <div class="seg" id="al-seg" role="tablist" aria-label="Which list" style="align-self:flex-start"><button class="tab" type="button" role="tab" data-tab="old" aria-selected="true">Existing list</button><button class="tab" type="button" role="tab" data-tab="new" aria-selected="false">New list</button></div>
+  <!-- ui-next: Alert | tone="danger", title "Couldn't add the student.", detail "Your entries are still here. Try again." --><!-- state: "Error saving" -->
+  <div class="alert alert--danger" id="al-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't add the student.</b> Your entries are still here. Try again.</p></div></div>
+  <div id="al-old">
+    <!-- ui-next: Field + SelectField | label "Student list", required, with search inside the list -->
+    <!-- data: lists the advisor may change; the ones the student is already on are left out --><!-- rule: empty: "Choose a list." -->
+    <div class="field" id="al-list"><span class="lbl" id="al-l1">Student list<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" aria-labelledby="al-l1" aria-haspopup="listbox" aria-expanded="false" aria-controls="al-lb1"><span class="ph">Choose a list</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="al-lb1" hidden></div></div><p class="err" hidden></p></div>
+  </div>
+  <div id="al-new" class="stack" style="gap:16px" hidden>
+    <!-- ui-next: Field + TextInput | "Name" and "Description", both required --><!-- rule: empty: "Enter a name." / "Enter a description." -->
+    <div class="field" id="al-name"><label for="al-i1">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="al-i1" type="text" aria-required="true" /></div><p class="err" hidden></p></div>
+    <div class="field" id="al-desc"><label for="al-i2">Description<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="al-i2" type="text" aria-required="true" /></div><p class="err" hidden></p></div>
+    <!-- ui-next: Field + SelectField | "Owner", the signed-in advisor by default; the live field has no label -->
+    <div class="field" id="al-owner"><span class="lbl" id="al-l2">Owner</span><div class="pos"><button class="select" type="button" aria-labelledby="al-l2" aria-haspopup="listbox" aria-expanded="false" aria-controls="al-lb2"><span>Dana Whitfield</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="al-lb2" hidden><button class="opt" type="button" role="option" aria-selected="true">Dana Whitfield</button><button class="opt" type="button" role="option" aria-selected="false">Marcus Bell</button></div></div></div>
+    <!-- ui-next: Field + SelectField | "Visibility", required: Public, Private, Department --><!-- rule: empty: "Choose who can see the list." -->
+    <div class="field" id="al-vis"><span class="lbl" id="al-l3">Visibility<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" aria-labelledby="al-l3" aria-haspopup="listbox" aria-expanded="false" aria-controls="al-lb3"><span class="ph">Choose who can see it</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="al-lb3" hidden><button class="opt" type="button" role="option" aria-selected="false">Public</button><button class="opt" type="button" role="option" aria-selected="false">Private</button><button class="opt" type="button" role="option" aria-selected="false">Department</button></div></div><p class="err" hidden></p></div>
+  </div>
+  <!-- ui-next: Button | variant="outline" "Cancel"; variant="primary" "Add to list", or "Create list and add" for a new one -->
+  <!-- action: checks the fields, then adds the student (and creates the list first). Worked: closes, toast variant="success" "Added to <list>", and the list shows on Overview. Failed: stays open with the Alert -->
+  <!-- rule: always active; the live page keeps Add disabled without saying what is missing -->
+  <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="al-go">Add to list</button></div>
+</div></div>
+<!-- /STUDENT HEADER -->

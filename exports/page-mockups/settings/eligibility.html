@@ -23,14 +23,14 @@ ITEMS:
 OPEN QUESTIONS:
   1. Which roles can change rules, and does anyone see them read-only?
   2. Which calls fill the departments, services, offerings, cohorts and the access facts.
-  3. The settings of 12 rule types were not opened, because the live form was not filled in: Academic Level, Admit Term, Advisor Role, Assigned Advisor, Career, Course-Section Enrollment, Cumulative GPA, Enrolled Units, Enrollment History, Expected Grad Term, Program Status, Service Indicator. Student Group, Usage Limit and Exclusive Registration are drawn as on the live page.
+  3. All 15 rule types are drawn. To confirm: what happens when every optional setting is left empty (Cumulative GPA without a minimum or a maximum, Enrollment History with nothing chosen); whether Enrolled Units offers the same six comparisons as Enrollment History; whether the minimum may be above the maximum. On the live page, choosing Assigned Advisor showed "Something went wrong" once; its list of advisors didn't load.
   4. The result of "Check a student" and of "Count students" was not opened (real student data). Both are a proposal here.
   5. "Set for" names the department or service in the "All departments" and "All services" lists. The live lists don't say it, so several rows look the same. Does the rules call return that name?
-  6. What "Show raw JSON (advanced)" opens; drawn here as one text field.
+  6. Raw JSON replaces the fields, as on the live page. When it is turned off again, do the fields take over what was typed there or go back to what they held?
   7. Does the live page ask before deactivating a rule? A confirmation is added here, because it opens scheduling to more students at once.
   8. Should the scope be kept in the address, so a link can open one department's rules?
   9. "Edit service": assumed to open that service on the Services page.
-  10. What the server uses when an optional choice of a usage limit is left empty, and which override choice each rule type starts with (Usage Limit starts with overridable).
+  10. What the server uses when an optional choice of a usage limit is left empty.
   11. Do usage limits count drop-ins? The live page says both: the rule type's text says drop-in visits aren't limited, the note under a workshop's rules says limits apply to appointments and drop-ins. This page says appointments only.
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,7 +43,7 @@ OPEN QUESTIONS:
   --icon: #485462; --icon-2: #758191; --primary: #077fec; --primary-hover: #0468c4; --primary-text: #0468c4; --primary-tint: #d9eaff; --focus: #0468c4;
   --neutral-hover: #e6e8eb; --counter-bg: #cdd1d6; --counter-text: #485462; --row-selected: #eef6ff;
   --info-bg: #eef6ff; --info-border: #b3d6fe; --warn-bg: #fff3e7; --warn-border: #ffc68c; --warn-icon: #c17702;
-  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #e0173d;
+  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #de394b;
   --success-bg: #d4f1da; --success-text: #057e3f; --success-fill: #12a150; --amber-bg: #ffe2c5; --amber-text: #935a03;
   --overlay: rgba(21, 25, 30, 0.5); --radius: 8px;
 }
@@ -65,17 +65,20 @@ h1, h2, h3, p { margin: 0; }
 .mk button[aria-pressed="true"] { background: #fff; color: #121921; border-color: #fff; }
 .topbar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .topbar h1 { flex: 1; font-size: 18px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
+.iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
 .iconbtn:hover { background: var(--neutral-hover); }
+.iconbtn:not(.iconbtn--outline) { color: var(--icon-2); } .iconbtn:not(.iconbtn--outline) svg { width: 16px; height: 16px; } /* DS: Button ghost sm, icon only */
 .iconbtn--outline { width: 40px; height: 40px; border: 1px solid var(--border); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.btn:not(.btn--primary):not(.btn--tint):not(.btn--danger) svg { fill: var(--icon-2); } /* DS: icons in outline / ghost buttons are icon.secondary (grey), not the label colour */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn svg { fill: var(--icon-2); } /* user, 2026-12-16: icons in outline and ghost buttons are icon.secondary grey */
+.btn--primary svg, .btn--danger svg, .btn--red svg { fill: #fff; } .btn--tint svg { fill: var(--primary); }
 .btn:hover { background: var(--neutral-hover); }
 .btn svg { width: 20px; height: 20px; }
-.btn--sm { height: 32px; padding: 0 12px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
+.btn--sm { height: 32px; padding: 0 8px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
 .btn--primary { border: 0; background: var(--primary); color: #fff; } .btn--primary:hover { background: var(--primary-hover); }
-.btn--ghost { border-color: transparent; background: none; }
-.btn[aria-disabled="true"] { background: var(--sunken); border-color: transparent; color: var(--text-disabled); cursor: not-allowed; }
+.btn--ghost { border-color: transparent; background: none; color: var(--text-2); }
+.btn.btn:is(:disabled, [aria-disabled="true"]) { border-color: transparent; background: var(--sunken); color: var(--text-disabled); cursor: not-allowed; } .btn.btn:is(:disabled, [aria-disabled="true"]) svg { fill: var(--text-disabled); }
+.btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red):is(:disabled, [aria-disabled="true"]) { background: none; } .btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red, .btn--ghost, .btn--danger-ghost):is(:disabled, [aria-disabled="true"]) { border-color: var(--border); }
 .linkbtn { padding: 0; border: 0; background: none; color: var(--primary-text); font-weight: 600; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
 .muted { color: var(--text-muted); } .t2 { font-size: 12px; color: var(--text-2); }
@@ -126,7 +129,7 @@ tbody tr:last-child td { border-bottom: none; }
 .skel__row span { height: 12px; border-radius: 6px; background: #e6e8eb; }
 .pager { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
 .select:disabled, .iconbtn:disabled, .tab:disabled, .search:has(input:disabled) { opacity: 1; color: var(--text-disabled); cursor: default; background: #f5f6f7; } .tab:disabled { background: none; } .search:has(input:disabled) svg { opacity: .5; }
-.btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
+.btn--tint { height: 32px; padding: 0 8px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
 .btn--tint:hover { background: #c7dffc; }
 .right { text-align: right; }
 .num { font-variant-numeric: tabular-nums; }
@@ -263,10 +266,10 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
 .search input, .tf input, .tf textarea { font-size: 16px; }
 @media (min-width: 560px) and (max-width: 1023px) {
   /* tablet (user, 2026-12-16): label ABOVE value, the facts side by side in columns under the name (not label | value rows on the right) */
-  .mcards tr:not(.mc-group) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 24px; }
+  .mcards tr:not(.mc-group) { display: flex; flex-wrap: wrap; align-items: stretch; column-gap: 0; } /* the gap is inside the facts, so the line above them is not broken */
   .mcards td.mc-main, .mcards td:first-child:not([data-label]):not(.mc-hide) { order: -2; flex: 1 0 calc(100% - 200px); }
-  .mcards td.mc-top { order: -1; flex: none; margin-left: auto; }
-  .mcards td[data-label] { flex: 1 1 0; min-width: 140px; display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); text-align: left; }
+  .mcards td.mc-top { order: -1; flex: none; margin-left: auto; padding-left: 24px; }
+  .mcards td[data-label] { flex: 1 1 0; min-width: 140px; display: block; margin-top: 12px; padding: 12px 24px 0 0; border-top: 1px solid var(--border); text-align: left; }
   .mcards td[data-label]::before { display: block; margin: 0 0 4px; padding: 0; }
   .mcards td[data-label], .mcards td[data-label] *:not(.btn) { font-size: 14px; line-height: 20px; }
   .mcards td[data-label]::before { font-size: 12px; line-height: 16px; }
@@ -303,7 +306,7 @@ body { min-height: 100vh; }
 .scard__head { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .scard__head > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .scard__head p { max-width: 640px; } .scard__head .btn { flex: none; }
 .scard__acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
-.scard__tools { padding: 0 24px 16px; } .card > .tablewrap, .card > .empty, .card > .errst, .card > .skel { border-top: 1px solid var(--border); }
+.tablewrap { position: relative; } .scard__tools { padding: 0 24px 16px; } .card > .tablewrap, .card > .empty, .card > .errst, .card > .skel { border-top: 1px solid var(--border); }
 .scard__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); } .scard__foot > .t2:first-child { margin-right: auto; }
 .card > .foot { padding: 12px 24px; border-top: 1px solid var(--border); }
 .dl { margin: 0; padding: 0 24px 20px; display: grid; grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); gap: 12px 24px; } .dl dt { color: var(--text-2); } .dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -316,7 +319,7 @@ body { min-height: 100vh; }
 .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; } .fgrid > .full { grid-column: 1 / -1; }
 .crow { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; } .crow input { appearance: none; flex: none; width: 16px; height: 16px; margin: 2px 0 0; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); cursor: pointer; } .crow input[type="radio"] { border-radius: 999px; }
 .crow input:checked { border-color: var(--primary); background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/14px no-repeat; } .crow input[type="radio"]:checked { background: var(--surface); border: 5px solid var(--primary); } .crow span { display: flex; flex-direction: column; gap: 2px; }
-.chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font-size: 12px; white-space: nowrap; } .chip button { display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; } .chip svg { width: 14px; height: 14px; color: var(--icon-2); }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font-size: 12px; white-space: nowrap; } .chip button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin: 0 -8px 0 -4px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; } .chip button:hover { background: var(--counter-bg); } /* × = ghost button, 24px, flush with the chip's edge */ .chip svg { width: 14px; height: 14px; color: var(--icon-2); }
 .sheet__panel .field, .dlg__win .field { width: 100%; } .dlg__win--lg { width: min(640px, 100%); max-height: 100%; overflow: auto; }
 .alert > div { flex: 1; min-width: 0; } .alert--success { border-color: #a5e2b3; background: #eaf9ed; } .alert--success > svg { color: var(--success-text); }
 .popover { position: absolute; z-index: 50; width: 320px; max-width: calc(100vw - 32px); padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); } .popover b { display: block; margin-bottom: 4px; font-weight: 600; } .popover p { color: var(--text-2); }
@@ -343,11 +346,18 @@ body { min-height: 100vh; }
 .card:not(.is-dirty) [data-savefoot] > .badge { display: none; }
 @media (max-width: 767px) {
   .mk { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .mk > * { flex: none; }
-  .phead .btn--ghost { margin-left: -12px; } .scard__head { flex-wrap: nowrap; } .scard__head:has(.scard__acts) { flex-wrap: wrap; }
+  .phead .btn--ghost { margin-left: -8px; } .scard__head { flex-wrap: nowrap; } .scard__head:has(.scard__acts) { flex-wrap: wrap; }
   .dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; } .dl dd { text-align: right; } .dl dd + dt { margin-top: 0; }
   .scard__foot { justify-content: flex-start; } .scard__foot > .badge { flex: 0 0 auto; margin-right: calc(100% - 140px); }
 }
 .toast { width: max-content; max-width: min(480px, calc(100vw - 32px)); }
+/* Touch: small text buttons and links keep their look but take at least 24px of finger room */
+@media (max-width: 767px), (pointer: coarse) {
+  .linkbtn, .role a, .fsec__h, .back, .backl, .elink, .nm a, .pp a, a.t1, a.t2, .two a, .dl dd a, .adl dd a, .vdl dd a, .det a:not(.btn), .wn__l a, a.badge, button.badge { position: relative; }
+  .linkbtn::after, .role a::after, .fsec__h::after, .back::after, .backl::after, .elink::after, .nm a::after, .pp a::after, a.t1::after, a.t2::after, .two a::after, .dl dd a::after, .adl dd a::after, .vdl dd a::after, .det a:not(.btn)::after, .wn__l a::after, a.badge::after, button.badge::after { content: ""; position: absolute; inset: -4px; }
+  .sw::before { content: ""; position: absolute; inset: -4px; }
+  .rowbtn { padding: 4px 0; margin: -4px 0; }
+}
 
 .hrow { position: relative; display: flex; align-items: center; gap: 4px; } .hrow > .pos { position: static; } .hrow .popover { top: calc(100% + 4px); left: 0; font-weight: 400; } .popover p { color: var(--text); }
 .scard__head h3 { font-size: 16px; font-weight: 600; margin: 0; }
@@ -406,6 +416,10 @@ body { min-height: 100vh; }
   <button type="button" data-go="add">Add rule</button>
   <button type="button" data-go="add-limit">Add limit</button>
   <button type="button" data-go="add-errors">Form errors</button>
+  <button type="button" data-go="add-class">Add rule, class sections</button>
+  <button type="button" data-go="add-holds">Add rule, holds</button>
+  <button type="button" data-go="add-history">Add rule, past courses</button>
+  <button type="button" data-go="add-json">Add rule, raw JSON</button>
   <button type="button" data-go="edit">Edit rule</button>
   <button type="button" data-go="check">Check a student</button>
   <button type="button" data-go="unsaved">Unsaved</button>
@@ -607,11 +621,12 @@ body { min-height: 100vh; }
         <div class="field"><span class="lbl" id="rtl">Rule type<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="r-type" aria-labelledby="rtl" aria-haspopup="listbox" aria-expanded="false" aria-controls="r-type-l"><span class="ph">Choose a rule type</span><i data-ic="chevD"></i></button><div class="listbox" id="r-type-l" role="listbox" hidden></div></div><span class="hint" id="r-desc"></span></div>
         <!-- ui-next: RadioGroupField | label "Can staff override it?"; two RadioRows, each with one line of help -->
         <!-- state: once a rule type is chosen -->
-        <!-- rule: for Usage Limit the second line also says that a campaign can let its invited students book one appointment past the limit. Usage Limit starts with the second choice -->
+        <!-- rule: for Usage Limit the second line also says that a campaign can let its invited students book one appointment past the limit. Usage Limit, Student Group and Exclusive Registration start with the second choice, the other 12 types with the first, as on the live page -->
         <fieldset id="r-over"><legend>Can staff override it?</legend><div class="radios"><label class="crow"><input type="radio" name="over" value="no" /><span><b>No, always required</b><small>Nobody can book past this rule, staff included. Use it for program, level or holds.</small></span></label><label class="crow"><input type="radio" name="over" value="yes" checked /><span><b>Yes, staff can override</b><small id="over-t"></small></span></label></div></fieldset>
         <!-- the rule type's own fields, drawn from its schema -->
         <!-- state: once a rule type is chosen -->
         <div class="fsect" id="r-set"><h3>Rule settings</h3>
+          <div class="stack" id="r-str" style="gap:20px">
           <!-- Student Group -->
           <div data-kind="Student Group" class="stack" style="gap:20px">
             <!-- ui-next: MultiSelectCombobox | label "Student groups", required; code and name; chosen groups as chips -->
@@ -643,15 +658,26 @@ body { min-height: 100vh; }
             <!-- ui-next: RadioGroupField | label "Which registrations count" (live: the select "Lifecycle"): Active, the default, or Ever -->
             <fieldset><legend>Which registrations count</legend><div class="radios"><label class="crow"><input type="radio" name="life" checked /><span><b>Current ones only</b><small>Dropping one lets the student register somewhere else.</small></span></label><label class="crow"><input type="radio" name="life" /><span><b>Any, past ones too</b><small>One registration ever, even if it was dropped.</small></span></label></div></fieldset>
           </div>
-          <!-- mockup-only: rule types whose fields weren't opened on the live page (OPEN QUESTIONS 3) -->
-          <div data-kind="other" class="alert"><i data-ic="info"></i><div><p>Not designed here: this rule type's own fields come from its schema and use the same field components.</p></div></div>
+          <!-- the other 12 rule types: one Field per setting, in the schema's order. * = required. Errors on save: "Choose [label]." / "Enter a number." -->
+          <!-- ui-next: SelectField, MultiSelectCombobox (chosen values as chips), NumberField, TextInput, RadioGroupField | by the kind of each setting; long lists (advisors, subjects, courses, class numbers, programs, plans) are searched by typing -->
+          <!-- rule: a field that depends on another is disabled and says what to choose first; changing the first one clears the ones after it -->
+          <!-- rule: Academic Level: Career*, Term* (after career), Allowed academic levels* (several), "Level to compare" (live: the checkbox "Use end-of-term academic level", off at first) -->
+          <!-- rule: Admit Term: Admit terms* (several). Expected Grad Term: Graduation terms* (several). Advisor Role: Advisor roles* (several). Assigned Advisor: Advisors* (several) -->
+          <!-- rule: Career: Career*, Term* (after career). Course-Section Enrollment: Career*, Term*, Subject*, Course*, Class numbers* (several), each after the one before -->
+          <!-- rule: Cumulative GPA: Minimum and Maximum, both optional; a maximum below the minimum: "Enter a number that isn't below the minimum." -->
+          <!-- rule: Enrolled Units: Term*, Comparison*, Units*. Enrollment History, all optional: Subject, Catalog number, Grade comparison with Grade points, Term comparison with Term; one of a pair without the other: "Choose a comparison." or "Enter the grade points." / "Choose a term." (proposed) -->
+          <!-- rule: Program Status, all optional: Status (empty = Active), Career, Program, Plan, Sub-plan -->
+          <!-- rule: Service Indicator: Indicator codes (several), Indicator reasons (several, optional), "Which students can book" (live: the checkbox "Require the indicator (instead of blocking it)", off at first). The live form doesn't mark the codes as required -->
+          <!-- state: a list is loading: SelectField disabled, "Loading…". It failed: "Couldn't load the list. Try again." under the field with a link-style Button "Try again" -->
+          <div data-kind="other" class="stack" id="r-sch" style="gap:20px"></div>
           <!-- ui-next: Field + TextInput | label "Message to the student", optional (live: "Denial message"), hint -->
-          <!-- state: rule types that have it: Usage Limit and Exclusive Registration do, Student Group doesn't -->
+          <!-- state: rule types that have it: Usage Limit and Exclusive Registration do, the others don't -->
           <div class="field" id="r-msg-f"><label for="r-msg">Message to the student <span class="t2" style="font-weight:400">(optional)</span></label><div class="tf"><input id="r-msg" autocomplete="off" /></div><span class="hint">Shown instead of the standard message when this rule stops them.</span></div>
-          <!-- ui-next: CheckboxRow | "Show raw JSON (advanced)"; checking it shows a TextArea "Rule settings as JSON" with the same settings as text -->
-          <!-- rule: error on save: "This isn't valid JSON." (OPEN QUESTIONS 6) -->
+          </div>
+          <!-- ui-next: CheckboxRow | "Show raw JSON (advanced)"; checking it puts a TextArea "Rule settings as JSON" in place of all the fields above, filled with the same settings as text -->
+          <!-- rule: saved exactly as typed. Error on save: "This isn't valid JSON." Key names here are samples (OPEN QUESTIONS 6) -->
           <label class="crow"><input type="checkbox" id="r-json" /><span>Show raw JSON (advanced)</span></label>
-          <div class="field" id="r-json-f"><label for="r-jt">Rule settings as JSON</label><div class="tf"><textarea id="r-jt" rows="4" spellcheck="false">{ }</textarea></div></div>
+          <div class="field" id="r-json-f"><label for="r-jt">Rule settings as JSON</label><div class="tf"><textarea id="r-jt" rows="8" spellcheck="false"></textarea></div><span class="hint">Saved exactly as typed. Uncheck to go back to the fields.</span></div>
         </div>
       </div>
       <div class="sheet__foot">
@@ -781,7 +807,32 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   window.addEventListener("keydown", function (ev) { var s = topSheet(); if (ev.key === "Escape" && s && s._dirty && $("#discard").hidden && !$$(".listbox, .popover").some(function (m) { return !m.hidden; })) { ev.stopPropagation(); SM.open("discard"); } }, true);
   $("#discard-yes").addEventListener("click", function () { var s = topSheet(); SM.close("discard"); if (s) { s._dirty = false; SM.close(s); } });
   var TYPES = ["Academic Level", "Admit Term", "Advisor Role", "Assigned Advisor", "Career", "Course-Section Enrollment", "Cumulative GPA", "Enrolled Units", "Enrollment History", "Exclusive Registration", "Expected Grad Term", "Program Status", "Service Indicator", "Student Group", "Usage Limit"];
-  var DESC = { "Student Group": "Lets in or keeps out students by the groups they are active in.", "Usage Limit": "Stops a booking when the student has reached a number of appointments, no-shows or cancellations. Drop-in visits and workshops aren't limited.", "Exclusive Registration": "One registration at a time within the workshop this rule is set for." };
+  var DESC = { "Student Group": "Lets in or keeps out students by the groups they are active in.", "Usage Limit": "Stops a booking when the student has reached a number of appointments, no-shows or cancellations. Drop-in visits and workshops aren't limited.", "Exclusive Registration": "One registration at a time within the workshop this rule is set for.",
+    "Academic Level": "The student must be at one of the chosen academic levels in the term.", "Admit Term": "The student's active program was admitted in one of the chosen terms.", "Advisor Role": "The student has an advisor, a person or a member of their committee, in one of the chosen roles.", "Assigned Advisor": "The student is advised by one of the chosen advisors, or has one on their committee.", "Career": "The student is registered for the chosen term in this academic career. Checked again each term.", "Course-Section Enrollment": "The student must be enrolled or waitlisted in one of the chosen class sections.", "Cumulative GPA": "The student's cumulative GPA, as of their latest graded term, is in the given range.", "Enrolled Units": "The student's enrolled units in a term meet a threshold, such as 12 or more for full-time.", "Enrollment History": "The student took a course that matches the subject, catalog number, grade or term.", "Expected Grad Term": "The student's active program is expected to graduate in one of the chosen terms.", "Program Status": "Matches status, career, program, plan and sub-plan, all of one program the student is in. An empty field matches any value; an empty rule matches any active student.", "Service Indicator": "Stops students who have the chosen service indicators, such as holds, or lets only them in." };
+  // settings of the other 12 types: k = one | many | num | text | radio; after = needs that field first; pair = side by side with the next one
+  var CAR = ["Undergraduate", "Graduate", "Continuing Education"], TERMS = ["2027 Spring", "2026 Fall", "2026 Summer", "2026 Spring"], CMP = ["= (exactly)", "≥ (at least)", "≤ (at most)", "> (more than)", "< (fewer than)", "≠ (not)"], SUBJ = ["ACCT: Accounting", "BIOL: Biology", "ENGL: English", "MATH: Mathematics"];
+  var fCar = { id: "car", l: "Career", k: "one", req: 1, o: CAR, ph: "Choose a career" }, fTerm = { id: "term", l: "Term", k: "one", req: 1, o: TERMS, ph: "Choose a term", after: "car", wait: "Choose a career first" };
+  var SCH = {
+    "Academic Level": [fCar, fTerm, { id: "lev", l: "Allowed academic levels", k: "many", req: 1, o: ["10: First Year", "20: Sophomore", "30: Junior", "40: Senior"], ph: "Choose levels" }, { id: "end", l: "Level to compare", k: "radio", o: [["At the start of the term", "The level the student begins the term with."], ["At the end of the term", "The projected level, for example to reach rising seniors before registration opens."]] }],
+    "Admit Term": [{ id: "terms", l: "Admit terms", k: "many", req: 1, o: TERMS, ph: "Choose terms" }],
+    "Advisor Role": [{ id: "roles", l: "Advisor roles", k: "many", req: 1, o: ["Academic Advisor", "Faculty Advisor", "Committee Chair", "Committee Member"], ph: "Choose roles" }],
+    "Assigned Advisor": [{ id: "adv", l: "Advisors", k: "many", req: 1, o: ["Dana Whitfield", "Marcus Oyelaran", "Priya Raman", "Tomas Lindqvist"], ph: "Search by name or ID" }],
+    "Career": [fCar, fTerm],
+    "Course-Section Enrollment": [fCar, fTerm, { id: "sub", l: "Subject", k: "one", req: 1, o: SUBJ, ph: "Choose a subject", after: "term", wait: "Choose a term first" }, { id: "crs", l: "Course", k: "one", req: 1, o: ["101: Introduction", "120: Foundations", "210: Intermediate Topics"], ph: "Choose a course", after: "sub", wait: "Choose a subject first" }, { id: "cls", l: "Class numbers", k: "many", req: 1, o: ["1042: Section 01", "1043: Section 02", "1051: Section 03, online"], ph: "Choose class sections", after: "crs", wait: "Choose a course first" }],
+    "Cumulative GPA": [{ id: "min", l: "Minimum GPA", k: "num", step: "0.01", hint: "This GPA counts as a pass. Leave empty for no minimum.", pair: 1 }, { id: "max", l: "Maximum GPA", k: "num", step: "0.01", hint: "This GPA counts as a pass. Leave empty for no maximum." }],
+    "Enrolled Units": [{ id: "term", l: "Term", k: "one", req: 1, o: TERMS, ph: "Choose a term" }, { id: "cmp", l: "Comparison", k: "one", req: 1, o: CMP, ph: "Choose a comparison", pair: 1 }, { id: "un", l: "Units", k: "num", req: 1, step: "0.5" }],
+    "Enrollment History": [{ id: "sub", l: "Subject", k: "one", o: SUBJ, ph: "Any subject", pair: 1 }, { id: "cat", l: "Catalog number", k: "text", hint: "Such as 101. Leave empty for any course in the subject." }, { id: "gc", l: "Grade comparison", k: "one", o: CMP, ph: "Any grade", pair: 1 }, { id: "gp", l: "Grade points", k: "num", step: "0.1", hint: "Points per unit. 2.0 is a C." }, { id: "tc", l: "Term comparison", k: "one", o: CMP, ph: "Any term", pair: 1 }, { id: "term", l: "Term", k: "one", o: TERMS, ph: "Choose a term" }],
+    "Expected Grad Term": [{ id: "terms", l: "Graduation terms", k: "many", req: 1, o: ["2027 Fall", "2027 Spring", "2026 Fall"], ph: "Choose terms" }],
+    "Program Status": [{ id: "st", l: "Status", k: "one", o: ["Active in program", "Admitted", "Leave of absence", "Completed program", "Discontinued"], ph: "Active in program" }, { id: "car", l: "Career", k: "one", o: CAR, ph: "Any career" }, { id: "prg", l: "Program", k: "one", o: ["Liberal Arts", "Business", "Engineering"], ph: "Any program" }, { id: "pl", l: "Plan", k: "one", o: ["Accounting BS", "Biology BS", "English BA"], ph: "Any plan" }, { id: "sp", l: "Sub-plan", k: "one", o: ["Honors", "Teaching"], ph: "Any sub-plan" }],
+    "Service Indicator": [{ id: "ind", l: "Indicator codes", k: "many", o: ["REG: Registration hold", "ACD: Academic hold", "DSC: Disciplinary hold", "FIN: Financial hold"], ph: "Choose codes" }, { id: "rsn", l: "Indicator reasons", k: "many", o: ["PROB: Academic probation", "BAL: Balance due", "DOC: Missing documents"], ph: "Any reason" }, { id: "need", l: "Which students can book", k: "radio", o: [["Everyone except students with these indicators", "A student who has one that matches can't book."], ["Only students with these indicators", "A student must have one that matches."]] }]
+  };
+  var PRE = { "Service Indicator": { ind: ["REG: Registration hold"] }, "Program Status": { st: "Active in program" }, "Career": { car: "Undergraduate", term: "2026 Fall" }, "Academic Level": { car: "Undergraduate", term: "2026 Fall", lev: ["30: Junior", "40: Senior"] }, "Cumulative GPA": { min: "2.0" } }, V = {};
+  var nm = function (x) { return x.replace(/^[^:]*: /, ""); }, sg = function (c) { return c ? c.split(" ")[0] + " " : ""; }, or = function (a) { return (a || []).map(nm).join(" or "); };
+  var DET = {
+    "Academic Level": function (v) { return or(v.lev) + " · " + v.car + " · " + v.term + (v.end ? ", end of term" : ""); }, "Admit Term": function (v) { return "Admitted in " + or(v.terms); }, "Advisor Role": function (v) { return "Has an advisor as " + or(v.roles); }, "Assigned Advisor": function (v) { return "Advised by " + or(v.adv); }, "Career": function (v) { return v.car + " · " + v.term; },
+    "Course-Section Enrollment": function (v) { return v.sub.split(":")[0] + " " + v.crs.split(":")[0] + " · " + v.cls.map(nm).join(" or ") + " · " + v.term; }, "Cumulative GPA": function (v) { return v.min && v.max ? v.min + " to " + v.max : v.min ? v.min + " or higher" : v.max ? v.max + " or lower" : "Any GPA"; }, "Enrolled Units": function (v) { return sg(v.cmp) + v.un + " units · " + v.term; },
+    "Enrollment History": function (v) { return ["Took " + (v.sub ? v.sub.split(":")[0] : "any subject") + (v.cat ? " " + v.cat : ""), v.gc ? "grade points " + sg(v.gc) + v.gp : "", v.tc ? "term " + sg(v.tc) + v.term : ""].filter(Boolean).join(" · "); }, "Expected Grad Term": function (v) { return "Graduates in " + or(v.terms); }, "Program Status": function (v) { return [v.st, v.car, v.prg, v.pl, v.sp].filter(Boolean).join(" · ") || "Any active student"; }, "Service Indicator": function (v) { return (v.need ? "Only students with " : "No ") + (or(v.ind) || "indicator") + (v.rsn && v.rsn.length ? " (" + or(v.rsn) + ")" : ""); }
+  };
   var OVER = "Staff booking for a student can choose “Override and schedule anyway”. Students booking for themselves are still stopped, without an explanation.", CAMP = " A campaign that lets invited students past their limits also lets each of them book one appointment past this one.";
   var DEPTS = ["Academic Advising", "Admissions & Records", "CalWORKs", "Career and Talent Development", "Center for First-Year Advising, Transfer Student Support, and Academic Recovery Services – Northwest", "Counseling", "EOPS", "Financial Aid", "Honors College", "Veterans Services"];
   var SVCS = ["Academic Probation", "Change of Major", "Education Plan", "Financial Aid Appeal Workshop", "Graduation Petition", "Transfer Counseling"];
@@ -833,9 +884,31 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     }
   }
   // rule form
+  function chipsOf(f) { return (V[f.id] || []).map(function (g) { return '<span class="chip">' + esc(g) + '<button type="button" aria-label="Remove ' + esc(g) + '" data-unv="' + f.id + '" data-v="' + esc(g) + '">' + ic("x") + "</button></span>"; }).join(""); }
+  function cap(f) { var v = V[f.id]; return f.k === "many" ? (v && v.length ? v.length + " chosen" : "") : v || ""; }
+  function fld(f) {
+    var id = "x-" + f.id, q = f.req ? '<span class="req" aria-hidden="true">*</span>' : f.k === "radio" ? "" : ' <span class="t2" style="font-weight:400">(optional)</span>', hint = f.hint ? '<span class="hint">' + f.hint + "</span>" : "", off = f.after && !V[f.after];
+    if (f.k === "radio") return "<fieldset><legend>" + f.l + '</legend><div class="radios">' + f.o.map(function (o, i) { return '<label class="crow"><input type="radio" name="' + id + '" value="' + i + '"' + (!!V[f.id] === !!i ? " checked" : "") + " /><span><b>" + o[0] + "</b><small>" + o[1] + "</small></span></label>"; }).join("") + "</div></fieldset>";
+    if (f.k === "num" || f.k === "text") return '<div class="field"><label for="' + id + '">' + f.l + q + '</label><div class="tf"><input id="' + id + '" data-x="' + f.id + '" ' + (f.k === "num" ? 'type="number" min="0" step="' + f.step + '" inputmode="decimal"' : 'type="text" autocomplete="off"') + (f.req ? ' aria-required="true"' : "") + ' value="' + esc(V[f.id] || "") + '" /></div>' + hint + "</div>";
+    var c = cap(f), many = f.k === "many";
+    return '<div class="field"><span class="lbl" id="' + id + '-t">' + f.l + q + '</span><div class="pos"><button class="select" type="button" id="' + id + '" aria-labelledby="' + id + "-t " + id + '-v" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '-l"' + (off ? " disabled" : "") + '><span id="' + id + '-v"' + (c ? "" : ' class="ph"') + ">" + esc(c || (off ? f.wait : f.ph)) + "</span>" + ic("chevD") + '</button><div class="listbox" id="' + id + '-l" role="listbox" data-x="' + f.id + '"' + (many ? ' aria-multiselectable="true"' : "") + " hidden>" + (f.req || many ? "" : '<button class="opt" type="button" role="option" data-none aria-selected="' + !c + '">' + esc(f.ph === "Choose a term" ? "Any term" : f.ph) + "</button>") + f.o.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (many ? (V[f.id] || []).indexOf(o) >= 0 : V[f.id] === o) + '">' + esc(o) + (many ? ic("check").replace("<svg", '<svg class="tick"') : "") + "</button>"; }).join("") + "</div></div>" + (many ? '<div class="chips"' + (chipsOf(f) ? "" : " hidden") + ">" + chipsOf(f) + "</div>" : "") + hint + "</div>";
+  }
+  function sch() { var a = SCH[val("r-type-l")] || [], h = "", i; for (i = 0; i < a.length; i++) h += a[i].pair ? '<div class="fgrid">' + fld(a[i]) + fld(a[++i]) + "</div>" : fld(a[i]); $("#r-sch").innerHTML = h; }
+  function fOf(id) { return (SCH[val("r-type-l")] || []).filter(function (f) { return f.id === id; })[0]; }
+  function many(f) { var c = cap(f), s = $("#x-" + f.id + "-v"), b = $("#x-" + f.id).closest(".field").querySelector(".chips"); s.textContent = c || f.ph; s.classList.toggle("ph", !c); b.innerHTML = chipsOf(f); b.hidden = !c; $$("#x-" + f.id + "-l .opt").forEach(function (o) { o.setAttribute("aria-selected", String(V[f.id].indexOf(o.textContent.trim()) >= 0)); }); }
+  function schBad(t) {
+    var n = 0, low = function (l) { return l.charAt(0).toLowerCase() + l.slice(1); };
+    SCH[t].forEach(function (f) { if (f.k === "radio") return; var v = V[f.id], none = !v || !v.length, m = "", el = $("#x-" + f.id), art = f.k === "many" ? "" : "a ";
+      if (f.k === "num" && (el.validity.badInput || (!none && !(+v >= 0)) || (none && f.req))) m = "Enter a number."; else if (none && f.req) m = "Choose " + art + low(f.l) + ".";
+      if (!m && f.id === "max" && V.min && v && +v < +V.min) m = "Enter a number that isn't below the minimum.";
+      if (!m && t === "Enrollment History") { if (f.id === "gc" && none && V.gp || f.id === "tc" && none && V.term) m = "Choose a comparison."; if (f.id === "gp" && none && V.gc) m = "Enter the grade points."; if (f.id === "term" && none && V.tc) m = "Choose a term."; }
+      if (bad("x-" + f.id, m)) n++; });
+    return n;
+  }
+  function json(on) { $("#r-str").hidden = on; $("#r-json-f").hidden = !on; if (on) { clearErr($("#r-json-f")); var t = val("r-type-l"); $("#r-jt").value = JSON.stringify(Object.assign({ institutionId: "PSUNV" }, SCH[t] ? SCH[t].reduce(function (o, f) { if (V[f.id]) o[f.l.toLowerCase().replace(/ (\w)/g, function (m, c) { return c.toUpperCase(); })] = V[f.id]; return o; }, {}) : t === "Student Group" ? { groups: SG } : {}), null, 2); } }
   function type(t) {
     label("r-type-l", t, "Choose a rule type"); $("#r-desc").textContent = t ? DESC[t] || "" : ""; $("#r-desc").hidden = !DESC[t]; $("#r-over").hidden = $("#r-set").hidden = !t; $("#over-t").textContent = OVER + (t === "Usage Limit" ? CAMP : "");
-    $$("[data-kind]").forEach(function (e) { var v = e.getAttribute("data-kind"); e.hidden = v !== t && !(v === "other" && t && !DESC[t]); }); $("#r-msg-f").hidden = t !== "Usage Limit" && t !== "Exclusive Registration"; limit();
+    $$("[data-kind]").forEach(function (e) { var v = e.getAttribute("data-kind"); e.hidden = v !== t && !(v === "other" && SCH[t]); }); sch(); $("#r-json").checked = false; json(false); $("#r-msg-f").hidden = t !== "Usage Limit" && t !== "Exclusive Registration"; limit();
   }
   function val(id) { var s = $('[aria-controls="' + id + '"] > span'); return s.classList.contains("ph") ? "" : s.textContent; }
   function limit() { var c = val("ul3-l"); $("#ul-roll").hidden = c.indexOf("rolling") < 0; $("#ul-cal").hidden = c.indexOf("booked") < 0; $("#ula-f").hidden = val("ul1-l") !== "Appointments"; }
@@ -847,18 +920,22 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     var t = ed ? x.type : from === "lim" ? "Usage Limit" : ""; opts("r-type-l", TYPES.filter(function (n) { return n !== (w ? "Usage Limit" : "Exclusive Registration"); }), t); $("#r-type").disabled = ed;
     SG = ed && x.type === "Student Group" ? [/International/.test(x.det) ? GROUPS[3] : /Veterans/.test(x.det) ? GROUPS[2] : GROUPS[0]] : []; groups(); $$('[name="allow"]')[ed && /^Only/.test(x.det) ? 1 : 0].checked = true;
     opts("ul1-l", ["Appointments", "No-shows", "Cancellations", "Missed appointments cancelled afterwards"], ""); label("ul1-l", ed && t === "Usage Limit" ? (/no-show/.test(x.det) ? "No-shows" : "Appointments") : "", "Choose what to limit"); opts("ul2-l", ["Everywhere", "This offering only", "This service only", "This department only"], ""); label("ul2-l", ed ? "Everywhere" : "", "Choose where to count"); opts("ul3-l", ["Over a rolling window (history)", "Within the booked day or week"], ""); label("ul3-l", ed && t === "Usage Limit" ? (/no-show/.test(x.det) ? "Over a rolling window (history)" : "Within the booked day or week") : "", "Choose a period");
-    $("#ulm").value = ed && t === "Usage Limit" ? parseInt(x.det, 10) : ""; $("#ulb").value = ed ? "60" : ""; $("#ula").value = ""; $("#r-msg").value = ""; $("#r-json").checked = false; $("#r-json-f").hidden = true; $$('[name="over"]')[1].checked = true;
-    type(t); openSheet("rule-sheet");
+    $("#ulm").value = ed && t === "Usage Limit" ? parseInt(x.det, 10) : ""; $("#ulb").value = ed ? "60" : ""; $("#ula").value = ""; $("#r-msg").value = ""; V = ed ? JSON.parse(JSON.stringify(x.v || PRE[t] || {})) : {};
+    type(t); $$('[name="over"]')[SCH[t] ? 0 : 1].checked = true; openSheet("rule-sheet");
   }
   function pre(p) { label("ul1-l", p[0]); label("ul2-l", p[1]); label("ul3-l", p[2]); $("#ulm").value = p[3]; $("#ulb").value = p[4] || ""; limit(); }
   $("#rs-save").addEventListener("click", function () {
     var t = val("r-type-l"), e = bad("r-type", t ? "" : "Choose a rule type."), det = "Settings from the form";
-    if (t === "Student Group") { e = bad("sg", SG.length ? "" : "Choose at least one student group."); det = ($$('[name="allow"]')[1].checked ? "Only " : "Everyone except ") + SG.map(function (g) { return g.split(": ")[1]; }).join(", "); }
-    if (t === "Usage Limit") { var a = bad("ul1", val("ul1-l") ? "" : "Choose what to limit."), m = bad("ulm", /^\d+$/.test($("#ulm").value) ? "" : "Enter a whole number."), roll = !$("#ul-roll").hidden, wrong = function (id) { var v = $("#" + id).value; return bad(id, roll && v !== "" && !/^[1-9]\d*$/.test(v) ? "Enter a whole number of days." : ""); }, d1 = wrong("ulb"), d2 = wrong("ula"); e = a || m || d1 || d2; det = $("#ulm").value + " " + val("ul1-l").toLowerCase() + (!$("#ul-roll").hidden && $("#ulb").value ? " in " + $("#ulb").value + " days" : !$("#ul-cal").hidden ? ($$('[name="per"]')[0].checked ? " per day" : " per week") : ""); }
-    if (t === "Exclusive Registration") det = $$('[name="life"]')[0].checked ? "Current registrations only" : "Any registration, past ones too";
-    if (e) { var f = $("#rule-sheet .is-invalid"); if (f) (f.querySelector("input") || f).focus(); return; }
+    var js = $("#r-json").checked;
+    if (js && t) { try { JSON.parse($("#r-jt").value); } catch (x) { e = 1; } bad("r-jt", e ? "This isn't valid JSON." : ""); }
+    else if (SCH[t]) { e = schBad(t); if (!e) det = DET[t](V); }
+    else if (t === "Student Group") { e = bad("sg", SG.length ? "" : "Choose at least one student group."); det = ($$('[name="allow"]')[1].checked ? "Only " : "Everyone except ") + SG.map(function (g) { return g.split(": ")[1]; }).join(", "); }
+    else if (t === "Usage Limit") { var a = bad("ul1", val("ul1-l") ? "" : "Choose what to limit."), m = bad("ulm", /^\d+$/.test($("#ulm").value) ? "" : "Enter a whole number."), roll = !$("#ul-roll").hidden, wrong = function (id) { var v = $("#" + id).value; return bad(id, roll && v !== "" && !/^[1-9]\d*$/.test(v) ? "Enter a whole number of days." : ""); }, d1 = wrong("ulb"), d2 = wrong("ula"); e = a || m || d1 || d2; det = $("#ulm").value + " " + val("ul1-l").toLowerCase() + (!$("#ul-roll").hidden && $("#ulb").value ? " in " + $("#ulb").value + " days" : !$("#ul-cal").hidden ? ($$('[name="per"]')[0].checked ? " per day" : " per week") : ""); }
+    else if (t === "Exclusive Registration") det = $$('[name="life"]')[0].checked ? "Current registrations only" : "Any registration, past ones too";
+    if (e) { var f = $("#rule-sheet .is-invalid"); if (f) (f.querySelector("input, textarea") || f).focus(); return; }
     var ed = edit.i != null; if (!done($("#rule-sheet"), ed ? "Rule saved" : "Rule added")) return;
-    if (ed) { if (DESC[t]) D[edit.key][edit.i].det = det; } else { var set = S.scope !== "Service" ? S.scope : /^This service/.test(val("r-app-l")) ? "Service" : work() ? "This cohort" : "This offering", k = edit.from === "list" ? mainKey() : S.scope === "Service" && !work() ? (t === "Usage Limit" ? "lim" : "aud") : edit.from; D[k].push(r(t, det, set)); } draw();
+    var more = SCH[t] && !js ? { v: JSON.parse(JSON.stringify(V)), term: SCH[t].some(function (f) { return f.id === "term"; }) && !!V.term } : {};
+    if (ed) { if (!js) Object.assign(D[edit.key][edit.i], { det: det }, more); } else { var set = S.scope !== "Service" ? S.scope : /^This service/.test(val("r-app-l")) ? "Service" : work() ? "This cohort" : "This offering", k = edit.from === "list" ? mainKey() : S.scope === "Service" && !work() ? (t === "Usage Limit" ? "lim" : "aud") : edit.from; D[k].push(r(t, det, set, more)); } draw();
   });
   function check(st) {
     var one = S.scope === "Service"; $("#ch-p").textContent = target(); $("#ch-note").hidden = one; label("st-l", st, "Search by name or ID"); $$("#st-l .opt").forEach(function (o) { o.setAttribute("aria-selected", String(o.getAttribute("data-label") === st)); });
@@ -869,18 +946,25 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   $("#od-yes").addEventListener("click", function () { if (SM.state === "error-saving") { SM.toast("Couldn't deactivate the rule. Try again.", true); return; } D[edit.key][edit.i].off = true; SM.close("off-dlg"); draw(); SM.toast("Rule deactivated"); });
   $("#inact").addEventListener("click", function () { S.inactive = !S.inactive; draw(); });
   $("#cnt-btn").addEventListener("click", function () { $("#cnt").textContent = "3,412 students qualify now"; });
-  $("#r-json").addEventListener("change", function () { $("#r-json-f").hidden = !this.checked; });
+  $("#r-json").addEventListener("change", function () { json(this.checked); });
+  $("#r-sch").addEventListener("input", function (ev) { var i = ev.target; if (i.type === "radio") V[i.name.slice(2)] = i.value === "1"; else V[i.getAttribute("data-x")] = i.value.trim(); });
   document.addEventListener("pick", function (ev) {
     var id = ev.target.id, v = ev.detail.textContent.trim(), k = ev.target.getAttribute("data-rppkey");
     if (k) { P[k].rpp = +v; P[k].page = 1; draw(); return; }
     if (id === "p-scope") { S.scope = v; S.svc = ""; S.inactive = false; draw(); } else if (id === "p-dept") { S.dept = v; draw(); } else if (id === "p-svc") { S.svc = v; S.inactive = false; draw(); } else if (id === "p-off") { S.off = v; draw(); }
-    else if (id === "r-type-l") type(v); else if (/^ul/.test(id)) limit(); else if (id === "st-l") check(ev.detail.getAttribute("data-label"));
+    else if (id === "r-type-l") { V = {}; type(v); $$('[name="over"]')[SCH[v] ? 0 : 1].checked = true; }
+    else if (ev.target.hasAttribute("data-x")) {
+      var f = fOf(ev.target.getAttribute("data-x"));
+      if (f.k === "many") { var l = V[f.id] || (V[f.id] = []), n = l.indexOf(v); if (n < 0) l.push(v); else l.splice(n, 1); many(f); }
+      else { V[f.id] = ev.detail.hasAttribute("data-none") ? "" : v; var gone = [f.id]; SCH[val("r-type-l")].forEach(function (g) { if (g.after && gone.indexOf(g.after) >= 0) { delete V[g.id]; gone.push(g.id); } }); sch(); $("#x-" + f.id).focus(); }
+    } else if (/^ul/.test(id)) limit(); else if (id === "st-l") check(ev.detail.getAttribute("data-label"));
     else if (id === "sg-l") { var g = v, at = SG.indexOf(g); if (at < 0) SG.push(g); else SG.splice(at, 1); groups(); }
   });
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-add]"), p; if (b) { form(b.getAttribute("data-add")); return; }
     if (ev.target.closest("[data-check]")) { check(""); openSheet("check-sheet"); return; }
     if ((b = ev.target.closest("[data-ung]"))) { SG.splice(SG.indexOf(b.getAttribute("data-ung")), 1); $("#rule-sheet")._dirty = true; groups(); return; }
+    if ((b = ev.target.closest("[data-unv]"))) { var uf = fOf(b.getAttribute("data-unv")); V[uf.id].splice(V[uf.id].indexOf(b.getAttribute("data-v")), 1); $("#rule-sheet")._dirty = true; many(uf); $("#x-" + uf.id).focus(); return; }
     if ((b = ev.target.closest("[data-act]"))) { p = b.getAttribute("data-key").split(":"); var a = b.getAttribute("data-act"); if (a === "edit") form("edit", p[0], +p[1]); else if (a === "off") askOff(p[0], +p[1]); else { D[p[0]][+p[1]].off = false; draw(); SM.toast("Rule is active again"); } return; }
     if ((b = ev.target.closest("[data-page]")) && !b.disabled) { P[b.getAttribute("data-key")].page = +b.getAttribute("data-page"); draw(); }
   });
@@ -893,6 +977,8 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     if (st === "many") { one("All services"); D.alls = []; for (var i = 0; i < 58; i++) D.alls.push(r(TYPES[i % TYPES.length], i % 6 ? "Undergraduate, 2.0 GPA or higher" : "Everyone except International Students, Student Athletes, Veterans and Honors College", SVCS[i % SVCS.length] + " · " + DEPTS[i % DEPTS.length], { term: i % 9 === 0, bad: i === 4 })); }
     draw();
     if (st === "add" || st === "add-errors") form("list"); if (st === "add") { type("Student Group"); SG = [GROUPS[0]]; groups(); $$('[name="allow"]')[1].checked = true; $("#rule-sheet")._dirty = true; } if (st === "add-errors") { type("Usage Limit"); $("#rs-save").click(); }
+    var ex = { "add-class": ["Course-Section Enrollment", { car: "Undergraduate", term: "2027 Spring", sub: "MATH: Mathematics" }], "add-holds": ["Service Indicator", { ind: ["REG: Registration hold", "ACD: Academic hold"] }], "add-history": ["Enrollment History", { sub: "MATH: Mathematics", cat: "101", gc: "≥ (at least)", gp: "2.0" }], "add-json": ["Career", { car: "Undergraduate", term: "2027 Spring" }] }[st];
+    if (ex) { form("list"); V = ex[1]; type(ex[0]); $$('[name="over"]')[0].checked = true; if (st === "add-json") { $("#r-json").checked = true; json(true); } $("#rule-sheet")._dirty = true; }
     if (st === "add-limit") { form("lim"); pre(["Appointments", "This service only", "Over a rolling window (history)", "2", "30"]); }
     if (st === "edit") form("edit", "dept", 1); if (st === "check") { check("Maya Lindgren · 20417733"); openSheet("check-sheet"); } if (st === "deactivate") askOff("dept", 1);
     if (st === "unsaved") { form("list"); type("Student Group"); $("#rule-sheet")._dirty = true; SM.open("discard"); }

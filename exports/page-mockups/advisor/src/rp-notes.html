@@ -1,0 +1,298 @@
+@@meta
+{ "states": [["default","Default"],["dates","Choosing dates"],["any-date","Any date"],["filters","Filters open"],["filters-chosen","Filters, department chosen"],["filtered","Filtered"],["pinned","Filters kept open"],["details","Note"],["many","Many rows"],["loading","Loading"],["empty","Empty"],["no-results","No results"],["error-loading","Error loading"],["error-download","Download failed"]] }
+
+@@note
+<!--
+PAGE: Reports, Notes
+FOR: advisors, managers and administrators who need to find or export advising notes
+PURPOSE: Lists the advising notes written in a period, lets the user read one, and downloads the list as a file.
+LOOKS LIKE: rebuilt from the live page, the same layout as the Action items report next to it. Seven columns became five: Department sits under the advisor, Topic under the category. Reading a note opens a Sheet that also says whose note it is; the live window shows only the text.
+URL: /arm/ui/reports/notes?filters={...}&pagination={"pageSize":25,"pageIndex":0}. Dates, search, filters, page and rows per page are kept, as on the live page. Student IDs should not be in the address (OPEN QUESTIONS 2).
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences; today's date, for the default range.
+DATA: /arm/api/graphql (the only data call seen on the live reports; which query fills what: OPEN QUESTIONS 5).
+  - Notes for the dates, search and filters, one page at a time, newest first, with the total: student, advisor, department, category, topic, created, updated, text.
+  - Choices for the filters: people, departments, the categories of the chosen department, the topics of the chosen category.
+ACTIONS: change the dates; search the text of the notes; filter; keep the filters open above the list; change page and rows per page; open a note to read it; download the report. The page only reads, it changes nothing.
+ITEMS:
+  - Row: student (Avatar, name); advisor with the department under the name; category with the topic under it (left out when there is none); created date with the time under it; updated the same way, "–" when the note was never changed; View.
+OPEN QUESTIONS:
+  1. The live page shows the student's name only, though the filter works by Student ID. Two students can share a name: can the list give the ID too?
+  2. The live address holds every filter, Student IDs included. Can those stay out of it?
+  3. Which notes may a user see here: all of the institution, their departments', or only their own? Is a note that is hidden from others left out of the file as well?
+  4. Does the file hold the text of the notes? The download was not pressed.
+  5. Which query fills the list, the total and each filter's choices.
+  6. May only one of the two dates be set, as the live filters allow? Here it is both or none.
+  7. Is "Search in notes" the exact phrase or any of the words?
+-->
+
+@@style
+/* hp-design DateRangePicker + Calendar */
+.daterange { display: inline-flex; height: 40px; border-radius: 8px; background: var(--surface-dim); border: 1px solid var(--border); overflow: hidden; } .daterange:hover { border-color: var(--border-strong); } .daterange:focus-within { border-color: var(--focus); }
+.daterange button { display: inline-flex; align-items: center; border: 0; background: none; cursor: pointer; } .daterange button:hover:not(:disabled) { background: var(--neutral-hover); } .daterange button:focus-visible { outline-offset: -2px; }
+.dr-a { width: 32px; justify-content: center; color: var(--icon); } .dr-a:disabled { color: var(--text-disabled); cursor: default; } .dr-f { flex: 1; gap: 8px; padding: 0 12px; font-size: 12px; white-space: nowrap; border-left: 1px solid var(--border) !important; border-right: 1px solid var(--border) !important; } .dr-f svg { width: 16px; height: 16px; color: var(--icon); }
+.drp { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 2px 8px rgba(21, 25, 30, .1); }
+.cals { display: flex; gap: 20px; } .calh { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 8px; font-weight: 600; font-size: 12px; } .calh i { width: 32px; }
+.calg { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; } .calg b { height: 28px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+.calg button { width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; cursor: pointer; } .calg button:hover:not(:disabled) { background: var(--neutral-hover); } .calg button:disabled { color: var(--text-disabled); cursor: default; }
+.calg .today { border-color: var(--border-strong); } .calg button.mid { background: var(--primary-tint); border-radius: 0; } .calg button.end, .calg button.end:hover { background: var(--primary); color: #fff; border-color: var(--primary); border-radius: 8px; }
+.drpf { display: flex; justify-content: space-between; padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--border); }
+.dr-f .k { color: var(--text-2); }
+/* one layout per range: from 1024 one row; 768 to 1023 search on its own row; phone: dates, search, Filters and Download */
+.rbar .daterange { min-width: 292px; } .rbar .dr-f { justify-content: center; }
+.rbar { display: flex; align-items: center; gap: 12px; } .rbar .search { flex: 1 1 0; min-width: 160px; max-width: 320px; } .rbar__end { display: flex; gap: 12px; margin-left: auto; }
+.count--on { background: var(--primary); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .chip { max-width: 100%; } .chip > span { overflow: hidden; text-overflow: ellipsis; } .chip .k { color: var(--text-2); }
+.person .two { flex: 1; } .two > .wr { white-space: normal; } .av-dept { background: var(--sunken); color: var(--icon); } .av-dept svg { width: 16px; height: 16px; } .person--sm { gap: 8px; }
+/* filters: a Sheet, or a card above the list when kept open */
+#flt .sheet__head, #det .sheet__head { align-items: center; } #flt .sheet__head h2, #det .sheet__head > div { flex: 1; min-width: 0; } #flt .sheet__foot .btn--primary, .pinned__f .btn--primary { margin-left: auto; }
+.fform { display: flex; flex-direction: column; gap: 20px; } .fform .select { min-width: 0; }
+.pinned__h { display: flex; align-items: center; gap: 8px; padding: 16px 24px 0; } .pinned__h h2 { flex: 1; } .pinned__in { padding: 16px 24px; } .pinned__in .fform { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; align-items: start; } .pinned__f { display: flex; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
+.multi .cbx { margin-right: 4px; } .multi .opt[aria-selected="true"] .cbx { background: var(--primary); border-color: var(--primary); } .multi .opt[aria-selected="true"] .cbx svg { display: block; } .search--in { width: 100%; margin-bottom: 4px; } .multi__n { display: flex; justify-content: space-between; padding: 4px 8px; font-size: 12px; color: var(--text-2); } .opt[hidden] { display: none; } .lbnone { padding: 8px; color: var(--text-2); }
+/* details */
+#det .sheet__panel { width: min(560px, 100%); } .stu { display: flex; align-items: center; gap: 12px; } .stu .t1 { font-size: 16px; }
+#det .dl { padding: 0; grid-template-columns: 136px minmax(0, 1fr); gap: 12px 16px; } #det .dl dd { font-weight: 400; text-align: left; } #det .tags { margin-top: 8px; }
+.sec { display: flex; flex-direction: column; gap: 12px; padding-top: 24px; border-top: 1px solid var(--border); } .sec h3 { font-size: 16px; font-weight: 600; } .cm { display: flex; flex-direction: column; gap: 4px; } .cm + .cm { margin-top: 8px; } .cm b { font-weight: 600; } .cm p { white-space: pre-line; overflow-wrap: anywhere; }
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td.mc-top { flex: 0 0 176px !important; } .mcards tr:has(.mc-top) td.mc-main { flex: 1 0 calc(100% - 200px) !important; } .mcards tr:not(:has(.mc-top)) td.mc-main { flex-basis: 100% !important; } .mcards td[data-label] .two { flex-direction: column; align-items: flex-start; gap: 0; } .mcards td[data-label] .two .t2::before { content: ""; } .mcards td[data-label] .person .avatar { display: none; } .mcards td[data-label] .badge { font-size: 12px; line-height: 1; } }
+@media (min-width: 768px) and (max-width: 1023px) { .mcards tr:not(.mc-group) { column-gap: 16px; } .mcards td[data-label] { min-width: 112px; } }
+@media (max-width: 1023px) { .mcards td.mc-top { max-width: 176px; } .mcards td.mc-top .two { align-items: flex-end !important; } #csv { width: 40px; padding: 0; } #csv span { display: none; } }
+@media (min-width: 768px) and (max-width: 1023px) { .rbar:has(.search) { display: grid; grid-template-columns: auto 1fr; } .rbar .search { grid-column: 1 / -1; order: 3; width: 100%; max-width: none; } .pinned__in .fform { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .rbar { flex-direction: column; align-items: stretch; } .rbar .search { flex: none; width: 100%; max-width: none; } .rbar__end { margin: 0; } .rbar__end .btn:first-child { flex: 1; } .rbar > .pos, .daterange { width: 100%; } .dr-f { justify-content: center; }
+  .cals { justify-content: center; } .sheet__head, .sheet__body, .sheet__foot { padding: 16px; } .pinned__h { padding: 16px 16px 0; } .pinned__in, .pinned__f { padding: 16px; } .pinned__in .fform { grid-template-columns: minmax(0, 1fr); }
+  .drp { left: 0; right: 0; }
+}
+@media (max-width: 559px) { .mcards td[data-label] .person .avatar { display: none; } .mcards td.act .btn { width: 100%; } }
+
+/* a filter that waits for another one, and the pin while it is on */
+.fform .select:disabled .ph, .fform .select:disabled svg { color: var(--text-disabled); fill: var(--text-disabled); }
+.iconbtn#f-pin[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary); }
+.sheet__head h2, .pinned__h h2 { font-size: 18px; line-height: 24px; font-weight: 600; }
+@media (max-width: 559px) { .mcards td.mc-main, .mcards td.mc-top { padding-bottom: 8px !important; } }
+@media (max-width: 767px) { #f-pin { display: none; } }
+
+@@body
+  <h2 class="vh">Notes report</h2>
+  <!-- ui-next: Toolbar | the dates on the left, then the search, Filters and Download CSV on the right -->
+  <!-- rule: one layout per width, nothing wraps in between -->
+  <!-- phone: from 768 to 1023px Download is an icon and the search has its own row. Below 768px: the dates, then the search, each full width, then Filters and the download icon on one row -->
+  <div class="rbar" data-hide="error-loading">
+    <!-- ui-next: none | needs a new component: DateRangePicker, drawn in hp-design and already used on Action Items. One field: earlier, "Created Sep 29 – Dec 28, 2026", later; the middle opens a Popover with two Calendars -->
+    <!-- data: starts as the last 90 days, ending today, by the date the note was created -->
+    <!-- action: earlier and later move the whole range by its own length and reload the list. In the Popover the first click sets the start, the second the end; nothing changes until Apply. Reset goes back to the last 90 days. "Any date" removes the dates; the field then says "Created any date" and the two arrows are disabled -->
+    <!-- rule: later is disabled when the range ends today. These dates replace the live page's Start Date and End Date filters -->
+    <!-- phone: one month at a time -->
+    <div class="pos"><div class="daterange" role="group" aria-label="Created between"><button type="button" class="dr-a" data-rstep="-1" aria-label="Earlier dates" id="r-prev"><i data-ic="chevL"></i></button><button type="button" class="dr-f" id="r-open" aria-haspopup="dialog" aria-expanded="false"><i data-ic="cal"></i><span><span class="k">Created</span> <span id="r-val"></span></span></button><button type="button" class="dr-a" data-rstep="1" aria-label="Later dates" id="r-next"><i data-ic="chev"></i></button></div><div class="drp" id="r-pop" role="dialog" aria-label="Choose dates" hidden></div></div>
+    <!-- ui-next: SearchField | placeholder "Search in notes" -->
+    <!-- rule: no visible label on purpose; a screen-reader label "Search in notes". Looks in the text of the notes, not in names (the live filter "Search Description") -->
+    <!-- action: filters 300 ms after typing stops and goes back to page 1; X clears -->
+    <label class="search"><i data-ic="search"></i><span class="vh">Search in notes</span><input id="q" type="search" placeholder="Search in notes" autocomplete="off" /></label>
+    <div class="rbar__end">
+      <!-- ui-next: Button | variant="outline", size="base", filter icon, "Filters", with a CountBadge of the filters in use (hidden at 0; the dates and the search are not counted, they show in their own fields) -->
+      <!-- action: opens the Filters Sheet -->
+      <!-- rule: while the filters are kept open above the list the button moves to them -->
+      <button class="btn" type="button" id="f-open" aria-haspopup="dialog"><i data-ic="filter"></i>Filters<span class="count count--on" id="f-n" hidden></span></button>
+      <!-- ui-next: Button | variant="outline", size="base", download icon, "Download CSV"; while the file is prepared disabled, "Preparing…" -->
+      <!-- action: downloads every row that matches the dates and filters, not only this page. Worked: toast variant="success" "The file is downloading". Failed: toast variant="destructive" "Couldn't download the report. Try again." (State "Download failed") -->
+      <!-- rule: disabled while the list is loading or empty -->
+      <!-- phone: icon only, aria-label "Download CSV" -->
+      <button class="btn" type="button" id="csv" aria-label="Download CSV"><i data-ic="download"></i><span>Download CSV</span></button>
+    </div>
+  </div>
+  <!-- ui-next: FilterChip | one per filter in use, "Created by: Dana Whitfield +1", with a remove X (aria-label "Remove filter Created by"); Button variant="link" "Clear filters" after them -->
+  <!-- state: only while a filter is in use. The dates and the search get no chip -->
+  <!-- action: X removes that filter, Clear filters removes all of them; the list reloads from page 1. The dates stay -->
+  <div class="chips" id="chips" hidden></div>
+  <!-- ui-next: Card | the same filter form as in the Sheet, three fields in a row, with the pin, Clear and Apply filters -->
+  <!-- state: "Filters kept open", after the pin in the Sheet. The live panel can be pinned, or laid out above the list; here that is one choice -->
+  <!-- phone: two fields in a row on a tablet. Below 768px it is never kept open, it would push the list off the screen: the pin is hidden and the filters open in the Sheet -->
+  <section class="card" id="pin-card" aria-labelledby="pin-t" hidden><div class="pinned__h"><h2 id="pin-t">Filters</h2></div><div class="pinned__in" id="pin-in"></div><div class="pinned__f" id="pin-f"></div></section>
+
+  <!-- state: "Loading" --><!-- ui-next: SkeletonLine | grey lines in the shape of the rows, no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the report"><div class="skel"><div class="skel__row"><span style="width:20%"></span><span style="width:18%"></span><span style="width:16%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:16%"></span><span style="width:22%"></span><span style="width:14%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:16%"></span><span style="width:16%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:18%"></span><span style="width:20%"></span><span style="width:12%"></span><span style="width:12%"></span></div></div></section>
+  <!-- state: "Error loading" --><!-- ui-next: ErrorState | title "Couldn't load the report", message "Check your connection and try again.", onRetry: loads the list again with the same dates and filters -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the report</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Student, Advisor, Category, Created, Updated, and a last one with only a screen-reader heading "Actions"; not sortable, newest first, as on the live page -->
+  <!-- ui-next: Avatar | initials on a colour picked from the name; decorative -->
+  <!-- ui-next: Button | variant="tint", size="sm", "View", accessible name "View note about <student>, <date>" --><!-- action: opens the note's Sheet -->
+  <!-- ui-next: EmptyState | nothing in these dates: "No notes created Sep 29 – Dec 28, 2026"; with a search or filters: "No notes match your search and filters" -->
+  <!-- phone: below 1024px every row is a card. Tablet: student on top, then the rest side by side, label above value. Phone: label and value on one line each; View full width at the bottom -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Notes report"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25 (default), 50 or 100 on the left, "1–12 of 12" and page buttons on the right; this is also the live page's "12 results" -->
+  <!-- rule: hidden while the list is empty, loading or failed -->
+  <!-- phone: centred, on two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: Sheet | title Text as="h2" "Filters", IconButton "Keep filters open above the list", IconButton "Close" -->
+  <!-- action: X, Esc or a click outside closes it without applying -->
+  <!-- phone: full screen width -->
+  <div class="sheet" id="flt" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="flt-t">
+    <div class="sheet__head"><h2 id="flt-t">Filters</h2>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", pin icon, pressed when on -->
+      <!-- action: on: the Sheet closes and the form stays above the list, with what is chosen. Off: the form goes away and the Filters button is back; choices that were not applied are dropped -->
+      <button class="iconbtn" type="button" id="f-pin" aria-pressed="false" aria-label="Keep filters open above the list" title="Keep filters open above the list"><i data-ic="pin"></i></button>
+      <button class="iconbtn" type="button" data-close aria-label="Close" id="f-x"><i data-ic="x"></i></button></div>
+    <div class="sheet__body" id="flt-in">
+      <!-- ui-next: Field + TextArea | "Student IDs", hint "One or more, separated by commas, spaces or new lines." The live field is one line with a button that turns it into several -->
+      <!-- ui-next: Field + MultiSelectCombobox | "Created by", with search, "Select all" / "Clear" and the number selected; the field shows the first choice and "+2" -->
+      <!-- ui-next: Field + SelectField | "Department", "Category" and "Topic"; one choice each, with search inside the list, as on the live page. The first option ("Any department", "Any category", "Any topic") removes the choice -->
+      <!-- state: a search inside a list finds nothing: "No matches" -->
+      <!-- rule: Category is disabled until a department is chosen ("Choose a department first"), Topic until a category is ("Choose a category first"); a category without topics: disabled, "This category has no topics". Changing the earlier one empties the later ones -->
+      <!-- state: a search inside a list finds nothing: "No matches" -->
+      <div class="fform" id="f-form"></div></div>
+    <!-- ui-next: Button | "Clear" variant="ghost": empties the form; "Apply filters" variant="primary" -->
+    <!-- rule: the live panel also has "Default", which puts back the last 90 days. The dates are not in this form, so "Reset" in the date Popover does it -->
+    <!-- action: Apply filters closes the Sheet, loads the list from page 1 and keeps the filters in the address. Clear changes only the form -->
+    <div class="sheet__foot" id="flt-f"><button class="btn btn--ghost" type="button" data-f="clear">Clear</button><button class="btn btn--primary" type="button" data-f="apply">Apply filters</button></div>
+  </div></div>
+
+  <!-- ui-next: Sheet | one note, 560px wide, read only. Title Text as="h2" "Note". Closes on X, Esc or a click outside -->
+  <!-- ui-next: Avatar + Text | the student's name, a link to their record, only when the user may open it -->
+  <!-- ui-next: DefinitionList | Advisor, Department, Category, Topic (only when there is one), Created, Last updated (only when it was changed) -->
+  <!-- ui-next: HtmlContent | under Text as="h3" "Description": the note as it was written, formatting kept -->
+  <!-- phone: full screen width -->
+  <div class="sheet" id="det" hidden><div class="scrim" data-close></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="d-t">
+    <div class="sheet__head"><div><h2 id="d-t"></h2><div class="tags" id="d-tags"></div></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body" id="d-body"></div>
+  </aside></div>
+
+@@script
+(function () {
+  SM_ICONS.group = "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z";
+  SM_ICONS.pin = "M16,9V4l1,0c0.55,0,1-0.45,1-1v0c0-0.55-0.45-1-1-1H7C6.45,2,6,2.45,6,3v0 c0,0.55,0.45,1,1,1l1,0v5c0,1.66-1.34,3-3,3h0v2h5.97v7l1,1l1-1v-7H19v-2h0C17.34,12,16,10.66,16,9z"; SM_ICONS.download = "M5,20h14v-2H5V20z M19,9h-4V3H9v6H5l7,7L19,9z";
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, DAY = 864e5, TOD = new Date(2026, 11, 28), S = {}, ALL = [], PIN = false, UID = 0, list;
+  var MON = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), HUE = ["blue", "green", "magenta", "teal", "violet"];
+  function d(m, day, h, mi) { return new Date(2026, m - 1, day, h || 0, mi || 0); }
+  function fd(x) { return MON[x.getMonth()] + " " + x.getDate() + ", " + x.getFullYear(); }
+  function ft(x) { return (x.getHours() % 12 || 12) + ":" + ("0" + x.getMinutes()).slice(-2) + (x.getHours() < 12 ? " AM" : " PM") + (x < d(11, 1, 2) && x > d(3, 8, 2) ? " PDT" : " PST"); }
+  function av(n, c) { var h = 0, p = n.split(" "), i; for (i = 0; i < n.length; i++) h = h * 31 + n.charCodeAt(i) >>> 0; return '<span class="avatar ' + (c || "") + " av-" + HUE[h % 5] + '" aria-hidden="true">' + p[0][0] + p[p.length - 1][0] + "</span>"; }
+  function row(l, v) { return v ? "<dt>" + l + "</dt><dd>" + v + "</dd>" : ""; }
+  function two(a, b) { return '<span class="two mc-nodot"><span class="wr">' + a + "</span>" + (b ? '<span class="t2 wr">' + b + "</span>" : "") + "</span>"; }
+  var ANY = true, EMPTY = "No notes", NONE = "No notes match your search and filters", CHAIN = { dept: ["cat", "topic"], cat: ["topic"] };
+  var CAT = { "Academic Advising": { General: ["15-unit schedule", "Change of major", "Degree planning"], "Advisor outreach": [], Probation: ["Success plan", "Course load"] }, "Career Center": { "Career planning": ["Internships", "Resume review"] }, "Tutoring Center": { "Tutoring session": ["Mathematics", "Writing"] } }, PPL = ["Dana Whitfield", "Imani Brooks", "Marcus Bell", "Noah Lindqvist", "Owen Fletcher", "Theo Marsh"];
+  var STU = [["Amara Osei", "SR20418"], ["Lucas Ferreira", "SR20377"], ["Hana Kimura", "SR20590"], ["Jonah Pratt", "SR19822"], ["Sofia Marchetti", "SR20112"], ["Tariq Hassan", "SR20644"], ["Elena Voss", "SR19970"], ["Caleb Nguyen", "SR20233"]], AA = "Academic Advising", LONG = "Maria Fernanda Castellanos Villarreal de la Torre";
+  // student, advisor, department, category, topic, created, updated, text
+  var BASE = [
+    [0, 0, AA, "Advisor outreach", "", d(12, 18, 9, 12), null, "Called about spring registration. Amara will send me her work schedule so we can choose sections that fit."],
+    [1, 0, AA, "General", "Change of major", d(12, 15, 14, 20), d(12, 17, 10, 5), "Lucas wants to move to Health Sciences. We compared both degree plans.\n\nNext steps:\nLucas files the change before the priority date.\nI check which completed courses apply."],
+    [6, 1, AA, "Probation", "Success plan", d(12, 11, 11, 0), null, "Reviewed the success plan. Elena agreed to a check-in every second week."],
+    [3, 3, "Career Center", "Career planning", "Resume review", d(12, 4, 15, 30), null, "Second version of the resume is ready for the internship fair."],
+    [4, 0, AA, "General", "15-unit schedule", d(11, 24, 12, 23), null, "Sofia plans 15 units for spring, with no classes on Fridays."],
+    [2, 5, "Tutoring Center", "Tutoring session", "Mathematics", d(11, 19, 16, 10), null, "Worked through limits and derivatives. Hana wants to come back before the final."],
+    [5, 4, AA, "General", "Degree planning", d(11, 12, 10, 17), d(11, 16, 10, 11), "Tariq can finish in three terms if he takes statistics in summer."],
+    [7, 0, AA, "Advisor outreach", "", d(11, 5, 13, 40), null, "Sent a reminder about the hold on his account. No reply yet."],
+    [0, 2, AA, "Probation", "Course load", d(10, 29, 9, 30), null, "Dropping to 12 credits keeps financial aid. Amara will confirm with the aid office."],
+    [2, 3, "Career Center", "Career planning", "Internships", d(10, 22, 15, 6), null, "Shortlisted four companies. Applications are due in November."],
+    [1, 5, "Tutoring Center", "Tutoring session", "Writing", d(10, 14, 12, 12), null, "Outlined the case study report together."],
+    [6, 1, AA, "General", "15-unit schedule", d(10, 7, 10, 45), d(10, 9, 8, 50), "Elena's evening classes clash with work. Looked at two other sections."]];
+  function mk(b, i) { return { id: i + 1, st: STU[b[0]], by: PPL[b[1]], dept: b[2], cat: b[3], topic: b[4], cr: b[5], up: b[6], txt: b[7] }; }
+  function build(many) { ALL = BASE.map(mk); if (many) for (var i = 0; i < 160; i++) { var b = BASE[i % 12].slice(); b[5] = new Date(+d(12, 27, 15, 10) - i * DAY * .55); b[6] = i % 5 ? null : new Date(+b[5] + DAY); var n = mk(b, i + 12); if (i % 4 === 1) { n.st = [LONG, "SR20999"]; n.by = "Alexandrina Konstantinopoulou-Whitfield"; } ALL.push(n); } ALL.sort(function (a, b) { return b.cr - a.cr; }); }
+  var FL = [
+    { k: "ids", l: "Student IDs", c: "Student ID", t: "ids", hint: "One or more, separated by commas, spaces or new lines.", hit: function (r, v) { return !ids(v).length || ids(v).map(function (x) { return x.toUpperCase(); }).indexOf(r.st[1]) > -1; } },
+    { k: "by", l: "Created by", t: "multi", ph: "Anyone", o: PPL, hit: function (r, v) { return v.indexOf(r.by) > -1; } },
+    { k: "dept", l: "Department", s: 1, t: "one", ph: "Any department", o: Object.keys(CAT), hit: function (r, v) { return r.dept === v; } },
+    { k: "cat", l: "Category", s: 1, t: "one", ph: "Any category", o: function (x) { return Object.keys(CAT[x.dept]); }, need: function (x) { return x.dept ? "" : "Choose a department first"; }, hit: function (r, v) { return r.cat === v; } },
+    { k: "topic", l: "Topic", s: 1, t: "one", ph: "Any topic", o: function (x) { return CAT[x.dept][x.cat]; }, need: function (x) { return !x.cat ? "Choose a category first" : CAT[x.dept][x.cat].length ? "" : "This category has no topics"; }, hit: function (r, v) { return r.topic === v; } }];
+  var o = { el: "#rows", foot: "#pager", size: 25, none: NONE, empty: EMPTY, rows: function () { var q = S.q.trim().toLowerCase(); return SM.state === "empty" ? [] : ALL.filter(function (r) { return inR(r.cr) && hit(r) && (!q || r.txt.toLowerCase().indexOf(q) > -1); }); },
+    cols: [
+      { h: "Student", w: "24%", cls: "mc-main", cell: function (r) { return '<span class="person">' + av(r.st[0]) + '<span class="t1">' + esc(r.st[0]) + "</span></span>"; } },
+      { h: "Advisor", w: "20%", cell: function (r) { return two(esc(r.by), esc(r.dept)); } },
+      { h: "Category", w: "", cell: function (r) { return two(esc(r.cat), esc(r.topic)); } },
+      { h: "Created", w: "15%", cell: function (r) { return two(fd(r.cr), ft(r.cr)); } },
+      { h: "Updated", w: "15%", cell: function (r) { return r.up ? two(fd(r.up), ft(r.up)) : '<span class="muted">–</span>'; } }],
+    actsW: "80px", acts: function (r) { return '<button class="btn btn--tint" type="button" data-det="' + r.id + '" aria-label="View note about ' + esc(r.st[0] + ", " + fd(r.cr)) + '">View</button>'; } };
+  function det(id) {
+    var r = ALL.filter(function (x) { return x.id === id; })[0];
+    $("#d-t").textContent = "Note"; $("#d-tags").hidden = true;
+    $("#d-body").innerHTML = '<div class="stu">' + av(r.st[0], "avatar--lg") + '<a class="t1" href="st-overview.html">' + esc(r.st[0]) + "</a></div>" +
+      '<dl class="dl">' + row("Advisor", esc(r.by)) + row("Department", esc(r.dept)) + row("Category", esc(r.cat)) + row("Topic", esc(r.topic)) + row("Created", fd(r.cr) + ", " + ft(r.cr)) + row("Last updated", r.up && fd(r.up) + ", " + ft(r.up)) + "</dl>" +
+      '<section class="sec"><h3>Description</h3><div class="cm"><p>' + esc(r.txt) + "</p></div></section>";
+    SM.open("det"); $("#d-body").scrollTop = 0;
+  }
+
+  /* dates */
+  function rtext() { if (!S.r) return "any date"; var a = S.r[0], b = S.r[1]; return MON[a.getMonth()] + " " + a.getDate() + (a.getFullYear() !== b.getFullYear() ? ", " + a.getFullYear() : "") + " – " + fd(b); }
+  function base90() { return [new Date(2026, 8, 29), TOD]; }
+  function inR(x) { return !S.r || x >= S.r[0] && x < +S.r[1] + DAY; }
+  function calDraw() {
+    function one(y, m, side) { var f = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), h = "Su Mo Tu We Th Fr Sa".split(" ").map(function (x) { return "<b>" + x + "</b>"; }).join(""), i; for (i = 0; i < f.getDay(); i++) h += "<span></span>";
+      for (i = 1; i <= n; i++) { var x = new Date(y, m, i), a = S.p[0], b = S.p[1] || a, c = +x === +a || +x === +b ? "end" : x > a && x < b ? "mid" : ""; h += '<button type="button" data-day="' + (+x) + '" class="' + c + (+x === +TOD ? " today" : "") + '"' + (x > TOD ? " disabled" : "") + ' aria-label="' + fd(x) + '"' + (c ? ' aria-pressed="true"' : "") + ">" + i + "</button>"; }
+      return '<div><div class="calh">' + (side < 0 ? '<button class="iconbtn" type="button" data-cm="-1" aria-label="Earlier months">' + ic("chevL") + "</button>" : "<i></i>") + "<span>" + MON[f.getMonth()] + " " + f.getFullYear() + "</span>" + (side > 0 || innerWidth < 768 ? '<button class="iconbtn" type="button" data-cm="1" aria-label="Later months">' + ic("chev") + "</button>" : "<i></i>") + '</div><div class="calg">' + h + "</div></div>"; }
+    var two = innerWidth > 767; $("#r-pop").innerHTML = '<div class="cals">' + (two ? one(S.cm[0], S.cm[1] - 1, -1) + one(S.cm[0], S.cm[1], 1) : one(S.cm[0], S.cm[1], -1)) + '</div><div class="drpf"><span class="rowacts"><button class="btn btn--sm btn--ghost" type="button" id="r-reset">Reset</button>' + (ANY ? '<button class="btn btn--sm btn--ghost" type="button" id="r-any">Any date</button>' : "") + '</span><button class="btn btn--sm btn--primary" type="button" id="r-apply">Apply</button></div>';
+  }
+  function openCal() { S.p = (S.r || base90()).slice(); S.cm = [S.p[1].getFullYear(), S.p[1].getMonth()]; calDraw(); popR(true); }
+  function popR(on) { var p = $("#r-pop"); p.hidden = !on; $("#r-open").setAttribute("aria-expanded", String(on)); if (on) { p.style.translate = ""; SM.fit(p); } }
+  function shift(n) { var len = Math.round((S.r[1] - S.r[0]) / DAY) + 1, m = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate() + n * len); }; S.r = S.r.map(m); if (S.r[1] > TOD) S.r = [new Date(TOD.getFullYear(), TOD.getMonth(), TOD.getDate() - len + 1), TOD]; reload(); }
+
+  /* filters: S.f is what the list uses, S.d what the form holds */
+  function blank() { var o = {}; FL.forEach(function (f) { o[f.k] = f.t === "multi" ? [] : ""; }); return o; }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+  function say(f, v) { return f.t === "multi" ? (v.length ? v[0] + (v.length > 1 ? " +" + (v.length - 1) : "") : "") : f.t === "ids" ? (v.trim() ? ids(v).length > 1 ? ids(v).length + " IDs" : ids(v)[0] : "") : v; }
+  function ids(v) { return v.trim().split(/[\s,;]+/).filter(Boolean); }
+  function opts(f) { return typeof f.o === "function" ? f.o(S.d) : f.o; }
+  function field(f) {
+    var id = "fl-" + f.k, v = S.d[f.k], O, need = f.need && f.need(S.d);
+    if (f.t === "ids") return '<div class="field"><label for="' + id + '">' + f.l + '</label><div class="tf"><textarea id="' + id + '" rows="2" data-ids="' + f.k + '" style="min-height:72px" aria-describedby="' + id + 'h">' + esc(v) + '</textarea></div><p class="hint" id="' + id + 'h">' + f.hint + "</p></div>";
+    O = need ? [] : opts(f); var m = f.t === "multi", t = say(f, v);
+    return '<div class="field"><span class="lbl" id="' + id + 'l">' + f.l + '</span><div class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"' + (need ? " disabled" : "") + "><span" + (t ? "" : ' class="ph"') + ">" + esc(t || need || f.ph) + "</span>" + ic("chevD") + '</button><div class="listbox' + (m ? " multi" : "") + '" role="listbox" id="' + id + '" data-k="' + f.k + '" aria-labelledby="' + id + 'l"' + (m ? ' aria-multiselectable="true"' : "") + " hidden>" +
+      (m || f.s ? '<label class="search search--in">' + ic("search") + '<span class="vh">Search ' + f.l.toLowerCase() + '</span><input type="search" placeholder="Search" data-lbq autocomplete="off" /></label>' : "") + (m ? '<div class="multi__n"><span data-mn>' + v.length + ' selected</span><button class="linkbtn" type="button" data-all>' + (v.length ? "Clear" : "Select all") + "</button></div>" : "") +
+      (m ? O : [f.ph].concat(O)).map(function (x) { return '<button class="opt" type="button" role="option" data-v="' + esc(x) + '" aria-selected="' + (m ? v.indexOf(x) > -1 : x === (v || f.ph)) + '">' + (m ? '<span class="cbx">' + ic("check") + "</span>" : "") + esc(x) + "</button>"; }).join("") + '<p class="lbnone" hidden>No matches</p></div></div></div>';
+  }
+  function form() { $("#f-form").innerHTML = FL.map(field).join(""); }
+  function pin(on) { on = on && innerWidth > 767; PIN = on; $("#pin-card").hidden = !on; $("#f-open").hidden = on; (on ? $("#pin-in") : $("#flt-in")).appendChild($("#f-form")); var f = on ? $("#pin-f") : $("#flt-f"); $$("[data-f]").forEach(function (b) { f.appendChild(b); }); (on ? $("#pin-card .pinned__h") : $("#flt .sheet__head")).insertBefore($("#f-pin"), on ? null : $("#f-x")); $("#f-pin").setAttribute("aria-pressed", String(on)); }
+  function sync(lb) { var k = lb.getAttribute("data-k"), f = FL.filter(function (x) { return x.k === k; })[0], n = S.d[k].length, sp = $("#fl-" + k + "b > span"); sp.textContent = say(f, S.d[k]) || f.ph; sp.classList.toggle("ph", !n); $("[data-mn]", lb).textContent = n + " selected"; $("[data-all]", lb).textContent = n ? "Clear" : "Select all"; }
+  function hit(r) { return FL.every(function (f) { var v = S.f[f.k]; return !v.length || f.hit(r, v); }); }
+  function reload() { list.page = 1; paint(); }
+  function paint() {
+    var on = FL.filter(function (f) { return S.f[f.k].length; });
+    $("#f-n").hidden = !on.length; $("#f-n").textContent = on.length; $("#chips").hidden = !on.length || SM.state === "error-loading";
+    $("#chips").innerHTML = on.map(function (f) { return '<span class="chip"><span><span class="k">' + (f.c || f.l) + ":</span> " + esc(say(f, S.f[f.k])) + '</span><button type="button" data-unf="' + f.k + '" aria-label="Remove filter ' + (f.c || f.l) + '">' + ic("x") + "</button></span>"; }).join("") + '<button class="linkbtn" type="button" data-unf="all">Clear filters</button>';
+    $("#r-val").textContent = rtext(); $("#r-prev").disabled = !S.r; $("#r-next").disabled = !S.r || +S.r[1] >= +TOD;
+    o.empty = on.length || S.q && S.q.trim() ? NONE : EMPTY + (S.r ? " created " + rtext() : ""); list.draw();
+    $("#csv").disabled = SM.state === "loading" || !$("#rows table");
+  }
+  function closest(e, s) { return e.target.closest(s); }
+  document.addEventListener("pick", function (e) {
+    var k = e.target.getAttribute("data-k"); if (!k) return; var v = e.detail.getAttribute("data-v");
+    if (e.target.hasAttribute("aria-multiselectable")) { var a = S.d[k], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); sync(e.target); }
+    else { S.d[k] = v === FL.filter(function (f) { return f.k === k; })[0].ph ? "" : v; if (CHAIN[k]) { CHAIN[k].forEach(function (c) { S.d[c] = Array.isArray(S.d[c]) ? [] : ""; }); } form(); $("#fl-" + k + "b").focus(); }
+  });
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.hasAttribute("data-lbq")) { var q = t.value.trim().toLowerCase(), n = 0, lb = t.closest(".listbox"); $$(".opt", lb).forEach(function (x) { x.hidden = x.textContent.toLowerCase().indexOf(q) < 0; if (!x.hidden) n++; }); $(".lbnone", lb).hidden = n > 0; }
+    if (t.hasAttribute("data-ids")) S.d[t.getAttribute("data-ids")] = t.value;
+    if (t.id === "q") { S.q = t.value; reload(); }
+  });
+  document.addEventListener("click", function (e) {
+    var b, k;
+    if ((b = closest(e, "[data-all]"))) { var lb = b.closest(".listbox"); k = lb.getAttribute("data-k"); S.d[k] = S.d[k].length ? [] : $$(".opt:not([hidden])", lb).map(function (x) { return x.getAttribute("data-v"); }); $$(".opt", lb).forEach(function (x) { x.setAttribute("aria-selected", String(S.d[k].indexOf(x.getAttribute("data-v")) > -1)); }); sync(lb); }
+    if (closest(e, "#f-open")) { S.d = copy(S.f); form(); SM.open("flt"); }
+    if (closest(e, "#f-pin")) { if (!PIN) { SM.close("flt"); pin(true); } else { S.d = copy(S.f); pin(false); form(); $("#f-open").focus(); } }
+    if ((b = closest(e, "[data-f]"))) { k = b.getAttribute("data-f"); if (k === "apply") { S.f = copy(S.d); if (!PIN) SM.close("flt"); reload(); } else { S.d = blank(); form(); } }
+    if ((b = closest(e, "[data-unf]"))) { k = b.getAttribute("data-unf"); var e0 = blank(); if (k === "all") S.f = e0; else { S.f[k] = e0[k]; (CHAIN[k] || []).forEach(function (c) { S.f[c] = e0[c]; }); } S.d = copy(S.f); if (PIN) form(); reload(); }
+    if ((b = closest(e, "[data-rstep]"))) shift(+b.getAttribute("data-rstep"));
+    if (closest(e, "#r-open")) { if ($("#r-pop").hidden) openCal(); else popR(false); return; }
+    if ((b = closest(e, "[data-cm]"))) { S.cm[1] += +b.getAttribute("data-cm"); var c = new Date(S.cm[0], S.cm[1], 1); S.cm = [c.getFullYear(), c.getMonth()]; calDraw(); return; }
+    if ((b = closest(e, "[data-day]"))) { var x = new Date(+b.getAttribute("data-day")); S.p = S.p.length !== 1 ? [x] : x < S.p[0] ? [x, S.p[0]] : [S.p[0], x]; calDraw(); return; }
+    if (closest(e, "#r-apply")) { S.r = [S.p[0], S.p[1] || S.p[0]]; popR(false); $("#r-open").focus(); reload(); return; }
+    if (closest(e, "#r-reset")) { S.r = base90(); popR(false); reload(); return; }
+    if (closest(e, "#r-any")) { S.r = null; popR(false); reload(); return; }
+    if (!closest(e, "#r-pop") && document.contains(e.target)) popR(false);
+    if ((b = closest(e, "[data-det]"))) det(+b.getAttribute("data-det"));
+    if ((b = closest(e, "#csv"))) { b.disabled = true; $("span", b).textContent = "Preparing…"; setTimeout(csv, 700); }
+  });
+  function csv() { $("#csv").disabled = false; $("#csv span").textContent = "Download CSV"; if (SM.state === "error-download") SM.toast("Couldn't download the report. Try again.", true); else SM.toast("The file is downloading"); }
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") popR(false); });
+  addEventListener("resize", function () { if (PIN && innerWidth < 768) pin(false); });
+  list = SM.list(o);
+  SM.onState(function (k) {
+    build(k === "many"); S.r = base90(); S.q = k === "no-results" ? "scholarship" : ""; $("#q").value = S.q; S.f = blank(); pin(false); popR(false); list.size = 25;
+    if (k === "filtered") { S.f.by = ["Dana Whitfield", "Imani Brooks"]; S.f.dept = AA; S.f.cat = "General"; }
+    if (k === "any-date") S.r = null;
+    S.d = copy(S.f); form(); reload();
+    if (k === "filters" || k === "filters-chosen") { if (k === "filters-chosen") { S.d.dept = AA; S.d.cat = "General"; S.d.ids = "SR20418, SR20377"; form(); } SM.open("flt"); }
+    if (k === "pinned") { pin(true); if (!PIN) SM.open("flt"); } if (k === "dates") openCal(); if (k === "details") det(2);
+    if (k === "error-download") csv();
+  });
+})();

@@ -1,0 +1,144 @@
+@@meta
+{ "title": "Setup Migration", "narrow": true, "states": [["default","Export"],["some","Some chosen"],["none","Export, nothing chosen"],["exporting","Exporting"],["error-export","Export failed"],["import","Import"],["file","File chosen"],["no-file","Import, no file"],["wrong-type","Wrong file type"],["confirm","Confirm import"],["importing","Importing"],["imported","Imported"],["error-import","Import failed"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Setup Migration
+FOR: technical staff who set up a new ARM environment
+PURPOSE: Copies ARM's setup from one environment to another: export the chosen tables as a ZIP file, then import that file in the other environment.
+LOOKS LIKE: the current live page (same tables, groups, order and texts, shortened), drawn like the HighPoint design pages. The live page has export and import under each other, with the import after 51 checkboxes; here they are two tabs, so nobody meets the destructive half by scrolling.
+URL: /arm/ui/setup-migration. The open tab is not in the live address (there are no tabs there); keep it there if the tabs stay.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA: the groups and tables (name, description): /arm/api/graphql (seen on the live page; the query's name was not checked).
+ACTIONS: choose tables one by one, by group or all; clear the choice; export; choose or drop a file; remove it; import it.
+ITEMS:
+  - Group: Checkbox with the group's name and how many of its tables are chosen; ticked when all are, a line when some are.
+  - Table: Checkbox, what the table holds, and its name in the database under it.
+OPEN QUESTIONS:
+  1. Nothing was exported, imported or uploaded on the live page. Assumed: the confirmation before an import, both running states, every success and error message.
+  2. Can the page read the file before the import and list its tables? The dialog should name them; now it can only name the file.
+  3. Does the import stop at the first error, and is anything already replaced then put back? The "Import failed" text depends on it.
+  4. Should the import be blocked, or ask harder, when people have already created data in this environment? The live page only warns.
+  5. Is there a largest file size?
+  6. Do some tables depend on others, for example meeting types and their topics? Exporting one without the other is possible now.
+  7. "LMS push" has tables that look like running data, not setup (event buffer, last login, poll lease, health). Do they belong here?
+-->
+
+@@body
+  <!-- ui-next: Alert | tone="warning", title "Use this only while setting up an environment", detail as below; always shown, on both tabs -->
+  <div class="alert alert--warn" data-hide="loading error-loading"><i data-ic="warn"></i><div><p><b>Use this only while setting up an environment.</b> Once people have created appointments, advising notes, action items or other records, an import destroys that data. Until then you can repeat it as often as you need.</p></div></div>
+  <!-- ui-next: SegmentedTabs | "Export" and "Import"; starts on "Export" -->
+  <!-- action: changes the panel; chosen tables and the chosen file stay -->
+  <!-- rule: disabled while an export or import runs -->
+  <!-- phone: the two share the full width -->
+  <div class="toolbar" data-hide="loading error-loading"><div class="seg" role="tablist" aria-label="Setup migration" id="seg"><button class="tab" role="tab" type="button" data-tab="export" aria-selected="true">Export</button><button class="tab" role="tab" type="button" data-tab="import" aria-selected="false">Import</button></div></div>
+
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the table list -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the tables"><div class="skel"><div class="skel__row"><span style="width:34%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:26%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:38%"></span><span style="width:14%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:20%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the tables", message "Check your connection and try again.", onRetry: asks for the page's data again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the tables</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div data-hide="loading error-loading">
+  <!-- ===== EXPORT ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Export setup", one line of help, Select all and Clear on the right -->
+  <!-- phone: Select all and Clear go under the text -->
+  <section class="card" id="p-export" aria-labelledby="e-h">
+    <div class="scard__head"><div><h2 id="e-h">Export setup</h2><p class="t2">Choose the tables to copy, for example from staging to production. You get one ZIP file to import in the other environment.</p></div>
+      <!-- ui-next: Button | variant="outline", size="sm", "Select all" and "Clear" -->
+      <!-- action: ticks or unticks every table -->
+      <!-- rule: Clear is disabled while nothing is chosen -->
+      <div class="scard__acts" data-hide="empty"><button class="btn btn--sm" type="button" id="all">Select all</button><button class="btn btn--sm" type="button" id="clear">Clear</button></div></div>
+    <!-- ui-next: EmptyState | "No tables to export" -->
+    <div class="empty" data-show="empty"><span>No tables to export</span></div>
+    <!-- ui-next: CheckboxGroup | one per group: a Checkbox for the whole group, then a CheckboxRow per table in two columns -->
+    <!-- action: a group's Checkbox ticks or unticks all its tables -->
+    <!-- phone: one column -->
+    <div id="groups" data-hide="empty"></div>
+    <!-- ui-next: Toolbar | stays at the bottom of the screen while the list scrolls: "5 of 51 tables chosen" and Export -->
+    <!-- ui-next: InlineAlert | tone="error": "Choose at least one table."; after a failed export "Couldn't export. Your choice is still here. Try again." Both in place of the count -->
+    <!-- ui-next: Button | variant="primary", "Export 5 tables" ("Export 1 table", "Export" when none) -->
+    <!-- action: makes the ZIP file and downloads it; meanwhile disabled, "Exporting…". Done: toast variant="success" "Setup exported"; the choice stays -->
+    <!-- rule: always active; with nothing chosen it shows the error -->
+    <!-- phone: the count above, the button full width -->
+    <div class="scard__foot efoot" data-hide="empty"><div id="e-info" aria-live="polite"></div><button class="btn btn--primary" type="button" id="e-go"></button></div>
+  </section>
+
+  <!-- ===== IMPORT ===== -->
+  <!-- ui-next: Card | title Text as="h2" "Import setup" -->
+  <section class="card card__pad" id="p-import" aria-labelledby="i-h" hidden>
+    <div class="card__head"><h2 id="i-h">Import setup</h2><p class="t2">Upload a ZIP file exported here from another environment. Every table in the file is emptied first, then filled from the file. This can't be undone.</p></div>
+    <!-- state: "Imported" -->
+    <!-- ui-next: Alert | tone="success", title "Setup imported", detail "The tables in <file> were replaced." -->
+    <div class="alert alert--success" data-show="imported"><i data-ic="ok"></i><div><p><b>Setup imported.</b> The tables in arm-setup-2026-12-28.zip were replaced.</p></div></div>
+    <!-- state: "Import failed" -->
+    <!-- ui-next: Alert | tone="danger", title "The import didn't finish", detail "Some tables may already be replaced. Check the setup, then import the file again." -->
+    <div class="alert alert--danger" role="alert" data-show="error-import"><i data-ic="err"></i><div><p><b>The import didn't finish.</b> Some tables may already be replaced. Check the setup, then import the file again.</p></div></div>
+    <!-- state: no file chosen -->
+    <!-- ui-next: none | needs a new component: file drop area with a "choose a file" button inside (the same one as in Manual Assignment, Batch Assign) -->
+    <!-- rule: one .zip file. Other type: "Choose a .zip file." Import without a file: "Choose a file." -->
+    <div class="field" id="u-none"><span class="lbl" id="u-l">File</span><div class="drop" id="u-drop" role="group" aria-labelledby="u-l"><p>Drop a file here or <button class="linkbtn" type="button" id="u-pick">choose a file</button></p><p class="t2">.zip, exported from Setup Migration</p></div><p class="err" id="u-err" role="alert" hidden></p></div>
+    <!-- state: a file is chosen -->
+    <!-- ui-next: Text | a file icon (insert_drive_file), the file's name (cut with "…" when long) and its size -->
+    <div class="fileline" id="u-file" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6H6zm7 7V3.5L18.5 9H13z"/></svg><span class="two"><span class="t1">arm-setup-2026-12-28.zip</span><span class="t2">212 KB</span></span>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", trash icon, aria-label "Remove <file name>" -->
+      <!-- action: takes the file away and shows the drop area again. Disabled while importing -->
+      <button class="iconbtn" type="button" id="u-rm" aria-label="Remove arm-setup-2026-12-28.zip"><i data-ic="trash"></i></button></div>
+    <!-- ui-next: LoadingState | label "Importing. Don't close this page." --><!-- state: "Importing" -->
+    <div class="loading" role="status" data-show="importing">Importing. Don't close this page.</div>
+    <!-- ui-next: Button | variant="primary", "Import…" -->
+    <!-- action: opens the ConfirmDialog; nothing is sent before it is confirmed -->
+    <!-- rule: always active, except while importing. After a finished import it waits for a new file -->
+    <!-- phone: full width -->
+    <div class="ifoot"><button class="btn btn--primary" type="button" id="i-go">Import…</button></div>
+  </section>
+  </div>
+
+  <!-- ui-next: ConfirmDialog | title "Replace this environment's setup?", text "Every table in <file> is emptied here, then filled from the file. Appointments, notes and other records people already created can be lost. This can't be undone.", danger confirm "Replace setup", cancel "Cancel" -->
+  <!-- action: "Replace setup" closes the window and starts the import. Done: State "Imported"; failed: State "Import failed" -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="c-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="c-t" aria-describedby="c-d"><h2 id="c-t">Replace this environment's setup?</h2><p id="c-d">Every table in <b>arm-setup-2026-12-28.zip</b> is emptied here, then filled from the file. Appointments, notes and other records people already created can be lost. This can't be undone.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="c-yes">Replace setup</button></div></div></div>
+
+@@style
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 16px; color: var(--text-2); overflow-wrap: anywhere; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); } .linkbtn { font-size: 14px; line-height: 20px; }
+.grp { padding: 16px 24px 20px; border-top: 1px solid var(--border); margin: 0; border-width: 1px 0 0; min-width: 0; } .grp__h { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .grp__h .crow { font-weight: 600; } .grp__h .t2 { flex: none; }
+.grp__b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-top: 12px; padding-left: 24px; } .grp__b .crow { min-width: 0; } .grp__b .crow > span { min-width: 0; }
+.efoot { position: sticky; bottom: 0; z-index: 10; background: var(--surface); border-radius: 0 0 8px 8px; justify-content: space-between; } .efoot .err { font-size: 14px; line-height: 20px; } .efoot .err svg { width: 20px; height: 20px; }
+.drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-dim); text-align: center; } .drop.is-invalid { border-color: var(--danger-text); }
+.fileline { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); } .fileline .two { flex: 1; } .fileline > svg { fill: var(--icon-2); }
+.card__head p { max-width: 640px; } #c-d b { white-space: nowrap; } #p-import .loading { justify-content: flex-start; padding: 0; } .ifoot { display: flex; }
+@media (max-width: 767px) { .toolbar .seg { display: flex; width: 100%; } .toolbar .tab { flex: 1; justify-content: center; } .grp { padding: 16px; } .grp__b { grid-template-columns: minmax(0, 1fr); } .efoot { flex-direction: column; align-items: stretch; gap: 8px; border-radius: 0; } .efoot .btn { flex: none; } .card__pad { padding: 16px; } .ifoot .btn { flex: 1; } }
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, G = [["Action items",[["HPT_AR_ACTION_ITEM_OUTCOME","Action item outcome"],["HPT_AR_ACTION_ITEM_TYPE","Action item type"],["HPT_AR_ACTION_ITEM_TYPE_MEMBER","Action item type member"],["HPT_AR_ACTION_ITEM_TYPE_OUTCOME","Action item type outcome"],["HPT_AR_ACTION_ITEM_TYPE_STEP","Action item type outreach step"]]],["Advising notes",[["HPT_AR_ADVISING_NOTE_CATEGORY","Advising note categories"],["HPT_AR_ADVISING_NOTE_CATEGORY_TOPIC","Advising note category topics"]]],["Appointments",[["HPT_AR_ALLOWED_MEETING_MODE","Allowed meeting mode"],["HPT_AR_APPOINTMENT_CAMPAIGN_TEMPLATE","Appointment campaign template"],["HPT_AR_APPOINTMENT_TYPE_TEMPLATE","Meeting type template"],["HPT_AR_APPOINTMENT_TYPE_TOPIC","Meeting type topic"],["HPT_AR_APT_MEET_LINK","Meeting link"],["HPT_AR_APT_RESTRICTION","Appointment restriction"],["HPT_AR_APT_RESTRICTION_TYPE","Appointment restriction type"],["HPT_AR_MEETING_LOCATION","Meeting location"],["HPT_AR_MEETING_MODE","Meeting mode"],["HPT_AR_MEETING_TYPE","Meeting type"],["HPT_AR_RESTRICTED_CAREER","Restricted career"],["HPT_AR_RESTRICTED_PLAN","Restricted plan"],["HPT_AR_RESTRICTED_PROGRAM","Restricted program"],["HPT_AR_RESTRICTED_SERVICE_INDICATOR","Restricted service indicator"],["HPT_AR_RESTRICTED_STUDENT_GROUP","Restricted student group"],["HPT_AR_RESTRICTED_SUB_PLAN","Restricted sub plan"],["HPT_AR_SUMMARY_TEMPLATE","Summary template"]]],["Assignment",[["HPT_AR_ASSIGNMENT_PROCESS_LABEL","Assignment process label"]]],["Canvas",[["HPT_AR_CANVAS_LMS_SETTINGS","Canvas settings"]]],["Custom data",[["HPT_AR_CUSTOM_TAB","Custom tab"],["HPT_AR_CUSTOM_TAB_QUERY","Custom tab query"]]],["D2L Brightspace",[["HPT_AR_BRIGHTSPACE_LMS_SETTINGS","Brightspace settings"]]],["Drop-ins",[["HPT_AR_DROPIN_DEPT_SCHEDULE","Department default schedule"],["HPT_AR_DROPIN_QUEUE","Queue"],["HPT_AR_DROPIN_QUEUE_SCHEDULE","Queue schedule"],["HPT_AR_REMOVAL_REASON","Removal reason"]]],["LMS push",[["HPT_AR_LMS_EVENT_BUFFER","LMS event buffer"],["HPT_AR_LMS_LAST_LOGIN","LMS last login"],["HPT_AR_LMS_POLL_LEASE","LMS poll lease"],["HPT_AR_LMS_PUSH_HEALTH","LMS push health"],["HPT_AR_LMS_PUSH_INTEGRATION","LMS push integration settings"],["HPT_AR_LMS_PUSH_TRIGGER_RULE","LMS push trigger rule"]]],["Settings",[["HPT_AR_ADV_NOTE_EMAIL_SETTINGS","Email notification settings for advising notes"],["HPT_AR_CALENDAR_EVENT_TEMPLATE","Calendar event template"],["HPT_AR_CANCELLATION_REASON","Appointment cancellation reason"],["HPT_AR_DEPARTMENT_LOCATION","Department location"],["HPT_AR_DEPARTMENT_MEMBER","Department member"],["HPT_AR_DEPARTMENT_SETTING","Department settings"],["HPT_AR_EMAIL_SETTINGS","Email settings that apply across ARM"],["HPT_AR_GLOBAL_SETTINGS","General settings that apply across ARM"],["HPT_AR_INSTITUTION_SETTING","Institution setting"],["HPT_AR_SEARCH_LIMIT_SETTINGS","Time limits for Student Lookup searches, counts and exports"],["HPT_AR_SMS_SETTINGS","SMS settings that apply across ARM"],["HPT_AR_VALID_EXTENSION","Valid extension"]]]], busy = false, file = false, timer;
+  $("#groups").innerHTML = G.map(function (g, i) { return '<fieldset class="grp" data-i="' + i + '"><legend class="vh">' + g[0] + '</legend><div class="grp__h"><label class="crow"><input type="checkbox" data-g /><span>' + g[0] + '</span></label><span class="t2 num"></span></div><div class="grp__b">' + g[1].map(function (t) { return '<label class="crow"><input type="checkbox" data-t /><span>' + t[1] + '<span class="mono">' + t[0] + "</span></span></label>"; }).join("") + "</div></fieldset>"; }).join("");
+  function sync(msg) {
+    var n = 0; $$(".grp").forEach(function (g) { var t = $$("[data-t]", g), on = t.filter(function (x) { return x.checked; }).length, b = $("[data-g]", g); b.checked = on === t.length; b.indeterminate = on > 0 && on < t.length; $(".grp__h .t2", g).textContent = on + " of " + t.length; n += on; });
+    $("#clear").disabled = !n || busy; $("#all").disabled = busy; $$("#groups input").forEach(function (x) { x.disabled = busy; });
+    $("#e-info").innerHTML = msg ? '<p class="err" role="alert">' + SM.icon("err") + "<span>" + msg + "</span></p>" : '<span class="t2 num">' + n + " of " + $$("[data-t]").length + " tables chosen</span>";
+    var b = $("#e-go"); b.disabled = busy; b.textContent = busy ? "Exporting…" : n ? "Export " + n + (n === 1 ? " table" : " tables") : "Export"; return n;
+  }
+  function every(on) { $$("[data-t]").forEach(function (x) { x.checked = on; }); sync(); }
+  $("#groups").addEventListener("change", function (e) { if (e.target.hasAttribute("data-g")) $$("[data-t]", e.target.closest(".grp")).forEach(function (x) { x.checked = e.target.checked; }); sync(); });
+  $("#all").addEventListener("click", function () { every(true); }); $("#clear").addEventListener("click", function () { every(false); });
+  $("#e-go").addEventListener("click", function () { if (!sync()) sync("Choose at least one table."); else if (SM.state === "error-export") sync("Couldn't export. Your choice is still here. Try again."); else { busy = true; sync(); tabs(true); timer = setTimeout(function () { busy = false; sync(); tabs(false); SM.toast("Setup exported"); }, 1500); } });
+  function tabs(off) { $$("#seg .tab").forEach(function (b) { b.disabled = off; }); }
+  function tab(t) { $$("#seg .tab").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === t)); }); $("#p-export").hidden = t !== "export"; $("#p-import").hidden = t !== "import"; }
+  document.addEventListener("tab", function (e) { tab(e.detail); });
+  function uerr(t) { var e = $("#u-err"); e.hidden = !t; e.innerHTML = t ? SM.icon("err") + "<span>" + t + "</span>" : ""; $("#u-drop").classList.toggle("is-invalid", !!t); }
+  function put(on) { file = on; $("#u-none").hidden = on; $("#u-file").hidden = !on; uerr(""); }
+  $("#u-pick").addEventListener("click", function () { put(true); }); $("#u-rm").addEventListener("click", function () { put(false); });
+  $("#i-go").addEventListener("click", function () { if (!file) { uerr("Choose a file."); $("#u-pick").focus(); } else SM.open("c-dlg"); });
+  $("#c-yes").addEventListener("click", function () { SM.set("importing"); timer = setTimeout(function () { SM.set("imported"); }, 2500); });
+  SM.onState(function (k) {
+    clearTimeout(timer);
+    busy = k === "exporting"; $$("[data-t]").forEach(function (x, i) { x.checked = /^(some|exporting|error-export)$/.test(k) && (i < 5 || i === 6 || i === 15); }); sync(k === "none" ? "Choose at least one table." : k === "error-export" ? "Couldn't export. Your choice is still here. Try again." : "");
+    tab(/^(import|file|no-file|wrong-type|confirm|importing|imported|error-import)$/.test(k) ? "import" : "export"); put(/^(file|confirm|importing|error-import)$/.test(k));
+    if (k === "no-file") uerr("Choose a file."); if (k === "wrong-type") uerr("Choose a .zip file."); if (k === "confirm") SM.open("c-dlg");
+    var run = k === "importing"; $("#i-go").disabled = $("#u-rm").disabled = run; $$("#seg .tab").forEach(function (b) { b.disabled = run || busy; });
+    window.scrollTo(0, 0);
+  });
+})();

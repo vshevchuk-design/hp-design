@@ -1,0 +1,127 @@
+@@meta
+{ "states": [["default","Default"],["no-holds","No holds"],["other-career","Other career"],["many","Many rows"],["empty","Nothing on file"],["add-list","Add to list"],["add-list-new","Add to new list"],["add-list-errors","Add to list, errors"],["loading-record","Loading record"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"],["not-found","Student not found"]] }
+
+@@note
+<!--
+PAGE: Student record, Overview
+FOR: advisors and other staff who look up a student before or during a meeting
+PURPOSE: Shows at a glance whether anything blocks the student, what they study, who advises them, and which lists and campaigns they are in.
+LOOKS LIKE: the current live page with the same facts, in a new order: what blocks the student comes first, then study plans and advisors; lists and campaigns are on the side. The student and all people are invented.
+URL: /arm/ui/student-lookup/search/<student ID>/<career>/overview. The career in the address (UGRD, GRAD…) is the one chosen in the header, and every tab keeps it.
+KNOWN BEFORE LOAD: the signed-in user, the institution, the student ID and career from the address.
+DATA:
+  - Everything on the page: /arm/api/graphql (seen on the live page; which query fills which part was not checked, OPEN QUESTIONS 1).
+  - Student header: the note on the header.
+ACTIONS: change the career; copy the ID; send a message, add a note, an action item, an appointment; add the student to a list; open student pages as the student; email an advisor; open a student list or a campaign; find another student.
+ITEMS:
+  - Service indicator: name; reason; who placed it; term; start date; Badge "Hold" tone="danger" for a negative one, "Positive" tone="success" for a positive one. Negative ones first. A hold turns the header badge on.
+  - Academic plan: plan, sub-plan under it; program, career under it; status Badge ("Active in program" tone="success"; completed, discontinued or anything else tone="neutral"); admit term; expected graduation term. A missing value is "Not set".
+  - Advisor: avatar, name, email under it as a mail link; role; departments, all of them, wrapping.
+  - Student list: name, a link to the list. Campaign: name, a link; department; dates; status Badge tone="neutral".
+OPEN QUESTIONS:
+  1. Which GraphQL queries fill each part.
+  2. Service indicators: the live student had none, so the fields here (reason, department, term, start date, positive or negative) are assumed from PeopleSoft. Which ones does the page get?
+  3. Student lists: live they are plain labels. Here each one is a link to the list. What if the advisor may not open that list?
+  4. Active appointment campaigns: the live student had none; the status words are assumed. Are these the new campaigns only, not the old ones being retired?
+  5. Can any part be hidden by a permission, and what does the page then show?
+-->
+
+@@style
+.ovg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+@container (min-width: 1200px) { .ovg { grid-template-columns: minmax(0, 1fr) 360px; } }
+.ovs > a, .ovs > div { display: flex; }
+.lrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 24px; border-top: 1px solid var(--border); }
+.lrow > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .lrow a { font-weight: 600; overflow-wrap: anywhere; } .lrow .badge { flex: none; align-self: flex-start; }
+.ov-wrap { white-space: normal; overflow-wrap: anywhere; } .ovg td:first-child, .ovg th:first-child { padding-left: 24px; } .ovg td:last-child, .ovg th:last-child { padding-right: 24px; }
+.ovg .two > * { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 767px) { .ovg { gap: 16px; } .lrow { padding: 12px 16px; } .ovg .mcards td:first-child { padding-left: 0; } }
+@media (max-width: 1023px) { .ovg td:first-child, .ovg td:last-child { padding-left: 0; padding-right: 0; } .ovg .mcards tr { padding: 16px 24px; } }
+@media (max-width: 767px) { .ovg .mcards tr { padding: 16px; } }
+
+@@body
+  <!-- state: "Loading" (another career was chosen: the header is already there) and "Loading record" (the page is opened) -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+  <section class="card" data-show="loading loading-record" aria-busy="true" aria-label="Loading overview"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:20%"></span><span style="width:28%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:22%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:20%"></span><span style="width:30%"></span></div><div class="skel__row"><span style="width:26%"></span><span style="width:18%"></span><span style="width:24%"></span></div></div></section>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the overview", message "Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the overview</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- state: "Student not found": no student with this ID, or the advisor may not see them. The header and the tabs are not shown -->
+  <!-- ui-next: ErrorState | title "Student not found", message "Check the ID, or ask an administrator if you should have access."; instead of "Try again" an AnchorButton "Back to Student Lookup" -->
+  <!-- rule: the same text for both reasons, so it doesn't tell whether the student exists -->
+  <section class="card" data-show="not-found"><div class="errst"><h2 class="errst__t">Student not found</h2><p class="errst__m">Check the ID, or ask an administrator if you should have access.</p><a class="btn" href="sl-search.html">Back to Student Lookup</a></div></section>
+
+  <!-- phone: below 1440px one column in the order: service indicators, academic plans, advisors, student lists, campaigns -->
+  <div class="ovg" data-hide="loading loading-record error-loading not-found">
+    <div class="stack">
+      <!-- ui-next: Card | title Text as="h3" "Service indicators" -->
+      <!-- ui-next: Table | columns Indicator, Placed by, Term, Since, and the kind as a Badge -->
+      <!-- ui-next: EmptyState | "No service indicators" -->
+      <!-- phone: below 1024px every row is a card, the badge top right -->
+      <section class="card panel"><div class="scard__head"><h3 class="h3">Service indicators</h3></div><div id="holds"></div></section>
+      <!-- ui-next: Card | title Text as="h3" "Academic plans" -->
+      <!-- ui-next: Table | columns Plan, Program, Admit term, Expected graduation, Status -->
+      <!-- data: the plans of the career chosen in the header -->
+      <!-- ui-next: EmptyState | "No academic plans in this career" -->
+      <!-- phone: below 1024px every row is a card, the status top right -->
+      <section class="card panel"><div class="scard__head"><h3 class="h3">Academic plans</h3></div><div id="plans"></div></section>
+      <!-- ui-next: Card | title Text as="h3" "Advisors" -->
+      <!-- ui-next: Table | columns Advisor, Role, Departments -->
+      <!-- data: the student's advisors in the career chosen in the header -->
+      <!-- action: the email address is a mail link -->
+      <!-- ui-next: EmptyState | "No advisors assigned" -->
+      <!-- phone: below 1024px every row is a card, the role top right -->
+      <section class="card panel"><div class="scard__head"><h3 class="h3">Advisors</h3></div><div id="advs"></div></section>
+    </div>
+    <div class="stack">
+      <!-- ui-next: Card | title Text as="h3" "Student lists", Button on the right -->
+      <!-- ui-next: Button | variant="outline", size="sm", plus icon, "Add", accessible name "Add to student list" -->
+      <!-- action: opens the DialogWindow "Add to student list" (the same as in Actions) -->
+      <!-- data: the lists this student is on, A to Z --><!-- action: the name is a link to the list -->
+      <!-- ui-next: EmptyState | "Not on any list" -->
+      <section class="card panel"><div class="scard__head" style="align-items:center"><h3 class="h3">Student lists</h3><button class="btn btn--sm" type="button" id="ov-add" aria-label="Add to student list"><i data-ic="plus"></i>Add</button></div><div id="lists"></div></section>
+      <!-- ui-next: Card | title Text as="h3" "Active appointment campaigns" -->
+      <!-- data: running campaigns this student is invited to: name, department, start and end date, status -->
+      <!-- action: the name is a link to the campaign -->
+      <!-- ui-next: EmptyState | "No active campaigns" -->
+      <section class="card panel"><div class="scard__head"><h3 class="h3">Active appointment campaigns</h3></div><div id="camps"></div></section>
+    </div>
+  </div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, S = SM.student, NS = '<span class="muted">Not set</span>', k = "";
+
+  function two(a, b) { return '<span class="two"><span class="t1">' + esc(a) + "</span>" + (b ? '<span class="t2">' + b + "</span>" : "") + "</span>"; }
+  function none() { return k === "empty"; }
+  var MANYP = ["Biology BS", "Chemistry minor", "Environmental Studies minor with a concentration in freshwater and coastal ecosystems", "Undeclared"].map(function (p, i) { return { plan: p, sub: i ? "" : "Ecology and conservation", program: "Science Undergraduate", status: i < 3 ? "Active in program" : "Discontinued", admit: "Fall 2024", grad: i < 2 ? "Spring 2028" : "" }; });
+  var L = [
+    SM.list({ el: "#holds", size: 100, empty: "No service indicators", none: "",
+      rows: function () { return none() || k === "no-holds" ? [] : k === "many" ? S.holds.concat([{ name: "Unpaid balance", neg: true, reason: "Library and lab charges from Spring 2026 are not paid; registration and transcripts are blocked", dept: "Student Financials", term: "Spring 2026", start: "2026-06-15" }]).sort(function (a, b) { return b.neg - a.neg; }) : S.holds; },
+      cols: [{ h: "Indicator", w: "40%", cell: function (r) { return two(r.name, esc(r.reason)); } }, { h: "Placed by", cell: function (r) { return '<span class="ov-wrap">' + esc(r.dept) + "</span>"; } }, { h: "Term", w: "128px", cell: function (r) { return r.term; } }, { h: "Since", w: "128px", cell: function (r) { return S.date(r.start); } }, { h: "Kind", w: "120px", top: true, cell: function (r) { return '<span class="badge ' + (r.neg ? 'b-danger">Hold' : 'b-success">Positive') + "</span>"; } }] }),
+    SM.list({ el: "#plans", size: 100, empty: "No academic plans in this career", none: "",
+      rows: function () { return none() ? [] : k === "many" ? MANYP : S.careers[S.career].plans; },
+      cols: [{ h: "Plan", w: "28%", cell: function (r) { return two(r.plan, esc(r.sub)); } }, { h: "Program", cell: function (r) { return '<span class="two"><span>' + esc(r.program) + '</span><span class="t2">' + S.careers[S.career].label + "</span></span>"; } }, { h: "Admit term", w: "128px", cell: function (r) { return r.admit; } }, { h: "Expected graduation", w: "192px", cell: function (r) { return r.grad || NS; } }, { h: "Status", w: "168px", top: true, cell: function (r) { return '<span class="badge ' + (/^Active/.test(r.status) ? "b-success" : "b-neutral") + '">' + r.status + "</span>"; } }] }),
+    SM.list({ el: "#advs", size: 100, empty: "No advisors assigned", none: "",
+      rows: function () { return none() ? [] : k === "many" ? S.advisors.concat([{ name: "Alexandrina Papadopoulos-Whitcombe", initials: "AP", tone: "av-magenta", email: "apapadopoulos-whitcombe@youruniversity.example", role: "Advisor", depts: S.depts.concat(["Center for First-Year Advising, Transfer Support and Academic Recovery", "Veterans Resource Center"]) }]) : S.careers[S.career].advisors; },
+      cols: [{ h: "Advisor", w: "40%", cell: function (r) { return '<span class="person"><span class="avatar ' + r.tone + '" aria-hidden="true">' + r.initials + "</span>" + two(r.name, '<a href="mailto:' + r.email + '">' + r.email + "</a>") + "</span>"; } }, { h: "Role", w: "160px", top: true, cell: function (r) { return r.role; } }, { h: "Departments", cell: function (r) { return '<span class="ov-wrap">' + esc(r.depts.join(", ")) + "</span>"; } }] })
+  ];
+  function empty(t) { return '<div class="empty" style="border-top:1px solid var(--border)"><span>' + t + "</span></div>"; }
+  function draw() {
+    L.forEach(function (l) { l.draw(); });
+    var ls = none() ? [] : k === "many" ? S.lists.concat(["Spring outreach to juniors in science programs who have not met an advisor since September", "Transfer pathway", "Undeclared second years", "Watchlist, physics"]) : S.lists;
+    $("#lists").innerHTML = ls.length ? ls.map(function (l) { return '<div class="lrow"><a href="sl-list.html">' + esc(l) + "</a></div>"; }).join("") : empty("Not on any list");
+    $("#camps").innerHTML = none() ? empty("No active campaigns") : S.campaigns.map(function (c) { return '<div class="lrow"><div><a href="sch-campaign.html">' + esc(c.name) + '</a><span class="t2">' + esc(c.dept) + '</span><span class="t2">' + S.date(c.start) + " – " + S.date(c.end) + '</span></div><span class="badge b-neutral">' + c.status + "</span></div>"; }).join("");
+  }
+  document.addEventListener("career", draw); document.addEventListener("lists", draw);
+  $("#ov-add").addEventListener("click", function () { S.addToList(); });
+  SM.onState(function (s) {
+    k = s; if (S.career !== (s === "other-career" ? "EXTD" : "UGRD")) S.setCareer(s === "other-career" ? "EXTD" : "UGRD");
+    S.head(); $("#st-hold").hidden = s === "empty" || s === "no-holds"; if (s === "many") $("#st-hold").innerHTML = SM.icon("warn") + "2 holds"; draw();
+    if (s === "add-list") S.addToList("old");
+    if (/add-list-new|add-list-errors|error-saving/.test(s)) S.addToList("new");
+    if (s === "add-list-errors") $("#al-go").click();
+    if (s === "error-saving") { $("#al-name input").value = "Needs a spring plan"; $("#al-desc input").value = "Juniors to see before registration opens"; $('#al-vis [role="option"]').click(); $("#al-go").click(); }
+  });
+})();

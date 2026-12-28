@@ -1,0 +1,303 @@
+@@meta
+{ "title": "Scheduling workshops", "back": ["home", "Back to Analytics"], "states": [["default","Charts"],["registrations","Registrations"],["workshops","Workshops"],["filtered","Filters set"],["date","Date range open"],["more","More filters open"],["expanded","Chart enlarged"],["list","Attendance as a list"],["long","Long names"],["few","Nothing has met yet"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-chart","One chart failed"]] }
+
+@@note
+<!--
+PAGE: Analytics, Scheduling workshops
+FOR: advising directors, department leads and workshop organizers
+PURPOSE: Shows how many students sign up for workshops, how many of them come, and which workshops fill up, and lists the registrations and the workshops behind the numbers.
+LOOKS LIKE: every number, chart, filter, column and export of the live "Scheduling – Workshops" page, in a new order: registrations and their weeks first, then attendance, then the workshops, then who and where. All data is invented; the numbers, charts and lists are counted from one set of sample registrations, so they always agree.
+MERGED FROM THE LIVE PAGE (nothing dropped):
+  - The tabs "Workshop Overview" and "Registrations" show the same five numbers above different charts: here they are one view, "Charts". "Table" is called "Registrations", "Summary" is called "Workshops".
+  - "Total Registrations" and "Registrations - Trend": one box beside the weekly columns ("Registrations Over Time").
+  - "Attendance Rate by Workshop": the map "Which workshops fill up, and do people come?", which also shows how full each one is; its List view is the live chart.
+  - "Workshops by Department" and "Registrations by Department": one chart, the number of workshops stands beside the department's name.
+URL: /arm/ui/analytics/scheduling-workshops. The live address does not change with filters or tabs (OPEN QUESTIONS 1).
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, today's date (the range starts as the last 90 days).
+DATA:
+  - Numbers and charts: /armx/analytics/api/scheduling-workshops/dashboard. Filter choices: /armx/analytics/api/scheduling-workshops/filter-options. Registrations: /armx/analytics/api/scheduling-workshops/table. Workshops: /armx/analytics/api/scheduling-workshops/summary. All four seen on the live page.
+  - The range is about the day a student registered, not the day of the workshop.
+  - "Prior period" = the same number of days just before the chosen range.
+ACTIONS: switch between Charts, Registrations and Workshops; change the date range and filters; open a chart larger with its numbers; switch the workshop map to a list; choose columns, sort and page both lists; open a student or a workshop; export a PDF (Charts) or a CSV (the lists).
+CHART LIBRARY: Recharts, which the live app already bundles. Each chart's note names the Recharts chart and the props that matter. Colours: the DS chart palette (chart-series 1 to 8); Attended green, Not attended red, Dropped amber, Moved grey; a department keeps its colour everywhere.
+ITEMS:
+  - Chart card: a question as the title, one line with the unit, the chart, and a button that opens it larger with every number in a table. The table is the accessible alternative of the chart.
+  - Chart tooltip: DS Tooltip surface; the name on top, then the value in bold with its unit.
+  - Change pill: the difference from the prior period with an up or down arrow. Green or red only where more is clearly better or worse (Attendance rate: more is better; No-shows: more is worse); grey for the others.
+  - Attendance words: Attended, Not attended, Dropped, Moved. Badge tones: success, danger, warning, neutral. A student whose workshop has not met yet: "Not met yet", primary (OPEN QUESTIONS 2).
+  - Attendance rate = attended, out of everyone who kept their place in a workshop that has already met. The funnel shows exactly this sum.
+  - Term: its name; the live page shows the code (0980).
+OPEN QUESTIONS:
+  1. Should the date range, filters and the open view be kept in the address, so a view can be shared?
+  2. The live page calls a student "Not attended" also when the workshop hasn't met yet, although "No-shows" counts only workshops that have met. The mockup says "Not met yet" for them and leaves them out of "Not attended". Can the call tell them apart?
+  3. The live help text leaves out only students who dropped. Are students who were moved to another workshop also left out of the attendance rate and the no-shows? The mockup leaves them out. In the live "Summary" the rate of one workshop seems to be attended out of all its registrations, dropped ones too (1 of 6 shows 16%), so it does not match the rate above; the mockup uses one rule everywhere.
+  4. The live "Summary" lists every workshop, also those without registrations in the range, so it doesn't add up with "Workshops by Department". The mockup lists only workshops with registrations in the range. Which one is right?
+  5. Percentages: the live help text says they are cut, not rounded. The mockup rounds everywhere, so the same share never shows two values. Is that all right?
+  6. In the live table only a few rows start with a small "Open details" icon, a link to the workshop (/arm/ui/scheduling/staff/workshops/<id>). The mockup makes every workshop's name that link. Why do most rows have none, and should the name be plain text there?
+  7. "Status" (Open, Closed) has no column in either list, and the live page does not say what it means; the mockup counts a workshop as open until it has met. Is that right, and should the Workshops list show it?
+  8. "Registrations - Trend": the live help text says "the most recent full week", but the live page shows the current week "so far". Which one is right? The mockup names the week it counts.
+  9. Back: the live page goes back to the Activity overview, also when you came from the catalog. The mockup goes to the catalog.
+  10. What the exported PDF looks like, and whether a long CSV is prepared in the background (not tried on the live page).
+-->
+
+@@body
+  <h2 class="vh">Workshops</h2>
+  <!-- ui-next: Toolbar | the view switch on the left, the exports on the right -->
+  <div class="abar">
+    <!-- ui-next: SegmentedTabs | "Charts", "Registrations", "Workshops" -->
+    <!-- action: switches the view below; the filters stay as they are and count for all three -->
+    <!-- phone: below 390px the Columns and Export buttons go under the switch -->
+    <div class="seg" role="tablist" aria-label="View"><button class="tab" role="tab" type="button" data-tab="charts" id="t-charts" aria-selected="true">Charts</button><button class="tab" role="tab" type="button" data-tab="registrations" id="t-registrations" aria-selected="false">Registrations</button><button class="tab" role="tab" type="button" data-tab="workshops" id="t-workshops" aria-selected="false">Workshops</button></div>
+    <div class="abar__end" data-hide="loading empty error-loading">
+      <!-- state: Registrations and Workshops views; each view remembers its own columns -->
+      <!-- ui-next: Button | variant="outline", columns icon, "Columns"; opens a Popover with a CheckboxRow per column -->
+      <!-- action: shows or hides the column at once; Student and Workshop, the first columns, are always shown -->
+      <!-- phone: icon only, aria-label "Columns" -->
+      <span class="pos" id="cols-r" hidden></span><span class="pos" id="cols-w" hidden></span>
+      <!-- ui-next: Button | variant="outline", download icon; "Export PDF" in Charts, "Export CSV" in the lists -->
+      <!-- action: downloads the view with the current range and filters. While it is prepared the button is disabled and says "Preparing…". Worked: toast variant="success" "Exported". Failed: toast variant="destructive" "Couldn't export. Try again." -->
+      <!-- phone: icon only, with the same words as aria-label -->
+      <button class="btn" type="button" id="exp" data-toast="Exported"><i data-ic="dl"></i><span class="hide-sm">Export PDF</span></button>
+    </div>
+  </div>
+
+  <!-- ui-next: Toolbar | the filters; one row that stays under the TopBar while the page scrolls -->
+  <!-- ui-next: none | needs a new component: DateRangePicker, a field-like button that opens a Popover with presets, two months to click a first and last day in, Reset and Apply. It exists in hp-design (docs/date-range-picker.html) and on the live page; the same as on the Appointments dashboard -->
+  <!-- action: Apply loads the range; Reset puts back the last 90 days; closing without Apply changes nothing -->
+  <!-- ui-next: MultiSelectCombobox | Department ("All departments"), Term ("All terms") and Attendance ("All attendance", the live "Attendance Status"): Attended, Not attended, Not met yet, Dropped, Moved -->
+  <!-- ui-next: Button | variant="outline", filter icon, "More filters": a Popover with Workshop status (SelectField: All workshops, Open, Closed; one at a time), Campus (MultiSelectCombobox), Student (TextInput, a name or one or more IDs) and Organizer (TextInput, a name). On the live page Status stands in the row; here it is inside, so the row fits at every width -->
+  <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label. A filter that is set turns blue and shows its value, or its name and how many are chosen -->
+  <!-- action: every choice applies at once: the page keeps its numbers, dimmed, until the new ones arrive -->
+  <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set; keeps the date range -->
+  <!-- phone: not fixed while scrolling; the date range takes a full row, the filters stand two in a row; the calendar shows one month and the presets become a row that scrolls sideways -->
+  <div class="afil" id="fil" role="group" aria-label="Filters"></div>
+  <p class="vh" role="status" id="live"></p>
+
+  <!-- state: "Error loading", when the whole dashboard could not be loaded -->
+  <!-- ui-next: ErrorState | title "Couldn't load the workshops", message "Your filters are still set. Check your connection and try again.", onRetry: loads the same range and filters again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the workshops</p><p class="errst__m">Your filters are still set. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Empty", no registrations in the range: "No workshop registrations in this period"; with filters set: "No registrations match these filters" -->
+  <!-- ui-next: EmptyState -->
+  <section class="card" id="none" hidden><div class="empty"><span></span></div></section>
+
+  <!-- ===== CHARTS ===== -->
+  <div id="v-charts" class="stack" role="tabpanel" aria-labelledby="t-charts">
+    <div class="agrid">
+      <!-- ui-next: Card + Stat | the total in the largest size, the change against the prior period, both periods as two thin bars (Progress; this one blue, the one before grey), and the last week under a line -->
+      <!-- ui-next: InfoButton | what the number means, one per number; texts from the live page, shorter -->
+      <!-- data: dashboard numbers "Total Registrations" and "Registrations - Trend" -->
+      <!-- rule: the week line is hidden when the range is too short to hold two weeks -->
+      <!-- phone: above the chart, full width -->
+      <div class="s4 herowrap" id="hero"></div>
+      <!-- ui-next: Card -->
+      <!-- chart: Recharts BarChart | columns up to 24px wide, rounded top, blue, the highest one with its number; ReferenceLine with the average, dashed; CartesianGrid horizontal only; Tooltip -->
+      <!-- data: "Registrations Over Time" -->
+      <!-- rule: when the last week isn't over, its tooltip says "So far, this week isn't over" -->
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Open larger with the numbers: <title>"; on every chart card -->
+      <!-- action: opens a DialogWindow with the chart and a Table of all its numbers -->
+      <!-- state: while loading a SkeletonLine shape in every chart card; if one chart fails, only its card shows ErrorState "Couldn't load this chart", "The other charts are up to date. Try this one again."; with nothing to show an EmptyState names what is missing -->
+      <section class="card ch s8" id="weekly"><div class="ch__head"><div><h3>When do students sign up?</h3><p>Registrations by the week they were made, starting Monday</p></div></div><div class="ch__body"></div></section>
+    </div>
+    <!-- ui-next: Card + Stat | three numbers with their change and one line that explains them -->
+    <!-- chart: Progress | the share as a thin bar under the attendance rate and the no-shows -->
+    <!-- data: "Unique Students", "Attendance Rate", "No-shows" -->
+    <!-- rule: Attendance rate is "–" without a change pill when no workshop has met yet -->
+    <!-- phone: one under the other, joined into one block -->
+    <div id="kpis"></div>
+
+    <section class="asec"><div class="asec__h"><h2>From sign-up to seat</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | layout="vertical", four bars in order, blue from dark to light; name and number above each bar (LabelList), and how much of the step before is left -->
+        <!-- data: counted from the same registrations as "Attendance Rate" and "No-shows": all, minus dropped and moved, minus workshops that haven't met, minus those who didn't come -->
+        <section class="card ch s7" id="funnel"><div class="ch__head"><div><h3>How many of those who sign up come?</h3><p>Registrations, step by step. The last step is the attendance rate</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts PieChart | Pie innerRadius 74%, paddingAngle 2, rounded ends; the largest part in the middle, the parts listed with numbers -->
+        <!-- data: "Attendance Status". Order never changes: Attended, Not attended, Not met yet, Dropped, Moved -->
+        <section class="card ch s5" id="att"><div class="ch__head"><div><h3>Where do the registrations stand?</h3><p>All registrations by attendance</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>The workshops</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts ScatterChart | one dot per workshop: across = fill rate (XAxis type="number", unit %), up = attendance rate (YAxis domain 0 to 100), size = registrations (ZAxis), colour = department (one Scatter per department); ReferenceLine x=100 "Full" and y=the attendance rate of all, dashed. A name stands beside, above or below its dot, only where it covers nothing; the tooltip has all of them -->
+        <!-- chart: List | Recharts BarChart, ranked bars on a 0 to 100 track: the live "Attendance Rate by Workshop". With more than 9 workshops only the 8 highest, all in the larger view -->
+        <!-- ui-next: SegmentedTabs | "Map" and "List" -->
+        <!-- data: "Attendance Rate by Workshop", and the capacity and enrolled of each workshop (as in the Workshops list) -->
+        <!-- rule: only workshops that have already met. In the map a workshop without a capacity has no place across, so the line under the title counts them; they are in the list. With none: EmptyState "No workshop has met yet" -->
+        <!-- phone: always the list; the switch is hidden; the table in the larger view shows Workshop, Seats taken and Attended -->
+        <section class="card ch s8" id="map"><div class="ch__head"><div><h3>Which workshops fill up, and do people come?</h3><p id="map-p"></p></div><div class="ch__acts"><div class="seg" role="tablist" aria-label="How to show the workshops"><button class="tab" role="tab" type="button" data-tab="map" aria-selected="true">Map</button><button class="tab" role="tab" type="button" data-tab="list" aria-selected="false">List</button></div></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | layout="vertical", seven bars in a fixed order, "Over capacity" amber, "No cap" grey -->
+        <!-- data: "Fill Rate Distribution": No cap, 0–25%, 25–50%, 50–75%, 75–99%, Full, Over capacity -->
+        <section class="card ch s4" id="fill"><div class="ch__head"><div><h3>How full are they?</h3><p>Workshops by share of seats taken</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Who and where</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | ranked bars in the departments' colours; the number of workshops in small grey text beside the name -->
+        <!-- data: "Registrations by Department" and "Workshops by Department" -->
+        <section class="card ch s5" id="dept"><div class="ch__head"><div><h3>Which departments bring students in?</h3><p>Registrations by department, and how many workshops it ran</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | columns up to 24px wide, every one with its number, oldest term first, "No term" last -->
+        <!-- data: "Workshops by Term" -->
+        <section class="card ch s3" id="term"><div class="ch__head"><div><h3>Which terms?</h3><p>Workshops by term</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | layout="vertical", one stacked row, a Bar per career with 2px between parts; the numbers are in the legend below -->
+        <!-- data: "Registrations by Career"; a student without a career is "Unspecified" -->
+        <section class="card ch s4" id="career"><div class="ch__head"><div><h3>Who signs up?</h3><p>Registrations by the student's career</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+  </div>
+
+  <!-- ===== REGISTRATIONS ===== -->
+  <!-- state: Registrations view, the live "Table" tab -->
+  <div id="v-registrations" class="stack vlist" role="tabpanel" aria-labelledby="t-registrations" hidden>
+    <!-- ui-next: Card + Table | all columns of the live page (Student holds the name and the ID); eight are shown first, the others are in "Columns". With more columns than fit, the table scrolls sideways -->
+    <!-- ui-next: SortHeader | Student, Workshop, Department, Term, Registered (default, latest first), First meeting, Attendance; the others can't be sorted, as on the live page -->
+    <!-- ui-next: Badge | the attendance, appearance="tint", size="sm" -->
+    <!-- action: the student's name is a link to the student, the workshop's name a link to the workshop (OPEN QUESTIONS 6) -->
+    <!-- phone: below 1024px every row is a card: student with the attendance top right, then the chosen columns. Tablet: side by side, label above value. Phone: label and value on one line each -->
+    <section class="card panel" aria-label="Registrations"><div id="rows-r"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, "1–25 of n", page buttons -->
+    <div id="pager-r"></div>
+  </div>
+
+  <!-- ===== WORKSHOPS ===== -->
+  <!-- state: Workshops view, the live "Summary" tab -->
+  <div id="v-workshops" class="stack vlist" role="tabpanel" aria-labelledby="t-workshops" hidden>
+    <!-- ui-next: Card + Table | all 11 columns of the live page; nine are shown first, Career and Meetings are in "Columns" -->
+    <!-- ui-next: SortHeader | Workshop, Department, Term, Enrolled, Registrations (default, most first), Attended; the others can't be sorted, as on the live page -->
+    <!-- ui-next: Progress | the fill rate as a thin bar beside its number; amber when over capacity; the bar stops at 100 -->
+    <!-- data: Enrolled = students who hold a place now, whenever they registered; Registrations and Attended = only those made in the range -->
+    <!-- rule: no capacity: "No cap" and no fill rate. Not met yet: "–" as attendance rate -->
+    <!-- phone: cards, as in Registrations -->
+    <section class="card panel" aria-label="Workshops"><div id="rows-w"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, "1–25 of n", page buttons -->
+    <div id="pager-w"></div>
+  </div>
+
+@@style
+#v-charts { gap: 32px; } #v-charts.stack > .agrid + #kpis { margin-top: -8px; } .vlist { gap: 16px; }
+.herowrap { display: flex; } .herowrap .kpi { flex: 1; justify-content: flex-start; } .hero__w { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-2); } .hero__w b { display: block; margin-bottom: 4px; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
+#chx td:nth-child(4), #chx tr td:nth-child(2):nth-last-child(2) { text-align: right; } #map-p::after { content: attr(data-more); } #dept .ch__body, #fill .ch__body, #term .ch__body { justify-content: flex-start; } #map .lgd { margin-bottom: 8px; }
+.fillc { display: inline-flex; align-items: center; gap: 8px; } .fillc .meter { width: 56px; } .fillc span { min-width: 40px; font-variant-numeric: tabular-nums; }
+@media (min-width: 1024px) and (max-width: 1199px) { #att .dn { grid-template-columns: 120px minmax(0, 1fr); gap: 16px; } #att .dnl em { width: 32px; } #att .dn__c b { font-size: 24px; } } #att .dnl span { white-space: nowrap; }
+.wide table { min-width: var(--tw, 0); } .wide .tablewrap { overflow-x: auto; }
+@media (max-width: 1023px) { .wide table { min-width: 0; } .wide .tablewrap { overflow: visible; } }
+@media (max-width: 767px) { #v-charts, .asec { gap: 16px; } .asec__h { margin-top: 8px; } #map .seg { display: none; } .abar .tab { padding: 0 6px; } .abar { gap: 8px; } .abar__end { gap: 8px; } .abar__end .btn { width: 40px; padding: 0; } }
+@media (max-width: 389px) { .abar { flex-wrap: wrap; } }
+@media (max-width: 767px) { #chx table { table-layout: auto; } #chx th { white-space: normal; padding-left: 8px; padding-right: 8px; } #chx td { padding-left: 8px; padding-right: 8px; } #chx th:first-child, #chx td:first-child { padding-left: 16px; } #chx th:last-child, #chx td:last-child { padding-right: 16px; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, h = CH.h, RC = window.RC, TODAY = new Date(2026, 11, 13), FROM = new Date(2026, 8, 14), NOW = new Date(2026, 11, 13, 18), seed = 23;
+  function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function pick(a, w) { var t = 0, i, s = w.reduce(function (x, y) { return x + y; }, 0), r = R() * s; for (i = 0; i < a.length; i++) { t += w[i]; if (r < t) return a[i]; } return a[a.length - 1]; }
+  // ---- invented workshops and registrations, May 2026 to February 2027 ----
+  var AA = "Academic Advising", TU = "Tutoring Center", CS = "Career Services", FA = "Financial Aid", CO = "Counseling", SU = "Summer 2026", FL = "Fall 2026", SP = "Spring 2027";
+  var DC = {}; DC[AA] = "--c1"; DC[TU] = "--c5"; DC[CS] = "--c7"; DC[FA] = "--c4"; DC[CO] = "--c3";
+  // name, department, term, career, capacity, registrations, first meeting, meetings, organizer, campus, comes %, leaves %
+  var WS = [["Plan your first year", AA, FL, "Undergraduate", 60, 78, [8, 22], 1, "Dana Whitfield", "Main campus", 84, 14], ["Change your major", AA, FL, "Undergraduate", 40, 45, [9, 6], 1, "Marcus Bell", "Main campus", 76, 18], ["Registration day help", AA, SP, "Undergraduate", 50, 71, [10, 4], 2, "Dana Whitfield", "Main campus", 62, 10], ["Back on track", AA, FL, "Undergraduate", 25, 20, [9, 20], 4, "Priya Raman", "Main campus", 48, 24], ["Transfer to a university", AA, FL, "Undergraduate", 40, 33, [10, 17], 1, "Marcus Bell", "North campus", 71, 16],
+    ["Math study hall", TU, FL, "Undergraduate", 30, 41, [8, 28], 10, "Claire Dubois", "Main campus", 58, 20], ["Essay clinic", TU, FL, "", 20, 27, [9, 13], 6, "Jonah Mills", "Main campus", 79, 12], ["Chemistry exam prep", TU, FL, "Undergraduate", 24, 32, [11, 3], 2, "Claire Dubois", "Main campus", 88, 8], ["Statistics lab", TU, "", "", 0, 24, [9, 1], 12, "Jonah Mills", "North campus", 54, 15],
+    ["Resume in an hour", CS, FL, "", 45, 52, [9, 15], 1, "Nina Alvarez", "Main campus", 81, 15], ["Interview practice", CS, FL, "", 20, 17, [10, 10], 3, "Nina Alvarez", "Main campus", 90, 12], ["LinkedIn basics", CS, FL, "", 50, 22, [10, 18], 1, "Samuel Price", "Main campus", 41, 18], ["Internships for spring", CS, SP, "Undergraduate", 60, 48, [11, 9], 1, "Samuel Price", "Main campus", 73, 10],
+    ["Aid renewal, step by step", FA, SP, "", 80, 64, [10, 11], 1, "Ruth Kessler", "Main campus", 67, 9], ["Budget for students", FA, FL, "", 40, 14, [9, 27], 1, "Ivan Petrov", "North campus", 38, 20], ["Handling exam stress", CO, FL, "", 30, 39, [11, 1], 2, "Grace Okafor", "Main campus", 69, 14], ["Sleep and study", CO, FL, "", 30, 12, [9, 8], 1, "Tomas Herrera", "Main campus", 57, 20],
+    ["Spring orientation", AA, SP, "Undergraduate", 120, 86, [12, 12], 1, "Dana Whitfield", "Main campus", 0, 8], ["Graduate school info", AA, SP, "Graduate", 40, 19, [12, 20], 1, "Priya Raman", "Main campus", 0, 6], ["Career fair prep", CS, SP, "", 60, 21, [13, 4], 1, "Nina Alvarez", "Main campus", 0, 5],
+    ["New student welcome", AA, SU, "Undergraduate", 150, 118, [7, 20], 1, "Dana Whitfield", "Main campus", 82, 12], ["Summer math bridge", TU, SU, "Undergraduate", 30, 34, [5, 29], 8, "Claire Dubois", "Main campus", 72, 18], ["Pay for fall classes", FA, SU, "", 60, 47, [7, 5], 1, "Ruth Kessler", "Main campus", 64, 12], ["First job on campus", CS, SU, "", 40, 31, [7, 26], 1, "Samuel Price", "Main campus", 70, 14], ["Study skills reset", TU, FL, "", 25, 23, [8, 9], 3, "Jonah Mills", "Main campus", 61, 17]];
+  WS = WS.map(function (w, i) { var d = new Date(2026, w[6][0], w[6][1], 10 + i % 6, i % 2 ? 30 : 0); return { id: 700 + i, name: w[0], dept: w[1], term: w[2], career: w[3], cap: w[4], n: w[5], first: d, meet: w[7], org: w[8], campus: w[9], come: w[10] / 100, leave: w[11] / 100, met: d < NOW, open: d > NOW }; });
+  var FN = "Amara Ben Carla Derek Elena Felix Hana Isaac Jada Kofi Lucia Mateo Naomi Omar Paige Quinn Rosa Simon Tessa Victor Wendy Zane".split(" "), LN = "Abbott Brennan Chow Delgado Ellis Farrow Gupta Hayes Ibarra Jensen Kaplan Lindqvist Moreno Nakamura Osei Patel Rhodes Silva Tran Vaughn".split(" ");
+  var PLANS = [["Biology BS", "Science"], ["Psychology BA", "Liberal Arts"], ["Nursing BSN", "Health Careers"], ["Business BBA", "Business"], ["Computer Science BS", "Science"], ["History BA", "Liberal Arts"], ["Undeclared", "Liberal Arts"]];
+  var PEOPLE = []; for (var i = 0; i < 520; i++) { var pl = PLANS[Math.floor(R() * 7)], z = R(), gr = z < .13, no = z > .97; PEOPLE.push({ n: FN[Math.floor(R() * 22)] + " " + LN[Math.floor(R() * 20)], id: "10" + (24810 + i * 37), career: no ? "" : gr ? "Graduate" : "Undergraduate", program: no ? "" : pl[1] + (gr ? " Graduate" : " Undergraduate"), plan: no ? "" : gr ? pl[0].replace(/ B.*$/, " MS") : pl[0] }); }
+  var ALL = [], id = 9100; WS.forEach(function (w) {
+    var used = {}, k = 0; while (k < w.n) { var p = PEOPLE[Math.floor(R() * 520)]; if (used[p.id]) continue; if (w.career && p.career && p.career !== w.career) continue; used[p.id] = 1; k++;
+      var end = w.met ? w.first : NOW, before = Math.floor(R() * R() * (w.met ? 32 : 26)), at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - before - (w.met ? 1 : 0), 8 + Math.floor(R() * 10), Math.floor(R() * 60)); if (at.getDay() === 0 && R() < .8) at = CH.add(at, -1), at.setHours(12); if (at.getDay() === 6 && R() < .6) at = CH.add(at, -1), at.setHours(11, Math.floor(R() * 60));
+      var x = R(), st = x < w.leave * .75 ? "Dropped" : x < w.leave ? "Moved" : !w.met ? "Not met yet" : R() < w.come ? "Attended" : "Not attended"; ALL.push({ id: ++id, w: w, s: p, at: at, st: st }); }
+  });
+  WS.forEach(function (w) { w.enr = ALL.filter(function (r) { return r.w === w && !/Dropped|Moved/.test(r.st); }).length; w.fill = w.cap ? Math.round(w.enr / w.cap * 100) : null; });
+  var LONG = { "Plan your first year": "Plan your first year: classes, credits and the people who can help you on the way", "Academic Advising": "Academic Advising and Student Success Center for Undergraduate Programs", "Dana Whitfield": "Alexandria Montgomery-Whitfield of the Honors College" }, nm = function (s) { return SM.state === "long" && LONG[s] || s; };
+
+  // ---- filters ----
+  var F = CH.filters("#fil", { today: TODAY, from: FROM, to: TODAY,
+    defs: [{ key: "dept", label: "Department", all: "All departments", options: [AA, CS, CO, FA, TU] }, { key: "term", label: "Term", all: "All terms", options: [SU, FL, SP, "No term"] }, { key: "att", label: "Attendance", all: "All attendance", options: ["Attended", "Not attended", "Not met yet", "Dropped", "Moved"] }],
+    more: [{ key: "status", label: "Workshop status", all: "All workshops", one: 1, options: ["Open", "Closed"] }, { key: "campus", label: "Campus", all: "All campuses", options: ["Main campus", "North campus"] }, { key: "student", label: "Student", text: "Name or IDs" }, { key: "org", label: "Organizer", text: "Name" }],
+    onChange: function () { CH.refetch(draw); } });
+  function rowsIn(a, b) { var v = F.v, z = CH.add(b, 1), ids = v.student.toLowerCase().split(/[,\s]+/).filter(Boolean); return ALL.filter(function (r) { return r.at >= a && r.at < z && (SM.state !== "few" || !r.w.met) && (!v.dept.length || v.dept.indexOf(r.w.dept) >= 0) && (!v.term.length || v.term.indexOf(r.w.term || "No term") >= 0) && (!v.att.length || v.att.indexOf(r.st) >= 0) && (!v.status || r.w.open === (v.status === "Open")) && (!v.campus.length || v.campus.indexOf(r.w.campus) >= 0) && (!v.org || r.w.org.toLowerCase().indexOf(v.org.toLowerCase()) >= 0) && (!ids.length || r.s.n.toLowerCase().indexOf(v.student.toLowerCase()) >= 0 || ids.indexOf(r.s.id) >= 0); }); }
+  var is = function (s) { return function (r) { return r.st === s; }; }, cnt = function (a, f) { return a.filter(f).length; }, uniq = function (a) { var o = {}; a.forEach(function (r) { o[r.s.id] = 1; }); return Object.keys(o).length; };
+  function rate(a) { var y = cnt(a, is("Attended")), n = cnt(a, is("Not attended")); return { y: y, n: n, all: y + n, pct: y + n ? Math.round(y / (y + n) * 100) : null }; }
+  function shops(a) { var o = {}; a.forEach(function (r) { var k = r.w.id; (o[k] = o[k] || { w: r.w, rows: [] }).rows.push(r); }); return Object.keys(o).map(function (k) { var x = o[k], q = rate(x.rows); return { w: x.w, reg: x.rows.length, att: q.y, exp: q.all, pct: q.pct }; }).sort(function (a, b) { return b.reg - a.reg; }); }
+
+  // a list with fewer rows than before starts afresh: Recharts keeps the old labels for a moment and the row helper of charts.js breaks on them
+  function bars(el, o) { CH.unmount(el); CH.bars(el, o); }
+  // ---- the workshop map: Recharts ScatterChart, no helper for it in charts.js ----
+  function scatter(el, D, avg, big) {
+    var H = big ? 440 : 368, maxX = Math.max(120, Math.ceil(Math.max.apply(null, D.map(function (d) { return d.x; })) / 20) * 20), ds = []; D.forEach(function (d) { if (ds.indexOf(d.dept) < 0) ds.push(d.dept); }); var top = Math.max.apply(null, D.map(function (d) { return d.z; })), rad = function (z) { return 6 + 16 * Math.sqrt(z / top); };
+    // names only where they fit: biggest workshops first, a name never covers a dot or another name
+    var pw = el.clientWidth - 48 /* padding */ - 48 - 24, ph = H - 24 - 48, c = document.createElement("canvas").getContext("2d"), box = []; c.font = "600 12px 'Plus Jakarta Sans', sans-serif";
+    D.forEach(function (d) { var r = rad(d.z); d.px = d.x / maxX * pw; d.py = (100 - d.y) / 100 * ph; box.push([d.px - r, d.py - r, d.px + r, d.py + r, d]); d.side = ""; });
+    D.slice().sort(function (a, b) { return b.z - a.z; }).forEach(function (d) { var r = rad(d.z), w = c.measureText(d.name).width; [["r", d.px + r + 4, 0], ["l", d.px - r - 4 - w, 0], ["t", d.px - w / 2, -r - 12], ["b", d.px - w / 2, r + 12]].some(function (s) { var b = [s[1] - 2, d.py + s[2] - 8, s[1] + w + 2, d.py + s[2] + 8]; if (b[0] < 0 || b[2] > pw + 16 || box.some(function (q) { var m = q[4] ? 8 : 0; /* not right beside another dot either: it would look like its name */ return q[4] !== d && b[0] < q[2] + m && b[2] > q[0] - m && b[1] < q[3] && b[3] > q[1]; })) return false; box.push(b.concat(null)); d.side = s[0]; return true; }); });
+    var Dot = function (p) { var d = p.payload, r = rad(d.z); return h("g", null, h("circle", { cx: p.cx, cy: p.cy, r: r, fill: "var(" + DC[d.dept] + ")", fillOpacity: .8, stroke: "var(--surface)", strokeWidth: 2 }), d.side ? h("text", { x: p.cx + ({ r: r + 4, l: -r - 4 }[d.side] || 0), y: p.cy + ({ t: -r - 12, b: r + 12 }[d.side] || 0), dy: ".35em", textAnchor: { r: "start", l: "end" }[d.side] || "middle", fontSize: 12, fontWeight: 600, fill: "var(--text)", stroke: "var(--surface)", strokeWidth: 3, strokeLinejoin: "round", paintOrder: "stroke", pointerEvents: "none" }, d.name) : null); };
+    var AX = { fontSize: 12, fill: "var(--text-2)", fontFamily: "inherit" }, pc = function (v) { return v + "%"; }, tk = []; for (var t = 0; t <= maxX; t += maxX > 160 ? 40 : 20) tk.push(t);
+    CH.mount(el, h("div", null, CH.legend(ds.map(function (d) { return { name: nm(d), color: DC[d] }; })), h("div", { className: "rc" }, h(RC.ResponsiveContainer, { width: "100%", height: H, initialDimension: { width: 600, height: H } }, h.apply(null, [RC.ScatterChart, { margin: { top: 24, right: 24, bottom: 0, left: 0 } },
+      h(RC.CartesianGrid, { stroke: "var(--c-grid)", vertical: false }), h(RC.XAxis, { type: "number", dataKey: "x", domain: [0, maxX], ticks: tk, tickFormatter: pc, tick: AX, tickLine: false, tickMargin: 8, axisLine: { stroke: "var(--border)" }, height: 48, label: { value: "Seats taken", position: "insideBottomRight", offset: 0, fontSize: 12, fill: "var(--text-2)" } }), h(RC.YAxis, { type: "number", dataKey: "y", domain: [0, 100], ticks: [0, 25, 50, 75, 100], tickFormatter: pc, tick: AX, tickLine: false, axisLine: false, width: 48, label: { value: "Attended", position: "top", offset: 12, dx: 4, fontSize: 12, fill: "var(--text-2)" } }), h(RC.ZAxis, { type: "number", dataKey: "z", range: [100, 1000] }),
+      h(RC.ReferenceLine, { x: 100, stroke: "var(--text-2)", strokeWidth: 1.5, strokeDasharray: "6 4", label: { value: "Full", position: "top", offset: 8, fontSize: 12, fontWeight: 600, fill: "var(--text-2)" } }), avg == null ? null : h(RC.ReferenceLine, { y: avg, stroke: "var(--text-2)", strokeWidth: 1.5, strokeDasharray: "6 4", label: { value: "All " + avg + "%", position: "insideBottomLeft", offset: 8, fontSize: 12, fontWeight: 600, fill: "var(--text-2)" } }),
+      h(RC.Tooltip, { cursor: false, isAnimationActive: false, wrapperStyle: { zIndex: 20 }, content: function (p) { var x = p.active && p.payload && p.payload[0] && p.payload[0].payload; return x ? h("div", { className: "ctip" }, h("p", null, x.name), h("div", null, h("b", null, x.y + "%"), h("span", null, "attended, " + x.att + " of " + x.exp)), h("div", null, h("b", null, x.x + "%"), h("span", null, "of the seats taken, " + x.enr + " of " + x.cap)), h("small", null, x.z + " registrations in this period")) : null; } })].concat(ds.map(function (d) { return h(RC.Scatter, { key: d, name: d, data: D.filter(function (r) { return r.dept === d; }), shape: Dot, isAnimationActive: false }); })))))));
+  }
+
+  // ---- charts ----
+  var CUR = [], SHOP = [], AVG = null, view = "charts", how = "map", U = "registrations", CHARTS = ["#weekly", "#funnel", "#att", "#map", "#fill", "#dept", "#term", "#career"], ptf = function (n) { return n + (n === 1 ? " point" : " points"); };
+  function mapCard() {
+    var M = SHOP.filter(function (s) { return s.pct != null; }), nocap = cnt(M, function (s) { return !s.w.cap; }), D = M.filter(function (s) { return s.w.cap; }).map(function (s) { return { name: nm(s.w.name), dept: s.w.dept, x: s.w.fill, y: s.pct, z: s.reg, att: s.att, exp: s.exp, enr: s.w.enr, cap: s.w.cap }; });
+    var list = how === "list" || innerWidth < 768 || !D.length, slim = innerWidth < 768; $("#map-p").setAttribute("data-more", list && M.length > 9 ? ". The 8 highest; the larger view has all " + M.length : ""); $("#map-p").textContent = list ? "Attendance rate of the workshops that have already met" : "Workshops that have already met; the bigger the dot, the more registrations" + (nocap ? ". " + nocap + " without a capacity " + (nocap === 1 ? "is" : "are") + " only in the list" : "");
+    CH.chart("#map", { frame: 400, empty: "No workshop has met yet", head: slim ? ["Workshop", "Seats taken", "Attended"] : ["Workshop", "Department", "Registrations", "Seats taken", "Attended"], rows: M.slice().sort(function (a, b) { return b.pct - a.pct; }).map(function (s) { var x = [nm(s.w.name), nm(s.w.dept), s.reg, s.w.cap ? s.w.fill + "%" : "No cap", s.pct + "%"]; if (slim) x.splice(1, 2); return x; }), draw: function (el, big) { if (list) bars(el, { data: M.map(function (s) { return { name: nm(s.w.name), sub: nm(s.w.dept), value: s.pct, color: DC[s.w.dept] }; }), max: 100, fmt: function (v) { return v + "%"; }, unit: "", top: big ? 30 : 8 }); else scatter(el, D, AVG, big); } });
+  }
+  function draw() {
+    var v = F.v, P = F.prior(), prev = rowsIn(P.from, P.to); CUR = rowsIn(v.from, v.to); SHOP = shops(CUR);
+    var none = !CUR.length || SM.state === "empty", busy = /^(loading|error-loading)$/.test(SM.state), lists = view !== "charts";
+    $("#none").hidden = !none || busy; $("#none span").textContent = F.active() && SM.state !== "empty" ? "No registrations match these filters" : "No workshop registrations in this period";
+    $("#v-charts").hidden = none || lists || SM.state === "error-loading"; ["registrations", "workshops"].forEach(function (k) { $("#v-" + k).hidden = none || view !== k || busy; });
+    $("#cols-r").hidden = view !== "registrations"; $("#cols-w").hidden = view !== "workshops"; $("#exp span").textContent = lists ? "Export CSV" : "Export PDF"; $("#exp").setAttribute("aria-label", $("#exp span").textContent);
+    $("#live").textContent = busy ? "" : none ? $("#none span").textContent : CH.n(CUR.length) + " registrations in " + SHOP.length + " workshops";
+    if (SM.state === "loading") { $("#hero").innerHTML = '<div class="kpi kpi--hero" aria-busy="true"><span class="sk" style="width:48%"></span><span class="sk" style="width:64%;height:56px"></span><span class="sk" style="width:40%"></span></div>'; CH.kpis("#kpis", 3); $("#map-p").textContent = "Workshops that have already met"; CHARTS.forEach(function (c) { CH.state(c, "loading"); }); return; }
+    if (none || busy) return; if (lists) { recs(view); return; }
+    var tot = CUR.length, W = [], days = Math.round((v.to - v.from) / 864e5) + 1;
+    for (var w = CH.wk(v.from); w <= v.to; w = CH.add(w, 7)) { var e = CH.add(w, 7); W.push({ x: CH.dm(w), full: "Week of " + CH.d(w), v: cnt(CUR, function (r) { return r.at >= w && r.at < e; }), end: CH.add(w, 6) }); }
+    var L = W[W.length - 1], B = W[W.length - 2], open = L.end > v.to, wk = days > 13 && B, dw = wk && L.v - B.v, vs = "vs. " + F.range(P.from, P.to).replace(/, \d{4}$/, ""); if (open) L.tip = "So far, this week isn't over";
+    $("#hero").innerHTML = CH.kpi({ id: "tot", hero: 1, label: "Registrations", value: tot, info: "Workshop registrations made in the range, also those dropped later. A student counts once for each workshop.", delta: { n: tot - prev.length } }, "t").replace(/<\/div>$/, '<div class="cmp">' + [[F.range(v.from, v.to), tot, "--c1"], [F.range(P.from, P.to), prev.length, "--c-prev"]].map(function (r) { return "<div><p><span>" + r[0] + "</span><b>" + CH.n(r[1]) + '</b></p><div class="meter" style="--mc:var(' + r[2] + ');--mt:var(--surface-dim)"><i style="width:' + r[1] / Math.max(tot, prev.length) * 100 + '%"></i></div></div>'; }).join("") + "</div>" + (wk ? '<div class="hero__w"><b>' + CH.n(L.v) + " in the week of " + L.x + "</b>" + (open ? "So far, " : "") + (dw ? CH.n(Math.abs(dw)) + (dw > 0 ? " more" : " fewer") + " than the week before" : "same as the week before") + "</div></div>" : "</div>"));
+    var A = rate(CUR), Z = rate(prev), us = uniq(CUR), per = Math.round(tot / us * 10) / 10; AVG = A.pct;
+    CH.kpis("#kpis", [{ label: "Students", value: us, info: "Different students with at least one registration in the range.", delta: { n: us - uniq(prev), vs: vs }, note: "<b>" + per + "</b> " + (per === 1 ? "registration" : "registrations") + " each on average, in <b>" + SHOP.length + "</b> " + (SHOP.length === 1 ? "workshop" : "workshops") },
+      { label: "Attendance rate", value: A.pct == null ? "–" : A.pct + "%", info: "Of the students who kept their place in a workshop that has already met, how many came.", delta: A.pct == null || Z.pct == null ? null : { n: A.pct - Z.pct, good: "up", vs: vs, fmt: ptf }, share: A.all ? { pct: A.pct, text: "came: " + CH.n(A.y) + " of " + CH.n(A.all) + " expected" } : null, color: "--st-good", track: "#edf9ef", note: A.all ? "" : "No workshop has met yet" },
+      { label: "No-shows", value: A.n, info: "The workshop has met, and the student neither came nor dropped.", delta: { n: A.n - Z.n, good: "down", vs: vs }, share: A.all ? { pct: 100 - A.pct, text: "of the students expected" } : null, color: "--st-bad", track: "#fff1f1", note: A.all ? "" : "No workshop has met yet" }]);
+    CH.chart("#weekly", { frame: 248, head: ["Week", "Registrations", "Share"], rows: W.map(function (r) { return [r.full, r.v, CH.pct(r.v, tot)]; }), draw: function (el, big) { CH.columns(el, { data: W, unit: U, avg: 1, height: big ? 320 : 248 }); } });
+    var kept = tot - cnt(CUR, is("Dropped")) - cnt(CUR, is("Moved")), FU = [{ name: "Signed up", value: tot }, { name: "Kept their place", value: kept }, { name: "Workshop has met", value: A.all }, { name: "Came", value: A.y }]; FU.forEach(function (f, k) { if (k) f.note = !FU[k - 1].value ? " " : CH.pct(f.value, FU[k - 1].value) + [0, " of all sign-ups", " of the kept places", " of those expected"][k]; });
+    CH.chart("#funnel", { frame: 192, head: ["Step", "Registrations", "Of the step before"], rows: FU.map(function (f, k) { return [f.name, f.value, k ? CH.pct(f.value, FU[k - 1].value) : "100%"]; }), draw: function (el) { CH.unmount(el); CH.funnel(el, { data: FU, unit: U }); } });
+    var S = [["Attended", "--st-good"], ["Not attended", "--st-bad"], ["Not met yet", "--st-info"], ["Dropped", "--st-warn"], ["Moved", "--st-none"]].map(function (s) { return { name: s[0], value: cnt(CUR, is(s[0])), color: s[1] }; });
+    CH.chart("#att", { frame: 176, head: ["Attendance", "Registrations", "Share"], rows: S.map(function (s) { return [s.name, s.value, CH.pct(s.value, tot)]; }), draw: function (el) { CH.donut(el, { data: S, unit: U }); } });
+    mapCard();
+    var FB = [["No cap", function (f) { return f == null; }, "--c-rest"], ["0–25%", function (f) { return f != null && f < 25; }], ["25–50%", function (f) { return f >= 25 && f < 50; }], ["50–75%", function (f) { return f >= 50 && f < 75; }], ["75–99%", function (f) { return f >= 75 && f < 100; }], ["Full", function (f) { return f === 100; }], ["Over capacity", function (f) { return f > 100; }, "--st-warn"]].map(function (b) { return { name: b[0], value: cnt(SHOP, function (s) { return b[1](s.w.fill); }), color: b[2] || "--c1" }; });
+    CH.chart("#fill", { frame: 336, head: ["Seats taken", "Workshops", "Share"], rows: FB.map(function (b) { return [b.name, b.value, CH.pct(b.value, SHOP.length)]; }), draw: function (el) { bars(el, { data: FB, sort: 0, unit: "workshops", top: 7 }); } });
+    var DP = [AA, TU, CS, FA, CO].map(function (d) { var n = cnt(SHOP, function (s) { return s.w.dept === d; }); return { name: nm(d), n: n, sub: n + (n === 1 ? " workshop" : " workshops"), value: cnt(CUR, function (r) { return r.w.dept === d; }), color: DC[d] }; }).filter(function (d) { return d.n; }).sort(function (a, b) { return b.value - a.value; });
+    CH.chart("#dept", { frame: 240, head: ["Department", "Workshops", "Registrations", "Share"], rows: DP.map(function (d) { return [d.name, d.n, d.value, CH.pct(d.value, tot)]; }), draw: function (el) { bars(el, { data: DP, unit: U }); } });
+    var TM = [SU, FL, SP, ""].map(function (t) { return { x: t ? t.replace(" 20", " ’") : "No term", full: t || "No term", v: cnt(SHOP, function (s) { return s.w.term === t; }) }; }).filter(function (t) { return t.v; });
+    CH.chart("#term", { frame: 240, head: ["Term", "Workshops", "Share"], rows: TM.map(function (t) { return [t.full, t.v, CH.pct(t.v, SHOP.length)]; }), draw: function (el, big) { if (!big && el.clientWidth < 300) bars(el, { data: TM.map(function (t) { return { name: t.full, value: t.v }; }), sort: 0, unit: "workshops" }); else CH.columns(el, { data: TM, unit: "workshops", labels: "all", x: { interval: 0 }, height: 240 }); } });
+    var CR = [["Undergraduate", "--c1"], ["Graduate", "--c2"], ["Unspecified", "--c-rest"]].map(function (c) { return { name: c[0], value: cnt(CUR, function (r) { return (r.s.career || "Unspecified") === c[0]; }), color: c[1] }; }).filter(function (c) { return c.value; });
+    CH.chart("#career", { frame: 120, head: ["Career", "Registrations", "Share"], rows: CR.map(function (c) { return [c.name, c.value, CH.pct(c.value, tot)]; }), draw: function (el) { CH.split(el, { data: CR, unit: U }); } });
+    if (SM.state === "error-chart") CH.state("#map", "error");
+  }
+
+  // ---- the two lists ----
+  var TONE = { Attended: "b-success", "Not attended": "b-danger", Dropped: "b-amber", Moved: "b-neutral", "Not met yet": "" }, time = function (d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }, dash = function (s) { return s ? esc(s) : '<span class="muted">–</span>'; }, when = function (d) { return '<span class="two"><span>' + CH.d(d) + '</span><span class="t2">' + time(d) + "</span></span>"; }, wl = function (w, c) { return '<a class="' + (c || "") + '" href="../advisor/sch-workshop.html">' + esc(nm(w.name)) + "</a>"; }, cap = function (w) { return w.cap || '<span class="muted">No cap</span>'; };
+  var TORD = {}; TORD[SU] = 1; TORD[FL] = 2; TORD[SP] = 3; var tord = function (t) { return TORD[t] || 0; };
+  function C(n, w, f, sort, on, x) { return Object.assign({ h: n, px: w, cell: f, sort: sort, on: on, def: on }, x); }
+  var LISTS = {
+    registrations: { m: "#cols-r", wd: "#rows-r", n: 8, cols: [C("Student", 184, function (r) { return '<span class="two"><a class="t1" href="../advisor/st-overview.html">' + esc(r.s.n) + '</a><span class="t2 num">' + r.s.id + "</span></span>"; }, function (r) { return r.s.n; }, true, { lock: 1 }), C("Career", 144, function (r) { return dash(r.s.career); }), C("Program", 240, function (r) { return dash(r.s.program); }), C("Plan", 184, function (r) { return dash(r.s.plan); }), C("Workshop", 216, function (r) { return wl(r.w); }, function (r) { return r.w.name; }, true), C("Department", 168, function (r) { return esc(nm(r.w.dept)); }, function (r) { return r.w.dept; }, true), C("Campus", 136, function (r) { return r.w.campus; }), C("Term", 128, function (r) { return dash(r.w.term); }, function (r) { return tord(r.w.term); }, true), C("Capacity", 96, function (r) { return cap(r.w); }), C("Registered", 136, function (r) { return when(r.at); }, function (r) { return +r.at; }, true), C("First meeting", 136, function (r) { return when(r.w.first); }, function (r) { return +r.w.first; }, true), C("Attendance", 128, function (r) { return '<span class="badge ' + TONE[r.st] + '">' + r.st + "</span>"; }, function (r) { return r.st; }, true, { top: true }), C("Registration", 120, function (r) { return /Dropped|Moved/.test(r.st) ? r.st : "Registered"; }, null, true)] },
+    workshops: { m: "#cols-w", wd: "#rows-w", n: 11, cols: [C("Workshop", 224, function (s) { return wl(s.w, "t1"); }, function (s) { return s.w.name; }, true, { lock: 1 }), C("Department", 160, function (s) { return esc(nm(s.w.dept)); }, function (s) { return s.w.dept; }, true), C("Term", 120, function (s) { return dash(s.w.term); }, function (s) { return tord(s.w.term); }, true), C("Career", 136, function (s) { return dash(s.w.career); }), C("Capacity", 96, function (s) { return cap(s.w); }, null, true, { right: 1 }), C("Enrolled", 104, function (s) { return s.w.enr; }, function (s) { return s.w.enr; }, true, { right: 1 }), C("Meetings", 96, function (s) { return s.w.meet; }, null, false, { right: 1 }), C("Registrations", 136, function (s) { return s.reg; }, function (s) { return s.reg; }, true, { right: 1 }), C("Attended", 112, function (s) { return s.att; }, function (s) { return s.att; }, true, { right: 1 }), C("Fill rate", 136, function (s) { return s.w.cap ? '<span class="fillc"><span class="meter" style="--mc:var(' + (s.w.fill > 100 ? "--st-warn" : "--c1") + ')"><i style="width:' + Math.min(100, s.w.fill) + '%"></i></span><span>' + s.w.fill + "%</span></span>" : dash(""); }, null, true, { right: 1 }), C("Attendance rate", 136, function (s) { return s.pct == null ? dash("") : s.pct + "%"; }, null, true, { right: 1 })] } };
+  LISTS.registrations.o = { el: "#rows-r", foot: "#pager-r", size: 25, sort: ["Registered", -1], none: "No registrations match these filters", empty: "No registrations match these filters", rows: function () { return CUR; }, cols: [] };
+  LISTS.workshops.o = { el: "#rows-w", foot: "#pager-w", size: 25, sort: ["Registrations", -1], none: "No workshops match these filters", empty: "No workshops match these filters", rows: function () { return SHOP; }, cols: [] };
+  function recs(k, keep) { var l = LISTS[k], o = l.o; o.cols = l.cols.filter(function (c) { return c.on; }); var t = o.cols.reduce(function (a, c) { return a + c.px; }, 0); o.cols.forEach(function (c) { c.w = c.px / t * 100 + "%"; }); $(l.wd).className = "wide"; $(l.wd).style.setProperty("--tw", (o.cols.length > l.n ? t : 0) + "px"); if (!keep) l.list.page = 1; l.list.draw(); }
+  Object.keys(LISTS).forEach(function (k) { var l = LISTS[k]; l.list = SM.list(l.o); CH.columnsMenu(l.m, l.cols, function () { recs(k, true); }); $(l.m + " .btn").setAttribute("aria-label", "Columns"); l.html = $(l.m).innerHTML; });
+
+  function pressed(sel, k) { SM.$$(sel + " [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === k)); }); }
+  function show(k) { view = k; pressed(".abar", k); draw(); }
+  document.addEventListener("tab", function (e) { if (e.target.closest(".abar")) show(e.detail); else if (e.target.closest("#map")) { how = e.detail; mapCard(); } });
+  SM.onState(function (k) {
+    F.reset(); how = k === "list" ? "list" : "map"; pressed("#map", how); Object.keys(LISTS).forEach(function (x) { var l = LISTS[x]; l.cols.forEach(function (c) { c.on = c.def; }); $(l.m).innerHTML = l.html; l.list.size = 25; l.list.sort = l.o.sort.slice(); });
+    if (k === "filtered") { F.set("dept", [AA, TU]); F.set("term", [FL]); F.set("status", "Closed"); }
+    show(LISTS[k] ? k : "charts");
+    if (k === "date") setTimeout(function () { $("[data-frange]").click(); }, 50);
+    if (k === "more") setTimeout(function () { $("[data-fm]").click(); }, 50);
+    if (k === "expanded") setTimeout(function () { $("#map [data-chx]").click(); }, 100);
+  });
+})();

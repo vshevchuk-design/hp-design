@@ -1,0 +1,92 @@
+@@meta
+{ "title": "Roles", "narrow": true, "states": [["default","Default"],["many","Many rows"],["compare","Compare roles"],["compare-errors","Compare, errors"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Roles
+FOR: administrators who need to know what a role allows
+PURPOSE: Lists every ARM role, opens one to see its permissions, and starts a comparison of two.
+LOOKS LIKE: the current live page (same list and window), drawn like the HighPoint design pages. The three custom roles at the end are invented.
+URL: /arm/ui/roles. The live page keeps nothing in the address; the mockup's page and rows per page can stay out of it too.
+KNOWN BEFORE LOAD: the signed-in user. The page needs the permission "Access Roles page".
+DATA: the roles, code and description: /arm/api/graphql (seen on the live page; the query's name was not checked).
+ACTIONS: open a role; compare two roles; change page and rows per page.
+ITEMS:
+  - Role row: the description as the name, the role's code under it, View. A custom role whose description is only its code shows the code once.
+OPEN QUESTIONS:
+  1. Which query fills the list, and in which order. The live page sorts by code.
+  2. Roles can't be added or changed here. Are they kept in PeopleSoft Security, and should the page say so or link there?
+  3. Can a role be compared with itself on the live page? The mockup refuses it.
+-->
+
+@@body
+  <!-- ui-next: Toolbar | one line of text on the left, Compare roles on the right -->
+  <!-- phone: the button goes under the text, full width -->
+  <div class="toolbar intro" data-hide="error-loading">
+    <!-- ui-next: Text | as="p", secondary colour -->
+    <p class="lead">A role decides what a person can see and do in ARM.</p>
+    <!-- ui-next: Button | variant="outline", size="base", "Compare roles" -->
+    <!-- action: opens the "Compare roles" window with both fields empty -->
+    <!-- rule: hidden while there are fewer than two roles -->
+    <button class="btn" type="button" id="cmp" data-hide="empty loading" data-open="cmp-dlg">Compare roles</button>
+  </div>
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading roles"><div class="skel"><div class="skel__row"><span style="width:34%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:26%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:38%"></span><span style="width:14%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:20%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load roles", message "Check your connection and try again.", onRetry: asks for the page's data again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load roles</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | one named column, Role, and a last column with only a screen-reader heading "Actions" -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View <role>": a link to /arm/ui/roles/<code>/permissions -->
+  <!-- ui-next: EmptyState | "No roles" -->
+  <!-- phone: below 1024px every row is a card: name, code under it. The whole card is the link, with a chevron top right instead of View -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Roles"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, the range and page buttons on the right -->
+  <!-- rule: hidden while the list is empty, loading or failed. The live page shows every role at once -->
+  <!-- phone: centred, on two lines when needed -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Compare roles" -->
+  <!-- action: X, Cancel, Esc or a click outside closes it and changes nothing -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="cmp-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="c-t">
+    <div class="dhead"><h2 id="c-t">Compare roles</h2>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Field + SelectField | "First role" and "Second role", both required; every role, its code as a second line in the list -->
+    <!-- rule: checked on Compare. Empty: "Choose a role." The same role twice: "Choose a different role." under the second field. The live page keeps Compare disabled until both are chosen; here it is active and says what is missing -->
+    <div class="field" id="c-a"></div><div class="field" id="c-b"></div>
+    <!-- ui-next: Button | variant="outline" "Cancel"; variant="primary" "Compare" -->
+    <!-- action: Compare goes to /arm/ui/roles/compare?roleId1=<first>&roleId2=<second>. Nothing is saved -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="c-go">Compare</button></div>
+  </div></div>
+
+@@style
+.lead { color: var(--text-2); } .intro { flex-wrap: nowrap; min-height: 40px; } .intro .btn { flex: none; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 16px; color: var(--text-2); overflow-wrap: anywhere; } .perm { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } #cmp-dlg .listbox { max-height: 240px; } #cmp-dlg .opt span { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+#rows .act svg { display: none; }
+@media (max-width: 1023px) { #rows tr { position: relative; padding-right: 56px; } #rows tr:hover { background: var(--surface-dim); } #rows td.act { position: absolute; inset: 0; grid-column: auto; grid-row: auto; margin: 0; } #rows .act .btn { width: 100%; height: 100%; padding: 16px 12px; align-items: flex-start; justify-content: flex-end; border-radius: 0; background: none; } #rows .act .btn span { display: none; } #rows .act svg { display: block; width: 24px; height: 24px; fill: var(--icon-2); } }
+@media (max-width: 767px) { .intro { flex-direction: column; align-items: stretch; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ROLES = [["HPT_AR_ADMINISTRATOR","ARM Administrator"],["HPT_AR_ADVISOR","ARM Advisor"],["HPT_AR_ADVISOR_LIMITED","ARM Limited Advisor"],["HPT_AR_ADV_ASSIGNMENT","ARM Assignment"],["HPT_AR_DEPT_ADMIN","ARM Department Admin"],["HPT_AR_DEPT_SUPPORT","ARM Department Support"],["HPT_AR_FEEDBACK","ARM Feedback"],["HPT_AR_INSTRUCTOR","ARM Instructor"],["HPT_AR_STUDENT","ARM Student"],["Z_HPT_AR_FRONT_DESK","Front desk"],["Z_HPT_AR_NOTES_READ","Advisor, notes read only"],["Z_HPT_AR_TESTING","Custom role for testing"]], MANY = ROLES.slice();
+  for (var i = 1; i <= 48; i++) MANY.push(["Z_HPT_AR_" + ["NURSING", "ATHLETICS", "HONORS", "EVENING_AND_WEEKEND_PROGRAMS_ADVISING"][i % 4] + "_" + i, ["Nursing advisor", "Athletics advisor", "Honors advisor", "Evening and weekend programs advisor, with student records but without notes"][i % 4] + " " + i]);
+  function nameOf(c) { return ROLES.filter(function (r) { return r[0] === c; })[0][1]; }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "No roles", none: "No roles",
+    rows: function () { return SM.state === "empty" ? [] : SM.state === "many" ? MANY : ROLES; },
+    cols: [{ h: "Role", cell: function (r) { return '<span class="perm"><span class="t1">' + esc(r[1]) + '</span><span class="mono">' + r[0] + "</span></span>"; } }],
+    acts: function (r) { return '<a class="btn btn--tint" href="ro-role.html?role=' + r[0] + '" aria-label="View ' + esc(r[1]) + '"><span>View</span>' + SM.icon("chev") + "</a>"; } });
+  // Compare window
+  var pick = { a: "", b: "" };
+  function field(k, label, msg) {
+    $("#c-" + k).innerHTML = '<span class="lbl" id="c-' + k + 'l">' + label + '<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select' + (msg ? " is-invalid" : "") + '" type="button" id="c-' + k + 'b" aria-labelledby="c-' + k + "l c-" + k + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="c-' + k + 'm"><span class="' + (pick[k] ? "" : "ph") + '">' + (pick[k] ? esc(nameOf(pick[k])) : "Choose a role") + "</span>" + SM.icon("chevD") + '</button><div class="listbox" role="listbox" id="c-' + k + 'm" hidden>' + ROLES.map(function (r) { return '<button class="opt" type="button" role="option" data-code="' + r[0] + '" data-label="' + esc(r[1]) + '" aria-selected="' + (r[0] === pick[k]) + '"><span>' + esc(r[1]) + '<span class="mono">' + r[0] + "</span></span></button>"; }).join("") + "</div></div>" + (msg ? '<p class="err">' + SM.icon("err") + "<span>" + msg + "</span></p>" : "");
+  }
+  function fields(check) { var ea = check && !pick.a ? "Choose a role." : "", eb = check ? !pick.b ? "Choose a role." : pick.a === pick.b ? "Choose a different role." : "" : ""; field("a", "First role", ea); field("b", "Second role", eb); return !ea && !eb; }
+  document.addEventListener("pick", function (e) { var m = /^c-([ab])m$/.exec(e.target.id); if (m) { pick[m[1]] = e.detail.getAttribute("data-code"); fields(); $("#c-" + m[1] + "b").focus(); } });
+  $("#c-go").addEventListener("click", function () { if (fields(true)) location.href = "ro-compare.html?a=" + pick.a + "&b=" + pick.b; else $("#cmp-dlg .select.is-invalid").focus(); });
+  $("#cmp").addEventListener("click", function () { pick = { a: "", b: "" }; fields(); }, true);
+  SM.onState(function (k) { list.reset(); pick = { a: "", b: "" }; fields(); if (/^compare/.test(k)) SM.open("cmp-dlg"); if (k === "compare-errors") { pick = { a: "HPT_AR_ADVISOR", b: "HPT_AR_ADVISOR" }; fields(true); } });
+})();

@@ -1,0 +1,334 @@
+@@meta
+{ "title": "Scheduling activity", "back": ["home", "Back to Analytics"], "states": [["default","Charts"],["records","Records"],["filtered","Filters set"],["date","Date range open"],["expanded","Chart enlarged"],["partial","Unfinished week"],["long","Long names"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-chart","One chart failed"]] }
+
+@@note
+<!--
+PAGE: Analytics, Scheduling activity (overview)
+FOR: advising directors, department leads and administrators
+PURPOSE: Shows in one look how much is going on in all of scheduling, which feature it comes from and whether it works, and opens the dashboard of each feature.
+LOOKS LIKE: every number, chart, filter, column and export of the live "Scheduling – Activity" page. The total and its weeks come first, then the features as doors to their own dashboards, then results, then departments and advisors. All data is invented; numbers, charts and records are counted from one set of sample activities. Appointments, drop-ins, workshops and campaigns are the same samples as on their own dashboards, so every number matches there too.
+MERGED FROM THE LIVE PAGE (nothing dropped):
+  - "Activity by Week" and "Activity by Feature": the weekly columns are split by feature.
+  - "Activity by Feature" and "Drill into a feature": one card, a door per feature with its number, share and weeks.
+  - "Total Interactions", "Weekly Trend" and "Students Reached": the opening card.
+URL: /arm/ui/analytics/scheduling-overview. The live address does not change with filters or tabs (OPEN QUESTIONS 1).
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, today's date (the range starts as the last 90 days).
+DATA:
+  - Numbers and charts: /armx/analytics/api/scheduling-overview/dashboard (seen on the live page). Filter choices: /armx/analytics/api/scheduling-overview/filter-options (seen). Rows of the Records view: OPEN QUESTIONS 2.
+  - "Prior period" = the same number of days just before the chosen range.
+ACTIONS: switch between Charts and Records; change the date range and filters; open the dashboard of a feature; open a chart larger with its numbers; choose columns, sort and page the records; open an appointment, a campaign or a student; export a PDF (Charts) or a CSV (Records).
+CHART LIBRARY: Recharts, which the live app already bundles (the live charts here are drawn by hand). Each chart's note names the Recharts chart and the props that matter. Colours: the DS chart palette; a feature keeps its colour in the weekly chart, in its door and in the records: appointments blue, drop-ins teal, workshops violet, campaigns magenta, open sessions amber. Departments use steps of one blue, so they are never mistaken for features.
+ITEMS:
+  - Activity: one thing one student did or got: an appointment, a drop-in, a workshop registration, an open session visit, or a campaign invitation. The live page says "interaction".
+  - Feature door: colour key and name, the number, its share of all activities, the change from the prior period, a small line of its weeks. The whole door is one link to that dashboard; its accessible name is "Open the <feature> dashboard". A feature without activity shows 0 and stays a link. Open sessions have no dashboard of their own: no link, no arrow.
+  - Chart card: a question as the title, one line with the unit, the chart, and a button that opens it larger with every number in a table. The table is the accessible alternative of the chart.
+  - Chart tooltip: DS Tooltip surface; the week on top, a line per feature with its value in bold, then the total.
+  - Change pill: the difference from the prior period with an up or down arrow. Green or red only where more is clearly better or worse (Completed and Conversion rate: more is better; No-shows: more is worse); grey for the rest.
+  - Status words, by feature: appointments Completed, Upcoming, Past, Cancelled, No-show; drop-ins Completed (= Served on their dashboard), Waiting, Paused, In progress, Abandoned, Organizer no-show, Redirected, Removed; workshops Registered, Attended, No-show, Cancelled (dropped or moved); open sessions Completed; campaigns Sent, Pending, Not sent, Skipped. Tones, the same as on those dashboards: success for Completed, Attended and Sent; primary for Upcoming, Registered and Redirected; neutral for Past, Pending, Waiting, Paused, In progress; warning for Cancelled, Removed and Skipped; danger for No-show, Not sent and Abandoned; violet for Organizer no-show.
+  - Advisor row: name, number, share. The last row "No advisor" counts drop-in visits nobody took yet or ever; it has no bar.
+OPEN QUESTIONS:
+  1. Should the date range, filters and the open view be kept in the address, so a view can be shared? And do the chosen range and filters travel along when a feature's dashboard is opened? Here they don't.
+  2. Which call fills the Records view, and does it sort and page on the server.
+  3. The live weekly chart shows only the total. Can the call give the weeks per feature? If not, the chart is one blue AreaChart of the total and the doors have no small line.
+  4. "Weekly Trend": the live help text says "the most recent full week", but the live page shows the current week "so far" and compares it with a whole week. Which one is right? The mockup names the week it counts.
+  5. Status filter "Open" and "Closed": which statuses belong to which? Assumed: Open = Upcoming, Registered, Pending, Waiting, Paused, In progress; everything else is Closed.
+  6. Completed: its share here is of all visits, without campaign invitations, because an invitation is never "completed". Is that the right whole?
+  7. Workshop and drop-in rows have no link on the live page. Should they open the workshop and the drop-in?
+  8. The full list of statuses in the records: seen live were Upcoming, Completed, Past, Cancelled, Registered, Removed, Sent and Error; the others are taken from the pages of each feature.
+  9. Back: the mockup goes to the catalog.
+-->
+
+@@body
+  <h2 class="vh">Scheduling activity</h2>
+  <!-- ui-next: Toolbar | the view switch on the left, the exports on the right -->
+  <div class="abar">
+    <!-- ui-next: SegmentedTabs | "Charts", "Records"; the live tabs are called Chart and Table -->
+    <!-- action: switches the view below; the filters stay as they are and count for both -->
+    <div class="seg" role="tablist" aria-label="View"><button class="tab" role="tab" type="button" data-tab="charts" id="t-charts" aria-selected="true">Charts</button><button class="tab" role="tab" type="button" data-tab="records" id="t-records" aria-selected="false">Records</button></div>
+    <div class="abar__end" data-hide="loading empty error-loading">
+      <!-- state: Records view -->
+      <!-- ui-next: Button | variant="outline", columns icon, "Columns"; opens a Popover with a CheckboxRow per column -->
+      <!-- action: shows or hides the column at once; Student is always shown -->
+      <!-- phone: icon only, aria-label "Columns" -->
+      <span class="pos" id="cols" hidden></span>
+      <!-- ui-next: Button | variant="outline", download icon; "Export PDF" in Charts, "Export CSV" in Records -->
+      <!-- action: downloads the view with the current range and filters. While it is prepared the button is disabled and says "Preparing…". Worked: toast variant="success" "Exported". Failed: toast variant="destructive" "Couldn't export. Try again." -->
+      <!-- phone: icon only, with the same words as aria-label -->
+      <button class="btn" type="button" id="exp" data-toast="Exported"><i data-ic="dl"></i><span class="hide-sm">Export PDF</span></button>
+    </div>
+  </div>
+
+  <!-- ui-next: Toolbar | the filters; one row that stays under the TopBar while the page scrolls -->
+  <!-- ui-next: none | needs a new component: DateRangePicker, as on Scheduling appointments (hp-design docs/date-range-picker.html) -->
+  <!-- action: Apply loads the range; Reset puts back the last 90 days; closing without Apply changes nothing -->
+  <!-- ui-next: MultiSelectCombobox | Department ("All departments", with a search field when there are more than 7) and Feature ("All features": Appointments, Drop-ins, Workshops, Open sessions, Campaigns) -->
+  <!-- ui-next: SelectField | Status: All statuses, Open, Closed; one at a time, as on the live page -->
+  <!-- ui-next: Button | variant="outline", filter icon, "More filters": a Popover with Campus (MultiSelectCombobox), Student (TextInput, a name or one or more IDs) and Advisor (TextInput, a name) -->
+  <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label. A filter that is set turns blue and shows its value, or its name and how many are chosen -->
+  <!-- action: every choice applies at once: the page keeps its numbers, dimmed, until the new ones arrive -->
+  <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set; keeps the date range -->
+  <!-- phone: not fixed while scrolling; the date range takes a full row, the filters stand two in a row; the calendar shows one month and the presets become a row that scrolls sideways -->
+  <div class="afil" id="fil" role="group" aria-label="Filters"></div>
+  <p class="vh" role="status" id="live"></p>
+
+  <!-- state: "Error loading", when the whole dashboard could not be loaded -->
+  <!-- ui-next: ErrorState | title "Couldn't load the scheduling activity", message "Your filters are still set. Check your connection and try again.", onRetry: loads the same range and filters again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the scheduling activity</p><p class="errst__m">Your filters are still set. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Empty", nothing in the range: "No activity in this period"; with filters set: "No activity matches these filters" -->
+  <!-- ui-next: EmptyState -->
+  <section class="card" id="none" hidden><div class="empty"><span></span></div></section>
+
+  <!-- ===== CHARTS ===== -->
+  <div id="v-charts" class="stack" role="tabpanel" aria-labelledby="t-charts">
+    <div class="agrid">
+      <!-- ui-next: Card + Stat | all activities in the largest size with the change, both periods as two thin bars (Progress; this one blue, the one before grey); under a line the last week against the week before ("so far" when it isn't over), then the students reached with their change -->
+      <!-- rule: the week line is hidden when the range is shorter than two weeks -->
+      <!-- ui-next: InfoButton | what the number means, one per number; texts from the live page -->
+      <!-- data: "Total Interactions", "Weekly Trend" and "Students Reached" -->
+      <!-- phone: above the chart, full width -->
+      <div class="s4 herowrap" id="hero"></div>
+      <!-- ui-next: Card -->
+      <!-- chart: Recharts BarChart | a Bar per feature with the same stackId, 2px between the parts, columns up to 24px wide, the top part rounded; CartesianGrid horizontal only; Tooltip with every feature and the total; the legend above -->
+      <!-- data: "Activity by Week" and "Activity by Feature" -->
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Open larger with the numbers: <title>"; on every chart card -->
+      <!-- action: opens a DialogWindow with the chart and a Table of all its numbers -->
+      <!-- state: while loading a SkeletonLine shape in every chart card; if one chart fails, only its card shows ErrorState "Couldn't load this chart", "The other charts are up to date. Try this one again."; with nothing to show an EmptyState names what is missing -->
+      <section class="card ch s8" id="weekly"><div class="ch__head"><div><h3>How busy was each week, and with what?</h3><p>Activities by week, starting Monday, split by feature</p></div></div><div class="ch__body"></div></section>
+    </div>
+
+    <!-- ui-next: Card | one card: a bar with the share of every feature, and a door per feature under it -->
+    <!-- chart: Recharts BarChart | layout="vertical", one stacked row, a Bar per feature -->
+    <!-- chart: Recharts AreaChart | the small line in every door: the feature's weeks, its own colour, no axes, hidden from screen readers -->
+    <!-- data: "Activity by Feature"; the links are the live row "Drill into a feature" -->
+    <!-- action: a door opens the dashboard of its feature -->
+    <!-- rule: the order never changes: Appointments, Drop-ins, Workshops, Campaigns, Open sessions -->
+    <!-- phone: the doors are rows under each other with hairlines: name and share on the left, number and arrow on the right, no small line. Tablet: two doors in a row, Open sessions takes the last row -->
+    <section class="card ch" id="feat"><div class="ch__head"><div><h3>Where does the activity happen?</h3><p>Share of each scheduling feature. Open one to see its own dashboard</p></div></div><div class="ch__body"></div><div class="doors" id="doors"></div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Results</h2></div>
+      <!-- ui-next: Card + Stat | three numbers with their change and their share as a thin bar -->
+      <!-- chart: Progress | the share as a thin bar under the number -->
+      <!-- data: "Completed", "No Shows", "Conversion Rate" -->
+      <!-- rule: Conversion rate is "–" with "No campaign invitations in this selection" when there were none; without invitations in the prior period there is no change pill -->
+      <!-- phone: one under the other, joined into one block -->
+      <div id="kpis"></div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Departments and advisors</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts PieChart | Pie innerRadius 74%, paddingAngle 2, rounded ends, steps of one blue; the largest department in the middle (a name over 28 characters is replaced by "Largest department" there), all of them listed with numbers. More than 5: the smallest fold into "Other (n)". Between 1024 and 1200px the list stands under the ring -->
+        <!-- data: "Count by Department" -->
+        <section class="card ch s5" id="dept"><div class="ch__head"><div><h3>Which departments are the busiest?</h3><p>Activities by department</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | layout="vertical", ranked thin bars on a light track, name and number above the bar (LabelList); the 5 largest, then "Other (n)" and "No advisor" with their numbers and no bar -->
+        <!-- data: "Count by Advisor" -->
+        <section class="card ch s7" id="advisor"><div class="ch__head"><div><h3>Who carries the work?</h3><p>Activities by advisor, with the share of all</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+  </div>
+
+  <!-- ===== RECORDS ===== -->
+  <!-- state: Records view -->
+  <div id="v-records" class="stack" role="tabpanel" aria-labelledby="t-records" hidden>
+    <!-- ui-next: Card + Table | all columns of the live page; Student holds the live columns Student Name and Student ID -->
+    <!-- ui-next: SortHeader | Student, Feature, Status, Date (default, latest first); the others can't be sorted, as on the live page -->
+    <!-- ui-next: Badge | the status, appearance="tint", size="sm" -->
+    <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View the appointment of <student>" or "View the campaign <name>" -->
+    <!-- rule: only appointments and campaign invitations have View, as on the live page. The student's name is a link to the student -->
+    <!-- phone: below 1024px every row is a card: student with the status top right, then the chosen columns. Tablet: side by side, label above value. Phone: label and value on one line each -->
+    <section class="card panel" aria-label="Activity records"><div id="rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, "1–25 of n", page buttons -->
+    <div id="pager"></div>
+  </div>
+
+@@style
+#v-charts { gap: 32px; } #v-charts > .agrid + #feat { margin-top: -8px; } #v-records { gap: 16px; }
+.herowrap { display: flex; } .herowrap .kpi { flex: 1; justify-content: flex-start; } .hero__w { padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-2); } .hero__w + .hero__w { margin-top: 8px; } .hero__w > b { display: block; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; } .hero__s { display: flex; align-items: center; gap: 4px; } .hero__s .infobtn { margin: -2px 0; } .hero__w .kpi__n { color: var(--text); }
+#feat .ch__body { padding-bottom: 20px; } #feat .parts { display: none; }
+.doors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--border); }
+.door { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 20px 24px; border-left: 1px solid var(--border); color: var(--text); transition: background .15s; } .door:first-child { border-left: 0; border-bottom-left-radius: var(--radius); } .door:last-child { border-bottom-right-radius: var(--radius); }
+a.door:hover { background: var(--row-selected); text-decoration: none; } a.door:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.door__n { display: flex; align-items: center; gap: 8px; min-height: 24px; font-weight: 600; } .door__n svg { width: 20px; height: 20px; margin-left: auto; color: var(--icon-2); transition: transform .15s; } a.door:hover .door__n svg { transform: translateX(4px); color: var(--primary); }
+.door__v { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .door__v b { font-size: 28px; line-height: 40px; font-weight: 700; letter-spacing: -.02em; } .door__s { color: var(--text-2); font-size: 12px; line-height: 16px; } .door__c { height: 40px; margin-top: 12px; }
+@media (min-width: 1024px) and (max-width: 1200px) { #dept .dn { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 1201px) { #dept .dn { grid-template-columns: 208px minmax(0, 1fr); } }
+.wide .tablewrap { position: relative; overflow-x: auto; }
+/* Clear filters stays on the row: the filters give up their icon and some padding first */
+@media (min-width: 1024px) and (max-width: 1200px) { .afil .select { padding: 0 8px; gap: 4px; max-width: 168px; } .afil .select[data-frange] { max-width: none; } .afil .select > svg:not(:last-child) { display: none; } .afil > .btn { padding: 0 8px; } }
+@media (min-width: 768px) { .chx td:first-child { white-space: nowrap; } }
+@media (max-width: 1023px) { .wide .tablewrap { overflow: visible; } .doors { grid-template-columns: 1fr 1fr; } .door { border-left: 0; border-top: 1px solid var(--border); } .door:nth-child(-n+2) { border-top: 0; } .door:nth-child(even) { border-left: 1px solid var(--border); } .door:last-child { grid-column: 1 / -1; } .door:last-child .door__c { display: none; } }
+@media (max-width: 767px) {
+  #v-charts, .asec { gap: 16px; } #v-charts > .agrid + #feat { margin-top: 0; } #feat { margin: 0 -16px; border-left: 0; border-right: 0; border-radius: 0; } .asec__h { margin-top: 8px; }
+  .doors { grid-template-columns: minmax(0, 1fr); } .door { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 12px 44px 12px 16px; border-radius: 0 !important; } .door:nth-child(even) { border-left: 0; } .door:nth-child(2) { border-top: 1px solid var(--border); } .door__c { display: none; } .door__v { grid-column: 2; grid-row: 1 / 3; } .door__v b { order: 2; font-size: 20px; line-height: 24px; } .door__n svg { position: absolute; right: 16px; top: 50%; margin-top: -10px; }
+}
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, TODAY = new Date(2026, 11, 13), FROM = new Date(2026, 8, 14), seed = 7;
+  function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function pick(a, w) { var t = 0, i, s = w.reduce(function (x, y) { return x + y; }, 0), r = R() * s; for (i = 0; i < a.length; i++) { t += w[i]; if (r < t) return a[i]; } return a[a.length - 1]; }
+  // ---- invented appointments, March 2026 to January 2027 ----
+  var AA = "Academic Advising", CO = "Counseling", CS = "Career Services", FA = "Financial Aid", TU = "Tutoring Center";
+  var TYPES = [["Education plan", AA, 26], ["Change of major", AA, 16], ["Registration help", AA, 13], ["Probation review", AA, 9], ["Transfer credit review", AA, 6], ["Personal counseling", CO, 9], ["Education plan", CO, 5], ["Resume review", CS, 6], ["Career planning", CS, 4], ["Aid appeal", FA, 5], ["Verification help", FA, 3], ["Writing support", TU, 4], ["Math support", TU, 4]], TW = TYPES.map(function (t) { return t[2]; });
+  var ADV = {}; ADV[AA] = [["Dana Whitfield", 30], ["Marcus Bell", 24], ["Priya Raman", 20], ["Owen Castillo", 15], ["Leah Novak", 11]]; ADV[CO] = [["Tomas Herrera", 6], ["Grace Okafor", 5]]; ADV[CS] = [["Nina Alvarez", 7], ["Samuel Price", 3]]; ADV[FA] = [["Ruth Kessler", 6], ["Ivan Petrov", 2]]; ADV[TU] = [["Claire Dubois", 5], ["Jonah Mills", 3]];
+  var FN = "Amara Ben Carla Derek Elena Felix Hana Isaac Jada Kofi Lucia Mateo Naomi Omar Paige Quinn Rosa Simon Tessa Victor Wendy Zane".split(" "), LN = "Abbott Brennan Chow Delgado Ellis Farrow Gupta Hayes Ibarra Jensen Kaplan Lindqvist Moreno Nakamura Osei Patel Rhodes Silva Tran Vaughn".split(" ");
+  var PLANS = [["Biology BS", "Science"], ["Psychology BA", "Liberal Arts"], ["Nursing BSN", "Health Careers"], ["Business BBA", "Business"], ["Computer Science BS", "Science"], ["History BA", "Liberal Arts"], ["Undeclared", "Liberal Arts"]], OUT = [["Plan updated", 38], ["Referred to another office", 17], ["Follow-up needed", 16], ["Hold removed", 11], ["No action needed", 9], ["Registered for classes", 9]];
+  var PEOPLE = []; for (var i = 0; i < 260; i++) { var pl = PLANS[Math.floor(R() * 7)], gr = R() < .12; PEOPLE.push({ n: FN[Math.floor(R() * 22)] + " " + LN[Math.floor(R() * 20)], id: "10" + (24810 + i * 37), career: gr ? "Graduate" : "Undergraduate", program: pl[1] + (gr ? " Graduate" : " Undergraduate"), plan: gr ? pl[0].replace(/ B.*$/, " MS") : pl[0] }); }
+  var SEASON = { 2: 9, 3: 12, 4: 9, 5: 5, 6: 5, 7: 10, 8: 13, 9: 15, 10: 14, 11: 13, 0: 8 }, HW = [0, 0, 5, 10, 14, 11, 4, 9, 13, 10, 7, 3, 1, .6, 0, 0], ALL = [], id = 20140;
+  for (var d = new Date(2026, 2, 2); d < new Date(2027, 0, 30); d = CH.add(d, 1)) {
+    var wd = d.getDay(), m = d.getMonth(), base = SEASON[m] * (wd === 0 ? 0 : wd === 6 ? .12 : [0, 1.2, 1.25, 1.3, 1.05, .75][wd]); if (m === 10 && d.getDate() > 22) base *= .25; if (m === 11 && d.getDate() > 19) base *= .1; if (m === 9 && d.getDate() > 11 && d.getDate() < 25) base *= 1.55; if (d > TODAY) base *= .5; if (m === 8 && d.getDate() < 21) base *= .8;
+    for (var c = Math.floor(base + R()); c > 0; c--) {
+      var t = pick(TYPES, TW), st = PEOPLE[Math.floor(R() * 260)], hr = pick([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], wd === 6 ? [0, 0, 0, 4, 5, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : wd === 5 ? HW.map(function (x, k) { return k > 9 ? 0 : x; }) : HW), dur = R() < .55 ? 30 : 60, mode = pick(["In person", "Online", "Phone", "Not set"], [66, 24, 8, 2]), status = d > TODAY ? (R() < .06 ? "Cancelled" : "Upcoming") : pick(["Completed", "Past", "Cancelled", "No-show"], [70, 7, 15, 8]);
+      var start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hr, R() < .6 ? 0 : 30), att = status === "Completed" ? R() > .003 : status === "Past" ? R() < .45 : false;
+      ALL.push({ id: ++id, s: st, adv: pick(ADV[t[1]].map(function (a) { return a[0]; }), ADV[t[1]].map(function (a) { return a[1]; })), dept: t[1], type: t[0], mode: mode, campus: mode === "In person" ? pick(["Main campus", "North campus"], [8, 2]) : "", start: start, end: new Date(+start + dur * 6e4), dur: dur, status: status, att: att, sum: status === "Completed", cac: status === "Cancelled" && R() < .012, out: status === "Completed" && R() < .72 ? pick(OUT.map(function (o) { return o[0]; }), OUT.map(function (o) { return o[1]; })) : "", reg: CH.add(start, -Math.ceil(R() * 14)), loc: mode === "In person" ? pick(["Hall 210", "Hall 214", "Library 3", "Student Center 120"], [4, 3, 2, 2]) : mode === "Online" ? "Video call" : mode === "Phone" ? "Phone call" : "" });
+    }
+  }
+  // ---- invented campaigns, March to December 2026: the same rows feed the Activity overview and the Campaigns dashboard ----
+  var qs = 41; function Q() { qs = (qs * 16807) % 2147483647; return qs / 2147483647; }
+  for (i = 260; i < 1100; i++) { var p2 = PLANS[Math.floor(Q() * 7)], g2 = Q() < .12; PEOPLE.push({ n: FN[Math.floor(Q() * 22)] + " " + LN[Math.floor(Q() * 20)], id: "10" + (24810 + i * 37), career: g2 ? "Graduate" : "Undergraduate", program: p2[1] + (g2 ? " Graduate" : " Undergraduate"), plan: g2 ? p2[0].replace(/ B.*$/, " MS") : p2[0] }); }
+  var CA = ["Dana Whitfield", "Marcus Bell", "Priya Raman", "Owen Castillo", "Leah Novak"], CAMP = []; // name, department, meeting type, advisors, launch, students, read, booked
+  [["Spring registration check-in", AA, "Registration help", CA, [9, 12], 236, .74, .44], ["Meet your advisor", AA, "Education plan", CA.slice(0, 3), [8, 21], 168, .7, .38], ["Midterm check-in", AA, "Probation review", CA.slice(1, 4), [9, 26], 122, .66, .3], ["Graduation audit", AA, "Education plan", CA.slice(0, 2), [11, 7], 110, .62, .3], ["Undeclared majors", AA, "Change of major", CA.slice(2), [10, 9], 96, .6, .34], ["Aid renewal reminder", FA, "Aid appeal", ["Ruth Kessler", "Ivan Petrov"], [10, 30], 88, .8, .46], ["Career week follow-up", CS, "Resume review", ["Nina Alvarez", "Samuel Price"], [9, 19], 74, .55, .28], ["Probation support", AA, "Probation review", CA.slice(1, 3), [8, 28], 64, .78, .56], ["Math placement help", TU, "Math support", ["Claire Dubois", "Jonah Mills"], [8, 14], 58, .64, .4], ["Transfer credit follow-up", AA, "Transfer credit review", CA.slice(3), [9, 5], 52, .75, .5], ["Wellness check-in", CO, "Personal counseling", ["Tomas Herrera", "Grace Okafor"], [10, 2], 48, .58, .24], ["Writing center welcome", TU, "Writing support", ["Claire Dubois", "Jonah Mills"], [8, 21], 42, .52, .26],
+    ["Welcome new students", AA, "Education plan", CA, [7, 24], 210, .68, .33], ["Fall registration reminder", AA, "Registration help", CA, [6, 13], 134, .6, .3], ["Summer check-in", AA, "Education plan", CA.slice(0, 2), [5, 22], 96, .5, .2], ["Aid documents due", FA, "Verification help", ["Ruth Kessler", "Ivan Petrov"], [7, 10], 64, .72, .4], ["Spring midterm check-in", AA, "Probation review", CA.slice(1, 4), [2, 16], 118, .62, .3], ["Fall registration opens", AA, "Registration help", CA, [3, 13], 190, .7, .4]].forEach(function (c, ci) {
+    var off = Math.floor(Q() * PEOPLE.length), step = 7;
+    for (var k = 0; k < c[5]; k++) {
+      var s = PEOPLE[(off + k * step) % PEOPLE.length], w = Q(), day = w < .55 ? Math.floor(Q() * 3) : w < .82 ? 7 + Math.floor(Q() * 3) : 14 + Math.floor(Q() * 3), at = new Date(2026, c[4][0], c[4][1] + day, 9 + Math.floor(Q() * 3), Math.floor(Q() * 6) * 10), u = Q(), adv = c[3][Math.floor(Q() * c[3].length)], late = at > CH.add(TODAY, 1);
+      if (late) at = new Date(2026, 11, 9 + k % 3, 9, 0); // chosen, the message waits
+      var status = late ? "Pending" : u < .04 ? "Skipped" : u < .1 ? "Not sent" : "Sent", read = status === "Sent" && Q() < c[6], book = read && Q() < c[7];
+      CAMP.push({ s: s, camp: c[0], dept: c[1], type: c[2], adv: adv, campus: Q() < .8 ? "Main campus" : "North campus", status: status, read: read, book: book, at: at, sent: status === "Sent", detail: status === "Pending" ? adv + " has no open times yet" : status === "Skipped" ? "No longer eligible when the campaign ran" : status === "Not sent" ? [adv + " has no available times in " + c[1], adv + " has no active schedule for " + c[1], "No advisor assigned to the student"][k % 3] : "" });
+    }
+  });
+  // ---- drop-in visits and workshop registrations: the same samples as on their own dashboards, copied from drop-ins.html and workshops.html ----
+  var DROP = (function () {
+    var seed = 11;
+    function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    function pick(a, w) { var t = 0, i, s = w.reduce(function (x, y) { return x + y; }, 0), r = R() * s; for (i = 0; i < a.length; i++) { t += w[i]; if (r < t) return a[i]; } return a[a.length - 1]; }
+    // ---- invented visits, March to December 2026 ----
+    var AA = "Academic Advising", TU = "Tutoring Center", CO = "Counseling", FA = "Financial Aid";
+    var SVC = [["Registration help", AA, 27], ["Quick question", AA, 19], ["Holds and deadlines", AA, 8], ["Math tutoring", TU, 15], ["Writing help", TU, 9], ["Science tutoring", TU, 5], ["Aid questions", FA, 10], ["Same-day support", CO, 7]], SW = SVC.map(function (s) { return s[2]; });
+    var ADV = {}; ADV[AA] = [["Dana Whitfield", 26], ["Marcus Bell", 22], ["Priya Raman", 17], ["Owen Castillo", 10]]; ADV[TU] = [["Claire Dubois", 9], ["Jonah Mills", 7], ["Aisha Farouk", 5]]; ADV[FA] = [["Ruth Kessler", 6], ["Ivan Petrov", 4]]; ADV[CO] = [["Tomas Herrera", 4], ["Grace Okafor", 3]];
+    var FN = "Amara Ben Carla Derek Elena Felix Hana Isaac Jada Kofi Lucia Mateo Naomi Omar Paige Quinn Rosa Simon Tessa Victor Wendy Zane".split(" "), LN = "Abbott Brennan Chow Delgado Ellis Farrow Gupta Hayes Ibarra Jensen Kaplan Lindqvist Moreno Nakamura Osei Patel Rhodes Silva Tran Vaughn".split(" ");
+    var PLANS = [["Biology BS", "Science"], ["Psychology BA", "Liberal Arts"], ["Nursing BSN", "Health Careers"], ["Business BBA", "Business"], ["Computer Science BS", "Science"], ["History BA", "Liberal Arts"], ["Undeclared", "Liberal Arts"]];
+    var OUT = [["Question answered", 40], ["Registered for classes", 21], ["Appointment booked", 15], ["Referred to another office", 12], ["Hold removed", 8], ["Follow-up needed", 6]], WHY = [["Called, no answer", 34], ["Unspecified", 26], ["Student left before being called", 18], ["Checked in twice", 13], ["Office closed", 9]], STATES = ["Served", "Abandoned", "Redirected", "In progress", "Paused", "Waiting", "Organizer no-show", "Removed"];
+    var PEOPLE = []; for (var i = 0; i < 320; i++) { var pl = PLANS[Math.floor(R() * 7)], gr = R() < .1; PEOPLE.push({ n: FN[Math.floor(R() * 22)] + " " + LN[Math.floor(R() * 20)], id: "10" + (24810 + i * 37), career: gr ? "Graduate" : "Undergraduate", program: pl[1] + (gr ? " Graduate" : " Undergraduate"), plan: gr ? pl[0].replace(/ B.*$/, " MS") : pl[0] }); }
+    var SEASON = { 2: 11, 3: 14, 4: 12, 5: 6, 6: 6, 7: 15, 8: 17, 9: 16, 10: 17, 11: 15 }, HRS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17], HW = [4, 9, 14, 16, 15, 14, 12, 9, 5, 2], ALL = [], id = 5210, two2 = function (a, i) { return a.map(function (x) { return x[i]; }); };
+    for (var d = new Date(2026, 2, 2); d <= TODAY; d = CH.add(d, 1)) {
+      var wd = d.getDay(), m = d.getMonth(), D0 = d.getDate(), base = SEASON[m] * [0, 1.3, 1.15, 1.05, .95, .7, 0][wd], rush = 1;
+      if (m === 10 && D0 > 1 && D0 < 15) rush = 1.6; if (m === 8 && D0 < 26) rush = 1.25; if (m === 10 && D0 > 22) base *= .22; if (m === 11 && D0 > 6) rush = 1.2; base *= rush;
+      for (var c = Math.floor(base + R()); c > 0; c--) {
+        var s = pick(SVC, SW), st = PEOPLE[Math.floor(R() * R() * 320)], hr = pick(HRS, HW), noon = hr > 10 && hr < 14, start = new Date(d.getFullYear(), m, D0, hr, Math.floor(R() * 60)), mean = (noon ? 10 : 6) * (rush > 1.5 ? 1.7 : rush);
+        var L = pick(STATES, [rush > 1.5 ? 68 : 76, noon ? 11 : 6, 5, 2, .3, .3, 1.2, 8]), eng = L === "Served" || L === "In progress" || (L === "Redirected" && R() < .7), wait = eng ? Math.min(95, Math.floor(-Math.log(1 - R()) * mean)) : null, e = eng ? new Date(+start + wait * 6e4) : null, open = /In progress|Paused|Waiting/.test(L), end = open ? null : new Date(+(e || start) + (4 + R() * 22) * 6e4);
+        ALL.push({ id: ++id, s: st, dept: s[1], svc: s[0], adv: eng ? pick(two2(ADV[s[1]], 0), two2(ADV[s[1]], 1)) : "", campus: pick(["Main campus", "North campus"], [8, 2]), start: start, eng: e, end: end, wait: wait, st: L, src: pick(["Kiosk", "QR code", "Front desk"], [6, 3, 2]), out: L === "Served" && R() < .76 ? pick(two2(OUT, 0), two2(OUT, 1)) : "", reason: R() < .6 ? { "Registration help": "Can't register for a class", "Quick question": "General question", "Holds and deadlines": "Hold on account", "Aid questions": "Aid status" }[s[0]] || "" : "", rem: L === "Removed" ? pick(two2(WHY, 0), two2(WHY, 1)) : "", tr: L === "Redirected" ? pick(["Needs another office", "Advisor not available"], [3, 1]) : "", sec: s[1] === TU ? { "Math tutoring": "MATH 121-02", "Writing help": "ENGL 101-05", "Science tutoring": "CHEM 110-01" }[s[0]] : "" });
+      }
+    }
+    return ALL;
+  })(), REG = (function () {
+    var seed = 23, NOW = new Date(2026, 11, 13, 18);
+    function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    function pick(a, w) { var t = 0, i, s = w.reduce(function (x, y) { return x + y; }, 0), r = R() * s; for (i = 0; i < a.length; i++) { t += w[i]; if (r < t) return a[i]; } return a[a.length - 1]; }
+    // ---- invented workshops and registrations, May 2026 to February 2027 ----
+    var AA = "Academic Advising", TU = "Tutoring Center", CS = "Career Services", FA = "Financial Aid", CO = "Counseling", SU = "Summer 2026", FL = "Fall 2026", SP = "Spring 2027";
+    // name, department, term, career, capacity, registrations, first meeting, meetings, organizer, campus, comes %, leaves %
+    var WS = [["Plan your first year", AA, FL, "Undergraduate", 60, 78, [8, 22], 1, "Dana Whitfield", "Main campus", 84, 14], ["Change your major", AA, FL, "Undergraduate", 40, 45, [9, 6], 1, "Marcus Bell", "Main campus", 76, 18], ["Registration day help", AA, SP, "Undergraduate", 50, 71, [10, 4], 2, "Dana Whitfield", "Main campus", 62, 10], ["Back on track", AA, FL, "Undergraduate", 25, 20, [9, 20], 4, "Priya Raman", "Main campus", 48, 24], ["Transfer to a university", AA, FL, "Undergraduate", 40, 33, [10, 17], 1, "Marcus Bell", "North campus", 71, 16],
+      ["Math study hall", TU, FL, "Undergraduate", 30, 41, [8, 28], 10, "Claire Dubois", "Main campus", 58, 20], ["Essay clinic", TU, FL, "", 20, 27, [9, 13], 6, "Jonah Mills", "Main campus", 79, 12], ["Chemistry exam prep", TU, FL, "Undergraduate", 24, 32, [11, 3], 2, "Claire Dubois", "Main campus", 88, 8], ["Statistics lab", TU, "", "", 0, 24, [9, 1], 12, "Jonah Mills", "North campus", 54, 15],
+      ["Resume in an hour", CS, FL, "", 45, 52, [9, 15], 1, "Nina Alvarez", "Main campus", 81, 15], ["Interview practice", CS, FL, "", 20, 17, [10, 10], 3, "Nina Alvarez", "Main campus", 90, 12], ["LinkedIn basics", CS, FL, "", 50, 22, [10, 18], 1, "Samuel Price", "Main campus", 41, 18], ["Internships for spring", CS, SP, "Undergraduate", 60, 48, [11, 9], 1, "Samuel Price", "Main campus", 73, 10],
+      ["Aid renewal, step by step", FA, SP, "", 80, 64, [10, 11], 1, "Ruth Kessler", "Main campus", 67, 9], ["Budget for students", FA, FL, "", 40, 14, [9, 27], 1, "Ivan Petrov", "North campus", 38, 20], ["Handling exam stress", CO, FL, "", 30, 39, [11, 1], 2, "Grace Okafor", "Main campus", 69, 14], ["Sleep and study", CO, FL, "", 30, 12, [9, 8], 1, "Tomas Herrera", "Main campus", 57, 20],
+      ["Spring orientation", AA, SP, "Undergraduate", 120, 86, [12, 12], 1, "Dana Whitfield", "Main campus", 0, 8], ["Graduate school info", AA, SP, "Graduate", 40, 19, [12, 20], 1, "Priya Raman", "Main campus", 0, 6], ["Career fair prep", CS, SP, "", 60, 21, [13, 4], 1, "Nina Alvarez", "Main campus", 0, 5],
+      ["New student welcome", AA, SU, "Undergraduate", 150, 118, [7, 20], 1, "Dana Whitfield", "Main campus", 82, 12], ["Summer math bridge", TU, SU, "Undergraduate", 30, 34, [5, 29], 8, "Claire Dubois", "Main campus", 72, 18], ["Pay for fall classes", FA, SU, "", 60, 47, [7, 5], 1, "Ruth Kessler", "Main campus", 64, 12], ["First job on campus", CS, SU, "", 40, 31, [7, 26], 1, "Samuel Price", "Main campus", 70, 14], ["Study skills reset", TU, FL, "", 25, 23, [8, 9], 3, "Jonah Mills", "Main campus", 61, 17]];
+    WS = WS.map(function (w, i) { var d = new Date(2026, w[6][0], w[6][1], 10 + i % 6, i % 2 ? 30 : 0); return { id: 700 + i, name: w[0], dept: w[1], term: w[2], career: w[3], cap: w[4], n: w[5], first: d, meet: w[7], org: w[8], campus: w[9], come: w[10] / 100, leave: w[11] / 100, met: d < NOW, open: d > NOW }; });
+    var FN = "Amara Ben Carla Derek Elena Felix Hana Isaac Jada Kofi Lucia Mateo Naomi Omar Paige Quinn Rosa Simon Tessa Victor Wendy Zane".split(" "), LN = "Abbott Brennan Chow Delgado Ellis Farrow Gupta Hayes Ibarra Jensen Kaplan Lindqvist Moreno Nakamura Osei Patel Rhodes Silva Tran Vaughn".split(" ");
+    var PLANS = [["Biology BS", "Science"], ["Psychology BA", "Liberal Arts"], ["Nursing BSN", "Health Careers"], ["Business BBA", "Business"], ["Computer Science BS", "Science"], ["History BA", "Liberal Arts"], ["Undeclared", "Liberal Arts"]];
+    var PEOPLE = []; for (var i = 0; i < 520; i++) { var pl = PLANS[Math.floor(R() * 7)], z = R(), gr = z < .13, no = z > .97; PEOPLE.push({ n: FN[Math.floor(R() * 22)] + " " + LN[Math.floor(R() * 20)], id: "10" + (24810 + i * 37), career: no ? "" : gr ? "Graduate" : "Undergraduate", program: no ? "" : pl[1] + (gr ? " Graduate" : " Undergraduate"), plan: no ? "" : gr ? pl[0].replace(/ B.*$/, " MS") : pl[0] }); }
+    var ALL = [], id = 9100; WS.forEach(function (w) {
+      var used = {}, k = 0; while (k < w.n) { var p = PEOPLE[Math.floor(R() * 520)]; if (used[p.id]) continue; if (w.career && p.career && p.career !== w.career) continue; used[p.id] = 1; k++;
+        var end = w.met ? w.first : NOW, before = Math.floor(R() * R() * (w.met ? 32 : 26)), at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - before - (w.met ? 1 : 0), 8 + Math.floor(R() * 10), Math.floor(R() * 60)); if (at.getDay() === 0 && R() < .8) at = CH.add(at, -1), at.setHours(12); if (at.getDay() === 6 && R() < .6) at = CH.add(at, -1), at.setHours(11, Math.floor(R() * 60));
+        var x = R(), st = x < w.leave * .75 ? "Dropped" : x < w.leave ? "Moved" : !w.met ? "Not met yet" : R() < w.come ? "Attended" : "Not attended"; ALL.push({ id: ++id, w: w, s: p, at: at, st: st }); }
+    });
+    return ALL;
+  })();
+  // ---- everything together; the names of the statuses are those of the live records ----
+  var ACT = [], BYID = {}; PEOPLE.forEach(function (s) { BYID[s.id] = s; });
+  ALL.forEach(function (r) { ACT.push({ f: "Appointments", s: r.s, dept: r.dept, campus: r.campus, adv: r.adv, status: r.status, at: r.start }); });
+  CAMP.forEach(function (r) { ACT.push({ f: "Campaigns", s: r.s, dept: r.dept, campus: r.campus, adv: r.adv, status: r.status, at: r.at, book: r.book, camp: r.camp }); });
+  DROP.forEach(function (r) { ACT.push({ f: "Drop-ins", s: BYID[r.s.id], dept: r.dept, campus: r.campus, adv: r.adv, status: r.st === "Served" ? "Completed" : r.st, at: r.start }); });
+  REG.forEach(function (r) { ACT.push({ f: "Workshops", s: BYID[r.s.id], dept: r.w.dept, campus: r.w.campus, adv: r.w.org, status: { "Not attended": "No-show", "Not met yet": "Registered", Dropped: "Cancelled", Moved: "Cancelled" }[r.st] || r.st, at: r.at }); });
+  function who(dept) { var a = ADV[dept]; return a[Math.floor(Q() * Q() * a.length)][0]; }
+  for (d = new Date(2026, 2, 2); d < new Date(2027, 0, 30); d = CH.add(d, 1)) {
+    var day = d.getDay(), mo = d.getMonth(), quiet = (mo === 10 && d.getDate() > 22 && d.getDate() < 30) || (mo === 11 && d.getDate() > 19), n = !day || day === 6 || quiet ? 0 : SEASON[mo] * .46 + Q() * 2;
+    if (d <= TODAY && n && (day === 2 || day === 4)) for (c = Math.floor(2 + Q() * 5); c > 0; c--) ACT.push({ f: "Open sessions", s: PEOPLE[Math.floor(Q() * 1100)], dept: TU, campus: "Main campus", adv: who(TU), status: "Completed", at: new Date(+d + (14 + Math.floor(Q() * 3)) * 36e5) });
+  }
+  var LONG = { "Dana Whitfield": "Alexandria Montgomery-Whitfield of the Honors College", "Academic Advising": "Academic Advising and Student Success Center for Undergraduate Programs" }, nm = function (s) { return SM.state === "long" && LONG[s] || s; };
+  var FEAT = [["Appointments", "--c1", "a", "appointments"], ["Drop-ins", "--c5", "d", "drop-ins"], ["Workshops", "--c7", "w", "workshops"], ["Campaigns", "--c3", "c", "campaigns"], ["Open sessions", "--c4", "o", ""]], OPEN = /^(Upcoming|Registered|Pending|Waiting|Paused|In progress)$/, DONE = /^(Completed|Attended)$/;
+
+  // ---- filters ----
+  var F = CH.filters("#fil", { today: TODAY, from: FROM, to: TODAY,
+    defs: [{ key: "dept", label: "Department", all: "All departments", options: [AA, CS, CO, FA, TU] }, { key: "feat", label: "Feature", all: "All features", options: ["Appointments", "Drop-ins", "Workshops", "Open sessions", "Campaigns"] }, { key: "status", label: "Status", all: "All statuses", one: 1, options: ["Open", "Closed"] }],
+    more: [{ key: "campus", label: "Campus", all: "All campuses", options: ["Main campus", "North campus"] }, { key: "student", label: "Student", text: "Name or IDs" }, { key: "advisor", label: "Advisor", text: "Name" }],
+    onChange: function () { CH.refetch(draw); } });
+  function rowsIn(a, b) { var v = F.v, z = CH.add(b, 1), ids = v.student.toLowerCase().split(/[,\s]+/).filter(Boolean); return ACT.filter(function (r) { return r.at >= a && r.at < z && (!v.dept.length || v.dept.indexOf(r.dept) >= 0) && (!v.feat.length || v.feat.indexOf(r.f) >= 0) && (!v.status || (v.status === "Open") === OPEN.test(r.status)) && (!v.campus.length || v.campus.indexOf(r.campus) >= 0) && (!v.advisor || r.adv.toLowerCase().indexOf(v.advisor.toLowerCase()) >= 0) && (!ids.length || r.s.n.toLowerCase().indexOf(v.student.toLowerCase()) >= 0 || ids.indexOf(r.s.id) >= 0); }); }
+  var cnt = function (a, f) { return a.filter(f).length; }, isF = function (f) { return function (r) { return r.f === f; }; }, done = function (r) { return DONE.test(r.status); }, miss = function (r) { return r.status === "No-show"; }, people = function (a) { var o = {}; a.forEach(function (r) { o[r.s.id] = 1; }); return Object.keys(o).length; };
+  function group(a, f) { var o = {}; a.forEach(function (r) { var k = f(r); (o[k] = o[k] || { name: nm(k), value: 0 }).value++; }); return Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return y.value - x.value; }); }
+  function info(id, label, text) { return '<span class="pos"><button class="infobtn" type="button" aria-label="What ' + label + ' means" aria-expanded="false" aria-controls="' + id + '">' + SM.icon("info") + '</button><div class="popover" id="' + id + '" hidden><p>' + text + "</p></div></span>"; }
+
+  // ---- charts ----
+  var CUR = [], view = "charts", U = "activities", CHARTS = ["#weekly", "#feat", "#dept", "#advisor"];
+  function draw() {
+    var v = F.v, P = F.prior(), prev = rowsIn(P.from, P.to); CUR = rowsIn(v.from, v.to);
+    var none = !CUR.length || SM.state === "empty", busy = /^(loading|error-loading)$/.test(SM.state);
+    $("#none").hidden = !none || busy; $("#none span").textContent = F.active() && SM.state !== "empty" ? "No activity matches these filters" : "No activity in this period";
+    $("#v-charts").hidden = none || view !== "charts" || SM.state === "error-loading"; $("#v-records").hidden = none || view !== "records" || busy;
+    $("#cols").hidden = view !== "records"; $("#exp span").textContent = view === "records" ? "Export CSV" : "Export PDF"; $("#exp").setAttribute("aria-label", $("#exp span").textContent);
+    $("#live").textContent = busy ? "" : none ? $("#none span").textContent : CH.n(CUR.length) + " activities";
+    if (SM.state === "loading") { $("#hero").innerHTML = '<div class="kpi kpi--hero" aria-busy="true"><span class="sk" style="width:48%"></span><span class="sk" style="width:64%;height:56px"></span><span class="sk" style="width:40%"></span></div>'; CH.kpis("#kpis", 3); CHARTS.forEach(function (c) { CH.state(c, "loading"); }); CH.frame("#feat .ch__body", "loading", { height: 28 }); $("#doors").innerHTML = FEAT.map(function () { return '<div class="door" aria-busy="true"><span class="sk" style="width:64%"></span><span class="sk" style="width:40%;height:32px"></span><span class="sk" style="width:80%"></span></div>'; }).join(""); return; }
+    if (none || busy) return; if (view === "records") { recs(); return; }
+    var tot = CUR.length, W = [], days = Math.round((v.to - v.from) / 864e5) + 1, vs = "vs. " + F.range(P.from, P.to).replace(/, \d{4}$/, "");
+    for (var w = CH.wk(v.from); w <= v.to; w = CH.add(w, 7)) { var e = CH.add(w, 7), row = { x: CH.dm(w), full: "Week of " + CH.d(w), end: CH.add(w, 6) }, in7 = CUR.filter(function (r) { return r.at >= w && r.at < e; }); FEAT.forEach(function (f) { row[f[2]] = cnt(in7, isF(f[0])); }); row.v = in7.length; row.tip = CH.n(row.v) + " in total" + (row.end > v.to ? ", this week isn't over" : ""); W.push(row); }
+
+    // the opening
+    var L = W[W.length - 1], B = W[W.length - 2], open = L.end > v.to, x = B && L.v - B.v, wk = days > 13 && B ? '<div class="hero__w"><b>' + CH.n(L.v) + (open ? " so far" : "") + " in the week of " + L.x.replace(" ", "\u00a0") + '</b><div class="hero__s"><span>' + (x ? CH.n(Math.abs(x)) + (x > 0 ? " more" : " fewer") + " than the week before" : "The same as the week before") + "</span>" + info("ki-wk", "the weekly trend", "Activity in the last week of the period, compared with the week before it.") + "</div></div>" : "";
+    var st = people(CUR), sp = people(prev);
+    $("#hero").innerHTML = CH.kpi({ id: "tot", hero: 1, label: "Activities", value: tot, info: "Everything that happened in scheduling in this period: appointments, drop-ins, workshops, open sessions and campaign invitations. A student seen three times counts three times.", delta: { n: tot - prev.length } }, "t").replace(/<\/div>$/, '<div class="cmp">' + [[F.range(v.from, v.to), tot, "--c1"], [F.range(P.from, P.to), prev.length, "--c-prev"]].map(function (r) { return "<div><p><span>" + r[0] + "</span><b>" + CH.n(r[1]) + '</b></p><div class="meter" style="--mc:var(' + r[2] + ');--mt:var(--surface-dim)"><i style="width:' + r[1] / Math.max(tot, prev.length) * 100 + '%"></i></div></div>'; }).join("") + '</div>' + wk + '<div class="hero__w"><div class="kpi__l">Students reached' + info("ki-st", "Students reached", "Different students with at least one activity in this period, however many times they appear.") + '</div><div class="kpi__v"><span class="kpi__n" style="font-size:32px;line-height:40px">' + CH.n(st) + "</span>" + CH.delta({ n: st - sp }) + '<span class="kpi__f">vs. prior period</span></div></div></div>');
+
+    // weeks
+    var S = FEAT.filter(function (f) { return cnt(CUR, isF(f[0])); }).map(function (f) { return { key: f[2], name: f[0], color: f[1] }; });
+    CH.chart("#weekly", { frame: 332, head: ["Week"].concat(S.map(function (s) { return s.name; }), "All"), rows: W.map(function (r) { return [r.full].concat(S.map(function (s) { return r[s.key]; }), r.v); }), draw: function (el, big) { CH.stack(el, { data: W, series: S, unit: U, height: big ? 320 : 300 }); } });
+
+    // features
+    var FD = FEAT.map(function (f) { return { name: f[0], value: cnt(CUR, isF(f[0])), color: f[1] }; });
+    CH.chart("#feat", { frame: 28, head: ["Feature", "Activities", "Share"], rows: FD.map(function (r) { return [r.name, r.value, CH.pct(r.value, tot)]; }), draw: function (el) { CH.split(el, { data: FD, unit: U }); } });
+    $("#doors").innerHTML = FEAT.map(function (f, i) { var n = FD[i].value, t = f[3] ? "a" : "div"; return "<" + t + ' class="door"' + (f[3] ? ' href="' + f[3] + '.html" aria-label="Open the ' + f[0] + " dashboard: " + CH.n(n) + " activities, " + CH.pct(n, tot) + ' of all"' : "") + '><span class="door__n"><i class="key" style="--k:var(' + f[1] + ')"></i>' + f[0] + (f[3] ? SM.icon("arrow") : "") + '</span><span class="door__v"><b>' + CH.n(n) + "</b>" + CH.delta({ n: n - cnt(prev, isF(f[0])) }) + '</span><span class="door__s">' + CH.pct(n, tot) + " of all activities</span>" + (n && W.length > 2 ? '<div class="door__c" data-door="' + i + '"></div>' : "") + "</" + t + ">"; }).join("");
+    SM.$$("[data-door]").forEach(function (el) { var f = FEAT[+el.getAttribute("data-door")]; CH.spark(el, { data: W.map(function (r) { return r[f[2]]; }), color: f[1] }); });
+
+    // results
+    var visits = cnt(CUR, function (r) { return r.f !== "Campaigns"; }), dn = cnt(CUR, done), ns = cnt(CUR, miss), inv = tot - visits, bk = cnt(CUR, function (r) { return r.book; }), pi = cnt(prev, isF("Campaigns")), pb = cnt(prev, function (r) { return r.book; }), rate = inv ? Math.round(bk / inv * 100) : 0, pr = pi ? Math.round(pb / pi * 100) : 0;
+    var by = function (t) { var a = FEAT.map(function (f) { return [f[0].toLowerCase(), cnt(CUR, function (r) { return r.f === f[0] && t(r); })]; }).filter(function (y) { return y[1]; }).sort(function (y, z) { return z[1] - y[1]; }).slice(0, 2); return a.map(function (y) { return "<b>" + CH.n(y[1]) + "</b> " + y[0]; }).join(", ") + (a.length ? "" : "None in this selection"); };
+    CH.kpis("#kpis", [
+      { label: "Completed", value: dn, info: "Activities that finished as completed. Each feature decides what that means: an appointment with a summary, a drop-in that was served and closed, a workshop the student came to.", delta: { n: dn - cnt(prev, done), good: "up", vs: vs }, share: visits ? { pct: dn / visits * 100, text: "of all visits, without campaign invitations" } : null, color: "--st-good", track: "#edf9ef", note: "Most: " + by(done) },
+      { label: "No-shows", value: ns, info: "The student did not come and this was recorded. Activities cancelled ahead of time are not counted.", delta: { n: ns - cnt(prev, miss), good: "down", vs: vs }, share: visits ? { pct: ns / visits * 100, text: "of all visits, without campaign invitations" } : null, color: "--st-bad", track: "#fff1f1", note: "Most: " + by(miss) },
+      inv ? { label: "Conversion rate", value: rate + "%", info: "The share of invited students who booked an appointment from the campaign that invited them, rounded to a whole percent.", delta: pi ? { n: rate - pr, good: "up", vs: vs, fmt: function (y) { return y + " pts"; } } : null, share: { pct: rate, text: "of invited students booked" }, color: "--c3", track: "#fdf0f7", note: "<b>" + CH.n(bk) + "</b> booked, <b>" + CH.n(inv) + "</b> invited by campaigns" } : { label: "Conversion rate", value: "–", info: "The share of invited students who booked an appointment from the campaign that invited them.", note: "No campaign invitations in this selection" }]);
+
+    // departments, advisors
+    var D = group(CUR, function (r) { return r.dept; }), Q5 = ["--q6", "--q5", "--q4", "--q3", "--q2"], D5 = D.length > 5 ? D.slice(0, 4).concat({ name: "Other (" + (D.length - 4) + ")", value: D.slice(4).reduce(function (a, r) { return a + r.value; }, 0) }) : D;
+    CH.chart("#dept", { frame: 200, head: ["Department", "Activities", "Share"], rows: D.map(function (r) { return [r.name, r.value, CH.pct(r.value, tot)]; }), draw: function (el) { CH.donut(el, { data: D5.map(function (r, i) { return Object.assign({ color: Q5[i] }, r); }), unit: U, label: D5[0].name.length > 28 ? "Largest department" : D5[0].name, height: innerWidth > 1200 ? 208 : 176 }); } });
+    var A = group(CUR.filter(function (r) { return r.adv; }), function (r) { return r.adv; }), no = cnt(CUR, function (r) { return !r.adv; }), NO = no ? [{ name: "No advisor", value: no, rest: 1 }] : [];
+    function shortA(t) { return A.length > t + 1 ? A.slice(0, t).concat({ name: "Other (" + (A.length - t) + ")", rest: 1, value: A.slice(t).reduce(function (s, r) { return s + r.value; }, 0) }) : A; }
+    CH.chart("#advisor", { frame: 336, head: ["Advisor", "Activities", "Share"], rows: A.concat(NO).map(function (r) { return [r.name, r.value, CH.pct(r.value, tot)]; }), draw: function (el, big) { CH.unmount(el); /* a shorter list than before breaks the row labels of CH.bars */ CH.bars(el, { data: shortA(big ? 14 : 5).concat(NO), unit: U, share: 1, sort: 0, top: 99 }); } });
+    if (SM.state === "error-chart") CH.state("#dept", "error");
+  }
+
+  // ---- records ----
+  var TONE = { Completed: "b-success", Attended: "b-success", Upcoming: "", Registered: "", Sent: "b-success", Past: "b-neutral", Pending: "b-neutral", Removed: "b-amber", Skipped: "b-amber", Cancelled: "b-amber", "No-show": "b-danger", "Not sent": "b-danger", Abandoned: "b-danger", "Organizer no-show": "b-violet", Redirected: "", Waiting: "b-neutral", Paused: "b-neutral", "In progress": "b-neutral" }, KEY = {}; FEAT.forEach(function (f) { KEY[f[0]] = f[1]; });
+  var time = function (t) { return t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }, two = function (a, b) { return '<span class="two"><span>' + a + '</span><span class="t2">' + b + "</span></span>"; }, dash = function (s) { return s ? esc(s) : '<span class="muted">–</span>'; };
+  function C(h, w, f, sort, x) { return Object.assign({ h: h, w: w, cell: f, sort: sort, on: true }, x); }
+  var COLS = [C("Student", "18%", function (r) { return '<span class="two"><a class="t1" href="../advisor/st-overview.html">' + esc(r.s.n) + '</a><span class="t2 num">' + r.s.id + "</span></span>"; }, function (r) { return r.s.n; }, { lock: 1 }), C("Feature", "15%", function (r) { return '<span style="display:inline-flex;align-items:center;gap:8px"><i class="key" style="--k:var(' + KEY[r.f] + ')"></i>' + r.f + "</span>"; }, function (r) { return r.f; }), C("Department", "16%", function (r) { return esc(nm(r.dept)); }), C("Campus", "12%", function (r) { return dash(r.campus); }), C("Advisor", "15%", function (r) { return dash(nm(r.adv)); }), C("Status", "12%", function (r) { return '<span class="badge ' + TONE[r.status] + '">' + r.status + "</span>"; }, function (r) { return r.status; }, { top: true }), C("Date", "12%", function (r) { return two(CH.d(r.at), time(r.at)); }, function (r) { return +r.at; })];
+  var O = { el: "#rows", foot: "#pager", size: 25, sort: ["Date", -1], none: "No activity matches these filters", empty: "No activity matches these filters", rows: function () { return CUR; }, cols: [], acts: function (r) { return r.f === "Appointments" ? '<a class="btn btn--tint" href="../advisor/sch-appointment.html" aria-label="View the appointment of ' + esc(r.s.n) + '">View</a>' : r.f === "Campaigns" ? '<a class="btn btn--tint" href="../advisor/sch-campaign.html" aria-label="View the campaign ' + esc(r.camp) + '">View</a>' : ""; }, actsW: "88px" }, list = SM.list(O);
+  function recs(keep) { O.cols = COLS.filter(function (c) { return c.on; }); $("#rows").className = "wide"; if (!keep) list.page = 1; list.draw(); }
+  CH.columnsMenu("#cols", COLS, function () { recs(true); }); $("#cols .btn").setAttribute("aria-label", "Columns");
+
+  function show(k) { view = k; SM.$$(".abar [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === k)); }); draw(); }
+  document.addEventListener("tab", function (e) { if (e.target.closest(".abar")) show(e.detail); });
+  SM.onState(function (k) {
+    F.reset(); COLS.forEach(function (c) { c.on = true; }); SM.$$("#cols [data-col]").forEach(function (i) { i.checked = true; }); list.size = 25; list.sort = ["Date", -1];
+    if (k === "filtered") { F.set("dept", [AA]); F.set("feat", ["Appointments", "Drop-ins", "Campaigns"]); F.set("campus", ["Main campus"]); }
+    if (k === "partial") { F.v.to = new Date(2026, 11, 9); F.set("student", ""); }
+    show(k === "records" ? "records" : "charts");
+    if (k === "date") setTimeout(function () { $("[data-frange]").click(); }, 50);
+    if (k === "expanded") setTimeout(function () { $("#weekly [data-chx]").click(); }, 100);
+  });
+})();

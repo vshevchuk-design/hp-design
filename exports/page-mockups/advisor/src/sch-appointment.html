@@ -1,0 +1,355 @@
+@@meta
+{ "title": "Appointment", "back": ["sch-appointments", "Back to Appointments"], "tab": "sch-appointments", "states": [["default","Upcoming"],["checked-in","Checked in"],["progress","In progress"],["past","Past"],["completed","Completed"],["no-show","No-show"],["cancelled","Cancelled"],["online","Online, ended"],["online-pulled","Online, attendance read"],["participants","Confirm participants"],["no-link","Online, no link"],["group","Group"],["bare","No intake, no confirmations"],["complete","Mark complete"],["edit","Edit summary"],["mark-noshow","Mark no-show"],["reschedule","Reschedule"],["reschedule-none","Reschedule, no times"],["undo","Undo complete"],["cancel","Cancel"],["remove","Remove from meeting"],["delete","Delete"],["loading","Loading"],["gone","No longer available"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff), Appointment details
+FOR: the advisor whose appointment it is
+PURPOSE: Everything about one appointment: who and when, what the student said beforehand, what came out of it, and the actions that fit its status.
+LOOKS LIKE: the live details (one long list of labels) regrouped: when, where and the next step on top; intake and outcome in the wide column; the student, the booking and the history beside it. The people are invented.
+URL: /arm/ui/scheduling/staff/appointments/<id>. No filters are kept. From the list the live page opens the same details in a side panel (sch-appointments.html).
+KNOWN BEFORE LOAD: the appointment's id, from the address.
+SEEN LIVE: the id in the brief (4064) is gone and shows only "no longer available". Four others were read: past, completed, no-show, cancelled. Not seen: upcoming, checked in, in progress, groups, series, online meetings, an intake with answers, the Mark complete form, Reschedule and every confirm window. They are drawn from the app's own texts and from ARM Admin's appointment mockup (sched-appointment.html). Nothing that saves was pressed.
+DATA:
+  - The appointment, its summary, attendance, history and intake: /scheduling/appointments/api/sessions/<id> (seen on the live page)
+  - The student's phone, email, program and level: /scheduling/appointments/api/students/<student ID>/profile (seen)
+  - Reasons for cancelling and deleting: /scheduling/appointments/api/cancel-reasons (seen)
+  - The outcome form, the open times and the online attendance report: OPEN QUESTIONS 1
+ACTIONS: mark started, complete, no-show; undo each; edit the summary; reschedule; cancel (one meeting or the series); delete; for a group remove this student; join the online meeting, read its attendance report and say who was who; write the session outcome; open the student's record; write an email.
+ITEMS:
+  - Status Badge: Upcoming violet; Checked in blue; In progress blue; Past amber; Completed tone="success"; No-show tone="danger"; Cancelled tone="neutral".
+  - Buttons by status. Upcoming: Mark started (primary), Reschedule. Checked in: the same. In progress and Past: Mark complete (primary); Past also Reschedule. No-show and Cancelled: Mark complete (outline). Completed: Edit summary (outline). Everything else that fits the status is in More actions; what doesn't fit is not shown (the live page shows it disabled).
+  - Intake answer: the question as its label, the answer under it. Yes/no questions say "Yes" or "No"; a rating "4 of 5"; files as links; not answered: "No answer".
+  - History line: what happened, when, by whom; a cancellation, no-show or deletion with its reason.
+  - Program: career, program, plan, one line per plan. "As of <booking date>" and "Unchanged since booking", or the present one under "Current" when it has changed.
+OPEN QUESTIONS:
+  1. Where the outcome form, the open times for Reschedule and the online attendance come from.
+  2. The outcome form is set up per service. Only one question was seen ("Session outcome and next steps"). Which other kinds of questions can it have?
+  3. "Session outcome" and the "Summary" written when completing are two different things that sound alike, and a service can have both. Can they be one?
+  4. Until when a summary can be edited (the app knows "editable until"), and what is shown after that.
+  5. Prior no-shows are counted in the last 90 days. Is the number the same for every institution?
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the top card and the two columns -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the appointment"><div class="skel"><div class="skel__row"><span style="width:28%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:24%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:44%"></span><span style="width:24%"></span></div></div></section>
+  <!-- state: "No longer available": deleted, or the person may not see it -->
+  <!-- ui-next: ErrorState | title "This appointment is no longer available", message "It may have been deleted, or you don't have access to it."; instead of "Try again" an AnchorButton variant="outline" "Back to Appointments" -->
+  <section class="card" data-show="gone"><div class="errst"><p class="errst__t">This appointment is no longer available</p><p class="errst__m">It may have been deleted, or you don't have access to it.</p><a class="btn" href="sch-appointments.html">Back to Appointments</a></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this appointment", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this appointment</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div class="apage" data-hide="loading gone error-loading">
+  <!-- ui-next: Card + DetailHeader | Avatar, the student's name as Text as="h2" and a link to the student's record, "ID 10051877", StatusBadge; buttons on the right -->
+  <!-- ui-next: Button | the next step variant="primary", others variant="outline"; which ones: ITEMS -->
+  <!-- action: Mark started works at once: the status becomes In progress, toast variant="success" "<student> is with you now". Mark complete, Edit summary and Reschedule open their Sheet. Failed: toast variant="destructive" "Couldn't save the change. Try again." -->
+  <!-- ui-next: DropdownMenu | trigger IconButton variant="outline", more icon, aria-label "More actions for <student>": what else fits the status; Cancel and Delete red, after a line; a group also "Remove from meeting" -->
+  <!-- rule: Undo start and Undo no-show work at once, with a toast. No-show, Undo complete, Cancel, Remove and Delete ask first. After Delete: back to Appointments with toast "Appointment deleted" -->
+  <!-- phone: the buttons go under the student, sharing the width; More actions stays at the end of the row -->
+  <section class="card" aria-labelledby="h-n"><div class="ahead" id="head"></div>
+    <!-- ui-next: DefinitionList | three facts with icons: when and how long (with the time zone), service and department, place or way to meet -->
+    <!-- rule: phone meeting: "Phone call" and the number to call. Online: "Online meeting" -->
+    <!-- ui-next: AnchorButton | variant="outline", size="sm", "Join meeting": opens the online meeting in a new tab. Only online, while the appointment is still open -->
+    <!-- phone: the facts go under each other; tablet: they stay side by side -->
+    <ul class="afacts" id="facts"></ul></section>
+
+  <!-- ui-next: Alert | tone="warning", title "No link for this online meeting", detail "Check your online meeting setup in Settings, or ask an administrator." with a link to Settings (calendar sync) -->
+  <!-- state: "Online, no link" -->
+  <div class="alert alert--warn" data-show="no-link"><i data-ic="warn"></i><div><p><b>No link for this online meeting.</b></p><p>Check your online meeting setup in <a href="../settings/calendar-sync.html">Settings</a>, or ask an administrator.</p></div></div>
+  <!-- ui-next: Alert | tone="info", title "Group session with 3 other students", detail "This page is about this student only. Remove from meeting takes just them out; Cancel meeting cancels it for everyone." -->
+  <!-- state: "Group". Tells apart "Remove from meeting" (only this student) and "Cancel meeting" (everyone) -->
+  <div class="alert" data-show="group remove"><i data-ic="info"></i><div><p><b>Group session with 3 other students.</b></p><p>This page is about this student only. Remove from meeting takes just them out; Cancel meeting cancels it for everyone.</p></div></div>
+
+  <div class="agrid">
+    <div class="stack">
+      <!-- ui-next: Card | title Text as="h3" "Online attendance" -->
+      <!-- state: an online appointment whose time is over -->
+      <!-- ui-next: Button | variant="outline", size="base", "Read attendance" (live: "Pull attendance"); "Reading…" and disabled while it works -->
+      <!-- action: reads the meeting's report and marks the students who were there. Results, shown as an Alert in this card:
+           found: tone="success" "Priya was in the meeting from 11:02 to 11:31 AM" (when the service asks for notes: "Attendance is recorded when you mark it complete; the times are filled in")
+           not found: tone="warning" "Priya wasn't found in the meeting", "If you met somewhere else, mark it yourself."
+           someone unknown: tone="warning" "1 person couldn't be matched to a student", Button "Confirm who it was"
+           no report yet: tone="info" "There is no report yet. It appears a few minutes after the meeting ends."
+           already recorded: tone="info" "Attendance was already recorded and is unchanged." -->
+      <section class="card" data-show="online online-pulled participants" aria-labelledby="t-at"><div class="scard__head"><div><h3 id="t-at">Online attendance</h3><p class="t2">Reads the meeting's report and records who was there.</p></div><button class="btn" type="button" id="pull">Read attendance</button></div><div class="cbody" id="pulled"></div></section>
+
+      <!-- ui-next: Card | title Text as="h3" "Summary", on the right "Saved Dec 9, 11:34 AM · editable until Dec 16" -->
+      <!-- state: Completed, or any status with a saved summary -->
+      <!-- ui-next: HtmlContent | the notes; under them DefinitionList: Outcome, Topics (PillList), Files (links). "you can edit it until" only when there is a limit (OPEN QUESTIONS 4) -->
+      <!-- rule: empty parts are not shown. No notes at all: "No summary yet" -->
+      <section class="card" id="sumcard" aria-labelledby="t-su"><div class="scard__head"><div><h3 id="t-su">Summary</h3><p class="t2"><span id="s-at"></span> · you can edit it until Dec 16</p></div></div><div class="cbody"><p>We compared the two degree maps. Next step: meet the Psychology advisor before registration opens on Jan 11.</p><dl class="adl"><dt>Outcome</dt><dd>Education plan updated</dd><dt>Topics</dt><dd><span class="tags"><span class="badge b-neutral">Degree requirements</span><span class="badge b-neutral">Changing majors</span></span></dd><dt>Files</dt><dd><a href="#" data-toast="Downloads the file">Degree map comparison.pdf</a></dd></dl></div></section>
+
+      <!-- ui-next: Card | title Text as="h3" "Session outcome", Badge "Not filled in" tone="neutral" or "Filled in" tone="success" -->
+      <!-- state: from the moment the session has started; only when the service has an outcome form -->
+      <!-- ui-next: Field + TextArea | "Session outcome and next steps"; the form's questions are set up per service (OPEN QUESTIONS 2) -->
+      <!-- rule: the question seen live is not required. A required one has the red * and its message: text "Enter your answer.", choice "Choose an answer." Some services must have them answered before the session can be completed; then Text under the title "Fill this in before you mark the appointment complete." -->
+      <!-- rule: locked by the service's rules: the answers as plain text, "This can no longer be edited.", no button -->
+      <!-- ui-next: Button | variant="outline", "Save outcome"; always active; "Saving…" while it saves -->
+      <!-- action: saves only this card. Worked: toast variant="success" "Outcome saved", the Badge changes. Failed: the text stays, toast variant="destructive" "Couldn't save the outcome. Try again." -->
+      <!-- state: the form can't be loaded: ErrorState title "Couldn't load the outcome form", message "Try again in a moment.", onRetry: fetches it again -->
+      <section class="card" id="outcard" aria-labelledby="t-ou"><div class="scard__head"><div><h3 id="t-ou">Session outcome</h3><p class="t2">For staff. Record what came out of this session.</p></div><span class="badge b-neutral" id="o-b">Not filled in</span></div><div class="cbody"><div class="field" id="o-f"><label for="o-t">Session outcome and next steps</label><div class="tf"><textarea id="o-t"></textarea></div></div><div><button class="btn" type="button" id="o-go">Save outcome</button></div></div></section>
+
+      <!-- ui-next: Card | title Text as="h3" "Intake", under it "Sent Dec 3, 8:49 AM" -->
+      <!-- ui-next: DefinitionList | question above, answer under it; ITEMS -->
+      <!-- ui-next: EmptyState | "No intake form for this appointment"; a form without answers: "No answers yet" -->
+      <!-- state: while it loads SkeletonLine rows -->
+      <section class="card" aria-labelledby="t-in"><div class="scard__head"><div><h3 id="t-in">Intake</h3><p class="t2" data-hide="bare">Answers from the student, sent <span data-bk></span>, 8:49 AM</p></div></div>
+        <div data-show="bare" class="empty"><span>No intake form for this appointment</span></div>
+        <dl class="qa cbody" data-hide="bare"><div><dt>What would you like to talk about?</dt><dd>I'd like to move from Biology to Psychology and still graduate in spring 2028. Which of my science credits would count?</dd></div><div><dt>Have you met with an advisor about this before?</dt><dd>No</dd></div><div><dt>How sure are you about the change?</dt><dd>4 of 5</dd></div><div><dt>Anything to share before we meet?</dt><dd><a href="#" data-toast="Downloads the file">Unofficial transcript.pdf</a></dd></div></dl></section>
+    </div>
+
+    <div class="stack">
+      <!-- ui-next: Card | title Text as="h3" "Student" -->
+      <!-- ui-next: DefinitionList | Program, Level, Phone, Email (a mailto link), Prior no-shows -->
+      <!-- rule: Prior no-shows only when there are any: "2 in the last 90 days". A field without a value is not shown -->
+      <!-- ui-next: Alert | tone="warning", title "This student doesn't get confirmations", detail "There is no Google email on file, so no confirmations or calendar invites are sent." The word Google is the calendar the institution uses. The student can still have another email, shown in Email -->
+      <!-- state: "No intake, no confirmations" -->
+      <section class="card" aria-labelledby="t-st"><div class="scard__head"><h3 id="t-st">Student</h3></div><div class="cbody"><div class="alert alert--warn" data-show="bare"><i data-ic="warn"></i><div><p><b>This student doesn't get confirmations.</b></p><p>There is no Google email on file, so no confirmations or calendar invites are sent.</p></div></div>
+        <dl class="adl"><dt>Program</dt><dd>Undergraduate, Biology BS<span class="t2">As of <span data-bk></span>. Unchanged since booking</span></dd><dt>Level</dt><dd>Junior</dd><dt>Phone</dt><dd>(555) 010-0177</dd><dt>Email</dt><dd id="mail"></dd><dt data-show="past no-show mark-noshow">Prior no-shows</dt><dd data-show="past no-show mark-noshow">2 in the last 90 days</dd></dl></div></section>
+
+      <!-- ui-next: Card | title Text as="h3" "Booking" -->
+      <!-- ui-next: DefinitionList | Advisor, Scheduled by, Covering for, Limit overridden, Attendance -->
+      <!-- rule: Scheduled by: "The student", or "<staff> for <student>". Covering for: only when this advisor stands in for another. Limit overridden: who allowed it and why, only when it happened. Attendance: "Checked in 10:10 AM, started 10:22 AM, ended 10:51 AM (29 min)", only what is known; from an online report also "From the online meeting" -->
+      <section class="card" aria-labelledby="t-bo"><div class="scard__head"><h3 id="t-bo">Booking</h3></div><div class="cbody"><dl class="adl" id="book"></dl></div></section>
+
+      <!-- ui-next: Card | title Text as="h3" "History", newest at the bottom, as on the live page -->
+      <!-- ui-next: DefinitionList | what happened, when and by whom -->
+      <section class="card" aria-labelledby="t-hi"><div class="scard__head"><h3 id="t-hi">History</h3></div><div class="cbody"><dl class="adl" id="hist"></dl></div></section>
+    </div>
+  </div>
+  </div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Who was in the meeting?", under it "Some people joined without signing in to a school account. Say who each one was, so their attendance counts." -->
+  <!-- state: after "Confirm who it was" -->
+  <!-- ui-next: SelectField | one per unknown person, the label is the name they used; choices: the students of this appointment and "Not a student on this appointment" -->
+  <!-- rule: "Choose who this was." A person who can't be matched to any student has no field, only Text "Can't be matched to a student" -->
+  <!-- ui-next: Button | variant="primary", "Confirm" -->
+  <!-- action: records their attendance and closes: toast variant="success" "Attendance recorded". Failed: the window stays, toast variant="destructive" "Couldn't save. Try again." -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="who" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="w-t"><div><h2 id="w-t">Who was in the meeting?</h2><p class="t2">Some people joined without signing in to a school account. Say who each one was, so their attendance counts.</p></div><div class="field" id="w-1"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="w-go">Confirm</button></div></div></div>
+
+  <!-- ===== PANELS AND WINDOWS: the same on Today, Appointments and Appointment details; build them once ===== -->
+  <!-- ui-next: Sheet | 720px, title Text as="h2" "Mark complete", or "Edit summary" for a completed appointment; under it "<student> · <service>" -->
+  <!-- state: after "Mark complete", "Complete" or "Edit summary" -->
+  <!-- rule: closing with changes asks first: "Discard your notes?" -->
+  <!-- phone: covers the whole screen, fields under each other -->
+  <div class="sheet" id="comp" hidden><div class="scrim" data-x></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="c-t"><div class="sheet__head"><div><h2 id="c-t">Mark complete</h2><p class="t2" id="c-sub"></p></div><button class="iconbtn" type="button" data-x aria-label="Close"><i data-ic="x"></i></button></div><div class="sheet__body">
+      <!-- ui-next: Alert | tone="warning", only before the start time: "This appointment hasn't started yet", "Mark it complete only if it already took place." -->
+      <div class="alert alert--warn" id="c-early"><i data-ic="warn"></i><div><p><b>This appointment hasn't started yet.</b></p><p>Mark it complete only if it already took place.</p></div></div>
+      <!-- ui-next: DateTimeField | "Actual start" and "Actual end", both required, filled in from check-in and the booked time; hint "This records a 30-minute meeting." -->
+      <!-- rule: "Choose the start.", "Choose the end.", "The end must be after the start." Not shown in "Edit summary" -->
+      <div class="field" id="c-times"><div class="g2 keep1"><div class="field"><label for="c-s">Actual start<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="datetime-local" id="c-s" /></div></div><div class="field"><label for="c-e">Actual end<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="datetime-local" id="c-e" /></div></div></div><p class="hint" id="c-len"></p></div>
+      <!-- ui-next: none | needs a new component: rich text editor — bold, italic, lists; label "Notes" (the same one as in ARM Admin, sched-appointment.html) -->
+      <!-- rule: required only when the service asks for notes: "Write a few words about the meeting." -->
+      <div class="field"><label for="c-n">Notes <span class="opt-t">(optional)</span></label><div class="rte"><div class="rbar" role="toolbar" aria-label="Text style"><button type="button" aria-label="Bold">B</button><button type="button" aria-label="Italic"><em>I</em></button><button type="button" aria-label="Bulleted list">•</button><button type="button" aria-label="Numbered list">1.</button></div><div class="tf"><textarea id="c-n" placeholder="What did you discuss? What are the next steps?"></textarea></div></div><p class="hint">The student sees the notes, topics and files once the appointment is complete.</p></div>
+      <!-- ui-next: SelectField | label "Outcome", optional; the outcomes set up for the service -->
+      <!-- rule: hidden when the service has no outcomes -->
+      <div class="field" id="c-out"></div>
+      <!-- ui-next: CheckboxGroup | label "Topics", the service's topics -->
+      <!-- rule: hidden when the service has none; when the service requires them: "Choose at least one topic." -->
+      <div class="field" role="group" aria-labelledby="ct-l"><span class="lbl" id="ct-l">Topics <span class="opt-t">(optional)</span></span><div class="g2"><label class="crow"><input type="checkbox" /><span>Degree requirements</span></label><label class="crow"><input type="checkbox" /><span>Changing majors</span></label><label class="crow"><input type="checkbox" /><span>Registration</span></label><label class="crow"><input type="checkbox" /><span>Career exploration</span></label></div></div>
+      <!-- ui-next: none | needs a new component: file picker — label "Files", Button variant="outline", size="sm" "Add files", then each file with its name and an x, aria-label "Remove <file>" -->
+      <!-- action: opens the computer's file window. While a file uploads its row says "Uploading…" -->
+      <div class="field" role="group" aria-labelledby="cf-l"><span class="lbl" id="cf-l">Files <span class="opt-t">(optional)</span></span><div class="filesrow"><button class="btn btn--sm" type="button" id="c-file"><i data-ic="attach"></i>Add files</button></div></div>
+    </div><div class="sheet__foot end">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the panel; nothing is saved -->
+      <button class="btn" type="button" data-x>Cancel</button>
+      <!-- ui-next: Button | variant="primary", "Mark complete" or "Save summary"; "Saving…" and disabled while it saves -->
+      <!-- action: checks the fields, saves the times and the summary, and sets the status to Completed. Worked: closes, toast variant="success" "Appointment marked complete" ("Summary saved"). Failed: the panel stays with the entries, toast variant="destructive" "Couldn't save. Your notes are still here." -->
+      <button class="btn btn--primary" type="button" id="c-go">Mark complete</button></div></aside></div>
+
+  <!-- ui-next: Sheet | 560px, title Text as="h2" "Reschedule appointment", under it "<student> · now <day, time> with <advisor>" -->
+  <!-- state: after "Reschedule" -->
+  <!-- data: open times for this service in the next 14 days. While loading: SkeletonLine rows. Failed: ErrorState title "Couldn't load the open times", message "The appointment has not changed.", onRetry: fetches them again. None: EmptyState "No open times for this service in the next 14 days", without the Reschedule button -->
+  <!-- ui-next: ChipSelect | the days with open times: weekday, date, "9 times"; below it a second ChipSelect with the start times of that day -->
+  <!-- ui-next: Text | after a time is chosen: "The student gets a calendar invite with the new time." -->
+  <!-- phone: covers the whole screen; the days scroll sideways -->
+  <div class="sheet" id="res" hidden><div class="scrim" data-close></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="r-t"><div class="sheet__head"><div><h2 id="r-t">Reschedule appointment</h2><p class="t2" id="r-sub"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body" id="r-body"></div>
+    <div class="sheet__foot end">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the panel; the appointment stays as it was -->
+      <button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; "Rescheduling…" and disabled while it saves -->
+      <!-- action: moves the appointment. Worked: closes, toast variant="success" "Appointment moved to Thu, Dec 10, 10:30 AM". Failed: toast variant="destructive" "Couldn't reschedule. Choose another time." -->
+      <!-- rule: no time chosen: InlineAlert tone="error" "Choose a time." under the times -->
+      <button class="btn btn--primary" type="button" id="r-go">Reschedule</button></div></aside></div>
+
+  <!-- ui-next: ConfirmDialog | one per question, always with a button that keeps things as they are on the left -->
+  <!-- state: No-show: "Mark <student> as a no-show?", "The student is told they missed the appointment, with the reason you give here.", TextArea "Reason", required: "Write a reason."; "Keep appointment" / "Mark no-show" -->
+  <!-- state: Undo complete: the text below the title says what changes; "Keep as completed" / "Undo complete" -->
+  <!-- state: Cancel: SelectField "Reason for cancelling", required: "Choose a reason."; "Keep appointment" / "Cancel appointment". One meeting of a series: first RadioGroupField "Cancel": "Only this meeting", "This and all remaining meetings"; the red button then says "Cancel meeting" or "Cancel series" -->
+  <!-- state: Delete: SelectField "Reason for deleting", required: "Choose a reason."; "Keep appointment" / "Delete appointment" -->
+  <!-- data: the reasons for Cancel and Delete are lists set up by the institution (/scheduling/appointments/api/cancel-reasons); the ones here are samples -->
+  <!-- action: the right button does it and closes the window, with a toast variant="success": "Marked as a no-show", "Appointment is no longer complete", "Appointment cancelled", "Meeting cancelled", "Series cancelled", "Appointment deleted". Failed: the window stays, toast variant="destructive" "Couldn't save the change. Try again." -->
+  <!-- phone: 16px from the screen edges; the two buttons share the row, or stack when they don't fit -->
+  <div class="dlg" id="ask" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="k-t" aria-describedby="k-p"><h2 id="k-t"></h2><p id="k-p"></p><div id="k-f" class="form"></div><div class="dlg__foot"><button class="btn" type="button" data-close id="k-no"></button><button class="btn" type="button" id="k-yes"></button></div></div></div>
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts p.err { color: var(--danger-text); padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.b-blue { background: var(--primary-tint); color: var(--primary-text); }
+.panel, .panel .tablewrap { overflow: visible; }
+.mi .two, .mi .two > * { white-space: normal; } .mi--danger .t2 { color: var(--text-2); } .menu .mi { align-items: flex-start; } a.mi, a.mi:hover { color: var(--text); text-decoration: none; }
+.sheet__head > div:not(.person) { flex: 1; min-width: 0; } .sheet__foot { flex-wrap: wrap; align-items: center; } .sheet__foot.end { justify-content: flex-end; } .sheet .select, .dlg .select { min-width: 0; } .sheet .iconbtn, .dlg .iconbtn { flex: none; }
+.sheet__panel { width: min(560px, 100%); } #comp .sheet__panel { width: min(720px, 100%); } .sheet__foot .menu { top: auto; bottom: calc(100% + 4px); }
+.opt-t { font-weight: 400; color: var(--text-2); } .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .form { display: flex; flex-direction: column; gap: 20px; } .form:empty { display: none; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.rte { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .rbar { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--border); } .rbar button { min-width: 32px; height: 32px; border: 0; border-radius: 4px; background: none; cursor: pointer; font-weight: 600; } .rbar button:hover { background: var(--neutral-hover); } .rbar button[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary-text); } .rte .tf { border: 0; border-radius: 0; }
+.file { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 12px; } .file .iconbtn { width: 24px; height: 24px; } .filesrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.days { flex: none; display: flex; gap: 8px; overflow-x: auto; margin: -4px; padding: 4px; } .dayb { flex: 1 0 64px; padding: 8px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; } .dayb small, .dayb span { font-size: 12px; line-height: 16px; color: var(--text-2); } .dayb small { font-weight: 600; } .dayb b { font-size: 18px; line-height: 24px; } .dayb:hover, .timeb:hover { background: var(--neutral-hover); } .dayb[aria-pressed="true"], .timeb[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; } .dayb[aria-pressed="true"] * { color: #fff; }
+.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; } .timeb { height: 40px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+.sheet__body h3 { font-size: 14px; font-weight: 600; }
+.person .two { white-space: nowrap; }
+.rowacts .iconbtn { flex: none; width: 32px; height: 32px; } .rowacts .menu { text-align: left; }
+@media (max-width: 1023px) { .mcards td.mc-full .rowacts { display: flex; width: 100%; } .mcards td.mc-full .rowacts > .btn { width: auto; } .mcards td[data-label] { overflow: visible; } }
+@media (max-width: 767px) { .g2.keep1 { grid-template-columns: 1fr; } .sheet__head, .sheet__body, .sheet__foot { padding: 16px; } .sheet__foot .btn { flex: 1 1 auto; } .dlg__foot { flex-wrap: wrap; } .dlg__foot .btn { flex: 1 1 auto; } .mcards td.mc-full .rowacts > .btn { flex: 1; } }
+@media (max-width: 1023px) { .mcards td.wh .two { flex-direction: row; align-items: baseline; gap: 4px; } .mcards td.wh .t2::before { content: "· "; } .mcards td.who .two { flex-direction: column !important; align-items: flex-start; gap: 0; } .mcards td.who .two .t2::before { content: "" !important; } .mcards td.who .t1 { font-size: 14px !important; line-height: 20px !important; } .mcards td.who .avatar { font-size: 12px !important; } }
+@media (max-width: 559px) { .mcards td.who { display: block; margin-top: 12px; margin-bottom: 4px; text-align: left; } .mcards td.who::before { display: none; } .mcards td.mc-full { margin-top: 12px; } }
+.apage { display: flex; flex-direction: column; gap: 24px; } .apage[hidden] { display: none; }
+.ahead { display: flex; align-items: center; gap: 16px 24px; padding: 24px; } .ahead .person { flex: 1; gap: 16px; } .ahead h2 { font-size: 20px; line-height: 28px; font-weight: 600; } .ahead h2 { overflow: visible; } .ahead h2 a { color: inherit; } .ahead .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; white-space: normal; overflow: visible; } .aacts { display: flex; gap: 8px; }
+.afacts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--border); } .afacts li { display: flex; gap: 12px; padding: 20px 24px; } .afacts li + li { border-left: 1px solid var(--border); } .afacts svg { color: var(--icon-2); } .afacts .btn svg { color: inherit; } .afacts .two { gap: 4px; align-items: flex-start; } .afacts .two > * { white-space: normal; } .afacts b { font-weight: 600; font-size: 16px; line-height: 20px; } .afacts .btn { margin-top: 8px; }
+.agrid { display: grid; grid-template-columns: minmax(0, 1fr) 376px; gap: 24px; align-items: start; }
+.card h3 { font-size: 16px; line-height: 24px; font-weight: 600; } .agrid .scard__head { padding: 20px 24px 16px; } .cbody { margin: 0; padding: 0 24px 24px; display: flex; flex-direction: column; gap: 16px; } .cbody:empty { display: none; } .agrid .card > .empty { border: 0; padding: 0 24px 24px; }
+.adl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px 16px; margin: 0; } .adl dt { color: var(--text-2); } .adl dd { margin: 0; overflow-wrap: anywhere; } .adl .t2 { display: block; }
+.qa { gap: 20px; } .qa dt { font-weight: 600; margin-bottom: 4px; } .qa dd { margin: 0; line-height: 20px; }
+@media (max-width: 1099px) { .agrid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 767px) { .apage, .agrid { gap: 16px; } .ahead { flex-wrap: wrap; padding: 16px; } .ahead .person { flex: 1 0 100%; } .aacts { width: 100%; } .aacts > .btn { flex: 1; } .afacts { grid-template-columns: 1fr; padding: 4px 0; } .afacts li { padding: 12px 16px; } .afacts li + li { border-left: 0; } .agrid .scard__head { padding: 16px; } .cbody { padding: 0 16px 16px; } .apage > .alert { margin: 0; } }
+@@script
+// shared by Today, Appointments and Appointment details: statuses, row menu, Mark complete, Reschedule, questions
+var SCH = (function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, S = { cur: null, after: function () {} }, dirty = false, yes = null, R = {}, edit = false;
+  Object.assign(SM_ICONS, { room: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z", video: "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z", phone: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z", attach: "M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5a2.5 2.5 0 0 1 5 0v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5a2.5 2.5 0 0 0 5 0V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z", file: "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" });
+  S.ST = { up: ["Upcoming", "b-violet"], "in": ["Checked in", "b-blue"], live: ["In progress", "b-blue"], past: ["Past", "b-amber"], done: ["Completed", "b-success"], no: ["No-show", "b-danger"], can: ["Cancelled", "b-neutral"] };
+  S.badge = function (k) { return '<span class="badge ' + S.ST[k][1] + '">' + S.ST[k][0] + "</span>"; };
+  S.hm = function (t) { var h = Math.floor(t / 60), m = t % 60; return (h % 12 || 12) + ":" + ("0" + m).slice(-2) + (h < 12 ? " AM" : " PM"); };
+  S.range = function (a) { var x = S.hm(a.t), y = S.hm(a.t + a.dur); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + "\u00a0–\u00a0" + y.replace(" ", "\u00a0"); };
+  S.av = function (n, c) { var p = n.split(" "), h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return '<span class="avatar ' + (c || "") + " av-" + ["blue", "green", "magenta", "teal", "violet"][h % 5] + '" aria-hidden="true">' + p[0][0] + p[p.length - 1][0] + "</span>"; };
+  S.day = function (off) { var d = new Date(2026, 11, 9 + off); return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()] + ", " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + " " + d.getDate() + (d.getFullYear() === 2026 ? "" : ", " + d.getFullYear()); };
+  // mockup-only: opens the details page on this appointment, in its status
+  S.href = function (a) { var v = /video/i.test(a.mode || a.loc || ""); return "sch-appointment.html#state=" + (a.grp && a.st === "up" ? "group" : { up: "default", "in": "checked-in", live: "progress", past: v ? "online" : "past", done: "completed", no: "no-show", can: "cancelled" }[a.st]) + "&a=" + encodeURIComponent(JSON.stringify({ who: a.who, sid: a.sid, svc: a.svc, off: a.off, t: a.t, dur: a.dur, grp: a.grp || 0, series: a.series || 0, arr: a.arr || 0, since: a.since || 0, loc: v ? "video" : /phone/i.test(a.mode || a.loc || "") ? "phone" : "room" })); };
+  S.items = function (a, view) { var k = a.st, L = [], add = function (x, l, h, d) { L.push([x, l, h, d]); };
+    if (view) add("open", "Open details");
+    if (k === "up" || k === "in") add("start", "Mark started", "The student is here but didn't check in");
+    if (k !== "done") add("complete", "Mark complete");
+    if (/up|in|live|past/.test(k)) add("noshow", "Mark no-show");
+    if (k === "live") add("undo-start", "Undo start", "The appointment stands and can be started again");
+    if (/^(up|in|past)$/.test(k)) add("resched", "Reschedule");
+    if (a.grp && k === "up") add("add", "Add student", "Fill another seat of this group");
+    if (k === "done") { add("edit", "Edit summary"); add("undo", "Undo complete", "Notes, outcome, topics and files are kept"); }
+    if (k === "no") add("undo-no", "Undo no-show");
+    if (/^(up|in)$/.test(k)) add("cancel", a.grp ? "Cancel meeting" : "Cancel appointment", "", 1);
+    if (k !== "done" && k !== "live") add("delete", "Delete appointment", "For an appointment entered by mistake", 1);
+    return L; };
+  S.menu = function (a, id, list) { return '<div class="menu" role="menu" id="' + id + '" hidden>' + list.map(function (x, i) { return (x[3] && i && !list[i - 1][3] ? '<div class="mi-sep"></div>' : "") + '<button class="mi' + (x[3] ? " mi--danger" : "") + '" role="menuitem" type="button" data-act="' + x[0] + '" data-id="' + a.id + '"><span class="two"><span>' + x[1] + "</span>" + (x[2] ? '<span class="t2">' + x[2] + "</span>" : "") + "</span></button>"; }).join("") + "</div>"; };
+  S.more = function (a, list, cls) { var id = "m-" + a.id; return '<span class="pos"><button class="iconbtn ' + (cls || "") + '" type="button" aria-label="More actions for ' + esc(a.who) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + SM.icon("more") + "</button>" + S.menu(a, id, list) + "</span>"; };
+  S.sel = function (box, id, label, ph, opts, val, req) { $("#" + box).innerHTML = '<span class="lbl" id="' + id + 'l">' + label + (req ? '<span class="req" aria-hidden="true">*</span>' : ' <span class="opt-t">(optional)</span>') + '</span><span class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span class="' + (val ? "" : "ph") + '">' + esc(val || ph) + "</span>" + SM.icon("chevD") + '</button><span class="listbox" role="listbox" id="' + id + '" hidden>' + opts.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === val) + '">' + esc(o) + "</button>"; }).join("") + "</span></span>"; };
+  S.er = function (box, m) { var f = $("#" + box), e = $(":scope > .err", f), s = $(".select, .tf", f); if (e) e.remove(); if (s && box !== "c-times") s.classList.toggle("is-invalid", !!m); if (m) f.insertAdjacentHTML("beforeend", '<p class="err" role="alert">' + SM.icon("err") + "<span>" + m + "</span></p>"); return !m; };
+  function bad(m) { if (SM.state !== "error-saving") return false; SM.toast(m || "Couldn't save the change. Try again.", true); return true; }
+  S.bad = bad;
+  S.ask = function (t, p, no, ok, red, fn, html) { $("#k-t").textContent = t; $("#k-p").textContent = p; $("#k-no").textContent = no; var y = $("#k-yes"); y.textContent = ok; y.className = "btn " + (red ? "btn--danger" : "btn--primary"); $("#k-f").innerHTML = html || ""; yes = fn; SM.open("ask"); };
+  function done(st, msg) { var a = S.cur; if (bad()) return; SM.close("ask"); if (st) a.st = st; S.after(st || "gone", a); SM.toast(msg); }
+  function reason(label) { S.sel("k-rs", "s-rs", label, "Choose a reason", /del/.test(label) ? ["Entered by mistake", "Entered twice", "Test entry"] : ["Student asked to cancel", "Advisor is away", "Booked by mistake", "Other"], "", 1); }
+  function hasReason() { return S.er("k-rs", $("#s-rsb .ph") ? "Choose a reason." : ""); }
+  S.act = function (k, a) {
+    S.cur = a; var n = a.who, RF = '<div class="field" id="k-rs"></div>';
+    if (k === "open") location.href = S.href(a);
+    else if (k === "complete" || k === "edit") S.comp(k === "edit");
+    else if (k === "resched") S.resc();
+    else if (k === "start") { if (bad()) return; a.st = "live"; a.since = 640; S.after("live", a); SM.toast(n + " is with you now"); }
+    else if (k === "undo-start") { if (bad()) return; a.st = "in"; S.after("in", a); SM.toast("The appointment is no longer in progress"); }
+    else if (k === "undo-no") { if (bad()) return; a.st = "past"; S.after("past", a); SM.toast("Appointment is no longer a no-show"); }
+    else if (k === "noshow") S.ask("Mark " + n + " as a no-show?", "The student is told they missed the appointment, with the reason you give here.", "Keep appointment", "Mark no-show", 1, function () { if (S.er("k-nr", $("#k-ta").value.trim() ? "" : "Write a reason.")) done("no", "Marked as a no-show"); }, '<div class="field" id="k-nr"><label for="k-ta">Reason<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="k-ta"></textarea></div></div>');
+    else if (k === "undo") S.ask("Undo complete?", "The appointment will show as Past, or as Upcoming if its time is still ahead. The notes, outcome, topics and files are kept for staff, but the student no longer sees them. The student is not told.", "Keep as completed", "Undo complete", 0, function () { done("past", "Appointment is no longer complete"); });
+    else if (k === "cancel" && a.series) { S.ask("Cancel this meeting or the whole series?", "This is a group meeting: all " + a.grp + " students are dropped and it is taken off the calendar.", "Keep meeting", "Cancel meeting", 1, function () { if (hasReason()) done("can", $('[name="k-s"][value="all"]').checked ? "Series cancelled" : "Meeting cancelled"); }, '<div class="field" role="radiogroup" aria-labelledby="k-r"><span class="lbl" id="k-r">Cancel</span><label class="crow"><input type="radio" name="k-s" checked /><span>Only this meeting, ' + S.day(a.off) + '</span></label><label class="crow"><input type="radio" name="k-s" value="all" /><span>This and all remaining meetings</span></label></div>' + RF); reason("Reason for cancelling"); }
+    else if (k === "cancel") { S.ask(a.grp ? "Cancel this meeting?" : "Cancel this appointment?", a.grp ? "This is a group meeting: all " + a.grp + " students are dropped and it is taken off the calendar." : n + ", " + S.day(a.off) + ", " + S.hm(a.t) + ". It will be cancelled and taken off the calendar.", a.grp ? "Keep meeting" : "Keep appointment", a.grp ? "Cancel meeting" : "Cancel appointment", 1, function () { if (hasReason()) done("can", a.grp ? "Meeting cancelled" : "Appointment cancelled"); }, RF); reason("Reason for cancelling"); }
+    else if (k === "delete") { S.ask("Delete this appointment?", "The appointment with " + n + " on " + S.day(a.off) + " will be removed from every list, calendar and report. It can't be restored. The student is not told.", "Keep appointment", "Delete appointment", 1, function () { if (hasReason()) done("", "Appointment deleted"); }, RF); reason("Reason for deleting"); }
+    else if (S.extra) S.extra(k, a);
+  };
+  function iso(a, m) { var d = new Date(2026, 11, 9 + a.off); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "T" + ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); }
+  function len() { var a = $("#c-s").value, b = $("#c-e").value, m = (new Date(b) - new Date(a)) / 6e4, x = !a ? "Choose the start." : !b ? "Choose the end." : m <= 0 ? "The end must be after the start." : ""; $("#c-len").textContent = x ? "" : "This records a " + (m === 60 ? "1-hour" : m + "-minute") + " meeting."; return S.er("c-times", x); }
+  S.comp = function (ed) { var a = S.cur; edit = !!ed; $("#c-t").textContent = ed ? "Edit summary" : "Mark complete"; $("#c-go").textContent = ed ? "Save summary" : "Mark complete"; $("#c-sub").textContent = a.who + " · " + a.svc; $("#c-times").hidden = !!ed; $("#c-early").hidden = !!ed || a.st === "live" || a.off < 0 || (a.off === 0 && a.t <= 640); $("#c-s").value = iso(a, a.since || a.t); $("#c-e").value = iso(a, a.st === "live" ? Math.max(640, (a.since || a.t) + 10) : a.t + a.dur); $("#c-n").value = ed ? "We compared the two degree maps. Next step: meet the Psychology advisor before registration opens on Jan 11." : ""; $$("#comp .file").forEach(function (f) { f.remove(); }); $$('#comp [type="checkbox"]').forEach(function (i, n) { i.checked = !!ed && n < 2; }); S.sel("c-out", "s-out", "Outcome", "Choose an outcome", ["Education plan updated", "Referred to another office", "Follow-up needed", "Question answered"], ed ? "Education plan updated" : ""); len(); dirty = false; SM.open("comp"); $("#comp .sheet__body").scrollTop = 0; };
+  $("#comp").addEventListener("input", function (e) { dirty = true; if (/^c-[se]$/.test(e.target.id)) len(); });
+  $("#c-file").addEventListener("click", function () { if (!$("#comp .file")) { this.insertAdjacentHTML("afterend", '<span class="file">Degree map comparison.pdf<button class="iconbtn" type="button" data-unfile aria-label="Remove Degree map comparison.pdf">' + SM.icon("x") + "</button></span>"); dirty = true; } });
+  $("#c-go").addEventListener("click", function () { if (!edit && !len()) return; if (bad("Couldn't save. Your notes are still here.")) return; dirty = false; SM.close("comp"); S.cur.st = "done"; S.after("done", S.cur); SM.toast(edit ? "Summary saved" : "Appointment marked complete"); });
+  function leave() { if (!dirty) { SM.close("comp"); return; } S.ask("Discard your notes?", "What you entered will be lost.", "Keep editing", "Discard", 1, function () { dirty = false; SM.close("ask"); SM.close("comp"); }); }
+  // reschedule
+  var DAYS = [["Thu", 10], ["Fri", 11], ["Mon", 14], ["Tue", 15], ["Wed", 16], ["Thu", 17], ["Fri", 18]];
+  function open(i) { var t = []; for (var m = 540; m < 1020; m += 30) if ((m / 30 + i * 2) % 5 > 1) t.push(m); return t; }
+  function res() { var b = $("#r-body"); $("#r-go").hidden = !!R.none; if (R.none) { b.innerHTML = '<div class="empty"><span>No open times for this service in the next 14 days</span></div>'; return; }
+    b.innerHTML = '<div class="days" role="group" aria-label="Day">' + DAYS.map(function (d, i) { return '<button class="dayb" type="button" data-rd="' + i + '" aria-pressed="' + (i === R.d) + '"><small>' + d[0] + "</small><b>" + d[1] + "</b><span>" + open(i).length + " times</span></button>"; }).join("") + '</div><div id="r-times"><h3>' + DAYS[R.d][0] + ", Dec " + DAYS[R.d][1] + ' <span class="opt-t">· Pacific Time</span></h3><div class="times" role="group" aria-label="Time">' + open(R.d).map(function (m) { return '<button class="timeb" type="button" data-rt="' + m + '" aria-pressed="' + (m === R.t) + '">' + S.hm(m) + "</button>"; }).join("") + "</div></div>" + (R.t ? "<p>The student gets a calendar invite with the new time.</p>" : ""); }
+  S.resc = function (none) { var a = S.cur; R = { d: 0, t: 0, none: none }; $("#r-sub").textContent = a.who + " · now " + S.day(a.off) + ", " + S.hm(a.t) + " with Dana Whitfield"; res(); SM.open("res"); };
+  $("#r-go").addEventListener("click", function () { if (!S.er("r-times", R.t ? "" : "Choose a time.")) return; if (bad("Couldn't reschedule. Choose another time.")) return; var a = S.cur; SM.close("res"); a.off = DAYS[R.d][1] - 9; a.t = R.t; a.st = "up"; S.after("up", a); SM.toast("Appointment moved to " + S.day(a.off) + ", " + S.hm(a.t)); });
+  $("#k-yes").addEventListener("click", function () { yes && yes(); });
+  $("#ask").addEventListener("change", function (e) { if (e.target.name === "k-s") $("#k-yes").textContent = e.target.value === "all" ? "Cancel series" : "Cancel meeting"; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#ask").hidden && !$("#comp").hidden && dirty) { e.stopImmediatePropagation(); leave(); } }, true);
+  document.addEventListener("pick", function (e) { if (e.target.id === "s-rs") S.er("k-rs", ""); if (e.target.id === "s-out") dirty = true; });
+  document.addEventListener("click", function (ev) { var t = ev.target, b;
+    if ((b = t.closest("[data-act]"))) { var a = S.find(b.getAttribute("data-id")); if (a) S.act(b.getAttribute("data-act"), a); }
+    else if (t.closest("[data-x]")) leave();
+    else if ((b = t.closest(".rbar button"))) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    else if ((b = t.closest("[data-unfile]"))) b.parentNode.remove();
+    else if ((b = t.closest("[data-rd]"))) { R.d = +b.getAttribute("data-rd"); R.t = 0; res(); } else if ((b = t.closest("[data-rt]"))) { R.t = +b.getAttribute("data-rt"); res(); } });
+  SM.onState(function () { dirty = false; $("#al-1").checked = true; $("#al-2").checked = false; $("#al-2").disabled = false; $("#al-e").hidden = true; });
+  return S;
+})();
+(function () {
+  var $ = SM.$, esc = SM.esc, a, mode, out, first, from = null;
+  try { from = JSON.parse(decodeURIComponent((location.hash.match(/&a=(.+)$/) || [])[1] || "null")); } catch (e) {} // mockup-only: the appointment clicked in a list
+  SCH.find = function () { return a; };
+  function dl(l) { return l.map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + x[1] + "</dd>"; }).join(""); }
+  function draw() {
+    first = a.who.split(" ")[0]; var k = a.st, it = SCH.items(a), prim = /^(up|in)$/.test(k) ? "start" : /live|past/.test(k) ? "complete" : "", B = [];
+    if (k === "no" || k === "can") B.push("complete"); if (k === "done") B.push("edit"); if (/^(up|in|past)$/.test(k)) B.push("resched");
+    var rest = it.filter(function (x) { return x[0] !== prim && B.indexOf(x[0]) < 0; }), lab = { start: "Mark started", complete: "Mark complete", edit: "Edit summary", resched: "Reschedule" };
+    if (a.grp && /up|in/.test(k)) rest.splice(rest.findIndex(function (x) { return x[3]; }), 0, ["remove", "Remove from meeting", "Only this student; the others stay"]);
+    $("#head").innerHTML = '<span class="person">' + SCH.av(a.who, "avatar--lg") + '<span class="two"><span class="nm"><h2 id="h-n"><a href="st-overview.html">' + esc(a.who) + "</a></h2>" + SCH.badge(k) + '</span><span class="t2">ID ' + a.sid + '</span></span></span><span class="aacts">' + B.map(function (b) { return '<button class="btn" type="button" data-act="' + b + '" data-id="x">' + lab[b] + "</button>"; }).join("") + (prim ? '<button class="btn btn--primary" type="button" data-act="' + prim + '" data-id="x">' + lab[prim] + "</button>" : "") + SCH.more(a, rest, "iconbtn--outline") + "</span>";
+    var on = mode === "video", F = [["cal", SCH.day(a.off) + ", <span style=\"white-space:nowrap\">" + SCH.range(a) + "</span>", a.dur + " minutes · Pacific Time"], ["task", a.svc, "Academic Advising"], on ? ["video", "Online meeting", ""] : a.loc === "phone" ? ["phone", "Phone call", "(555) 010-0177"] : ["room", "Student Center 214", "In person"]];
+    $("#facts").innerHTML = F.map(function (f, i) { return "<li>" + SM.icon(f[0]) + '<span class="two"><b>' + f[1] + "</b>" + (f[2] ? '<span class="t2">' + f[2] + "</span>" : "") + (i === 2 && on ? (SM.state === "no-link" ? '<span class="t2">No link yet</span>' : /up|in|live/.test(k) ? '<a class="btn btn--sm" href="#" data-join>' + SM.icon("open") + "Join meeting</a>" : '<span class="t2">Ended</span>') : "") + "</span></li>"; }).join("");
+    $("#sumcard").hidden = k !== "done"; $("#outcard").hidden = !/live|past|done|no/.test(k);
+    $("#o-b").textContent = out ? "Filled in" : "Not filled in"; $("#o-b").className = "badge " + (out ? "b-success" : "b-neutral");
+    var m = a.who.toLowerCase().replace(/ /g, ".") + "@example.edu"; $("#mail").innerHTML = '<a href="mailto:' + m + '">' + m + "</a>";
+    var h = SCH.hm, D = function (o) { return SCH.day(o).slice(5); }, end = D(a.off) + ", " + h(a.t + a.dur + 4), bk = D(a.off - 6) + ", 8:49 AM", arr = a.arr || a.t - 2; $("#s-at").textContent = "Saved " + end; SM.$$("[data-bk]").forEach(function (e) { e.textContent = D(a.off - 6); });
+    var at = { "in": "Checked in " + h(arr), live: "Checked in " + h(arr) + ", started " + h(a.since || a.t), done: "Checked in " + h(arr) + ", started " + h(a.t + 2) + ", ended " + h(a.t + a.dur + 1) + " (" + (a.dur - 1) + " min)" }[k];
+    $("#book").innerHTML = dl([["Advisor", "Dana Whitfield"], ["Scheduled by", SM.state === "bare" ? "Dana Whitfield for " + first : "The student"]].concat(SM.state === "bare" ? [["Covering for", "Marcus Oyelaran"], ["Limit overridden", "Appointment limit, allowed by Dana Whitfield"]] : [], at ? [["Attendance", at]] : []));
+    var H = [["Scheduled", bk + " by " + (SM.state === "bare" ? "Dana Whitfield" : a.who)]]; if (k === "done") H.push(["Completed", end + " by you"], ["Summary", end + " by you"]); if (k === "no") H.push(["No-show", D(a.off) + ", " + h(a.t + 20) + ' by you<span class="t2">Didn\'t arrive and didn\'t answer the phone</span>']); if (k === "can") H.push(["Cancelled", D(a.off - 1) + ", 9:34 AM by " + a.who + '<span class="t2">Student asked to cancel</span>']);
+    $("#hist").innerHTML = dl(H);
+  }
+  function pulled(p) { $("#pull").hidden = !!p; $("#pulled").innerHTML = !p ? "" : '<div class="alert alert--success" role="status">' + SM.icon("ok") + "<div><p><b>" + first + ' was in the meeting from ' + SCH.hm(a.t + 2).slice(0, -3) + ' to ' + SCH.hm(a.t + a.dur + 1) + '.</b></p><p>Attendance is recorded when you mark it complete. The times are filled in for you.</p></div></div><div class="alert alert--warn" id="w-al">' + SM.icon("warn") + '<div><p><b>1 person couldn\'t be matched to a student.</b></p><p style="margin-top:8px"><button class="btn btn--sm" type="button" data-who>Confirm who it was</button></p></div></div>'; }
+  function who() { SCH.sel("w-1", "s-w", "Who is “" + first.toLowerCase() + "’s iPad”?", "Choose a person", [a.who, "Not a student on this appointment"], "", 1); SM.open("who"); }
+  SCH.after = function (st) { if (st === "gone") { location.href = "sch-appointments.html"; return; } draw(); };
+  SCH.extra = function (k) {
+    if (k === "remove") SCH.ask("Remove " + a.who + "?", "The meeting goes ahead for the others.", "Keep in meeting", "Remove from meeting", 1, function () { if (!SCH.er("k-rs", $("#s-rmb .ph") ? "Choose a reason." : "")) return; if (SCH.bad()) return; SM.close("ask"); a.st = "can"; a.grp = 0; draw(); SM.toast(a.who + " removed from the meeting"); }, '<div class="field" id="k-rs"></div>');
+    if (k === "remove") SCH.sel("k-rs", "s-rm", "Reason for cancelling", "Choose a reason", ["Student asked to cancel", "Booked by mistake", "Other"], "", 1);
+    if (k === "add") location.href = "sch-appointments.html#state=add-student";
+  };
+  $("#o-go").addEventListener("click", function () { if (SCH.bad("Couldn't save the outcome. Try again.")) return; out = !!$("#o-t").value.trim(); draw(); SM.toast("Outcome saved"); });
+  $("#o-t").addEventListener("input", function () { SCH.er("o-f", ""); });
+  $("#w-go").addEventListener("click", function () { if (!SCH.er("w-1", $("#s-wb .ph") ? "Choose who this was." : "")) return; if (SCH.bad("Couldn't save. Try again.")) return; SM.close("who"); $("#w-al").remove(); SM.toast("Attendance recorded"); });
+  document.addEventListener("pick", function (e) { if (e.target.id === "s-w") SCH.er("w-1", ""); if (e.target.id === "s-rm") SCH.er("k-rs", ""); });
+  document.addEventListener("click", function (e) { if (e.target.closest("#pull")) { if (!SCH.bad("Couldn't read the attendance. Try again in a few minutes.")) pulled(1); } else if (e.target.closest("[data-who]")) who(); else if (e.target.closest("[data-join]")) { e.preventDefault(); SM.toast("Opens the online meeting in a new tab"); } else if (e.target.closest('.adl a[href="#"], .qa a[href="#"]')) e.preventDefault(); });
+  SM.onState(function (k) {
+    var grp = /^(group|remove)$/.test(k), on = /^(online|online-pulled|participants|no-link)$/.test(k);
+    a = { id: "x", off: 0, t: 660, dur: 30, who: grp ? "Grace Okafor" : "Priya Raman", sid: grp ? "10050464" : "10051877", svc: grp ? "Transfer planning" : "Change of major", st: { "checked-in": "in", progress: "live", past: "past", completed: "done", "no-show": "no", cancelled: "can", online: "past", "online-pulled": "past", participants: "past", complete: "live", edit: "done", undo: "done", "mark-noshow": "past", "error-saving": "past" }[k] || "up", grp: grp ? 4 : 0, series: grp ? 1 : 0, arr: 634, since: 640 };
+    if (/^(past|online|online-pulled|participants|mark-noshow|no-show|error-saving|completed|undo|edit)$/.test(k)) a.since = 0; if (grp) { a.t = 780; a.dur = 60; }
+    if (/^(completed|edit|undo)$/.test(k)) a.arr = 658; if (from) { Object.assign(a, from); if (a.loc === "video") on = true; from = null; }
+    mode = on ? "video" : "room"; out = /^(completed|edit|undo|no-show)$/.test(k); $("#o-t").value = out ? "Reviewed the change of major. Next step is the declaration form." : ""; SCH.er("o-f", "");
+    draw(); pulled(/^(online-pulled|participants)$/.test(k));
+    if (k === "participants") who(); if (k === "complete") SCH.act("complete", a); if (k === "edit") SCH.act("edit", a); if (k === "mark-noshow") SCH.act("noshow", a); if (/^reschedule/.test(k)) { SCH.cur = a; SCH.resc(k !== "reschedule"); } if (/^(undo|cancel|remove|delete)$/.test(k)) SCH.act(k, a);
+  });
+})();

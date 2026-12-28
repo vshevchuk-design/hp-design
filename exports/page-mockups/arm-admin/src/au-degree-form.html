@@ -1,0 +1,163 @@
+@@meta
+{ "title": "New degree audit rule", "back": ["au-degree-audit", "Back to Degree Audit"], "narrow": true,
+  "states": [["default","New"],["flag-open","New, choosing a flag"],["filled","New, filled in"],["tags","New, inserting a tag"],["outreach","New, type that sends messages"],["errors","New, errors"],["too-long","New, ID too long"],["edit","Edit"],["edit-unsaved","Edit, unsaved"],["leaving","Leaving unsaved"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Action Item Automation, New and edit degree audit rule
+FOR: administrators who create action items for many students at once
+PURPOSE: Says which off-track flag a rule looks for and which action item each flagged student gets.
+LOOKS LIKE: the current live form (same fields and choices) in three groups, like New run control. The empty new form, its career and type lists and the "About Policy" help were seen live. NOT SEEN, taken from the texts and queries of the live app: everything that appears after a choice (the registration, outreach and visibility notes, the tags) and the edit page. ARM's starting comments and the tags come from the server and are INVENTED here.
+URL: new /arm/ui/action-item-automation/degree-audit/new; edit /arm/ui/action-item-automation/degree-audit/<id>/edit. What is typed is not kept.
+KNOWN BEFORE LOAD: the signed-in user; the institution chosen in Preferences, which is the starting value of Institution.
+DATA, all from /arm/api/graphql:
+  - Flags, each with its label, starting comment, tags and whether it needs a registration period; the address of Process Monitor: DegreeAuditRuleFlags.
+  - Careers of the chosen institution: DegreeAuditRuleCareers.
+  - Active action item types of the chosen institution, each with whether students see it, whether it messages them, its due time and reminders: DegreeAuditRuleTypeOptions.
+  - The rule being edited: DegreeAuditRule. Saving: CreateDegreeAuditRule, UpdateDegreeAuditRule.
+ACTIONS: choose a flag, career, type and policy; insert a tag; create or save; cancel. When editing also: run the rule, open Process Monitor.
+ITEMS:
+  - Flag choice: its label. When chosen, the comment starts from its default and the hint under the comment ends with:
+    NotRegistered "Written once, listing every open term the student hasn't registered for."; BlockedByHold "Written once for each hold, one per line."; RecentDfw and CourseRepeats "Written once for each course, one per line."
+    needsRegistrationWindow is true: the registration note under the flag. In the sample only NotRegistered has it.
+  - Tag choice: its label; choosing puts its token in the comment.
+  - Action item type choice: its name. escalates overdue items = the type has a due time and reminders (assumed from the query); sends student outreach = sendsStudentOutreach.
+OPEN QUESTIONS:
+  1. Choosing another flag after the comment was rewritten: the mockup keeps the person's text, although its tags may not work with the new flag. Does the live form replace it, and does the server check tags?
+  2. Editing: the live app hides the ID field and shows the ID as the page title. Can institution, flag and career really be changed on a saved rule?
+  3. Changing the institution: the mockup empties career and type, because both lists belong to the institution. Same on the live form?
+  4. After creating, the live app opens the new rule, where it can be run. The mockup goes back to the list, like New run control. Is that fine?
+  5. The real starting comments and tags of each flag, for the sample texts.
+  6. Editing a rule whose type was deleted: the mockup empties the field and says so. Is that what the live form does?
+-->
+
+@@end
+  <!-- state: both only when editing -->
+  <!-- ui-next: AnchorButton | variant="ghost", size="base", open icon, "Process Monitor": the classic PeopleSoft page, in a new tab --><!-- rule: hidden when the user has no address for it -->
+  <!-- phone: icon only, same accessible name -->
+  <a class="btn btn--ghost" href="#" data-ext aria-label="Process Monitor" data-show="edit edit-unsaved"><i data-ic="open"></i><span class="hide-sm">Process Monitor</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Run" --><!-- action: opens the "Run <id>" window of the Degree Audit list (the mockup goes to that page) -->
+  <!-- rule: disabled while something is unsaved, with the Tooltip "Save your changes before running." -->
+  <button class="btn runbtn" type="button" id="f-run" data-show="edit edit-unsaved">Run</button>
+
+@@body
+  <!-- state: "Loading", when editing or while the choices are fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the form; no spinner -->
+  <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading the rule"><span class="sk" style="width:24%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:60%"></span></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this rule", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><h2 class="errst__t">Couldn't load this rule</h2><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="edit">Try again</button></div></section>
+
+  <!-- ui-next: Card | three groups with a line between them; group title Text as="h2" and a line of help on the left, fields on the right -->
+  <!-- rule: the page title in the TopBar is "New degree audit rule"; when editing "Edit rule" -->
+  <!-- phone: below 1024px the group title goes above its fields; below 768px the card is full width and every field takes a full line -->
+  <form class="card" data-hide="loading error-loading" novalidate id="form">
+    <!-- ui-next: Alert | tone="danger", title "Couldn't save the rule.", detail "Your entries are still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="fa" id="f-alert" hidden><div class="alert alert--danger" role="alert"><i data-ic="err"></i><div><p><b>Couldn't save the rule.</b> Your entries are still here. Try again.</p></div></div></div>
+    <section class="grp" aria-labelledby="g1"><div class="grp__t"><h2 id="g1">Name</h2><p class="t2">How you find this rule in the list and in the run history.</p></div><div class="grp__f">
+      <!-- ui-next: Field + TextInput | label "Run control ID", required, hint "30 characters at most." -->
+      <!-- rule: empty: "Enter a run control ID." Longer than 30: "Use 30 characters at most." Editing: LabelValue, not a field -->
+      <div class="field" data-f="id"><label for="rid">Run control ID<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="rid" type="text" autocomplete="off" aria-required="true" aria-describedby="rid-h" /></div><p class="hint" id="rid-h">30 characters at most.</p><p class="err" hidden></p></div>
+      <div class="field" id="rid-ro" hidden><span class="lbl">Run control ID</span><span id="rid-v"></span></div>
+    </div></section>
+
+    <section class="grp" aria-labelledby="g2"><div class="grp__t"><h2 id="g2">Students</h2><p class="t2">Every student the degree audit flags this way gets the action item.</p></div><div class="grp__f">
+      <!-- ui-next: Field + SelectField | label "Institution", required; starts as the one from Preferences --><!-- action: loads the careers and types of that institution and empties both fields (OPEN QUESTIONS 3) --><!-- rule: empty: "Choose an institution." -->
+      <div class="field" data-f="inst" id="f-inst"></div>
+      <div class="fgrid">
+        <!-- ui-next: Field + SelectField | label "Off-track flag", required, placeholder "Choose a flag", the flags in ITEMS --><!-- action: fills in the comment and turns on Insert tag; a comment already rewritten stays (OPEN QUESTIONS 1) --><!-- rule: empty: "Choose a flag." -->
+        <div class="field" data-f="flag" id="f-flag"></div>
+        <!-- ui-next: Field + SelectField | label "Career", required, placeholder "Choose a career", search inside the list ("Search careers"): it has the focus and is empty each time the list opens; nothing found: "No careers match" --><!-- rule: empty: "Choose a career." -->
+        <div class="field" data-f="car" id="f-car"></div></div>
+      <!-- ui-next: Alert | tone="info", title "Only works while registration is open.", detail "Between registration periods for this career, the rule creates nothing." -->
+      <!-- state: only for a flag that needs a registration period -->
+      <div class="alert" id="n-reg" role="status" hidden><i data-ic="info"></i><div><p><b>Only works while registration is open.</b> Between registration periods for this career, the rule creates nothing.</p></div></div>
+    </div></section>
+
+    <section class="grp" aria-labelledby="g3"><div class="grp__t"><h2 id="g3">Action item</h2><p class="t2">What each student gets.</p></div><div class="grp__f">
+      <!-- ui-next: Field + SelectField | label "Type", required, placeholder "Choose an action item type", search inside the list ("Search types"), as in Career; nothing found: "No types match" --><!-- rule: empty: "Choose an action item type." Editing a rule whose type was deleted since: the field is empty from the start, with "This type was deleted. Choose another." -->
+      <div class="field" data-f="type" id="f-type"></div>
+      <!-- ui-next: Alert | tone="warning", title and detail by type. One run can create many items at once, so it names what follows. -->
+      <!-- state: only when the chosen type escalates overdue items, sends student outreach, or both -->
+      <!-- rule: escalates: title "This type escalates overdue items.", detail "One run can create many items at once, so department admins may get many escalation emails together." Outreach: title "This type sends messages to students.", detail "One run can create many items at once, so many students may be messaged at about the same time." Both: title "This type messages students and escalates overdue items.", detail "One run can create many items at once, so many students may be messaged at about the same time, and department admins may get many escalation emails together." -->
+      <div class="alert alert--warn" id="n-out" role="status" hidden><i data-ic="warn"></i><div><p></p></div></div>
+      <!-- ui-next: RadioGroupField | label "If the student already has an item of this type" (live "Policy"), required, three RadioRows with a line of help each; starts at "Single open item" -->
+      <!-- rule: the live form hides these explanations behind an info button; here they sit under each choice -->
+      <div class="field" role="radiogroup" aria-labelledby="p-l"><span class="lbl" id="p-l">If the student already has an item of this type<span class="req" aria-hidden="true">*</span></span><div class="rgroup">
+        <label class="crow"><input type="radio" name="pol" value="n" /><span><b>No duplicate items</b><span class="t2">Create nothing if they have one, open or closed. A student flagged again later gets no new item.</span></span></label>
+        <label class="crow"><input type="radio" name="pol" value="s" /><span><b>Single open item</b><span class="t2">Create nothing if they have an open one. A student still flagged after it is closed gets a new one on the next run.</span></span></label>
+        <label class="crow"><input type="radio" name="pol" value="a" /><span><b>Always issue</b><span class="t2">Create a new one for every flagged student on every run, whatever they already have.</span></span></label></div></div>
+      <!-- ui-next: Field + TextArea | label "Opening comment", required, hint "Starts from ARM's default for the chosen flag. Tags fill in each student's details." and the flag's own ending (ITEMS); before a flag is chosen "Choose a flag first to start from ARM's default and use its tags." -->
+      <!-- ui-next: DropdownMenu | behind Button variant="outline", size="sm", "Insert tag": the tags of the chosen flag --><!-- action: puts the tag where the cursor is, with a space before it when it follows a word --><!-- rule: disabled until a flag is chosen -->
+      <!-- rule: empty: "Enter a comment." -->
+      <!-- ui-next: InlineAlert | tone="status", "Students can see this comment on their Records page. Check the wording before saving." --><!-- state: only when the chosen type is visible to students -->
+      <div class="field" data-f="com"><div class="lblrow"><label for="com">Opening comment<span class="req" aria-hidden="true">*</span></label><span class="pos"><button class="btn btn--sm" type="button" id="tg-b" aria-haspopup="menu" aria-expanded="false" aria-controls="tg">Insert tag<i data-ic="chevD"></i></button><span class="menu" id="tg" role="menu" hidden></span></span></div><div class="tf"><textarea id="com" aria-required="true" aria-describedby="com-h"></textarea></div><p class="hint" id="com-h"></p><p class="err" hidden></p><p class="vis" id="n-vis" role="status" hidden><i data-ic="eye"></i><span>Students can see this comment on their Records page. Check the wording before saving.</span></p></div>
+    </div></section>
+
+    <!-- phone: the two buttons share the width -->
+    <div class="scard__foot"><span class="t2" id="f-help"></span>
+      <!-- ui-next: AnchorButton | variant="outline": a link back to the list --><!-- action: with changes, asks "Leave without saving?" first -->
+      <a class="btn" href="au-degree-audit.html" id="f-cancel">Cancel</a>
+      <!-- ui-next: Button | variant="primary", "Create rule"; editing "Save rule"; while saving it is disabled and says "Saving…" -->
+      <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Worked: back to the list, toast variant="success" "Rule created" / "Rule saved". Failed: the Alert at the top, nothing is lost -->
+      <!-- rule: always active -->
+      <button class="btn btn--primary" type="submit" id="f-save">Create rule</button></div>
+  </form>
+
+  <!-- ui-next: ConfirmDialog | title "Leave without saving?", text "Your changes to this rule will be lost.", buttons "Keep editing" and "Leave" (variant="danger") --><!-- action: Keep editing closes the window; Leave drops the changes and goes where the person was going -->
+  <!-- state: leaving by Cancel, the back arrow or any other link with something changed -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="l-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="l-t"><h2 id="l-t">Leave without saving?</h2><p>Your changes to this rule will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><a class="btn btn--danger" href="au-degree-audit.html" data-leave>Leave</a></div></div></div>
+
+@@style
+.grp { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px 32px; padding: 24px; } .grp + .grp { border-top: 1px solid var(--border); }
+.grp__t { display: flex; flex-direction: column; gap: 4px; } .grp__f { display: flex; flex-direction: column; gap: 20px; min-width: 0; max-width: 640px; }
+.fa { padding: 24px 24px 0; } .crow b { font-weight: 600; } .lblrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .lblrow label { font-weight: 600; } .toolbar .pos, .lblrow .pos { width: auto; }
+.vis { display: flex; align-items: flex-start; gap: 4px; font-size: 12px; line-height: 16px; } .vis svg { width: 16px; height: 16px; color: var(--icon-2); }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); color: #fff; } a.btn:hover { text-decoration: none; }
+.lsearch { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 4px; background: var(--surface); } .lsearch .search { width: 100%; }
+@media (max-width: 1023px) { .grp { grid-template-columns: minmax(0, 1fr); } .grp__f { max-width: none; } }
+@media (max-width: 767px) { .grp { padding: 20px 16px; } .fa { padding: 16px 16px 0; } .topbar .btn.runbtn { width: auto; padding: 0 12px; } }
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, V, own, dirty, edit, EID = (location.hash.match(/id=(\w+)/) || [])[1] || "DA_NOT_REGISTERED_UGRD";
+  // starting comments and tags are invented: the server sends the real ones
+  var F = { "Not Registered for Next Term": ["You haven't registered for {term} yet. Please meet with your advisor.", ["Term", "Registration end date"], "Written once, listing every open term the student hasn't registered for."], "Blocked by Hold": ["{hold} is blocking your registration. Contact {hold_contact} to clear it.", ["Hold", "Hold contact"], "Written once for each hold, one per line."], "Recent D/F/W": ["You received {grade} in {course}. Let's talk about the next steps.", ["Course", "Grade", "Term"], "Written once for each course, one per line."], "Course Repeats": ["You have taken {course} {attempts} times. Let's review your plan.", ["Course", "Attempts"], "Written once for each course, one per line."] };
+  // type: visible to students, escalates, sends outreach
+  var T = { "Advising Referral": [0, 0, 0], "Career Services Referral": [1, 0, 0], "Early Alert Follow-Up": [1, 1, 1], "Grad Admissions": [0, 0, 0], "Mentoring Referral": [1, 0, 1], "Needs Advising": [1, 0, 0], "Needs Tutoring": [1, 1, 0], "Seeking Mentorship": [1, 0, 0], "Submit Official Transcripts": [1, 0, 0] };
+  var REC = { DA_NOT_REGISTERED_UGRD: ["Not Registered for Next Term", "Undergraduate", "Needs Advising", "s"], DA_HOLDS_UGRD: ["Blocked by Hold", "Undergraduate", "Advising Referral", "s"], DA_DFW_GRAD: ["Recent D/F/W", "Graduate", "Early Alert Follow-Up", "n"], DA_REPEATS_LAW: ["Course Repeats", "Law", "", "a"] };
+  var O = { inst: ["Your University", "Your University Online"], flag: Object.keys(F), car: ["Continuing Education", "Graduate", "Graduate Business", "Law", "Medical School", "Technical", "Undergraduate", "Undergraduate Engineering"], type: Object.keys(T) };
+  var L = { inst: ["Institution", "Choose an institution"], flag: ["Off-track flag", "Choose a flag"], car: ["Career", "Choose a career", "Search careers", "No careers match"], type: ["Type", "Choose an action item type", "Search types", "No types match"] };
+  function draw(k) { var l = L[k], v = V[k]; $("#f-" + k).innerHTML = '<span class="lbl" id="' + k + 'l">' + l[0] + '<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="' + k + 'b" aria-labelledby="' + k + "l " + k + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="s-' + k + '"><span class="' + (v ? "" : "ph") + '">' + (v || l[1]) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="s-' + k + '" hidden>' + (l[2] ? '<div class="lsearch"><label class="search">' + ic("search") + '<span class="vh">' + l[2] + '</span><input type="search" placeholder="' + l[2] + '" data-ls /></label></div><p class="t2" style="padding:8px" hidden>' + l[3] + "</p>" : "") + O[k].map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === v) + '">' + o + "</button>"; }).join("") + '</div></div><p class="err" hidden></p>'; }
+  function notes() { var f = F[V.flag], t = T[V.type] || [0, 0, 0];
+    $("#n-reg").hidden = V.flag !== O.flag[0]; $("#n-vis").hidden = !t[0]; $("#tg-b").disabled = !f;
+    $("#com-h").textContent = f ? "Starts from ARM's default for the chosen flag. Tags fill in each student's details. " + f[2] : "Choose a flag first to start from ARM's default and use its tags.";
+    $("#tg").innerHTML = f ? f[1].map(function (x) { return '<button class="mi" role="menuitem" type="button" data-tg="{' + x.toLowerCase().replace(/ /g, "_") + '}">' + x + "</button>"; }).join("") : "";
+    $("#n-out").hidden = !(t[1] || t[2]); var e = "department admins may get many escalation emails together", s = "many students may be messaged at about the same time";
+    $("#n-out p").innerHTML = "<b>This type " + (t[1] && t[2] ? "messages students and escalates overdue items" : t[1] ? "escalates overdue items" : "sends messages to students") + ".</b> One run can create many items at once, so " + (t[1] && t[2] ? s + ", and " + e : t[1] ? e : s) + "."; }
+  function touch(on) { dirty = on; var r = $("#f-run"); r.setAttribute("aria-disabled", String(on)); r.title = on ? "Save your changes before running." : ""; $("#f-help").textContent = !edit ? "Saving doesn't run it. You run it from the list." : on ? "Save your changes before running this rule." : "Saving doesn't run it."; }
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(".err", w), b = $(".tf, .select", w); b.classList.toggle("is-invalid", !!m); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + m + "</span>" : ""; }
+  function idErr() { var v = $("#rid").value.trim(); return edit ? "" : !v ? "Enter a run control ID." : v.length > 30 ? "Use 30 characters at most." : ""; }
+  function check() { err("id", idErr()); err("inst", V.inst ? "" : "Choose an institution."); err("flag", V.flag ? "" : "Choose a flag."); err("car", V.car ? "" : "Choose a career."); err("type", V.type ? "" : "Choose an action item type."); err("com", $("#com").value.trim() ? "" : "Enter a comment."); var x = $("#form .is-invalid"); if (x) (x.querySelector("input, textarea") || x).focus(); return !x; }
+  function fill(id, r) { V = { inst: "Your University", flag: r[0], car: r[1], type: r[2] }; own = false; $("#rid").value = id; $("#rid-v").textContent = id; $("#com").value = r[0] ? F[r[0]][0] : ""; $('[name="pol"][value="' + r[3] + '"]').checked = true; ["inst", "flag", "car", "type"].forEach(draw); notes(); }
+  document.addEventListener("pick", function (e) { var k = e.target.id.slice(2), was; if (e.target.id.indexOf("s-") || !L[k]) return; was = V[k]; V[k] = e.detail.textContent; if (was !== V[k]) touch(true); if (k === "inst" && was !== V.inst) { V.car = V.type = ""; draw("car"); draw("type"); } if (k === "flag" && !own) { $("#com").value = F[V.flag][0]; err("com", ""); } draw(k); notes(); $("#" + k + "b").focus(); });
+  document.addEventListener("input", function (e) { if (e.target.matches("[data-ls]")) { var b = e.target.closest(".listbox"), n = 0, q = e.target.value.toLowerCase(); $$(".opt", b).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(q) < 0; n += !o.hidden; }); $("p", b).hidden = n > 0; } else if (e.target.closest("#form")) { touch(true); if (e.target.id === "rid") err("id", ""); if (e.target.id === "com") { own = !!e.target.value.trim(); err("com", ""); } } });
+  document.addEventListener("click", function (e) { var t = e.target, a = t.closest("a[href]"), b;
+    if ((b = t.closest('[aria-controls^="s-"]')) && (b = $("#" + b.getAttribute("aria-controls") + ":not([hidden]) [data-ls]"))) { b.value = ""; b.dispatchEvent(new Event("input", { bubbles: true })); b.focus(); }
+    if (t.closest("[data-ext]")) { e.preventDefault(); SM.toast("Opens Process Monitor in a new tab"); } else if (a && dirty && !a.closest(".mk") && !a.hasAttribute("data-leave")) { e.preventDefault(); $("[data-leave]").href = a.href; SM.open("l-dlg"); }
+    if ((b = t.closest("[data-tg]"))) { var c = $("#com"), s = b.getAttribute("data-tg"), at = c.selectionStart; if (at && !/\s/.test(c.value.charAt(at - 1))) s = " " + s; c.value = c.value.slice(0, at) + s + c.value.slice(c.selectionEnd); own = true; touch(true); err("com", ""); c.focus(); c.setSelectionRange(at + s.length, at + s.length); } });
+  $("#f-run").addEventListener("click", function () { if (!dirty) location.href = "au-degree-audit.html#state=run&id=" + $("#rid-v").textContent; });
+  $("#form").addEventListener("submit", function (e) { e.preventDefault(); $("#f-alert").hidden = true; if (!check()) return; if (SM.state === "error-saving") { $("#f-alert").hidden = false; window.scrollTo(0, 0); return; } touch(false); SM.toast(edit ? "Rule saved" : "Rule created"); setTimeout(function () { location.href = "au-degree-audit.html"; }, 900); });
+  SM.onState(function (k) {
+    edit = /^edit|loading/.test(k); touch(false); $("#f-alert").hidden = true;
+    $(".topbar h1").textContent = edit ? "Edit rule" : "New degree audit rule"; $("#f-save").textContent = edit ? "Save rule" : "Create rule"; $('[data-f="id"]').hidden = edit; $("#rid-ro").hidden = !edit;
+    if (edit) fill(EID, REC[EID] || REC.DA_NOT_REGISTERED_UGRD); else if (k === "outreach") fill("DA_DFW_GRAD", REC.DA_DFW_GRAD); else if (/filled|tags|leaving|error-saving|too-long/.test(k)) fill(k === "too-long" ? "DEGREE_AUDIT_NOT_REGISTERED_UNDERGRADUATE" : "DA_NOT_REGISTERED_UGRD", REC.DA_NOT_REGISTERED_UGRD); else fill("", ["", "", "", "s"]);
+    ["id", "inst", "flag", "car", "type", "com"].forEach(function (f) { err(f, ""); }); if (edit && !V.type) err("type", "This type was deleted. Choose another.");
+    if (k === "errors" || k === "too-long") check(); if (k === "error-saving") { touch(true); $("#f-alert").hidden = false; } if (k === "flag-open") $("#flagb").click();
+    if (k === "tags") { $("#tg-b").click(); $("#tg-b").scrollIntoView({ block: "center" }); }
+    if (k === "edit-unsaved") { $("#com").value += " Bring your degree plan."; own = true; touch(true); }
+    if (k === "leaving") { touch(true); SM.open("l-dlg"); }
+  });
+})();

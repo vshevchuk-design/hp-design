@@ -1,0 +1,98 @@
+@@meta
+{ "title": "Weekly check-ins", "back": ["sch-appointments", "Back to Appointments"], "tab": "sch-appointments", "narrow": true, "states": [["default","Default"],["group","Group"],["finished","Finished"],["many","Many rows"],["empty","No appointments"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Recurring series
+FOR: advisors who repeat an appointment with the same student or group
+PURPOSE: Shows every appointment of one repeating series in one place: which are done, which are still to come.
+LOOKS LIKE: the Appointments page and the appointment's details, in the same words and colours. People are invented.
+URL: /arm/ui/scheduling/staff/series/<series id>.
+KNOWN BEFORE LOAD: the series' id, the signed-in advisor, the institution.
+SEEN LIVE: only the empty page: the title "Recurring series", "Back to appointments", and "This series has no occurrences. It may have been fully canceled or removed." No repeating appointment existed on the live system.
+ASSUMED, everything else: the head comes from what Add appointment asks for a series (name, student, service, pattern, length, location); the list has the columns of Appointments. The page only shows; nothing is changed here. Check the page against the real one before building.
+DATA:
+  - The advisor's appointments: /scheduling/appointments/api/as-organizer (seen on the live page; the series seems to be picked out of this list).
+ACTIONS: open one appointment; open the student's record; change page and rows per page.
+ITEMS:
+  - Title: the series' name; without one, "Recurring series".
+  - Head: Avatar, student and ID (a group: "Group of 4" and the names); service and length; the pattern in words, "Every Monday at 11:00 AM"; location.
+  - Progress line: "3 of 8 done · 3 to come · 1 no-show · 1 cancelled"; only the parts that are not 0. "Done" counts the completed ones.
+  - Row: day, start and end time; location, "No location" when there is none; status Badge; View.
+    Status Badge: Upcoming violet; Checked in and In progress blue; Past amber (its time is over and nobody closed it); Completed tone="success"; No-show tone="danger"; Cancelled tone="neutral".
+OPEN QUESTIONS:
+  1. What does the live page show when the series has appointments? See ASSUMED.
+  2. Which link opens this page? None was found on the pages seen. Suggested: "Part of a series" in the appointment's details.
+  3. Can the whole series be changed from here (moved, or the rest cancelled)? Not drawn, because it was not seen. Today the rest can be cancelled from one appointment: Cancel, "This and all remaining meetings".
+  4. Can the page be opened for another advisor's series?
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.sh { display: flex; align-items: center; gap: 16px; padding: 24px; } .sh .two { flex: 1; } .sh h2 { font-size: 16px; line-height: 24px; } .sh h2 a { color: inherit; } .sh .two > * { white-space: normal; }
+.fx { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; margin: 0; padding: 20px 24px; border-top: 1px solid var(--border); } .fx dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .fx dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.lh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 8px; } .lh h2 { font-size: 16px; line-height: 24px; font-weight: 600; } .lh p { color: var(--text-2); }
+.b-blue { background: var(--primary-tint); color: var(--primary-text); } .avatar--lg { width: 40px; height: 40px; font-size: 14px; }
+@media (max-width: 767px) { .sh { padding: 16px; flex-wrap: wrap; } .fx { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; } }
+@media (min-width: 560px) and (max-width: 1023px) { #rows.r1 tr { flex-wrap: nowrap; align-items: center; } #rows.r1 td { margin: 0; padding: 0; border: 0; order: 0; } #rows.r1 td:first-child { flex: 1 1 0; min-width: 0; } #rows.r1 td:first-child { flex: 0 0 30%; } #rows.r1 td[data-label] { flex: 1 1 0; } #rows.r1 td.mc-top { flex: 0 0 112px; text-align: left; align-self: center; } #rows.r1 td.act { flex: none; } }
+
+@@body
+  <!-- state: "Loading" --><!-- ui-next: SkeletonLine | the shape of the head and the list. The title in the TopBar is "Recurring series" until the name is known -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the series"><div class="skel"><div class="skel__row"><span style="width:30%"></span><span style="width:20%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:26%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:24%"></span><span style="width:26%"></span><span style="width:12%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this series", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this series</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "No appointments": the series was cancelled or removed -->
+  <!-- ui-next: EmptyState | "No appointments in this series. It may have been cancelled or removed." -->
+  <section class="card" data-show="empty"><div class="empty"><span>No appointments in this series. It may have been cancelled or removed.</span></div></section>
+
+  <!-- ui-next: Card + DetailHeader | Avatar, the student's name as Text as="h2" and a link to the student's record, the ID under it. A group has no link -->
+  <!-- ui-next: DefinitionList | three facts: Service, Repeats, Location -->
+  <!-- phone: the facts stack -->
+  <section class="card" data-hide="loading error-loading empty" id="head" aria-label="Series"></section>
+  <!-- ui-next: Text | as="h2" "Appointments" and the progress line, see ITEMS -->
+  <div class="lh" data-hide="loading error-loading empty"><h2>Appointments</h2><p id="prog"></p></div>
+  <!-- ui-next: Card --><!-- ui-next: Table | columns When, Location, Status, and a last one with only a screen-reader heading "Actions"; the earliest first -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View <day, time>": a link to the appointment's details -->
+  <!-- phone: below 1024px each appointment is a card. Tablet: one line, day and time, location, status, View. Phone: day and time, status top right, location, View full width -->
+  <section class="card panel" data-hide="loading error-loading empty" aria-label="Appointments"><div id="rows" class="r1"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–8 of 8" and page buttons on the right --><!-- phone: centred, on two lines -->
+  <div id="pager" data-hide="loading error-loading empty"></div>
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, D = [], S = {};
+  SM.onState(function () { $("#al-1").checked = true; $("#al-2").checked = false; $("#al-2").disabled = false; $("#al-e").hidden = true; });
+  var ST = { up: ["Upcoming", "b-violet"], past: ["Past", "b-amber"], done: ["Completed", "b-success"], no: ["No-show", "b-danger"], can: ["Cancelled", "b-neutral"] }, NOW = new Date(2026, 11, 9, 9), WD = "Sun Mon Tue Wed Thu Fri Sat".split(" "), MO = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+  function day(d) { return WD[d.getDay()] + ", " + MO[d.getMonth()] + " " + d.getDate() + (d.getFullYear() !== 2026 ? ", " + d.getFullYear() : ""); } function hm(d) { return (d.getHours() % 12 || 12) + ":" + ("0" + d.getMinutes()).slice(-2) + (d.getHours() < 12 ? " AM" : " PM"); }
+  function make(d, step, n, len, odd) { D = []; for (var i = 0; i < n; i++) { var a = new Date(d); a.setDate(a.getDate() + i * step); D.push({ a: a, b: new Date(+a + len * 6e4), loc: S.loc, st: odd[i] || (a > NOW ? "up" : "done") }); } }
+  function n(k) { return D.filter(function (x) { return x.st === k; }).length; }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, actsW: "96px", empty: "No appointments", none: "", rows: function () { return D; }, cols: [{ h: "When", w: "36%", cell: function (r) { return '<span class="two"><span class="t1">' + day(r.a) + '</span><span class="t2">' + hm(r.a) + " – " + hm(r.b) + "</span></span>"; } }, { h: "Location", cell: function (r) { return r.loc ? esc(r.loc) : '<span class="muted">No location</span>'; } }, { h: "Status", w: "20%", top: true, cell: function (r) { return '<span class="badge ' + ST[r.st][1] + '">' + ST[r.st][0] + "</span>"; } }], acts: function (r) { return '<a class="btn btn--tint" href="sch-appointment.html" aria-label="View ' + day(r.a) + ", " + hm(r.a) + '">View</a>'; } });
+  function draw() {
+    $(".topbar h1").textContent = S.name;
+    $("#head").innerHTML = '<div class="sh"><span class="avatar avatar--lg av-' + S.hue + '" aria-hidden="true">' + S.ini + '</span><span class="two"><h2>' + (S.grp ? S.who : '<a href="st-overview.html">' + S.who + "</a>") + '</h2><span class="t2">' + S.sub + "</span></span>" + '</div><dl class="fx"><div><dt>Service</dt><dd>' + S.svc + "</dd></div><div><dt>Repeats</dt><dd>" + S.rep + "</dd></div><div><dt>Location</dt><dd>" + esc(S.loc) + "</dd></div></dl>";
+    $("#prog").textContent = [n("done") + " of " + D.length + " done", n("up") && n("up") + " to come", n("past") && n("past") + " not marked", n("no") && n("no") + " no-show", n("can") && n("can") + " cancelled"].filter(Boolean).join(" · "); list.draw(); }
+  SM.onState(function (k) {
+    S = { name: "Weekly check-ins", who: "Marcus Bell", ini: "MB", hue: "blue", sub: "ID 20418833", svc: "Advising, 30 min", rep: "Every Monday at 11:00 AM", loc: "Library, Room 214" };
+    if (k === "group") { S = { grp: 1, name: "Study skills, small group", who: "Group of 4", ini: "4", hue: "teal", sub: "Priya Raman, Hannah Brandt, Tomas Okafor, Elena Marsh", svc: "Study skills group, 60 min", rep: "Every 2 weeks on Thursday at 2:00 PM", loc: "https://meet.campus.example/study-skills" }; make(new Date(2026, 10, 5, 14), 14, 6, 60, {}); }
+    else if (k === "many") { S.name = "Daily support plan for a returning student, agreed with the Dean's office"; S.rep = "Every day at 9:00 AM"; make(new Date(2026, 10, 20, 9), 1, 80, 30, { 3: "no", 9: "past" }); }
+    else make(k === "finished" ? new Date(2026, 8, 14, 11) : new Date(2026, 10, 16, 11), 7, 8, 30, k === "finished" ? { 2: "no" } : { 1: "no", 6: "can" });
+    list.page = 1; list.size = 25; draw(); if (/loading|empty/.test(k)) $(".topbar h1").textContent = "Recurring series";
+  });
+})();

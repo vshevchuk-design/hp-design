@@ -1,0 +1,245 @@
+@@meta
+{ "title": "Series 1", "back": ["sch-workshop", "Back to Choosing a major"], "tab": "sch-workshops", "states": [["default","Default"],["unsaved","Unsaved"],["errors","Errors"],["unlimited","No limit"],["linked","Linked to a class section"],["early","Registration not open yet"],["closed","Registration closed"],["locked","Registration locked"],["pinned","Lock time set"],["lock-at","Set a lock time"],["lock-at-error","Set a lock time, error"],["past","Past"],["cancelled","Cancelled"],["copy","Copy to a term"],["copy-error","Copy, error"],["cancel","Cancel series"],["loading","Loading"],["error-loading","Error loading"],["not-found","Not found"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Workshop series
+FOR: advisors and department staff who manage workshops
+PURPOSE: Shows how full one series is and whether students can still register, and holds its settings.
+LOOKS LIKE: the live "Manage series" side panel, given its own page: the state of registration first, settings next to it, rare actions in the menu. Same fields, choices and meaning. People and numbers are invented.
+URL: /arm/ui/scheduling/staff/workshops/<id>/series/<series id>. Today this address opens the workshop with a side panel (?manageSeries=<series id>). See OPEN QUESTIONS 1.
+KNOWN BEFORE LOAD: the workshop's id, the series' id, the signed-in user, the institution.
+SEEN LIVE: a past, unlinked series with nobody registered, every block of its panel. Not seen: a linked class section with its restriction (its three choices are the app's own texts), a locked series, a set lock time, a cancelled series. Nothing that saves was pressed.
+DATA:
+  - The workshop with its series, sessions and seats: /scheduling/workshops/api/workshops/<id> (seen on the live page).
+  - Terms to copy to: /scheduling/lookups/term.
+ACTIONS: change the details, who can register and the section restriction, each with its own Save; lock registration now, at a set time, or reopen it; open the roster; reschedule; add a session; copy to another term; cancel the series.
+ITEMS:
+  - Registration status, one Badge: "Open" tone="success"; "Not open yet" violet; "Closed" tone="neutral" (its closing date is over); "Locked" tone="warning"; "Past" tone="neutral" (all sessions are over); "Cancelled" tone="danger".
+  - Line under the status: Open: "Until <date, time>", or "No closing date", and with a lock time set "Locks on <date, time>". Not open yet: "Opens <date, time>". Closed: "Closed <date, time>. To open it again, change the closing date in Details." Locked: "Students can't register until you reopen it." Past: "All sessions are over." Cancelled: "Registrations are kept for the record."
+  - Seats: "14 of 20 seats open", as on the workshop, with a bar that shows how many are taken; none left: "0 of 20 seats open"; no limit: "6 registered, no limit", no bar. Past or cancelled: "11 of 20 seats were taken", no bar.
+  - Class section: "MATH 101, section 02", or "Not linked to a class section".
+OPEN QUESTIONS:
+  1. Page or side panel? Live opens a side panel over the workshop, with five separate blocks in it. Drawn as a page, because it is long and its address already exists.
+  2. The live panel always shows "Lock now" and "Reopen". Here "Reopen registration" shows when locked, and "Remove lock time" when a time is set. Assumed that both are the live "Reopen". Does it also open a series whose closing date is over? Assumed: no.
+  3. Is "Lock now" immediate on the live page? Assumed: yes, with no question, because Reopen undoes it.
+  4. Where do people land after Copy to a term: on the new series (assumed) or here?
+  5. Cancel series: are registered students told, and is there a question first? The window here is assumed. What can still be changed in a cancelled series? Assumed: nothing.
+  6. May seats be fewer than the students already registered? Assumed: no.
+  7. Where is a class section linked? The live panel only shows it.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.addg { display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 24px; align-items: start; width: 100%; max-width: 1120px; margin: 0 auto; } .only { width: 100%; max-width: 1120px; margin: 0 auto; }
+.fs { padding: 24px; display: flex; flex-direction: column; gap: 20px; } .fs + .fs { border-top: 1px solid var(--border); } .fs h2, .sum h2 { font-size: 16px; line-height: 24px; font-weight: 600; } .fs .field { width: 100%; } .fs h2 + .t2 { margin-top: -16px; }
+.rrow { display: flex; flex-wrap: wrap; gap: 12px 24px; } .rrow--h { min-height: 40px; align-items: center; } .crow .t2 { font-weight: 400; } .optl { font-weight: 400; font-size: 12px; color: var(--text-2); }
+.dt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: start; } .dtf { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; } .dt .select, .dtf .select, .ends .select { min-width: 0; } .select[aria-expanded="true"] > svg:not(:last-child) { transform: none; } .select:disabled > span.ph, .select:disabled > svg { color: var(--text-disabled); }
+.num-u { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 40px; } .stepin button:disabled { color: var(--text-disabled); cursor: default; } .stepin.is-off { background: #f5f6f7; } .stepin.is-off input { color: var(--text-disabled); background: #f5f6f7; }
+/* DS Calendar, bare month grid */
+.cal { display: inline-block; vertical-align: top; } .cal__h { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 32px; margin-bottom: 8px; font-weight: 600; } .cal__sp { width: 32px; } .cal__h .iconbtn svg { width: 20px; height: 20px; } .cal__h .iconbtn { color: var(--icon); } .cal__h .iconbtn:disabled { background: none; color: var(--text-disabled); }
+.cal__g { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; } .cal__w { display: flex; align-items: center; justify-content: center; height: 28px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.cal__d { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; cursor: pointer; } .cal__d:hover { background: var(--neutral-hover); } .cal__d:disabled { color: var(--text-disabled); background: none; cursor: default; } .cal__d.is-today { border-color: var(--border-strong); } .cal__d.is-on, .cal__d.is-on:hover { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.calpop { width: 278px; padding: 12px; top: calc(100% + 4px); left: 0; } .calpop__f { display: flex; justify-content: flex-end; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+.sum { position: sticky; top: calc(var(--mkh, 0px) + 88px); padding: 24px; display: flex; flex-direction: column; gap: 16px; } .sum dl { display: flex; flex-direction: column; gap: 12px; margin: 0; } .sum dt { font-size: 12px; color: var(--text-2); } .sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } .sum dd.none { font-weight: 400; color: var(--text-muted); } .sum > .btn { width: 100%; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+@media (min-width: 1024px) and (max-width: 1199px) { .dt--t { grid-template-columns: minmax(0, 1fr); } }
+.crow:has(input:disabled) { color: var(--text-disabled); cursor: default; } .crow:has(input:disabled) .t2 { color: inherit; } .crow input[type="radio"]:disabled:checked { border-color: var(--border-strong); } .stepin input:disabled { background: #f5f6f7; color: var(--text-disabled); }
+@media (max-width: 1023px) { .addg { grid-template-columns: minmax(0, 1fr); gap: 16px; } .sum { position: static; } }
+@media (max-width: 767px) { .only { width: auto; margin: 0 -16px; } .addg { gap: 16px; } .fs, .sum { padding: 16px; } .dt { grid-template-columns: minmax(0, 1fr); } .dlg__foot .btn { flex: 1; } }
+a.mi, a.mi:hover { color: var(--text); text-decoration: none; }
+.chead { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; width: 100%; max-width: 1120px; margin: 0 auto; } .cmeta { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--text-2); } .cmeta > :not(:last-child)::after { content: "·"; margin-left: 8px; color: var(--text-2); display: inline-block; } .cacts { display: flex; gap: 8px; flex: none; }
+.forms { display: flex; flex-direction: column; gap: 16px; min-width: 0; } .fs + .scard__foot { padding: 16px 24px; }
+.reg__t { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .reg__n { font-size: 14px; } .reg__n b { font-size: 24px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; } .bar { display: block; height: 8px; margin-top: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; } .bar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.sum { gap: 20px; } .reg__b[hidden] { display: none; } .reg__b { display: flex; flex-direction: column; gap: 8px; } .sum dl { padding-top: 20px; border-top: 1px solid var(--border); } .dlg__win--pop { overflow: visible; } .dlg__win--pop .calpop { max-width: calc(100vw - 80px); }
+@media (max-width: 1023px) { .addg > .sum { order: -1; } .reg__b { flex-direction: row; } .reg__b .btn { flex: 1; } .sum dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; } }
+@media (max-width: 767px) { .chead { flex-direction: column; align-items: stretch; } .cacts > .btn { flex: 1; } .reg__b { flex-direction: column; } .reg__b .btn { flex: none; width: 100%; } .sum dl { grid-template-columns: minmax(0, 1fr); } .fs + .scard__foot { padding: 16px; } }
+
+@@body
+  <h2 class="vh">Series</h2>
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | the shape of the settings and the registration card. The title in the TopBar is "Series" until the name is known -->
+  <div class="addg" data-show="loading" aria-busy="true" aria-label="Loading series"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:100%;height:40px"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:100%;height:40px"></span><span class="sk" style="width:60%"></span></section><section class="card card__pad"><span class="sk" style="width:40%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:60%"></span></section></div>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this series", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card only" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this series</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Not found": removed, or you may not manage it -->
+  <!-- ui-next: EmptyState | "This series no longer exists" -->
+  <section class="card only" data-show="not-found"><div class="empty"><span>This series no longer exists</span></div></section>
+
+  <!-- ui-next: Toolbar | on the left where the series belongs, on the right its actions -->
+  <!-- action: the workshop's name is a link to the workshop, where the sessions are -->
+  <!-- phone: the actions go under the text; Roster takes the width, the menu stays beside it -->
+  <div class="chead" data-hide="loading error-loading not-found">
+    <p class="cmeta"><a href="sch-workshop.html">Choosing a major</a><span>Undergraduate</span><span id="m-term"></span></p>
+    <div class="cacts">
+      <!-- ui-next: AnchorButton | variant="outline", "Roster" --><!-- action: a link to the roster of this series -->
+      <a class="btn" href="sch-roster.html">Roster</a>
+      <!-- ui-next: DropdownMenu | trigger IconButton variant="outline", more icon, aria-label "Series actions": Reschedule, Add session, Copy to a term, a line, Cancel series (red) -->
+      <!-- action: Reschedule and Add session are links to their forms; Copy and Cancel open their windows -->
+      <!-- rule: a cancelled series only has Copy to a term -->
+      <span class="pos"><button class="iconbtn iconbtn--outline" type="button" aria-label="Series actions" aria-haspopup="menu" aria-expanded="false" aria-controls="sm"><i data-ic="more"></i></button><div class="menu" id="sm" role="menu" hidden><a class="mi" role="menuitem" data-live href="sch-series-form.html#state=reschedule"><i data-ic="cal"></i>Reschedule</a><a class="mi" role="menuitem" data-live href="sch-session-form.html"><i data-ic="plus"></i>Add session</a><button class="mi" role="menuitem" type="button" data-open="copy"><i data-ic="copy"></i>Copy to a term</button><div class="mi-sep" data-live></div><button class="mi mi--danger" role="menuitem" type="button" data-live data-open="cancel"><i data-ic="stop"></i>Cancel series</button></div></span>
+    </div>
+  </div>
+
+  <!-- phone: below 1024px the Registration card comes first, above the settings; on a phone all cards run edge to edge -->
+  <div class="addg" id="form" data-hide="loading error-loading not-found">
+    <div class="forms">
+      <!-- ui-next: Card | Text as="h2" "Details" -->
+      <!-- ui-next: Field + TextInput | "Name", required: "Enter a name." -->
+      <!-- ui-next: Field + NumberField | "Seats", required, with SwitchRow "No limit (drop-in)" beside it; hint "6 students are registered." / "Nobody is registered yet." -->
+      <!-- rule: "Enter a whole number, 1 or more."; fewer than registered: "6 students are already registered. Enter 6 or more." With the switch on the number is disabled -->
+      <!-- ui-next: Field + TextInput | "Term", always disabled, hint "A series stays in its term. To run it in another one, use Copy to a term." -->
+      <!-- ui-next: Field + DateTimeField | "Registration opens", "Registration closes", both optional, with "Clear" under the month; "Choose a time after registration opens."; a date without a time, or the other way round: "Choose both a date and a time, or neither." -->
+      <!-- ui-next: RadioGroupField | "Stop registration", three choices with explanations -->
+      <!-- ui-next: Button | variant="primary" "Save details" and variant="outline" "Cancel", in the card's footer with Badge tone="neutral" "Unsaved" -->
+      <!-- rule: the footer appears with the first change; every card saves only itself. All fields are disabled in a cancelled series -->
+      <!-- action: Save checks the fields, shows the errors and moves to the first one. Worked: the footer goes away, toast variant="success" "Details saved". Failed: toast variant="destructive" "Couldn't save the details. Your changes are still here. Try again." Cancel puts back what was saved -->
+      <!-- phone: fields stack; the footer's two buttons share the width -->
+      <section class="card" id="c-det" aria-labelledby="h-det"></section>
+      <!-- ui-next: Card | Text as="h2" "Who can register", one line under it -->
+      <!-- ui-next: RadioGroupField | label for screen readers "Who can register": two choices with explanations -->
+      <!-- action: Save audience: the same footer and rules; toasts "Audience saved" / "Couldn't save the audience. Your changes are still here. Try again." -->
+      <section class="card" id="c-who" aria-labelledby="h-who"></section>
+      <!-- ui-next: Card | Text as="h2" "Class section", the linked section under it --><!-- state: only when the series is linked to a class section -->
+      <!-- ui-next: RadioGroupField | "Must students be enrolled in it?": Off, Required, Overridable, each with its explanation -->
+      <!-- action: Save restriction: the same footer and rules; toasts "Section restriction saved" / "Couldn't save the restriction. Your changes are still here. Try again." -->
+      <section class="card" id="c-sec" aria-labelledby="h-sec"></section>
+    </div>
+    <!-- ui-next: Card | Text as="h2" "Registration" with the status Badge; Stat with Progress for the seats; the lock buttons; DefinitionList -->
+    <!-- rule: stays in view while the settings scroll, from 1024px -->
+    <!-- ui-next: Button | variant="outline": "Lock now" and "Set a lock time"; when locked only "Reopen registration"; with a lock time set "Lock now", "Change lock time" and, variant="ghost", "Remove lock time" -->
+    <!-- action: Lock now and Reopen work at once: the status changes, toast variant="success" "Registration locked" / "Registration reopened" / "Lock time removed". Failed: toast variant="destructive" "Couldn't change registration. Try again." Set a lock time opens its window -->
+    <!-- rule: no lock buttons once registration is closed or the series is past or cancelled -->
+    <!-- ui-next: AnchorButton | variant="link", "View sessions": a link to the workshop, where the sessions are -->
+    <aside class="card sum" id="reg" aria-labelledby="h-reg"></aside>
+  </div>
+
+  <!-- ui-next: DialogWindow | title "Set a lock time", one line under it, Cancel and Set lock time --><!-- state: "Set a lock time" -->
+  <!-- ui-next: Field + DateTimeField | "Lock registration at", required: "Choose a date and time." In the past: "Choose a time in the future." -->
+  <!-- action: Worked: the window closes, the card shows "Locks on …", toast variant="success" "Lock time set". Failed: the window stays, toast variant="destructive" "Couldn't set the lock time. Try again." -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="lock" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--pop" role="dialog" aria-modal="true" aria-labelledby="lk-t"><div><h2 id="lk-t">Set a lock time</h2><p class="t2" style="margin-top:4px">Students can't register themselves after this time.</p></div><div id="lk-f"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="lk-go">Set lock time</button></div></div></div>
+  <!-- ui-next: DialogWindow | title "Copy to a term", explanation, Cancel and Copy series --><!-- state: "Copy to a term" -->
+  <!-- ui-next: Field + SelectField | "Term", required: "Choose a term." -->
+  <!-- action: Worked: opens the new series, toast variant="success" "Series copied to <term>". Failed: the window stays, toast variant="destructive" "Couldn't copy the series. Try again." -->
+  <div class="dlg" id="copy" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--pop" role="dialog" aria-modal="true" aria-labelledby="cp-t"><div><h2 id="cp-t">Copy to a term</h2><p style="margin-top:8px;color:var(--text-2)">Sessions move by the difference between the two term starts. Rules on who can register are copied, registrations are not.</p></div><div id="cp-f"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="cp-go">Copy series</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Cancel “<series>”?", red confirm button --><!-- state: "Cancel series" -->
+  <!-- rule: the text names what is lost: "This cancels the series and its <n> upcoming sessions." or, when none is left, "This cancels the series. All its sessions are over."; then "The <n> registrations are kept for the record." or "Nobody is registered." -->
+  <!-- action: Worked: status becomes Cancelled, toast variant="success" "Series cancelled". Failed: toast variant="destructive" "Couldn't cancel the series. Try again." -->
+  <!-- phone: the two buttons share the width -->
+  <div class="dlg" id="cancel" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="ca-t" aria-describedby="ca-d"><h2 id="ca-t"></h2><p id="ca-d" style="color:var(--text-2)"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep series</button><button class="btn btn--danger" type="button" id="ca-go">Cancel series</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Leave without saving?", text "What you entered here will be lost.", buttons "Keep editing" and "Leave" -->
+  <!-- state: "Leaving": a link, a tab or Back was pressed after something was changed. Closing the browser tab shows the browser's own question, as live -->
+  <!-- phone: the two buttons share the width -->
+  <div class="dlg" id="leave" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="lv-t" aria-describedby="lv-d"><h2 id="lv-t">Leave without saving?</h2><p id="lv-d">What you entered here will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--primary" type="button" id="lv-go">Leave</button></div></div></div>
+
+@@script
+(function () {
+  // ---- small form kit: dates, times, selects, steppers, radios. get() is the form, changed(key) redraws it
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, TODAY = "2026-12-09", views = {}, lists = {};
+  var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function D(s) { var p = s.split("-"); return new Date(+p[0], p[1] - 1, +p[2]); }
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function plus(s, n) { var d = D(s); d.setDate(d.getDate() + n); return iso(d); }
+  function long(s) { var d = D(s); return DAY[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate(); }
+  function md(s) { var d = D(s); return MON[d.getMonth()].slice(0, 3) + " " + d.getDate() + ", " + d.getFullYear(); }
+  function short(s) { return DAY[D(s).getDay()].slice(0, 3) + ", " + md(s); }
+  function hm(m) { var h = Math.floor(m / 60); return (h % 12 || 12) + ":" + ("0" + m % 60).slice(-2) + (h < 12 ? " AM" : " PM"); }
+  function err(on, m) { return on ? '<p class="err">' + ic("err") + "<span>" + m + "</span></p>" : ""; }
+  function lab(id, t, req, opt) { return '<span class="lbl" id="' + id + '">' + t + (req ? '<span class="req" aria-hidden="true">*</span>' : "") + (opt ? ' <span class="optl">(optional)</span>' : "") + "</span>"; }
+  // a select; opts = [[value, words]]
+  function sel(k, l, opts, o) { o = o || {}; lists[k] = opts; var v = get()[k], cur = opts.filter(function (x) { return x[0] === v; })[0];
+    return '<div class="pos"><button class="select' + (o.bad ? " is-invalid" : "") + '" type="button" id="' + k + '-b" aria-labelledby="' + l + " " + k + '-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + k + '-l"' + (o.off ? " disabled" : "") + '><span class="' + (cur ? "" : "ph") + '">' + esc(cur ? cur[1] : o.ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" aria-labelledby="' + l + '" id="' + k + '-l" data-sel="' + k + '" hidden>' + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x[0] === v) + '"><span>' + esc(x[1]) + "</span>" + ic("check").replace("<svg", '<svg class="tick"') + "</button>"; }).join("") + "</div></div>"; }
+  function month(first, o) { var d = D(first), y = d.getFullYear(), m = d.getMonth(), n = new Date(y, m + 1, 0).getDate(), h = ""; for (var i = 0; i < d.getDay(); i++) h += "<i></i>"; for (i = 1; i <= n; i++) h += o.day(iso(new Date(y, m, i)), i);
+    return '<div class="cal"><div class="cal__h">' + (o.prev ? '<button class="iconbtn" type="button" aria-label="Previous month" data-nav="' + o.nav + ',-1"' + (o.noPrev ? " disabled" : "") + ">" + ic("chevL") + "</button>" : '<span class="cal__sp"></span>') + "<span>" + MON[m] + " " + y + "</span>" + (o.next ? '<button class="iconbtn" type="button" aria-label="Next month" data-nav="' + o.nav + ',1"' + (o.noNext ? " disabled" : "") + ">" + ic("chev") + "</button>" : '<span class="cal__sp"></span>') + '</div><div class="cal__g">' + ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(function (x) { return '<span class="cal__w">' + x + "</span>"; }).join("") + h + "</div></div>"; }
+  function pop(k) { var v = get()[k]; if (!views[k]) views[k] = (v || TODAY).slice(0, 8) + "01"; return month(views[k], { nav: k, prev: 1, next: 1, day: function (s, i) { return '<button class="cal__d' + (s === v ? " is-on" : "") + (s === TODAY ? " is-today" : "") + '" type="button" data-date="' + k + "," + s + '" aria-label="' + long(s) + '" aria-pressed="' + (s === v) + '">' + i + "</button>"; } }) + (v && /^r[oc]$/.test(k) ? '<div class="calpop__f"><button class="btn btn--sm btn--ghost" type="button" data-clear="' + k + '">Clear</button></div>' : ""); }
+  // an optional date and time: both or none
+  function half(k) { return !!get()[k] !== (get()[k + "T"] !== null); }
+  function date(k, l, o) { o = o || {}; var v = get()[k]; return '<div class="pos"><button class="select' + (o.bad ? " is-invalid" : "") + '" type="button" id="' + k + '-b" aria-labelledby="' + l + " " + k + '-b" aria-expanded="false" aria-controls="' + k + '-p"' + (o.off ? " disabled" : "") + ">" + ic("cal") + '<span class="' + (v ? "" : "ph") + '">' + (v ? md(v) : "Date") + "</span>" + ic("chevD") + '</button><div class="popover calpop" id="' + k + '-p" hidden>' + pop(k) + "</div></div>"; }
+  var TIMES = []; for (var q = 0; q < 1440; q += 15) TIMES.push([q, hm(q)]); TIMES = TIMES.slice(28).concat(TIMES.slice(0, 28)); TIMES.splice(68, 0, [1439, "11:59 PM"]);
+  // date and time together: keys <k> and <k>T
+  function dtf(k, l, o) { o = o || {}; var F = get(); return '<div class="dtf" role="group" aria-labelledby="' + l + '">' + date(k, l, { bad: o.bad && !F[k] || o.wrong, off: o.off }) + sel(k + "T", l, TIMES, { ph: "Time", bad: o.bad && F[k + "T"] === null || o.wrong, off: o.off }) + "</div>"; }
+  function okn(k) { return /^\d+$/.test(String(get()[k])) && +get()[k] >= 1; }
+  function step(k, l, off, bad) { return '<span class="stepin' + (off ? " is-off" : "") + (bad ? " is-invalid" : "") + '"><button type="button" data-step="' + k + ',-1" aria-label="Less"' + (off ? " disabled" : "") + '>−</button><input type="number" inputmode="numeric" min="1" data-n="' + k + '" aria-label="' + l + '" value="' + get()[k] + '"' + (off ? " disabled" : "") + ' /><button type="button" data-step="' + k + ',1" aria-label="More"' + (off ? " disabled" : "") + ">+</button></span>"; }
+  function rad(k, opts) { return opts.map(function (o) { return '<label class="crow"><input type="radio" name="' + k + '" value="' + o[0] + '"' + (get()[k] === o[0] ? " checked" : "") + " /><span>" + o[1] + (o[2] ? '<span class="t2">' + o[2] + "</span>" : "") + "</span></label>"; }).join(""); }
+  function sw(k, l) { return '<label class="swbtn"><button class="sw" type="button" role="switch" data-sw="' + k + '" aria-checked="' + !!get()[k] + '" aria-label="' + l + '"></button>' + l + "</label>"; }
+  function put(k, v, focus) { get()[k] = v; changed(k); var e = focus && $(focus); if (e) e.focus({ preventScroll: true }); }
+  document.addEventListener("pick", function (e) { var k = e.target.getAttribute("data-sel"); if (k) put(k, lists[k][$$(".opt", e.target).indexOf(e.detail)][0], "#" + k + "-b"); });
+  document.addEventListener("sw", function (e) { var k = e.target.getAttribute("data-sw"); if (k) put(k, e.target.getAttribute("aria-checked") === "true", '[data-sw="' + k + '"]'); });
+  document.addEventListener("change", function (e) { var t = e.target; if (t.type === "radio" && t.name in get()) put(t.name, t.value, '[name="' + t.name + '"]:checked'); });
+  document.addEventListener("input", function (e) { var t = e.target, k = t.getAttribute("data-n") || t.getAttribute("data-t"); if (!k) return; get()[k] = t.value; var w = t.closest(".is-invalid"), p = t.closest(".field"); if (w) w.classList.remove("is-invalid"); if (p && (p = $(".err", p))) p.remove(); typed(k); });
+  document.addEventListener("click", function (e) {
+    var t = e.target, b, v;
+    if ((b = t.closest("[data-date]"))) { v = b.getAttribute("data-date").split(","); put(v[0], v[1], "#" + v[0] + "-b"); }
+    else if ((b = t.closest("[data-clear]"))) { v = b.getAttribute("data-clear"); get()[v + "T"] = null; views[v] = ""; put(v, "", "#" + v + "-b"); }
+    else if ((b = t.closest("[data-nav]"))) { v = b.getAttribute("data-nav").split(","); var d = D(views[v[0]]); views[v[0]] = iso(new Date(d.getFullYear(), d.getMonth() + +v[1], 1)); var p = document.getElementById(v[0] + "-p"); if (p) p.innerHTML = pop(v[0]); else changed("view"); if ((b = $('[data-nav="' + v + '"]:not(:disabled)'))) b.focus({ preventScroll: true }); }
+    else if ((b = t.closest("[data-step]"))) { v = b.getAttribute("data-step").split(","); var by = v[0] === "dur" ? 5 : 1; put(v[0], Math.max(by, (parseInt(get()[v[0]], 10) || 0) + by * v[1]), '[data-step="' + v + '"]'); }
+  });
+  SM.onState(function () { $("#al-1").checked = true; $("#al-2").checked = false; $("#al-2").disabled = false; $("#al-e").hidden = true; });
+  var BACK = "sch-workshop.html", F = {}, V = {}, S = {}, bad = "", TERM = ["2027 Summer", "2027 Fall", "2028 Spring"].map(function (x) { return [x, x]; });
+  var G = { det: ["name", "cap", "nolim", "ro", "roT", "rc", "rcT", "stop"], who: ["aud"], sec: ["sec"] }, OK = { det: ["Save details", "Details saved", "the details"], who: ["Save audience", "Audience saved", "the audience"], sec: ["Save restriction", "Section restriction saved", "the restriction"] };
+  function get() { return F; } function ch(g) { return G[g].some(function (k) { return String(F[k]) !== String(V[k]); }); } function dirty() { return ["det", "who", "sec"].some(ch); }
+  // a link while something is changed asks first
+  var goTo = ""; document.addEventListener("click", function (e) { var a = e.target.closest("a[href]"); if (e.target.closest("#lv-go")) { location.href = goTo || BACK; return; } if (!a || !dirty() || a.closest(".mk, .dlg")) return; e.preventDefault(); goTo = a.getAttribute("href"); SM.open("leave"); }, true);
+  function foot(g) { return '<div class="scard__foot" data-f="' + g + '"' + (ch(g) ? "" : " hidden") + '><span class="badge b-neutral" style="display:inline-flex;margin-right:auto">Unsaved</span><button class="btn" type="button" data-undo="' + g + '">Cancel</button><button class="btn btn--primary" type="button" data-save-g="' + g + '">' + OK[g][0] + "</button></div>"; }
+  function late() { return F.ro && F.rc && (F.rc < F.ro || (F.rc === F.ro && F.rcT !== null && F.roT !== null && F.rcT <= F.roT)); } var HALF = "Choose both a date and a time, or neither.";
+  function draw() {
+    var b = bad === "det", nn = b && !F.name.trim(), few = b && !F.nolim && okn("cap") && +F.cap < S.taken, ho = b && half("ro"), hc = b && half("rc"), nc = b && !F.nolim && (!okn("cap") || few), off = S.st === "Cancelled";
+    $("#c-det").innerHTML = '<div class="fs"><h2 id="h-det">Details</h2><div class="field"><label for="name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf' + (nn ? " is-invalid" : "") + '"><input id="name" type="text" data-t="name" aria-required="true" value="' + esc(F.name) + '" /></div>' + err(nn, "Enter a name.") + '</div><div class="dt"><div class="field">' + lab("l-cap", "Seats", 1) + '<div class="num-u">' + step("cap", "Seats", F.nolim, nc) + sw("nolim", "No limit (drop-in)") + "</div>" + (nc ? err(1, few ? S.taken + " students are already registered. Enter " + S.taken + " or more." : "Enter a whole number, 1 or more.") : '<p class="hint">' + (S.taken ? S.taken + " students are registered." : "Nobody is registered yet.") + "</p>") +
+      '</div><div class="field"><label for="term">Term</label><div class="tf"><input id="term" type="text" disabled value="Undergraduate · ' + S.term + '" /></div><p class="hint">A series stays in its term. To run it in another one, use Copy to a term.</p></div></div><div class="dt dt--t"><div class="field">' + lab("l-ro", "Registration opens", 0, 1) + dtf("ro", "l-ro", { wrong: ho }) + err(ho, HALF) + '</div><div class="field">' + lab("l-rc", "Registration closes", 0, 1) + dtf("rc", "l-rc", { wrong: hc || late() }) + err(hc, HALF) + err(!hc && late(), "Choose a time after registration opens.") + '</div></div><div class="field" role="radiogroup" aria-labelledby="l-stop">' + lab("l-stop", "Stop registration") + '<div class="rgroup">' + rad("stop", [["start", "When the first session starts", "Students can't register after that."], ["min", "When too few sessions are left", "Students can register while they can still attend the minimum number of sessions."], ["never", "Never", "Registration stays open throughout the series, so dropped seats can be filled again."]]) + "</div></div></div>" + foot("det");
+    $("#c-who").innerHTML = '<div class="fs"><h2 id="h-who">Who can register</h2><p class="t2">The registration dates, seats and other eligibility rules always apply.</p><div class="rgroup" role="radiogroup" aria-labelledby="h-who">' + rad("aud", [["term", "Students active in Undergraduate, " + S.term, "Only they see the series and can register."], ["all", "All students", "Any student can see it and register. The career and term are then only used for holidays and term dates."]]) + "</div></div>" + foot("who");
+    $("#c-sec").hidden = !S.sec; $("#c-sec").innerHTML = '<div class="fs"><h2 id="h-sec">Class section</h2><p class="t2">Linked to MATH 101, section 02.</p><div class="field" role="radiogroup" aria-labelledby="l-sec">' + lab("l-sec", "Must students be enrolled in it?") + '<div class="rgroup">' + rad("sec", [["off", "Off", "Any student who meets the other eligibility rules can register."], ["req", "Required", "Only students enrolled in the section can register. Staff can't override this."], ["over", "Overridable", "Students who aren't enrolled see a notice and can't register themselves, but staff can register them, for example during add/drop."]]) + "</div></div></div>" + foot("sec");
+    if (off) $$(".forms input, .forms button").forEach(function (x) { x.disabled = true; });
+    reg();
+  }
+  function reg() {
+    if (/Open|Not|Closed/.test(S.st)) S.st = V.ro > TODAY ? "Not open yet" : V.rc && V.rc < TODAY ? "Closed" : "Open";
+    var B = { Open: "b-success", "Not open yet": "b-violet", Closed: "b-neutral", Locked: "b-amber", Past: "b-neutral", Cancelled: "b-danger" }, live = /Open|Not|Locked/.test(S.st), over = /Past|Cancelled/.test(S.st);
+    var sub = S.st === "Closed" ? "Closed " + short(V.rc) + ", " + hm(V.rcT) + ". To open it again, change the closing date in Details." : live && S.st !== "Locked" ? (S.st !== "Open" ? "Opens " + short(V.ro) + ", " + hm(V.roT) + "." : V.rc ? "Until " + short(V.rc) + ", " + hm(V.rcT) + "." : "No closing date.") + (S.pin ? "<br /><b>Locks on " + S.pin + ".</b>" : "") : S.st === "Locked" ? "Students can't register until you reopen it." : S.st === "Past" ? "All sessions are over." : "Registrations are kept for the record.";
+    $("#reg").innerHTML = '<div><div class="reg__t"><h2 id="h-reg">Registration</h2><span class="badge ' + B[S.st] + '">' + S.st + '</span></div><p style="margin-top:4px;color:var(--text-2)">' + sub + "</p></div>" + (V.nolim ? '<p class="reg__n"><b>' + S.taken + "</b> registered, no limit</p>" : over ? '<p class="reg__n"><b>' + S.taken + "</b> of " + V.cap + " seats were taken</p>" : '<div><p class="reg__n"><b>' + Math.max(0, V.cap - S.taken) + "</b> of " + V.cap + ' seats open</p><span class="bar" role="img" aria-label="' + S.taken + " of " + V.cap + ' seats taken"><i style="width:' + Math.min(100, S.taken / V.cap * 100) + '%"></i></span></div>') +
+      (live ? '<div class="reg__b">' + (S.st === "Locked" ? '<button class="btn" type="button" data-lock="0">Reopen registration</button>' : '<button class="btn" type="button" data-lock="1">Lock now</button><button class="btn" type="button" data-open="lock">' + (S.pin ? "Change lock time" : "Set a lock time") + "</button>" + (S.pin ? '<button class="btn btn--ghost" type="button" data-lock="2">Remove lock time</button>' : "")) + "</div>" : "") +
+      '<dl><div><dt>Sessions</dt><dd>' + S.ses + '<br /><a href="sch-workshop.html">View sessions</a></dd></div>' + (S.next ? "<div><dt>Next session</dt><dd>" + S.next + "</dd></div>" : "") + "<div><dt>Organizer</dt><dd>Dana Whitfield</dd></div><div><dt>Class section</dt><dd>" + (S.sec ? "MATH 101, section 02" : '<span style="font-weight:400">Not linked to a class section</span>') + "</dd></div></dl>";
+    $("#m-term").textContent = S.term; $$("[data-live]").forEach(function (x) { x.hidden = S.st === "Cancelled"; }); $(".topbar h1").textContent = V.name;
+  }
+  function pLock(b) { var past = F.lk && F.lk + ("000" + (F.lkT || 0)).slice(-4) <= TODAY + "0600", no = b && (!F.lk || F.lkT === null); $("#lk-f").innerHTML = '<div class="field">' + lab("l-lk", "Lock registration at", 1) + dtf("lk", "l-lk", { bad: b, wrong: b && !no && past }) + err(no, "Choose a date and time.") + err(b && !no && past, "Choose a time in the future.") + "</div>"; return !no && !past; }
+  function pCopy(b) { $("#cp-f").innerHTML = '<div class="field">' + lab("l-ct", "Term", 1) + sel("ct", "l-ct", TERM, { ph: "Choose a term", bad: b && !F.ct }) + err(b && !F.ct, "Choose a term.") + "</div>"; return !!F.ct; }
+  function pCancel() { $("#ca-t").textContent = "Cancel “" + V.name + "”?"; $("#ca-d").textContent = (S.up ? "This cancels the series and its " + S.up + " upcoming sessions. " : "This cancels the series. All its sessions are over. ") + (S.taken ? "The " + S.taken + " registrations are kept for the record." : "Nobody is registered."); }
+  function changed(k) { if (/^lk/.test(k)) pLock(); else if (k === "ct") pCopy(); else draw(); }
+  function typed() { $('[data-f="det"]').hidden = !ch("det"); }
+  function fail(m) { if (SM.state !== "error-saving") return false; SM.toast(m, true); return true; }
+  function save(g) { bad = g; draw(); var x = $("#c-" + g + " .is-invalid"); if (x) { ($("input", x) || x).focus(); return; } bad = ""; if (fail("Couldn't save " + OK[g][2] + ". Your changes are still here. Try again.")) return; G[g].forEach(function (k) { V[k] = F[k]; }); draw(); SM.toast(OK[g][1]); }
+  document.addEventListener("click", function (e) { var t = e.target, b;
+    if ((b = t.closest("[data-save-g]"))) save(b.getAttribute("data-save-g"));
+    if ((b = t.closest("[data-undo]"))) { G[b.getAttribute("data-undo")].forEach(function (k) { F[k] = V[k]; }); bad = ""; draw(); }
+    if ((b = t.closest("[data-lock]")) && !fail("Couldn't change registration. Try again.")) { var what = b.getAttribute("data-lock"), on = what === "1"; S.st = on ? "Locked" : "Open"; S.pin = ""; reg(); $("[data-lock]").focus({ preventScroll: true }); SM.toast(on ? "Registration locked" : what === "2" ? "Lock time removed" : "Registration reopened"); }
+    if (t.closest('[data-open="lock"]')) pLock(); if (t.closest('[data-open="cancel"]')) pCancel(); if (t.closest('[data-open="copy"]')) { F.ct = ""; pCopy(); }
+    if (t.closest("#lk-go") && pLock(true) && !fail("Couldn't set the lock time. Try again.")) { S.pin = short(F.lk) + ", " + hm(F.lkT); SM.close("lock"); reg(); SM.toast("Lock time set"); }
+    if (t.closest("#cp-go") && pCopy(true) && !fail("Couldn't copy the series. Try again.")) { SM.close("copy"); SM.toast("Series copied to " + F.ct); }
+    if (t.closest("#ca-go") && !fail("Couldn't cancel the series. Try again.")) { SM.close("cancel"); S.st = "Cancelled"; S.pin = ""; if (S.up) S.ses = S.up + 1 + " cancelled, 2 past"; S.up = 0; S.next = ""; draw(); SM.toast("Series cancelled"); }
+  });
+  SM.onState(function (k) {
+    var past = k === "past", early = k === "early"; views = {}; bad = ""; V = { name: "Series 1", cap: 20, nolim: k === "unlimited", ro: past ? "2026-08-12" : early ? "2027-01-04" : "2026-11-16", roT: 480, rc: past ? "2026-09-25" : early ? "2027-01-22" : k === "closed" ? "2026-12-04" : "2026-12-18", rcT: 1020, stop: "never", aud: "term", sec: "over" };
+    S = { st: past ? "Past" : k === "locked" ? "Locked" : k === "cancelled" ? "Cancelled" : "Open", taken: past ? 11 : early ? 0 : 6, up: past || k === "cancelled" ? 0 : early ? 8 : 5, term: past ? "2026 Fall" : "2027 Spring", sec: k === "linked", pin: k === "pinned" ? "Wed, Dec 16, 2026, 12:00 PM" : "", ses: past ? "8 past" : early ? "8 upcoming" : k === "cancelled" ? "6 cancelled, 2 past" : "5 upcoming, 2 past, 1 cancelled", next: past || k === "cancelled" ? "" : early ? "Fri, Jan 29, 2027, 3:00 PM" : "Fri, Dec 11, 2026, 3:00 PM" };
+    F = JSON.parse(JSON.stringify(V)); F.lk = ""; F.lkT = null; F.ct = "";
+    if (k === "unsaved" || k === "error-saving") { F.cap = 24; F.stop = "min"; } if (k === "errors") { F.name = ""; F.cap = 4; F.rc = "2026-11-10"; bad = "det"; }
+    draw(); if (/loading|not-found/.test(k)) $(".topbar h1").textContent = "Series";
+    if (/^lock-at/.test(k)) { pLock(k === "lock-at-error"); SM.open("lock"); } if (/^copy/.test(k)) { pCopy(k === "copy-error"); SM.open("copy"); } if (k === "cancel") { pCancel(); SM.open("cancel"); }
+  });
+})();

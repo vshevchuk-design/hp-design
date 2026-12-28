@@ -1,0 +1,256 @@
+@@meta
+{ "title": "Notes", "back": ["home", "Back to Analytics"], "states": [["default","Charts"],["records","Records"],["filtered","Filters set"],["date","Date range open"],["expanded","Chart enlarged"],["long","Long names"],["one","One advisor"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-chart","One chart failed"]] }
+
+@@note
+<!--
+PAGE: Analytics, Notes
+FOR: advising directors, department leads and administrators
+PURPOSE: Shows how many advising notes are written, what they are about, who writes them and about which students, and lists the notes behind the numbers.
+LOOKS LIKE: every number, chart, filter, column and export of the live "Notes" page, in a new order: how much and for whom first, then what the notes are about, who writes them, which students. The live page shows six rings; here each question has the chart that answers it. All data is invented; numbers, charts and records are counted from one set of sample notes, so they always agree.
+MERGED FROM THE LIVE PAGE (nothing dropped):
+  - "Total Notes", "Unique Students", "Advisors" and "Weekly Trend": one box beside the weekly line ("New Notes by Week").
+  - "Count by Topic" is drawn inside its categories, beside "Count by Category", with the same colours. The total of a topic that several categories share is in the larger view.
+URL: /arm/ui/analytics/notes. The live address does not change with filters or tabs (OPEN QUESTIONS 1).
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, today's date (the range starts as the last 90 days).
+DATA:
+  - Numbers and charts: /armx/analytics/api/notes/dashboard. Filter choices: /armx/analytics/api/notes/filter-options. Records: /armx/analytics/api/notes/table. All three seen on the live page.
+  - The date range works on the day a note was created.
+  - A category belongs to a department, so two departments can have one with the same name: the department always stands beside it, as in the live filter.
+ACTIONS: switch between Charts and Records; change the date range and filters; open a chart larger with its numbers; choose columns, sort and page the records; open a student; export a PDF (Charts) or a CSV (Records).
+CHART LIBRARY: Recharts, which the live app already bundles. Each chart's note names the Recharts chart and the props that matter. Colours: the DS chart palette (chart-series 1 to 8). A category keeps its colour in both charts about categories; the other charts are blue.
+ITEMS:
+  - Chart card: a question as the title, one line with the unit, the chart, and a button that opens it larger with every number in a table. The table is the accessible alternative of the chart.
+  - Chart tooltip: DS Tooltip surface; the name on top, then the value in bold with its unit. On the line chart it also follows the arrow keys.
+  - A note without a topic counts as "No topic" (the live page says "(empty)").
+OPEN QUESTIONS:
+  1. Should the date range, filters and the open view be kept in the address, so a view can be shared?
+  2. Topic inside its category needs the count for each pair; the live page only shows topics alone. If the pair is not available, the chart becomes a ranked list of topics.
+  3. The Status filter offers Open and Closed, but no chart or column shows a note's status. What does a closed note mean, and should the records say it?
+  4. The live page does not compare with the period before, the Scheduling dashboards do. Should this one, too? Not drawn here.
+  5. The "Note" column shows the text of the note to everyone who can open this page. Is that intended, also for notes hidden from other staff, and is the text part of the CSV?
+  6. There is no way from a row to the note itself on the live page, only to the student. Should there be one, as Action items has?
+  7. What the exported PDF looks like, and whether a long CSV is prepared in the background (not tried on the live page).
+  8. Career, Program and Plan filter only the Table view on the live page. The mockup keeps one set of filters for both views, so Charts and Records always show the same notes. Can the dashboard take these three, too? If not, they are hidden in Charts and cleared when the view changes.
+-->
+
+@@body
+  <h2 class="vh">Notes</h2>
+  <!-- ui-next: Toolbar | the view switch on the left, the exports on the right -->
+  <div class="abar">
+    <!-- ui-next: SegmentedTabs | "Charts", "Records"; the live tabs are called Chart and Table -->
+    <!-- action: switches the view below; the filters stay as they are and count for both -->
+    <div class="seg" role="tablist" aria-label="View"><button class="tab" role="tab" type="button" data-tab="charts" id="t-charts" aria-selected="true">Charts</button><button class="tab" role="tab" type="button" data-tab="records" id="t-records" aria-selected="false">Records</button></div>
+    <div class="abar__end" data-hide="loading empty error-loading">
+      <!-- state: Records view -->
+      <!-- ui-next: Button | variant="outline", columns icon, "Columns"; opens a Popover with a CheckboxRow per column -->
+      <!-- action: shows or hides the column at once; Student is always shown -->
+      <!-- phone: icon only, aria-label "Columns" -->
+      <span class="pos" id="cols" hidden></span>
+      <!-- ui-next: Button | variant="outline", download icon; "Export PDF" in Charts, "Export CSV" in Records -->
+      <!-- action: downloads the view with the current range and filters. While it is prepared the button is disabled and says "Preparing…". Worked: toast variant="success" "Exported". Failed: toast variant="destructive" "Couldn't export. Try again." -->
+      <!-- phone: icon only, with the same words as aria-label -->
+      <button class="btn" type="button" id="exp" data-toast="Exported"><i data-ic="dl"></i><span class="hide-sm">Export PDF</span></button>
+    </div>
+  </div>
+
+  <!-- ui-next: Toolbar | the filters; one row that stays under the TopBar while the page scrolls -->
+  <!-- ui-next: none | needs a new component: DateRangePicker, as on the Scheduling appointments dashboard (docs/date-range-picker.html) -->
+  <!-- action: Apply loads the range; Reset puts back the last 90 days; closing without Apply changes nothing -->
+  <!-- ui-next: MultiSelectCombobox | Department ("All departments") and Category ("All categories", each with its department in brackets), a search field on top when there are more than 7 choices -->
+  <!-- ui-next: SelectField | Status: All statuses, Open, Closed; one at a time, as on the live page -->
+  <!-- ui-next: Button | variant="outline", filter icon, "More filters": a Popover with Topic, Career, Program and Plan (MultiSelectCombobox), Student (TextInput, a name or one or more IDs) and Advisor (TextInput, a name). On the live page Career, Program and Plan are only in the Table view (OPEN QUESTIONS 8) -->
+  <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label. A filter that is set turns blue and shows its value, or its name and how many are chosen -->
+  <!-- action: every choice applies at once: the page keeps its numbers, dimmed, until the new ones arrive -->
+  <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set; keeps the date range -->
+  <!-- phone: not fixed while scrolling; the date range takes a full row, the filters stand two in a row -->
+  <div class="afil" id="fil" role="group" aria-label="Filters"></div>
+  <p class="vh" role="status" id="live"></p>
+
+  <!-- state: "Error loading", when the whole dashboard could not be loaded -->
+  <!-- ui-next: ErrorState | title "Couldn't load the notes", message "Your filters are still set. Check your connection and try again.", onRetry: loads the same range and filters again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the notes</p><p class="errst__m">Your filters are still set. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Empty", no notes in the range: "No notes in this period"; with filters set: "No notes match these filters" -->
+  <!-- ui-next: EmptyState -->
+  <section class="card" id="none" hidden><div class="empty"><span></span></div></section>
+
+  <!-- ===== CHARTS ===== -->
+  <div id="v-charts" class="stack" role="tabpanel" aria-labelledby="t-charts">
+    <div class="agrid">
+      <!-- ui-next: Card + Stat | the number of notes in the largest size, under it the students they are about and the advisors who wrote them, and the last week under a line -->
+      <!-- data: "Total Notes", "Unique Students", "Advisors", "Weekly Trend" -->
+      <!-- rule: a student or advisor with several notes counts once. The week says "so far" while it is not over; it is hidden when the range is shorter than two weeks -->
+      <!-- phone: above the chart, full width -->
+      <div class="s4 herowrap" id="hero"></div>
+      <!-- ui-next: Card -->
+      <!-- chart: Recharts AreaChart | Area type="monotone", 2px blue line over a light gradient; CartesianGrid horizontal only; ReferenceLine with the average, dashed; ReferenceDot with the busiest week; Tooltip. An unfinished week is a second Area with a dashed line -->
+      <!-- data: "New Notes by Week" -->
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Open larger with the numbers: <title>"; on every chart card -->
+      <!-- action: opens a DialogWindow with the chart and a Table of all its numbers -->
+      <!-- state: while loading a SkeletonLine shape in every chart card; if one chart fails, only its card shows ErrorState "Couldn't load this chart", "The other charts are up to date. Try this one again." -->
+      <section class="card ch s8" id="weekly"><div class="ch__head"><div><h3>How many notes each week?</h3><p>New notes by the week they were created, starting Monday</p></div></div><div class="ch__body"></div></section>
+    </div>
+
+    <section class="asec"><div class="asec__h"><h2>What the notes are about</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | layout="vertical", ranked, thin bars on a light track; name and number stand above the bar (LabelList), the department in small grey text beside the name. Each category has its own colour, which is the key for the chart beside it -->
+        <!-- data: "Count by Category"; the 8 largest, then "Other (n)"; a single ninth is shown by name -->
+        <section class="card ch s4" id="cat"><div class="ch__head"><div><h3>Which categories?</h3><p>Notes by category</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts Treemap | two levels, category then topic; the area is the number of notes; custom content: the category's colour as a light tint, the topic (on two lines, or one size smaller, if it needs to) with its number. A name that still doesn't fit is cut with "…"; a sliver stays empty and says it in the Tooltip, never a number alone. The larger view lists every topic by category with its number and, under "Total", the number of notes with that topic in all categories -->
+        <!-- data: "Count by Topic", inside its category (OPEN QUESTIONS 2) -->
+        <!-- rule: the line under the title says how many notes have no topic; hidden when there are none -->
+        <!-- phone: below 768px ranked bars instead of the map: the topic, its category in small grey text and the category's colour; the 8 largest, then "Other (n)" -->
+        <!-- rule: with fewer than 10 topics the map is lower, with fewer than 5 lower still -->
+        <section class="card ch s8" id="topic"><div class="ch__head"><div><h3>Which topics inside them?</h3><p id="tp-sub">Notes by topic. The larger the tile, the more notes</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Who writes them</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | ranked bars with the share of all notes at the end; the 7 largest, then "Other (n)" -->
+        <!-- data: "Count by Advisor" -->
+        <section class="card ch s7" id="advisor"><div class="ch__head"><div><h3>Who writes the most?</h3><p>Notes by advisor, and the share of all</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts PieChart | Pie innerRadius 74%, paddingAngle 2; the largest department in the middle, the 4 largest and "Other (n)" listed with number and share. A department keeps its colour whatever the filters are. The only ring on the page -->
+        <!-- data: "Count by Department" -->
+        <section class="card ch s5" id="dept"><div class="ch__head"><div><h3>From which departments?</h3><p>Notes by department</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Which students they are about</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | layout="vertical", one stacked row, 2px between parts, numbers in the legend below -->
+        <!-- data: "Count by Career" -->
+        <section class="card ch" id="career"><div class="ch__head"><div><h3>Undergraduate or graduate?</h3><p>Notes by the student's career</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | ranked bars -->
+        <!-- data: "Count by Program" -->
+        <section class="card ch s6" id="program"><div class="ch__head"><div><h3>Which programs?</h3><p>Notes by the student's program</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | ranked bars -->
+        <!-- data: "Count by Plan" -->
+        <section class="card ch s6" id="plan"><div class="ch__head"><div><h3>Which plans?</h3><p>Notes by the student's plan</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+  </div>
+
+  <!-- ===== RECORDS ===== -->
+  <!-- state: Records view -->
+  <div id="v-records" class="stack" role="tabpanel" aria-labelledby="t-records" hidden>
+    <!-- ui-next: Card + Table | all 14 columns of the live page (Student and Student ID share one); seven are shown first, the others are in "Columns". With more columns than fit, the table scrolls sideways -->
+    <!-- ui-next: SortHeader | Student, Career, Program, Plan, Advisor, Department, Category, Created (default, latest first), Updated; the others can't be sorted, as on the live page -->
+    <!-- action: the student's name is a link to the student's notes. Rows have no other action, as on the live page (OPEN QUESTIONS 6) -->
+    <!-- rule: the note's text is cut after two lines. Updated and Updated by stay "–" until someone changes the note -->
+    <!-- phone: below 1024px every row is a card: the student, then the chosen columns; the note's text takes the full width -->
+    <section class="card panel" aria-label="Note records"><div id="rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, "1–25 of n", page buttons -->
+    <div id="pager"></div>
+  </div>
+
+@@style
+#v-charts { gap: 32px; } #v-records { gap: 16px; }
+.herowrap { display: flex; } .herowrap .kpi { flex: 1; justify-content: flex-start; }
+.tm .recharts-surface { width: 100%; height: 100%; } .tl { cursor: default; }
+.reach { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 16px 0; } .reach b { display: block; font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; } .reach span { color: var(--text-2); font-size: 14px; line-height: 20px; }
+.hero__w { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-2); } .hero__w b { display: block; margin-bottom: 4px; color: var(--text); font-size: 20px; line-height: 28px; font-weight: 700; }
+:is(#cat, #advisor, #plan, #program) .ch__body:not(:has(.empty, .errst)) { justify-content: flex-start; }
+#dept .dn { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 24px; } #dept .dn > .rc { max-width: 200px; } #dept .dnl { width: 100%; } #dept .dn__c span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wide table { min-width: var(--tw, 0); } .wide .tablewrap { position: relative; overflow-x: auto; } .nt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 20px; }
+@media (max-width: 1023px) { .wide table { min-width: 0; } .wide .tablewrap { overflow: visible; } .mcards td.ntd { grid-column: 1 / -1; } }
+@media (max-width: 767px) { #v-charts, .asec { gap: 16px; } .asec__h { margin-top: 8px; } .mcards td.ntd { display: block; text-align: left; } .mcards td.ntd::before { display: block; margin-bottom: 4px; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, RC = window.RC, h = CH.h, TODAY = new Date(2026, 11, 13), FROM = new Date(2026, 8, 14), seed = 23;
+  function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function pick(a, w) { var t = 0, i, s = w.reduce(function (x, y) { return x + y; }, 0), r = R() * s; for (i = 0; i < a.length; i++) { t += w[i]; if (r < t) return a[i]; } return a[a.length - 1]; }
+  // ---- invented notes, June to December 2026: category, department, weight, its topics with weights ("" = no topic) ----
+  var AA = "Academic Advising", CO = "Counseling", CS = "Career Services", TU = "Tutoring Center", FA = "Financial Aid";
+  var CATS = [["General advising", AA, 30, [["Course selection", 12], ["Study plan", 8], ["Workload", 4], ["", 6]]], ["Advisor outreach", AA, 19, [["No reply yet", 7], ["Missed registration", 6], ["Low grades", 4], ["", 2]]], ["Registration", AA, 14, [["Hold removed", 6], ["Waitlist", 4], ["Late add", 3]]], ["Degree progress", AA, 11, [["Graduation check", 6], ["Transfer credit", 4], ["", 1]]], ["Wellbeing", CO, 8, [["Stress", 4], ["Referral", 3], ["", 1]]], ["Career planning", CS, 7, [["Internships", 4], ["Resume", 3]]], ["Tutoring support", TU, 6, [["Math", 4], ["Writing", 2]]], ["Aid questions", FA, 5, [["Appeal", 3], ["Documents", 2]]], ["General advising", CO, 3, [["", 2], ["Study plan", 1]]]];
+  var TEXT = { "Course selection": "Went through the choices for next term and agreed on four courses.", "Study plan": "Updated the plan. The student will confirm the electives by Friday.", "Hold removed": "The hold was removed after the meeting, registration is open again.", "No reply yet": "Second message sent, no answer so far. Will call next week.", "Graduation check": "Two requirements are still open. Sent the list to the student.", "Transfer credit": "Waiting for the official transcript before the credit can be reviewed.", "Low grades": "Talked about the midterm grades and agreed to visit the tutoring center every week until finals.", "Internships": "Looked at three internships for the summer and planned the applications.", "Workload": "The student works 20 hours a week. Agreed to drop one course and keep twelve credits.", "Missed registration": "Registration closes on Friday and no course is chosen yet. Sent the steps by email.", "Waitlist": "Third on the waitlist. Picked a second section in case no seat opens.", "Late add": "The instructor agreed to the late add. The form is with the registrar.", "Stress": "Finals are a lot right now. Shared the drop-in times and will check in next week.", "Referral": "Referred by a professor. First meeting booked for next week.", "Resume": "Went through the first draft together. New version by Monday.", "Math": "Worked on limits and derivatives. Will come every Tuesday until the exam.", "Writing": "Helped with the outline of the term paper and the list of sources.", "Appeal": "The appeal is complete and goes to the committee this week.", "Documents": "One tax form is still missing. The student will upload it today.", "": "Short check-in, no follow-up needed." };
+  var ADV = {}; ADV[AA] = [["Dana Whitfield", 28], ["Marcus Bell", 21], ["Priya Raman", 18], ["Owen Castillo", 11], ["Leah Novak", 8]]; ADV[CO] = [["Tomas Herrera", 6], ["Grace Okafor", 5]]; ADV[CS] = [["Nina Alvarez", 6], ["Samuel Price", 3]]; ADV[TU] = [["Claire Dubois", 5], ["Jonah Mills", 2]]; ADV[FA] = [["Ruth Kessler", 1]];
+  var FN = "Amara Ben Carla Derek Elena Felix Hana Isaac Jada Kofi Lucia Mateo Naomi Omar Paige Quinn Rosa Simon Tessa Victor Wendy Zane".split(" "), LN = "Abbott Brennan Chow Delgado Ellis Farrow Gupta Hayes Ibarra Jensen Kaplan Lindqvist Moreno Nakamura Osei Patel Rhodes Silva Tran Vaughn".split(" ");
+  var PLANS = [["Biology BS", "Science"], ["Psychology BA", "Liberal Arts"], ["Nursing BSN", "Health Careers"], ["Business BBA", "Business"], ["Computer Science BS", "Science"], ["History BA", "Liberal Arts"], ["Undeclared", "Liberal Arts"]];
+  var PEOPLE = []; for (var i = 0; i < 240; i++) { var pl = PLANS[Math.floor(R() * 7)], gr = R() < .12; PEOPLE.push({ n: FN[Math.floor(R() * 22)] + " " + LN[Math.floor(R() * 20)], id: "10" + (24810 + i * 37), career: gr ? "Graduate" : "Undergraduate", program: pl[1] + (gr ? " Graduate" : " Undergraduate"), plan: gr ? pl[0].replace(/ B.*$/, " MS") : pl[0] }); }
+  var SEASON = { 5: 4, 6: 4, 7: 8, 8: 10, 9: 12, 10: 11, 11: 10 }, ALL = [], id = 30110, W3 = PEOPLE.map(function (_, i) { return i < 60 ? 5 : 1.4; });
+  for (var d = new Date(2026, 5, 1); d <= TODAY; d = CH.add(d, 1)) {
+    var wd = d.getDay(), m = d.getMonth(), base = SEASON[m] * (wd === 0 ? 0 : wd === 6 ? .1 : [0, 1.15, 1.3, 1.2, 1.1, .7][wd]); if (m === 9 && d.getDate() > 11 && d.getDate() < 25) base *= 1.5; if (m === 10 && d.getDate() > 1 && d.getDate() < 14) base *= 1.35; if (m === 10 && d.getDate() > 22 && d.getDate() < 30) base *= .25;
+    for (var c = Math.floor(base + R()); c > 0; c--) {
+      var t = pick(CATS, CATS.map(function (x) { return x[2]; })), tp = pick(t[3], t[3].map(function (x) { return x[1]; }))[0], adv = pick(ADV[t[1]], ADV[t[1]].map(function (x) { return x[1]; }))[0], cr = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 8 + Math.floor(R() * 9), Math.floor(R() * 12) * 5), up = R() < .16 ? new Date(+cr + (1 + R() * 90) * 36e5) : null; if (up && up > new Date(2026, 11, 13, 17)) up = null;
+      ALL.push({ id: ++id, s: pick(PEOPLE, W3), adv: adv, dept: t[1], cat: t[0], topic: tp, note: TEXT[tp] || "Talked about " + tp.toLowerCase() + " and agreed on the next step.", cr: cr, up: up, upBy: up ? R() < .8 ? adv : pick(ADV[t[1]], ADV[t[1]].map(function (x) { return x[1]; }))[0] : "", status: R() < .85 ? "Open" : "Closed" });
+    }
+  }
+  var LONG = { "Dana Whitfield": "Alexandria Montgomery-Whitfield of the Honors College", "General advising": "General advising for students in their first two years of study", "Academic Advising": "Academic Advising and Student Success Center for Undergraduate Programs", "Course selection": "Course selection for the next term together with the student", "Liberal Arts Undergraduate": "Liberal Arts and Interdisciplinary Studies Undergraduate Program" }, nm = function (s) { return SM.state === "long" && LONG[s] || s; }, NT = "No topic", topicOf = function (r) { return r.topic || NT; }, full = function (r) { return r.cat + " (" + r.dept + ")"; };
+
+  // ---- filters ----
+  var uniq = function (f) { var o = {}; ALL.forEach(function (r) { if (f(r)) o[f(r)] = 1; }); return Object.keys(o).sort(); }, HAS = { dept: function (r) { return r.dept; }, cat: full, topic: topicOf, career: function (r) { return r.s.career; }, program: function (r) { return r.s.program; }, plan: function (r) { return r.s.plan; } };
+  var F = CH.filters("#fil", { today: TODAY, from: FROM, to: TODAY,
+    defs: [{ key: "dept", label: "Department", all: "All departments", options: uniq(HAS.dept) }, { key: "cat", label: "Category", all: "All categories", options: uniq(full) }, { key: "status", label: "Status", all: "All statuses", one: 1, options: ["Open", "Closed"] }],
+    more: [{ key: "topic", label: "Topic", all: "All topics", options: uniq(topicOf) }, { key: "career", label: "Career", all: "All careers", options: uniq(HAS.career) }, { key: "program", label: "Program", all: "All programs", options: uniq(HAS.program) }, { key: "plan", label: "Plan", all: "All plans", options: uniq(HAS.plan) }, { key: "student", label: "Student", text: "Name or IDs" }, { key: "advisor", label: "Advisor", text: "Name" }],
+    onChange: function () { CH.refetch(draw); } });
+  function rowsIn(a, b) { var v = F.v, z = CH.add(b, 1), ids = v.student.toLowerCase().split(/[,\s]+/).filter(Boolean); return ALL.filter(function (r) { return r.cr >= a && r.cr < z && Object.keys(HAS).every(function (k) { return !v[k].length || v[k].indexOf(HAS[k](r)) >= 0; }) && (!v.status || r.status === v.status) && (!v.advisor || r.adv.toLowerCase().indexOf(v.advisor.toLowerCase()) >= 0) && (!ids.length || r.s.n.toLowerCase().indexOf(v.student.toLowerCase()) >= 0 || ids.indexOf(r.s.id) >= 0); }); }
+  function group(a, f, sub) { var o = {}; a.forEach(function (r) { var k = f(r), key = k + (sub ? "|" + sub(r) : ""); (o[key] = o[key] || { key: key, name: nm(k), sub: sub ? nm(sub(r)) : "", value: 0, all: [] }).value++; o[key].all.push(r); }); return Object.keys(o).map(function (k) { return o[k]; }).sort(function (x, y) { return y.value - x.value; }); }
+  var count = function (a, f) { return Object.keys(a.reduce(function (o, r) { o[f(r)] = 1; return o; }, {})).length; };
+
+  // ---- charts ----
+  var CUR = [], view = "charts", U = "notes", CHARTS = ["#weekly", "#cat", "#topic", "#advisor", "#dept", "#career", "#program", "#plan"];
+  // a category keeps its colour whatever the filters are: the order of CATS, the ninth is grey
+  var COLOR = {}; CATS.forEach(function (c, i) { COLOR[c[0] + "|" + c[1]] = i < 8 ? "--c" + (i + 1) : "--c-rest"; });
+  function ranked(k, data, head, o) { var s = CUR.length; CH.chart(k, { empty: "No notes", head: head.concat("Notes", "Share"), rows: data.map(function (r) { return (head.length > 1 ? [r.name, r.sub] : [r.name]).concat(r.value, CH.pct(r.value, s)); }), draw: function (el, big) { if (el._n !== data.length) CH.unmount(el); el._n = data.length; /* CH.bars breaks when the same chart gets fewer rows */ CH.bars(el, Object.assign({ data: data, unit: U, top: big ? 14 : 7 }, o)); } }); }
+  // a tile's name: 14px on one line, then on two, then the same in 12px, then cut with "…"; in a sliver no text at all
+  var cx = document.createElement("canvas").getContext("2d");
+  function lines(t, w, H) {
+    for (var size = 14; size >= 12; size -= 2) { cx.font = "600 " + size + "px 'Plus Jakarta Sans', sans-serif"; var fits = function (x) { return cx.measureText(x).width <= w; }, W = t.split(" "), lh = size + 6;
+      if (fits(t) && H >= lh + 12) return { size: size, lh: lh, t: [t] };
+      for (var i = W.length - 1; i > 0; i--) { var a = W.slice(0, i).join(" "), b = W.slice(i).join(" "); if (fits(a) && fits(b) && H >= 2 * lh + 12) return { size: size, lh: lh, t: [a, b] }; } }
+    size = w < 96 ? 12 : 14; cx.font = "600 " + size + "px 'Plus Jakarta Sans', sans-serif"; if (w < 40 || H < size + 18) return null; while (cx.measureText(t + "…").width > w) t = t.slice(0, -1); return { size: size, lh: size + 6, t: [t.trim() + "…"] };
+  }
+  function Tile(p) { if (p.depth !== 2 || p.width < 3 || p.height < 3) return null; var w = p.width - 4, H = p.height - 4, c = "var(" + p.k + ")", L = lines(p.name, w - 18, H), x = p.x + 14, y = p.y + 2; return h("g", { className: "tl" }, h("rect", { x: p.x + 2, y: y, width: w, height: H, rx: 4, style: { fill: "color-mix(in srgb, " + c + " 16%, var(--surface))" } }), h("rect", { x: p.x + 2, y: y, width: 4, height: H, rx: 2, fill: c }), L ? L.t.map(function (t, i) { return h("text", { key: i, x: x, y: y + 6 + L.lh * i + L.lh * .72, fontSize: L.size, fontWeight: 600, fill: "var(--text)", stroke: "none", pointerEvents: "none" }, t); }) : null, L && H >= L.lh * (L.t.length + 1) + 12 ? h("text", { x: x, y: y + 6 + L.lh * L.t.length + L.lh * .72, fontSize: L.size, fill: "var(--text-2)", stroke: "none", pointerEvents: "none" }, CH.n(p.n)) : null); }
+  function topics(el, tree, big) {
+    var n = tree.reduce(function (a, g) { return a + g.children.length; }, 0), H = n < 5 ? 200 : n < 10 ? 320 : big ? 480 : 440;
+    if (innerWidth < 768) { var L = []; tree.forEach(function (g) { g.children.forEach(function (t) { L.push({ name: t.name, sub: t.cat.split(", ")[0], value: t.n, color: t.k }); }); }); L.sort(function (a, b) { return b.value - a.value; }); CH.unmount(el); CH.bars(el, { data: L, unit: U, top: big ? 14 : 8 }); return; }
+    CH.mount(el, h("div", { className: "rc tm" }, h(RC.ResponsiveContainer, { width: "100%", height: H, initialDimension: { width: 800, height: H } }, h(RC.Treemap, { data: tree, dataKey: "n", nameKey: "name", aspectRatio: 1.6, isAnimationActive: false, content: h(Tile) },
+      h(RC.Tooltip, { isAnimationActive: false, wrapperStyle: { zIndex: 20 }, content: function (p) { var x = p.active && p.payload && p.payload[0]; if (!x) return null; x = x.payload; if (!x.cat) return null; return h("div", { className: "ctip" }, h("p", null, x.cat), h("div", null, h("i", { style: { "--k": "var(" + x.k + ")" } }), h("b", null, CH.n(x.n)), h("span", null, (x.n === 1 ? "note, " : "notes, ") + x.name))); } })))));
+  }
+  var DC = {}; DC[AA] = "--c1"; DC[CO] = "--c7"; DC[CS] = "--c3"; DC[FA] = "--c5"; DC[TU] = "--c6";
+  function draw() {
+    var v = F.v; CUR = rowsIn(v.from, v.to);
+    var none = !CUR.length || SM.state === "empty", busy = /^(loading|error-loading)$/.test(SM.state);
+    $("#none").hidden = !none || busy; $("#none span").textContent = F.active() && SM.state !== "empty" ? "No notes match these filters" : "No notes in this period";
+    $("#v-charts").hidden = none || view !== "charts" || SM.state === "error-loading"; $("#v-records").hidden = none || view !== "records" || busy;
+    $("#cols").hidden = view !== "records"; $("#exp span").textContent = view === "records" ? "Export CSV" : "Export PDF"; $("#exp").setAttribute("aria-label", $("#exp span").textContent);
+    $("#live").textContent = busy ? "" : none ? $("#none span").textContent : CH.n(CUR.length) + (CUR.length === 1 ? " note" : " notes");
+    if (SM.state === "loading") { $("#hero").innerHTML = '<div class="kpi kpi--hero" aria-busy="true"><span class="sk" style="width:48%"></span><span class="sk" style="width:64%;height:56px"></span><span class="sk" style="width:40%"></span></div>'; CHARTS.forEach(function (c) { CH.state(c, "loading"); }); CH.frame("#career .ch__body", "loading", { height: 88 }); return; }
+    if (none || busy) return; if (view === "records") { recs(); return; }
+    var tot = CUR.length, W = [], days = Math.round((v.to - v.from) / 864e5) + 1;
+    for (var w = CH.wk(v.from); w <= v.to; w = CH.add(w, 7)) { var e = CH.add(w, 7); W.push({ x: CH.dm(w), full: "Week of " + CH.d(w), v: CUR.filter(function (r) { return r.cr >= w && r.cr < e; }).length, end: CH.add(w, 6) }); }
+    var L = W[W.length - 1], B = W[W.length - 2], open = L.end > v.to, wk = days > 13 && B, dw = wk && L.v - B.v, st = count(CUR, function (r) { return r.s.id; }), ad = count(CUR, function (r) { return r.adv; });
+    $("#hero").innerHTML = CH.kpi({ id: "tot", hero: 1, label: "Notes", value: tot, info: "Every note created in this period. A student or an advisor with several notes counts once below." }, "t").replace(/<\/div>$/, '<div class="reach"><div><b>' + CH.n(st) + "</b><span>" + (st === 1 ? "student" : "students") + " they are about</span></div><div><b>" + CH.n(ad) + "</b><span>" + (ad === 1 ? "advisor" : "advisors") + " who wrote them</span></div></div>" + (wk ? '<div class="hero__w"><b>' + CH.n(L.v) + " in the week of " + L.x + "</b>" + (open ? "So far, " : "") + (dw ? CH.n(Math.abs(dw)) + (dw > 0 ? " more" : " fewer") + " than the week before" : (open ? "same" : "Same") + " as the week before") + "</div></div>" : "</div>"));
+    CH.chart("#weekly", { frame: 240, head: ["Week", "Notes"], rows: W.map(function (r) { return [r.full, r.v]; }), draw: function (el, big) { CH.line(el, { data: W, series: [{ key: "v", name: U, color: "--c1" }], unit: U, area: 1, avg: 1, peak: 1, partial: open, height: big ? 320 : 240 }); } });
+    var G = group(CUR, function (r) { return r.cat; }, HAS.dept); G.forEach(function (g) { g.color = COLOR[g.key]; }); ranked("#cat", G, ["Category", "Department"], { top: 8 });
+    var TT = [], tree = G.map(function (g) { return { name: g.name, k: g.color, children: group(g.all, topicOf).map(function (t) { TT.push([g.name + ", " + g.sub, t.name, t.value]); return { name: t.name, cat: g.name + ", " + g.sub, k: g.color, n: t.value }; }) }; }), nt = CUR.filter(function (r) { return !r.topic; }).length;
+    $("#tp-sub").textContent = (innerWidth < 768 ? "Notes by topic, with the category of each" : "Notes by topic. The larger the tile, the more notes") + (nt ? ". " + CH.n(nt) + (nt === 1 ? " has" : " have") + " no topic" : "");
+    CH.chart("#topic", { frame: 440, head: ["Topic", "Category", "Notes", "Total"], rows: TT.map(function (r) { return [r[1], r[0], r[2], TT.reduce(function (a, x) { return a + (x[1] === r[1] ? x[2] : 0); }, 0)]; }).sort(function (a, b) { return b[3] - a[3] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[2] - a[2]); }), draw: function (el, big) { topics(el, tree, big); } });
+    ranked("#advisor", group(CUR, function (r) { return r.adv; }), ["Advisor"], { share: 1 });
+    var DG = group(CUR, HAS.dept), DD = DG.length > 5 ? DG.slice(0, 4).concat({ name: "Other (" + (DG.length - 4) + ")", value: DG.slice(4).reduce(function (a, g) { return a + g.value; }, 0), color: "--c-rest" }) : DG; DG.forEach(function (g) { g.color = DC[g.all[0].dept]; });
+    CH.chart("#dept", { frame: 240, head: ["Department", "Notes", "Share"], rows: DG.map(function (g) { return [g.name, g.value, CH.pct(g.value, tot)]; }), draw: function (el) { CH.donut(el, { data: DD, unit: U, height: 200 }); } });
+    var CG = ["Undergraduate", "Graduate"].map(function (k, i) { return { name: k, value: CUR.filter(function (r) { return r.s.career === k; }).length, color: i ? "--c5" : "--c1" }; }).filter(function (x) { return x.value; });
+    CH.chart("#career", { frame: 96, head: ["Career", "Notes", "Share"], rows: CG.map(function (g) { return [g.name, g.value, CH.pct(g.value, tot)]; }), draw: function (el) { CH.split(el, { data: CG, unit: U }); } });
+    ranked("#program", group(CUR, HAS.program), ["Program"]); ranked("#plan", group(CUR, HAS.plan), ["Plan"]);
+    if (SM.state === "error-chart") CH.state("#topic", "error");
+  }
+
+  // ---- records ----
+  var time = function (d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }, two = function (d) { return '<span class="two"><span>' + CH.d(d) + '</span><span class="t2">' + time(d) + "</span></span>"; }, no = '<span class="muted">–</span>';
+  function C(n, w, f, sort, x) { return Object.assign({ h: n, px: w, cell: f, sort: sort }, x); }
+  var FIRST = /^(Student|Advisor|Department|Category|Topic|Note|Created)$/, COLS = [C("Student", 176, function (r) { return '<span class="two"><a class="t1" href="../advisor/st-notes.html">' + esc(r.s.n) + '</a><span class="t2 num">' + r.s.id + "</span></span>"; }, function (r) { return r.s.n; }, { lock: 1 }), C("Note ID", 96, function (r) { return r.id; }), C("Career", 144, HAS.career, HAS.career), C("Program", 240, function (r) { return esc(nm(r.s.program)); }, HAS.program), C("Plan", 184, HAS.plan, HAS.plan),
+    C("Advisor", 144, function (r) { return esc(nm(r.adv)); }, function (r) { return r.adv; }), C("Department", 168, function (r) { return esc(nm(r.dept)); }, HAS.dept), C("Category", 160, function (r) { return esc(nm(r.cat)); }, function (r) { return r.cat; }), C("Topic", 152, function (r) { return r.topic ? esc(nm(r.topic)) : no; }), C("Note", 296, function (r) { return '<span class="nt">' + esc(r.note) + "</span>"; }, null, { cls: "ntd" }), C("Created", 128, function (r) { return two(r.cr); }, function (r) { return +r.cr; }), C("Updated by", 152, function (r) { return r.up ? esc(nm(r.upBy)) : no; }), C("Updated", 128, function (r) { return r.up ? two(r.up) : no; }, function (r) { return r.up ? +r.up : 0; })];
+  var O = { el: "#rows", foot: "#pager", size: 25, sort: ["Created", -1], none: "No notes match these filters", empty: "No notes match these filters", rows: function () { return CUR; }, cols: [] }, list = SM.list(O);
+  function recs(keep) { O.cols = COLS.filter(function (c) { return c.on; }); var t = O.cols.reduce(function (a, c) { return a + c.px; }, 0); O.cols.forEach(function (c) { c.w = c.px / t * 100 + "%"; }); $("#rows").className = "wide"; $("#rows").style.setProperty("--tw", (O.cols.length > 7 ? t : 0) + "px"); if (!keep) list.page = 1; list.draw(); }
+  function menu() { CH.columnsMenu("#cols", COLS, function () { recs(true); }); $("#cols .btn").setAttribute("aria-label", "Columns"); }
+
+  function show(k) { view = k; SM.$$(".abar [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === k)); }); draw(); }
+  document.addEventListener("tab", function (e) { if (e.target.closest(".abar")) show(e.detail); });
+  matchMedia("(max-width: 767px)").addEventListener("change", draw); // topics: map or bars
+  SM.onState(function (k) {
+    F.reset(); COLS.forEach(function (c) { c.on = FIRST.test(c.h); }); menu(); list.size = 25; list.sort = ["Created", -1];
+    if (k === "filtered") { F.set("dept", ["Academic Advising", "Counseling"]); F.set("status", "Open"); F.set("career", ["Undergraduate"]); }
+    if (k === "one") F.set("advisor", "Claire Dubois");
+    show(k === "records" ? "records" : "charts");
+    if (k === "date") setTimeout(function () { $("[data-frange]").click(); }, 50);
+    if (k === "expanded") setTimeout(function () { $("#topic [data-chx]").click(); }, 100);
+  });
+})();

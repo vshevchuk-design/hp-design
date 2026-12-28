@@ -1,0 +1,178 @@
+@@meta
+{ "states": [["default","Default"],["expanded","Series shown"],["filters","Filters open"],["many","Many rows"],["no-results","No results"],["delete","Delete"],["deleted","Just deleted"],["loading","Loading"],["loading-series","Series loading"],["error-series","Series error"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error deleting"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff), Workshops
+FOR: advisors and department staff who run group sessions
+PURPOSE: Finds a workshop, shows how full it is, and leads to its series and rosters.
+LOOKS LIKE: the current live page (same filters, columns, row actions and expandable rows), drawn like the HighPoint design pages. Names are invented samples.
+URL: /arm/ui/scheduling/staff/workshops. The live address keeps nothing; keep the search text, filters, sorting, page and rows per page, so Back from a workshop returns to the same place.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+SEEN LIVE: the list, the filter lists, a row's menu, and rows opened to show their series. Delete was not pressed; its window and the statuses Full, Upcoming, Closed and No series come from the app's own texts.
+DATA:
+  - Workshops, and the series of an opened row: /scheduling/workshops/api/workshops (seen on the live page; opening a row made no other call that could be told apart)
+  - Careers for the filter: /scheduling/lookups/career (seen)
+  - Campuses for the filter: /scheduling/lookups/location-campuses (seen on the live page)
+ACTIONS: search by name; filter by department, career and campus; sort; open a row to see its series; open a workshop; open a series' roster; edit; delete; start a new workshop; change page and rows per page.
+ITEMS:
+  - Workshop row: name (a link); under it, only for Supplemental Instruction, the course as "MATH 101 · College Algebra"; department; status Badge; seats; one Button; a menu.
+    "View only" Badge: you can see the workshop but not change it. Its Button says "View" instead of "Manage" and it has no menu. "Inactive" Badge: the workshop is switched off.
+    Status: Open tone="success"; Full tone="warning"; Upcoming violet; Closed, Past and No series tone="neutral".
+    Seats: "14 of 20 open" with a bar of the seats taken. No capacity: "No limit". More students than seats: "Over by 2" in red. Past or no series: "–". The number is for the series that are open now.
+  - Series line: name; term and career, or "Open to all students"; "6 of 20 registered"; "Next: Fri, Dec 11, 3:00 PM" when something is still to come; Roster.
+OPEN QUESTIONS:
+  1. Does the server or the page filter, sort and page the list?
+  2. The live series lines have no name, so two series of the same term look the same. Can the list also send the name, as drawn here?
+  3. What does Campus filter by, the location of the sessions or the workshop? On the live page it is always disabled.
+  4. When several series are open, are the seats added up, or is it the number of the next one? The app also has a text "<n> cohorts open".
+  5. On the details page people with "View only" can't open the roster, but in this list the link works for them. Which one is right? Drawn as in the list.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Alerts" -->
+  <!-- action: the same Alerts as on every staff Scheduling page; what it opens is described on the Today page and was not opened from here -->
+  <!-- phone: icon only -->
+  <button class="btn" type="button" aria-label="Alerts" data-toast="Alerts are part of the shared Scheduling header"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <h2 class="vh">Workshops</h2>
+  <!-- ui-next: Toolbar | search, department and Filters on the left, New workshop on the right; always one row from 768px -->
+  <!-- phone: search across the row, then department with Filters beside it, then New workshop full width -->
+  <div class="toolbar wbar" data-hide="loading error-loading">
+    <div class="flt" id="flt">
+      <!-- ui-next: SearchField | placeholder "Search by name" -->
+      <!-- rule: no visible label on purpose; keep one for screen readers. Filters while typing, upper and lower case are the same, goes back to page 1 -->
+      <label class="search"><i data-ic="search"></i><span class="vh">Search workshops by name</span><input id="q" type="search" placeholder="Search by name" /></label>
+      <!-- ui-next: SelectField | "All departments", then every department that has workshops -->
+      <!-- rule: no visible label: the first choice names the filter; keep an accessible label "Department" -->
+      <span class="pos dep"><button class="select" type="button" aria-label="Department" aria-haspopup="listbox" aria-expanded="false" aria-controls="l-dep"><span>All departments</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" aria-label="Department" id="l-dep" hidden></span></span>
+      <!-- ui-next: Popover | trigger Button variant="outline", tune icon, "Filters", with a CountBadge when career or campus is set. Holds SelectField "Career", "Campus" and "Sort by", and Button variant="ghost" "Clear" -->
+      <!-- action: every choice works at once and goes back to page 1. Clear puts all three back -->
+      <!-- rule: Sort by: Name (A–Z) at first, Name (Z–A), Newest, Oldest, Department. Sorting doesn't count in the badge. Campus is disabled when the institution has no campuses, as on the live page -->
+      <!-- phone: icon only, the accessible name stays "Filters" -->
+      <span class="pos"><button class="btn" type="button" id="fbtn" aria-expanded="false" aria-label="Filters"><i data-ic="tune"></i><span class="hide-sm">Filters</span><span class="count" id="fcnt" hidden></span></button>
+        <div class="fpop" id="fpop" role="dialog" aria-label="Filters" hidden>
+          <div class="field"><span class="lbl" id="t-car">Career</span><span class="pos"><button class="select" type="button" aria-labelledby="t-car v-car" aria-haspopup="listbox" aria-expanded="false" aria-controls="l-car"><span id="v-car">All careers</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" aria-labelledby="t-car" id="l-car" hidden></span></span></div>
+          <div class="field"><span class="lbl" id="t-cam">Campus</span><span class="pos"><button class="select" type="button" aria-labelledby="t-cam v-cam" aria-haspopup="listbox" aria-expanded="false" aria-controls="l-cam"><span id="v-cam">All campuses</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" aria-labelledby="t-cam" id="l-cam" hidden></span></span></div>
+          <div class="field"><span class="lbl" id="t-sort">Sort by</span><span class="pos"><button class="select" type="button" aria-labelledby="t-sort v-sort" aria-haspopup="listbox" aria-expanded="false" aria-controls="l-sort"><span id="v-sort">Name (A–Z)</span><i data-ic="chevD"></i></button><span class="listbox" role="listbox" aria-labelledby="t-sort" id="l-sort" hidden></span></span></div>
+          <div class="fpop__f"><button class="btn btn--ghost btn--sm" type="button" id="fclr">Clear</button><button class="btn btn--sm" type="button" id="fdone">Done</button></div>
+        </div></span>
+    </div>
+    <!-- ui-next: AnchorButton | variant="primary", size="base", plus icon, "New workshop" -->
+    <!-- action: a link to the New workshop page (/workshops/create) -->
+    <!-- rule: only for people who may create workshops -->
+    <a class="btn btn--primary neww" href="sch-workshop-form.html"><i data-ic="plus"></i>New workshop</a>
+  </div>
+
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading workshops"><div class="skel"><div class="skel__row"><span style="width:34%"></span><span style="width:16%"></span><span style="width:8%"></span><span style="width:14%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:16%"></span><span style="width:8%"></span><span style="width:14%"></span></div><div class="skel__row"><span style="width:38%"></span><span style="width:16%"></span><span style="width:8%"></span><span style="width:14%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:16%"></span><span style="width:8%"></span><span style="width:14%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load workshops", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load workshops</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Workshop, Department, Status, Seats, and a last column with only a screen-reader heading "Actions" -->
+  <!-- data: one row per workshop, as in ITEMS -->
+  <!-- ui-next: IconButton | variant="ghost", size="sm", chevron before the name, aria-label "Show series of <name>" / "Hide series of <name>", aria-expanded -->
+  <!-- action: opens a row under the workshop with one line per series; several can be open. While it loads: SkeletonLine. No series: "No series yet". Failed: InlineAlert tone="error" "Couldn't load the series." with Button variant="link" "Try again" -->
+  <!-- ui-next: Badge | the status, appearance="tint", size="sm"; tones in ITEMS. "View only" and "Inactive" stand after the name, tone="neutral" -->
+  <!-- ui-next: Progress | the seats taken, 4px high, next to the text; hidden from screen readers -->
+  <!-- ui-next: AnchorButton | variant="tint", size="sm", "Manage" or "View", accessible name "Manage <name>" -->
+  <!-- action: the name and this button are links to the workshop (/workshops/<id>) -->
+  <!-- ui-next: DropdownMenu | trigger IconButton variant="ghost", more icon, aria-label "More actions for <name>": Edit (a link to /workshops/<id>/edit) and, red, Delete, which opens the Delete window -->
+  <!-- ui-next: AnchorButton | variant="outline", size="sm", "Roster" in a series line, accessible name "Roster of <series>, <workshop>": a link to /workshops/<id>/series/<series id>/roster -->
+  <!-- ui-next: EmptyState | none at all: "No workshops yet"; nothing found: "No workshops match your filters" -->
+  <!-- state: "Empty", "No results", "Series shown", "Series loading", "Series error" -->
+  <!-- phone: below 1024px each workshop is a card: name with its chevron, status top right, then Department and Seats; the series open inside the card, each with its facts under the name; Manage and the menu at the bottom -->
+  <section class="card panel wtab" data-hide="loading error-loading" aria-label="Workshops"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–7 of 7" and page buttons on the right -->
+  <!-- rule: hidden when nothing is listed. The live page starts at 20 rows per page -->
+  <!-- phone: centred, on two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: ConfirmDialog | title "Delete <name>?", text "Its active series are cancelled. Registrations that already exist are kept for history.", buttons "Keep workshop" and, red, "Delete workshop" -->
+  <!-- state: "Delete", after Delete in a row's menu -->
+  <!-- action: deletes the workshop; while it works the button is disabled and says "Deleting…". Worked: the window closes, the row disappears, toast variant="success" "Workshop deleted". Failed: the window stays and shows Alert tone="danger", title "Couldn't delete the workshop", detail "Nothing has changed. Try again." -->
+  <!-- phone: 16px from the screen edges; the buttons share the row -->
+  <div class="dlg" id="del" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="del-t" aria-describedby="del-p"><h2 id="del-t"></h2><p id="del-p">Its active series are cancelled. Registrations that already exist are kept for history.</p>
+    <div class="alert alert--danger" id="del-e" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't delete the workshop</b></p><p>Nothing has changed. Try again.</p></div></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Keep workshop</button><button class="btn btn--danger" type="button" id="del-go">Delete workshop</button></div></div></div>
+
+@@style
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); } #del h2 { overflow-wrap: anywhere; }
+.wbar { flex-wrap: nowrap; } .flt { display: flex; gap: 12px; flex: 1; min-width: 0; } .flt .search { flex: 0 1 280px; min-width: 0; } .dep { flex: 0 1 200px; min-width: 0; } .dep .select { min-width: 0; } .neww { flex: none; }
+.fpop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 320px; max-width: calc(100vw - 32px); padding: 16px; display: flex; flex-direction: column; gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); } .fpop__f { display: flex; justify-content: space-between; }
+.wtab, .wtab .tablewrap { overflow: visible; } .wtab a.mi, .wtab a.mi:hover { color: var(--text); text-decoration: none; } .menu { text-align: left; min-width: 160px; }
+.wn { display: flex; align-items: flex-start; gap: 8px; min-width: 0; } .wn .iconbtn { margin: -6px 0 -6px -8px; } .wn .iconbtn svg { width: 20px; height: 20px; transition: transform .12s; } .wn .iconbtn[aria-expanded="true"] svg { transform: rotate(90deg); }
+.wn__t { min-width: 0; display: flex; flex-direction: column; } .wn__l { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .wn__l a { font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.seats { display: inline-flex; flex-direction: column; gap: 4px; width: 128px; max-width: 100%; } .sbar { height: 4px; border-radius: 999px; background: var(--sunken); overflow: hidden; } .sbar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); } .sbar.is-full i { background: var(--warn-icon); } .over { color: var(--danger-text); font-weight: 600; }
+.wtab tr:has(+ .sub) td { border-bottom: 0; } .wtab .sub td { padding: 0 16px 16px 40px; } .slist { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .slist li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 4px 16px; min-height: 48px; padding: 8px 8px 8px 16px; } .slist li + li { border-top: 1px solid var(--border); } .slist b { font-weight: 600; overflow-wrap: anywhere; } .slist span { color: var(--text-2); }
+.b-violet { background: #e8e4ff; color: #743ed8; } .slist .msg { display: flex; gap: 8px; } .slist .sk { width: 60%; } .slist .err { font-size: 14px; } .rowacts .iconbtn { margin-right: -8px; }
+@media (max-width: 1023px) {
+  .mcards tr:has(+ .sub) { padding-bottom: 12px; } .mcards tr.sub { display: block; padding: 0 16px 16px; border-top: 0; } .mcards .sub td, .wtab .sub td { display: block; padding: 0; }
+  .slist li { grid-template-columns: minmax(0, 1fr) auto; } .slist li > :not(.btn) { grid-column: 1; } .slist li > .btn { grid-column: 2; grid-row: 1 / span 4; } .slist li > :empty { display: none; } .slist .msg { grid-column: 1 / -1; }
+  .mcards td.mc-full .rowacts { display: flex; width: 100%; } .rowacts .iconbtn { margin: 0; border: 1px solid var(--border); }
+}
+@media (min-width: 560px) and (max-width: 1023px) { .mcards td.mc-full .rowacts { justify-content: flex-start; } }
+@media (max-width: 767px) { .wbar { flex-direction: column; align-items: stretch; } .flt { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .flt .search { grid-column: 1 / -1; width: 100%; } .flt .hide-sm { display: none; } .toolbar .flt > .pos:last-child { width: auto; } .fpop { left: auto; right: 0; } .neww { width: 100%; } .dlg__foot .btn { flex: 1; } .seats { flex-direction: row-reverse; align-items: center; width: auto; gap: 8px; } .seats .sbar { width: 64px; } .mcards td.mc-full .rowacts .btn { flex: 1; } }
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, open = {}, F, gone, cur;
+  var B = { Open: "b-success", Full: "b-amber", Upcoming: "b-violet", Closed: "b-neutral", Past: "b-neutral", "No series": "b-neutral" };
+  // name, department, career, campus, status, taken, seats (0 = no limit), course, view only, inactive, created, series: [name, who, registered, next], state of the details page
+  var BASE = [
+    { n: "Choosing a major", d: "Academic Advising", c: "Undergraduate", p: "Main campus", st: "Open", t: 6, s: 20, at: 5, go: "default", S: [["Series 1", "2027 Spring · Undergraduate", "6 of 20 registered", "Fri, Dec 11, 3:00 PM"]] },
+    { n: "Financial aid appeal workshop", d: "Academic Advising", c: "Undergraduate", p: "Main campus", st: "Past", at: 2, go: "past", S: [["Series 1", "2026 Fall · Open to all students", "11 of 20 registered", ""]] },
+    { n: "Mathematics: College Algebra SI", d: "Tutoring Center", c: "Undergraduate", p: "Main campus", st: "Open", t: 16, s: 20, co: "MATH 101 · College Algebra", ro: 1, at: 1, go: "view-only", S: [["Monday, Wednesday and Friday mornings", "2027 Spring · Undergraduate", "16 of 20 registered", "Mon, Jan 25, 2027, 9:00 AM"], ["Tuesday and Thursday afternoons", "2026 Fall · Undergraduate", "20 of 20 registered", ""], ["Series 1", "2026 Fall · Undergraduate", "4 of 20 registered", ""]] },
+    { n: "Resume review", d: "Tutoring Center", c: "Graduate", p: "Downtown", st: "Full", t: 12, s: 12, at: 3, go: "default", S: [["Series 1", "2026 Fall · Graduate", "12 of 12 registered", "Mon, Dec 14, 2:00 PM"]] },
+    { n: "Study skills for finals", d: "Tutoring Center", c: "Undergraduate", p: "Downtown", st: "Open", t: 9, s: 15, at: 6, go: "several", S: [["Evening group", "2026 Fall · Open to all students", "9 of 15 registered", "Thu, Dec 10, 6:00 PM"], ["Morning group", "2026 Fall · Undergraduate", "15 of 15 registered", "Thu, Dec 10, 10:00 AM"], ["Midterm group", "2026 Fall · Undergraduate", "12 of 15 registered", ""]] },
+    { n: "Transfer application workshop", d: "Academic Advising", c: "Undergraduate", p: "Downtown", st: "Upcoming", t: 0, s: 30, at: 4, go: "upcoming", S: [["Series 1", "2027 Spring · Open to all students", "0 of 30 registered", "Tue, Feb 2, 2027, 1:00 PM"]] },
+    { n: "Writing a personal statement", d: "Academic Advising", c: "Graduate", p: "Main campus", st: "No series", at: 7, go: "no-series", S: [] }];
+  var MANY = [], N = ["Peer writing circle", "Scholarship essays: how to write about yourself without sounding like everyone else in the applicant pool", "Statistics drop-in help", "Resume review", "Graduate school planning", "Time management"];
+  for (var i = 0; i < 58; i++) MANY.push({ n: N[i % 6] + (i % 6 === 1 ? ", part " + ((i - 1) / 6 + 1) : ", " + ["fall", "spring", "summer"][Math.floor(i / 6) % 3] + " " + (2024 + Math.floor(i / 18))), d: ["Academic Advising", "Tutoring Center"][i % 2], c: i % 5 ? "Undergraduate" : "Graduate", p: i % 3 ? "Main campus" : "Downtown", st: ["Open", "Past", "Full", "Closed", "Open"][i % 5], t: [7, 0, 20, 18, i % 2 ? 22 : 9][i % 5], s: [i % 4 ? 20 : 0, 0, 20, 30, 20][i % 5], ro: i % 7 === 0, off: i % 11 === 5, at: i, go: "default", S: BASE[i % 2].S });
+  function seats(r) { if (/Past|No series/.test(r.st)) return "–"; if (!r.s) return "No limit"; var o = r.t > r.s; return '<span class="seats"><span class="num' + (o ? " over" : "") + '">' + (o ? "Over by " + (r.t - r.s) : (r.s - r.t) + " of " + r.s + " open") + '</span><span class="sbar' + (r.t >= r.s ? " is-full" : "") + '" aria-hidden="true"><i style="width:' + Math.min(100, r.t / r.s * 100) + '%"></i></span></span>'; }
+  function opts(id, a, v) { $(id).innerHTML = a.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === v) + '"><span>' + x + "</span>" + ic("check").replace("<svg", '<svg class="tick"') + "</button>"; }).join(""); $('[aria-controls="' + id.slice(1) + '"] > span').textContent = v; }
+  var SORT = ["Name (A–Z)", "Name (Z–A)", "Newest", "Oldest", "Department"];
+  function paint() { opts("#l-dep", ["All departments", "Academic Advising", "Tutoring Center"], F.d); opts("#l-car", ["All careers", "Continuing Education", "Graduate", "Law", "Undergraduate"], F.c); opts("#l-cam", ["All campuses", "Downtown", "Main campus"], F.p); opts("#l-sort", SORT, F.s); var n = (F.c !== "All careers") + (F.p !== "All campuses"); $("#fcnt").hidden = !n; $("#fcnt").textContent = n; $("#fbtn").setAttribute("aria-label", n ? "Filters, " + n + " set" : "Filters"); }
+  var list = SM.list({ el: "#rows", foot: "#pager", search: "#q", size: 25, actsW: "148px", empty: "No workshops yet", none: "No workshops match your filters",
+    rows: function () { var a = SM.state === "empty" ? [] : SM.state === "many" ? MANY : BASE; a = a.filter(function (r) { return r.n !== gone; });
+      var s = SORT.indexOf(F.s); a = a.slice().sort(function (x, y) { return s === 0 ? x.n.localeCompare(y.n) : s === 1 ? y.n.localeCompare(x.n) : s === 2 ? y.at - x.at : s === 3 ? x.at - y.at : x.d.localeCompare(y.d) || x.n.localeCompare(y.n); }); return a; },
+    match: function (r, q) { return (q === "\u0001" || r.n.toLowerCase().indexOf(q.replace("\u0001", "")) > -1) && (F.d === "All departments" || r.d === F.d) && (F.c === "All careers" || r.c === F.c) && (F.p === "All campuses" || r.p === F.p); },
+    cols: [{ h: "Workshop", cell: function (r) { return '<span class="wn"><button class="iconbtn" type="button" data-x="' + esc(r.n) + '" aria-expanded="' + !!open[r.n] + '" aria-label="' + (open[r.n] ? "Hide" : "Show") + " series of " + esc(r.n) + '">' + ic("chev") + '</button><span class="wn__t"><span class="wn__l"><a href="sch-workshop.html#state=' + r.go + '">' + esc(r.n) + "</a>" + (r.ro ? '<span class="badge b-neutral">View only</span>' : "") + (r.off ? '<span class="badge b-neutral">Inactive</span>' : "") + "</span>" + (r.co ? '<span class="t2">' + r.co + "</span>" : "") + "</span></span>"; } },
+      { h: "Department", w: "18%", cell: function (r) { return r.d; } }, { h: "Status", w: "12%", top: true, cell: function (r) { return '<span class="badge ' + B[r.st] + '">' + r.st + "</span>"; } }, { h: "Seats", w: "17%", cell: seats }],
+    acts: function (r) { var id = "m" + r.at; return '<span class="rowacts"><a class="btn btn--tint" href="sch-workshop.html#state=' + r.go + '" aria-label="' + (r.ro ? "View " : "Manage ") + esc(r.n) + '">' + (r.ro ? "View" : "Manage") + "</a>" + (r.ro ? "" : '<span class="pos"><button class="iconbtn" type="button" aria-label="More actions for ' + esc(r.n) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><span class="menu" role="menu" id="' + id + '" hidden><a class="mi" role="menuitem" href="sch-workshop-form.html#state=edit">' + ic("edit") + 'Edit</a><button class="mi mi--danger" type="button" role="menuitem" data-del="' + esc(r.n) + '">' + ic("trash") + "Delete</button></span></span>") + "</span>"; } });
+  // the series of an opened row
+  function sub(r) { var k = SM.state, h = k === "loading-series" ? '<li><span class="msg" role="status" aria-label="Loading series"><span class="sk"></span></span></li>' : k === "error-series" ? '<li><span class="msg err">' + ic("err") + '<span style="color:inherit">Couldn\'t load the series.</span><button class="linkbtn" type="button" data-again>Try again</button></span></li>' : !r.S.length ? '<li><span class="msg">No series yet</span></li>' :
+      r.S.map(function (s) { return "<li><b>" + esc(s[0]) + "</b><span>" + s[1] + '</span><span class="num">' + s[2] + '</span><span class="num">' + (s[3] ? "Next: " + s[3] : "") + '</span><a class="btn btn--sm" href="sch-roster.html" aria-label="Roster of ' + esc(s[0]) + ", " + esc(r.n) + '">Roster</a></li>'; }).join(""); return '<tr class="sub"><td colspan="5"><ul class="slist">' + h + "</ul></td></tr>"; }
+  var draw = list.draw; list.draw = function () { var q = list.q, any = F.d + F.c + F.p !== "All departmentsAll careersAll campuses"; if (any) list.q = q + "\u0001"; draw(); list.q = q; $$("[data-x]", $("#rows")).forEach(function (b) { var n = b.getAttribute("data-x"); if (open[n]) b.closest("tr").insertAdjacentHTML("afterend", sub((SM.state === "many" ? MANY : BASE).filter(function (r) { return r.n === n; })[0])); }); };
+  document.addEventListener("pick", function (e) { var id = e.target.id, m = { "l-dep": "d", "l-car": "c", "l-cam": "p", "l-sort": "s" }[id]; if (m) { F[m] = e.detail.textContent.trim(); paint(); list.page = 1; list.draw(); } });
+  function pop(on) { $("#fpop").hidden = !on; $("#fbtn").setAttribute("aria-expanded", on); if (on) SM.fit($("#fpop")); }
+  document.addEventListener("click", function (e) {
+    var t = e.target, b; if (t.closest("#fbtn")) pop($("#fpop").hidden); else if (document.contains(t) && !t.closest("#fpop") || t.closest("#fdone")) pop(false);
+    if (t.closest("#fclr")) { F.c = "All careers"; F.p = "All campuses"; F.s = SORT[0]; paint(); list.page = 1; list.draw(); }
+    if ((b = t.closest("[data-x]"))) { var n = b.getAttribute("data-x"); open[n] = !open[n]; list.draw(); $$("[data-x]").filter(function (x) { return x.getAttribute("data-x") === n; })[0].focus({ preventScroll: true }); }
+    if (t.closest("[data-again]")) SM.set("expanded");
+    if ((b = t.closest("[data-del]"))) ask(b.getAttribute("data-del"));
+    if (t.closest("#del-go")) { if (SM.state === "error-saving") { $("#del-e").hidden = false; return; } SM.close("del"); gone = cur; list.draw(); SM.toast("Workshop deleted"); }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("#fpop").hidden && !$$("#fpop .listbox").some(function (x) { return !x.hidden; })) { pop(false); $("#fbtn").focus(); } }, true);
+  function ask(n) { cur = n; $("#del-t").textContent = "Delete " + n + "?"; $("#del-e").hidden = true; SM.open("del"); }
+  SM.onState(function (k) {
+    F = { d: "All departments", c: "All careers", p: "All campuses", s: SORT[0] }; open = {}; gone = ""; if (k === "expanded" || /-series$/.test(k)) { open[BASE[2].n] = 1; if (k === "expanded") open[BASE[0].n] = 1; }
+    if (k === "deleted") gone = "Transfer application workshop"; if (k === "filters") F.c = "Undergraduate"; $("#flt").hidden = k === "empty"; $(".wbar").style.justifyContent = k === "empty" ? "flex-end" : ""; paint(); pop(k === "filters"); list.reset();
+    if (k === "no-results") { $("#q").value = "robotics"; list.q = "robotics"; list.draw(); } if (k === "deleted") SM.toast("Workshop deleted");
+    if (k === "delete" || k === "error-saving") { ask("Transfer application workshop"); $("#del-e").hidden = k === "delete"; }
+  });
+})();

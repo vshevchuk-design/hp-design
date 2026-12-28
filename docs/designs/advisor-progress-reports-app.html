@@ -32,6 +32,8 @@ ITEMS:
 OPEN QUESTIONS:
   1. Data source: where do the campaigns and their counts come from (PeopleSoft or a HighPoint service)? Same as the live page.
   2. Opening a Scheduled campaign (edit) and a Send failed one (cancel and create again): which page and what it shows is not designed in this file.
+  3. New campaign, step 3: the live app checks whether another open campaign already covers some of the students. Which students are then left out, and whether their names are shown, was not seen; here one line gives the number.
+  4. New campaign, step 2: are the sections already added kept when the term changes? Here they are kept.
 CHECKED IN THE UI-NEXT GALLERY: no — component names are from the guide's list only.
 STATES NOT SHOWN: "Error saving" — nothing on this page saves. Other users: advisors who aren't admins (State "Not an admin") are the only other view.
 -->
@@ -45,6 +47,7 @@ STATES (switcher "Campaigns" group):
   Many rows: 60 campaigns with long names and departments, 3 pages.
   Not an admin: the same list without the Admin link.
   Turned off: progress reports are turned off in the settings, seen by an advisor who isn't an admin — no Admin link and no "New campaign"; the list stays. (An admin sees "New campaign" as usual.)
+  No access: the signed-in person may not use progress reports; one message instead of the page, no "New campaign", no Admin.
   Just sent: back from New campaign after sending — the toast "Campaign sent to 9 instructors" and the new campaign highlighted for a moment at the top.
   Phone (390px) and tablet (560–1023px): resize the window — cards instead of the table.
 -->
@@ -60,7 +63,7 @@ STATES (switcher "Campaigns" group):
   --icon: #485462; --icon-2: #758191; --primary: #077fec; --primary-hover: #0468c4; --primary-text: #0468c4; --primary-tint: #d9eaff; --focus: #0468c4;
   --neutral-hover: #e6e8eb; --counter-bg: #cdd1d6; --counter-text: #485462; --row-selected: #eef6ff;
   --info-bg: #eef6ff; --info-border: #b3d6fe; --warn-bg: #fff3e7; --warn-border: #ffc68c; --warn-icon: #c17702;
-  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #e0173d;
+  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #de394b;
   --success-bg: #d4f1da; --success-text: #057e3f; --success-fill: #12a150; --amber-bg: #ffe2c5; --amber-text: #935a03;
   --overlay: rgba(21, 25, 30, 0.5); --radius: 8px;
 }
@@ -115,15 +118,18 @@ h1, h2, h3, p { margin: 0; }
 .wrap--narrow { max-width: 1120px; }
 .iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
 .iconbtn:hover { background: var(--neutral-hover); }
+.iconbtn:not(.iconbtn--outline) { color: var(--icon-2); } .iconbtn:not(.iconbtn--outline) svg { width: 16px; height: 16px; } /* DS: Button ghost sm, icon only */
 .iconbtn--outline { width: 40px; height: 40px; border: 1px solid var(--border); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.btn:not(.btn--primary):not(.btn--tint):not(.btn--danger) svg { fill: var(--icon-2); } /* DS: icons in outline / ghost buttons are icon.secondary (grey), not the label colour */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn svg { fill: var(--icon-2); } /* user, 2026-12-16: icons in outline and ghost buttons are icon.secondary grey */
+.btn--primary svg, .btn--danger svg, .btn--red svg { fill: #fff; } .btn--tint svg { fill: var(--primary); }
 .btn:hover { background: var(--neutral-hover); }
 .btn svg { width: 20px; height: 20px; }
-.btn--sm { height: 32px; padding: 0 12px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
+.btn--sm { height: 32px; padding: 0 8px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
 .btn--primary { border: 0; background: var(--primary); color: #fff; } .btn--primary:hover { background: var(--primary-hover); }
-.btn--ghost { border-color: transparent; background: none; }
-.btn[aria-disabled="true"] { background: var(--sunken); border-color: transparent; color: var(--text-disabled); cursor: not-allowed; }
+.btn--ghost { border-color: transparent; background: none; color: var(--text-2); }
+.btn.btn:is(:disabled, [aria-disabled="true"]) { border-color: transparent; background: var(--sunken); color: var(--text-disabled); cursor: not-allowed; } .btn.btn:is(:disabled, [aria-disabled="true"]) svg { fill: var(--text-disabled); }
+.btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red):is(:disabled, [aria-disabled="true"]) { background: none; } .btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red, .btn--ghost, .btn--danger-ghost):is(:disabled, [aria-disabled="true"]) { border-color: var(--border); }
 .linkbtn { padding: 0; border: 0; background: none; color: var(--primary-text); font-weight: 600; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
 .muted { color: var(--text-muted); } .t2 { font-size: 12px; color: var(--text-2); }
@@ -146,6 +152,7 @@ h1, h2, h3, p { margin: 0; }
 .utab[aria-selected="true"] .count { background: var(--primary); color: #fff; }
 .rtools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .rtools .search { flex: 1 1 220px; width: auto; }
+@media (min-width: 768px) { .toolbar.ltb { flex-wrap: nowrap; } .toolbar.ltb .tabsrow { flex: none; } .toolbar.ltb > .search { flex: 0 1 260px; min-width: 128px; } }
 .toolbar__end { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-width: 0; max-width: 100%; }
 .search { display: flex; align-items: center; gap: 8px; width: 260px; max-width: 100%; height: 40px; padding: 0 12px; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
 .search:focus-within { border-color: var(--focus); }
@@ -192,7 +199,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .pager { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
 .select:disabled, .iconbtn:disabled, .tab:disabled, .search:has(input:disabled) { opacity: 1; color: var(--text-disabled); cursor: default; background: #f5f6f7; } .tab:disabled { background: none; } .search:has(input:disabled) svg { opacity: .5; }
 .two.win > span:first-child { white-space: normal; overflow: visible; } tr.camp td:first-child .two > *:not(.fresh), tr.camp .rowbtn { white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: left; } /* long campaign names wrap, never cut */ /* a date range wraps between its two dates, never cut */
-.btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
+.btn--tint { height: 32px; padding: 0 8px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
 .btn--tint:hover { background: #c7dffc; }
 /* desktop rows are not clickable (user, 2026-12-16): the View button opens the item; cards below 1024 stay tappable */
 @media (min-width: 1024px) { tr.click { cursor: default; } tr.click:hover td { background: none; } }
@@ -225,6 +232,8 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .pages button svg { width: 16px; height: 16px; }
 .pages button[aria-current="page"] { background: var(--primary); color: #fff; }
 .pages button:disabled { color: var(--text-disabled); cursor: default; }
+.sorth { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; } .sorth svg { width: 16px; height: 16px; color: var(--border-strong); } th[aria-sort] .sorth svg { color: var(--icon); } th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
+.courses + .foot { padding: 12px 24px; border-top: 1px solid var(--border); }
 .rpp { display: inline-flex; align-items: center; gap: 8px; }
 .rpp .select { width: 72px; min-width: 0; height: 32px; } .rpp .select svg { width: 16px; height: 16px; } /* DS Select sm: 16px chevron */
 .empty { display: flex; justify-content: center; padding: 24px 16px; }
@@ -408,6 +417,7 @@ td.mc-sum { display: none; } .nw { white-space: nowrap; }
 .cal__sels { display: flex; gap: 4px; } .cal__sel { position: relative; display: inline-flex; }
 .cal__sel select { appearance: none; -webkit-appearance: none; height: 32px; padding: 0 24px 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 12px; color: var(--text); cursor: pointer; }
 .cal__sel svg { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: var(--icon); pointer-events: none; }
+@media (max-width: 767px) { .cal__sel select { font-size: 16px; } } /* iOS Safari zooms the page on focus below 16px */
 .cal__grid { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; }
 .cal__wd { height: 28px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; }
 .cal__day { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; color: var(--text); cursor: pointer; }
@@ -562,11 +572,18 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   .btn--sq-sm { width: 40px; padding: 0; }
   .topbar .btn--ghost { padding: 0 8px; }
   .foot { justify-content: center; }
+  .rtools .listbox--end { left: 0; right: auto; } /* the course list opens to the right, inside the screen */
   .panel { margin-left: -16px; margin-right: -16px; border-left: 0; border-right: 0; border-radius: 0; }
   /* = ui-next Alert tone="info": bg.primary #d9eaff, border.primary #b2d4fe, icon.primary, text.default 14/20, bold lead inline with the body */
 }
 /* text in every field is 16px, as in DS Input — iOS Safari zooms the page on focus below 16px */
 .search input, .tf input, .tf textarea { font-size: 16px; }
+/* Touch: small text buttons and links keep their look but take at least 24px of finger room */
+@media (max-width: 767px), (pointer: coarse) {
+  .linkbtn, .swbtn { position: relative; }
+  .linkbtn::after, .swbtn::after { content: ""; position: absolute; inset: -4px; }
+  .rowbtn { padding: 4px 0; margin: -4px 0; }
+}
 </style>
 </head>
 <body>
@@ -583,17 +600,22 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   <button type="button" data-go="list-many">Many rows</button>
   <button type="button" data-go="list-noadmin">Not an admin</button>
   <button type="button" data-go="list-off">Turned off</button>
+  <button type="button" data-go="list-noaccess">No access</button>
   <button type="button" data-go="list-sent">Just sent</button>
   <i>New:</i>
   <button type="button" data-go="new1">1 Basics</button>
   <button type="button" data-go="new1later">1 Send on a date</button>
   <button type="button" data-go="new1nosched">1 No scheduling</button>
+  <button type="button" data-go="new1nodept">1 No department</button>
   <button type="button" data-go="new1err">1 Errors</button>
   <button type="button" data-go="new2empty">2 Audience, empty</button>
   <button type="button" data-go="new2">2 Audience</button>
   <button type="button" data-go="new2err">2 Courses didn't load</button>
   <button type="button" data-go="new3">3 Review</button>
   <button type="button" data-go="new3drop">3 Section dropped out</button>
+  <button type="button" data-go="new3cover">3 Students already covered</button>
+  <button type="button" data-go="new3check">3 Couldn't check students</button>
+  <button type="button" data-go="new3fail">3 Sending failed</button>
   
   <i>Results:</i>
   <button type="button" data-go="res">Open campaign</button>
@@ -675,6 +697,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     ["MATH", "MATH 140", "Introductory Statistics", [["A", "Lina Haddad", 35], ["B", "Peter Novak", 34]]]
   ];
   var SUBJECTS = [["ACCT", "Accounting"], ["ART", "Art"], ["BIO", "Biology"], ["ENGL", "English"], ["MATH", "Mathematics"]];
+  var TERMS = ["2026 Fall", "2027 Spring", "2027 Summer", "2027 Fall"];
   var DEPTS = ["Academic Advising", "Admissions & Records", "Counseling", "EOPS", "Health Careers", "Student Mentoring", "Tutoring Center"];
 
   function mkStudents(c) {
@@ -711,7 +734,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     closeFloating();
     var t = $("#title"), back = $("#back");
     back.hidden = S.view === "list";
-    $("#top-end").innerHTML = S.view === "list" ? (S.noadmin ? "" : '<button class="btn btn--ghost" type="button" data-act="settings">Admin</button>') + '' + (S.off ? "" : '<button class="btn btn--primary btn--sq-sm" type="button" data-act="new" aria-label="New campaign">' + ic("plus") + '<span class="hide-sm">New campaign</span></button>') + '' : "";
+    $("#top-end").innerHTML = S.view === "list" ? (S.noadmin ? "" : '<button class="btn btn--ghost" type="button" data-act="settings">Admin</button>') + '' + (S.off || S.noaccess ? "" : '<button class="btn btn--primary btn--sq-sm" type="button" data-act="new" aria-label="New campaign">' + ic("plus") + '<span class="hide-sm">New campaign</span></button>') + '' : "";
     if (S.view === "list") { t.textContent = "Progress Reports"; $("#app").innerHTML = viewList(); }
     if (S.view === "new") { t.textContent = "New progress report campaign"; $("#app").innerHTML = viewWizard(); }
     if (S.view === "results") { t.textContent = "Progress report results"; $("#app").innerHTML = viewResults(); }
@@ -766,6 +789,9 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     return out;
   }
   function viewList() {
+    if (S.noaccess) return '<!-- state: "No access" · the server says this account can\'t use progress reports; nothing else of the page is shown -->' +
+      '<!-- ui-next: ErrorState | title "You don\'t have access to progress reports", message as shown; no "Try again", it can\'t help here -->' +
+      '<div class="wrap"><section class="card"><div class="errst"><p class="errst__t">You don\'t have access to progress reports</p><p class="errst__m">Ask an advising administrator if you need it.</p></div></section></div>';
     var L = S.lst || "default", all = L === "many" ? (S.manyList = S.manyList || manyCampaigns()) : CAMPAIGNS;
     var tabs = [["all", "All"], ["open", "Open"], ["scheduled", "Scheduled"], ["closed", "Closed"], ["cancelled", "Cancelled"], ["failed", "Send failed"]];
     var lq = (S.listQ || "").trim().toLowerCase(); var rows = all.filter(function (c) { return (S.tab === "all" || c.status === S.tab) && (!lq || (c.name + " " + c.dept).toLowerCase().indexOf(lq) > -1); });
@@ -857,6 +883,9 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   }
   function roster(k, n) { var out = []; for (var i = 0; i < n; i++) out.push(FIRST[(hash(k) + i * 7) % FIRST.length] + " " + LAST[(hash(k) + i * 5) % LAST.length]); return out; }
   function viewWizard() {
+    if (S.noDept) return '<!-- state: the advisor manages no department · shown instead of the three steps -->' +
+      '<!-- ui-next: ErrorState | title and message as shown, no "Try again"; under it AnchorButton variant="outline" back to Campaigns -->' +
+      '<div class="wrap"><section class="card"><div class="errst"><p class="errst__t">You can\'t start a campaign yet</p><p class="errst__m">A campaign belongs to a department, and you don\'t manage one. Ask an advising administrator for access to a department.</p><button class="btn" type="button" data-go="list">Back to Progress Reports</button></div></section></div>';
     var w = S.w, a = audience(w);
     var labels = ["Basics", "Audience", "Review & send"];
     var stepper = '<ol class="stepper" aria-label="Steps">' + labels.map(function (l, i) {
@@ -865,7 +894,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     }).join("") + "</ol>";
     var body = w.step === 1 ? step1(w) : w.step === 2 ? step2(w, a) : step3(w, a);
     var info = "Step " + w.step + " of 3"; /* same on every step; the counts live in the Audience panel and the step 3 summary */
-    var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send">' + (w.when === "later" && !S.noSched ? ic("clock") + (w.sendOn ? "Schedule for " + fmtD(w.sendOn) : "Schedule") : ic("mail") + "Send to " + plural(a.instr.length, "instructor")) + "</button>";
+    var next = w.step < 3 ? '<button class="btn btn--primary" type="button" data-act="next">Next' + "</button>" : '<button class="btn btn--primary" type="button" data-act="send"' + (w.cover === "fail" ? " disabled" : "") + ">" + (w.when === "later" && !S.noSched ? ic("clock") + (w.sendOn ? "Schedule for " + fmtD(w.sendOn) : "Schedule") : ic("mail") + "Send to " + plural(a.instr.length, "instructor")) + "</button>";
     return '<div class="wrap wrap--narrow">' + stepper + body + "</div>" +
       '<div class="actionbar wizbar"><span class="actionbar__info">' + info + "</span>" + (w.step > 1 ? '<button class="btn btn--ghost" type="button" data-act="back">Back</button>' : '<button class="btn btn--ghost" type="button" data-act="cancel">Cancel</button>') + next + "</div>";
   }
@@ -888,6 +917,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var q = w.q.trim().toLowerCase();
     var found = COURSES.filter(function (c) { return (w.subj && c[0] === w.subj) || (q.length >= 2 && (c[1] + " " + c[2]).toLowerCase().indexOf(q) > -1); });
     var sl = w.lists.subj ? '<ul class="listbox" role="listbox">' + SUBJECTS.map(function (s) { return '<li role="none"><button class="opt" type="button" role="option" data-subj="' + s[0] + '" aria-selected="' + (w.subj === s[0]) + '"><span>' + s[0] + " — " + s[1] + "</span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
+    var tl = w.lists.term ? '<ul class="listbox" role="listbox" aria-labelledby="tm-l">' + TERMS.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-term="' + x + '" aria-selected="' + (w.term === x) + '"><span>' + x + "</span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
     var list = w.loadErr ? '<!-- ui-next: ErrorState · shown when the course list can\'t be fetched; the filters stay usable; Try again refetches -->' +
       '<div class="errst"><p class="errst__t">Couldn\'t load courses</p><p class="errst__m">Something went wrong on our side. Try again in a moment.</p><button class="btn" type="button" data-act="retry-courses">Try again</button></div>' :
       !found.length ? '<div class="empty"><span>' + (w.subj || q.length >= 2 ? "No courses match" : "Pick a subject or search for a course") + "</span></div>"
@@ -896,17 +926,19 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
         return '<li class="course"><div class="course__row"><button class="toggle" type="button" data-copen="' + c[1] + '" aria-expanded="' + open + '" aria-label="Show sections of ' + c[1] + '">' + ic("chev") + '</button><span class="two"><span class="t1">' + c[1] + " · " + esc(c[2]) + '</span><span class="t2">' + plural(c[3].length, "section") + (on ? " · " + on + " added" : "") + "</span></span>" +
           '<button class="btn btn--sm" type="button" data-addall="' + c[1] + '">' + (on === keys.length ? "Remove all" : "Add all sections") + "</button></div>" +
           (open ? '<ul class="secs">' + c[3].map(function (s) { var k = c[1] + "-" + s[0]; return '<li class="sec' + (w.picked[k] ? " is-on" : "") + '" data-sec="' + k + '" role="checkbox" aria-checked="' + !!w.picked[k] + '" tabindex="0">' + CB + '<span class="two"><span>Section ' + s[0] + '</span><span class="t2">' + esc(s[1]) + "</span></span><span class=\"t2 num\">" + plural(s[2], "student") + "</span></li>"; }).join("") + "</ul>" : "") + "</li>";
-      }).join("") + "</ul>";
+      }).join("") + "</ul>" +
+      '<!-- ui-next: TablePaginationControl | "Rows per page" 10, 25 or 50 courses (10 at the start) · rule: hidden while no course is listed · phone: centred, on two lines -->' +
+      '<div class="foot"><span class="rpp">Rows per page <button class="select" type="button"><span>10</span>' + ic("chevD") + '</button></span><span class="pager"><span class="t2" style="font-size:14px">1–' + found.length + " of " + found.length + '</span><span class="pages"><button type="button" disabled aria-label="Previous page">' + ic("chevL") + '</button><button type="button" aria-current="page">1</button><button type="button" disabled aria-label="Next page">' + ic("chev") + "</button></span></span></div>";
     var picked = [];
     COURSES.forEach(function (c) { c[3].forEach(function (s) { var k = c[1] + "-" + s[0]; if (w.picked[k]) picked.push([c, s, k]); }); });
     return '<div class="grid-aud">' +
       '<section class="card"><div class="card__pad" style="padding-bottom:12px"><div class="card__head"><h2>Choose the sections</h2><p class="t2" style="font-size:14px">Every student in a section you add is included; you can leave individuals out on the right.</p></div>' +
-        '<div class="find"><div class="field pos"><span class="lbl">Term</span><button class="select" type="button"><span>' + w.term + "</span>" + ic("chevD") + '</button></div><div class="field pos"><span class="lbl" id="sj-l">Subject</span><button class="select" type="button" data-list="subj" aria-expanded="' + !!w.lists.subj + '" aria-labelledby="sj-l"><span class="' + (w.subj ? "" : "ph") + '">' + (w.subj ? w.subj + " — " + SUBJECTS.filter(function (s) { return s[0] === w.subj; })[0][1] : "All subjects") + "</span>" + ic("chevD") + "</button>" + sl + '</div><div class="field"><label class="lbl" for="cs">Course</label><div class="search" style="width:100%">' + ic("search") + '<input id="cs" type="search" placeholder="Number or title" value="' + esc(w.q) + '" /></div></div></div>' +
-        '<p class="note">' + ic("info") + '<span>Sections without an instructor who has a campus email aren\'t listed (24 in Fall 2026). <!-- ui-next: Button variant="link" → Dialog (md): every section of the term that isn\'t listed, as "<course> · <section>" with "<instructor> · No campus email on file" or "No instructor of record"; the list scrolls --><button class="linkbtn" type="button" data-act="hidden" style="font-size:12px" aria-haspopup="dialog">See which</button></span></p>' +
+        '<div class="find"><div class="field pos"><!-- ui-next: SelectField | label "Term"; the current term and the ones after it; the current one at the start --><!-- action: lists the courses of that term --><span class="lbl" id="tm-l">Term</span><button class="select" type="button" data-list="term" aria-haspopup="listbox" aria-expanded="' + !!w.lists.term + '" aria-labelledby="tm-l"><span>' + w.term + "</span>" + ic("chevD") + "</button>" + tl + '</div><div class="field pos"><span class="lbl" id="sj-l">Subject</span><button class="select" type="button" data-list="subj" aria-expanded="' + !!w.lists.subj + '" aria-labelledby="sj-l"><span class="' + (w.subj ? "" : "ph") + '">' + (w.subj ? w.subj + " — " + SUBJECTS.filter(function (s) { return s[0] === w.subj; })[0][1] : "All subjects") + "</span>" + ic("chevD") + "</button>" + sl + '</div><div class="field"><label class="lbl" for="cs">Course</label><div class="search" style="width:100%">' + ic("search") + '<input id="cs" type="search" placeholder="Number or title" value="' + esc(w.q) + '" /></div></div></div>' +
+        '<p class="note">' + ic("info") + '<span>Sections without an instructor who has a campus email aren\'t listed (24 in ' + w.term.split(" ").reverse().join(" ") + '). <!-- ui-next: Button variant="link" → Dialog (md): every section of the term that isn\'t listed, as "<course> · <section>" with "<instructor> · No campus email on file" or "No instructor of record"; the list scrolls --><button class="linkbtn" type="button" data-act="hidden" style="font-size:12px" aria-haspopup="dialog">See which</button></span></p>' +
       "</div>" + list + "</section>" +
       '<aside class="card sticky"><div class="card__pad"><div class="card__head"><h2>Audience</h2><p class="t2">Updates as you add sections.</p></div>' +
         '<div><div class="big">' + a.studs + '</div><span class="t2" style="font-size:14px">students will be reported on</span></div>' +
-        '<div class="kv"><div><b>' + a.secs + '</b><span class="t2">sections</span></div><div><b>' + a.instr.length + '</b><span class="t2">instructors</span></div><div><b>' + a.ex + '</b><span class="t2">left out</span></div></div>' +
+        '<div class="kv"><div><b>' + a.secs + '</b><span class="t2">' + (a.secs === 1 ? "section" : "sections") + (a.secs ? " in " + plural(a.courses, "course") : "") + '</span></div><div><b>' + a.instr.length + '</b><span class="t2">' + (a.instr.length === 1 ? "instructor" : "instructors") + '</span></div><div><b>' + a.ex + '</b><span class="t2">left out</span></div></div>' +
         (picked.length ? '<ul class="picked">' + picked.map(function (p) {
           var k = p[2], ro = w.rpop === k, names = roster(k, p[1][2]), inc = names.filter(function (_, i) { return !w.excluded[k + "|" + i]; }).length;
           return '<li><div class="picked__head"><button class="toggle" type="button" data-ropen="' + k + '" aria-haspopup="dialog" aria-expanded="' + ro + '" aria-label="Students in ' + p[0][1] + " section " + p[1][0] + '">' + ic("eye") + '</button><span class="two"><span class="t1">' + p[0][1] + " · " + p[1][0] + '</span><span class="t2">' + inc + " of " + p[1][2] + " students · " + esc(p[1][1]) + '</span></span><button class="iconbtn" type="button" data-sec="' + k + '" aria-label="Remove ' + p[0][1] + " section " + p[1][0] + '">' + ic("x") + "</button></div>" +
@@ -925,12 +957,18 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       names.map(function (nm, i) { var off = w.excluded[k + "|" + i]; return '<li><label data-ex="' + k + "|" + i + '"><span class="cbx' + (off ? "" : " is-on") + '">' + ic("check") + '</span><span class="' + (off ? "off" : "") + '">' + esc(nm) + "</span></label></li>"; }).join("") + "</ul></div>";
   }
   function step3(w, a) {
-    var instr = a.instr;
-    return (w.dropErr ? '<!-- ui-next: Alert tone="danger" · shown when Send finds a section that can no longer get a request (instructor lost their campus email, section cancelled); nothing is sent until it is removed -->' +
+    var instr = a.instr, left = w.cover === "some" ? 4 : 0;
+    return (w.cover === "some" ? '<!-- ui-next: Alert | tone="info" · state: some students are already in another open campaign; they are left out by themselves and all numbers on this step are without them (OPEN QUESTIONS 3) -->' +
+      '<div class="alert" role="status">' + ic("info") + "<div><p><b>" + left + " students are left out.</b> Another open campaign already covers them.</p></div></div>" : "") +
+      (w.cover === "fail" ? '<!-- ui-next: Alert | tone="danger" · state: the check for students in other open campaigns failed; Send is disabled until it works · action: Try again runs the check again -->' +
+      '<div class="alert alert--danger" role="alert">' + ic("err") + '<div><p><b>Couldn\'t check if another open campaign already covers these students.</b> You can\'t send until this is checked. Nothing was sent.</p><p style="margin-top:8px"><button class="btn btn--sm" type="button" data-act="retry-cover">Try again</button></p></div></div>' : "") +
+      (w.failed ? '<!-- ui-next: Alert | tone="danger" · state: Send failed; everything in the three steps is kept · action: the Send button tries again -->' +
+      '<div class="alert alert--danger" role="alert">' + ic("err") + "<div><p><b>Couldn't send the campaign.</b> Your choices and your message are still here. Try again.</p></div></div>" : "") +
+      (w.dropErr ? '<!-- ui-next: Alert tone="danger" · shown when Send finds a section that can no longer get a request (instructor lost their campus email, section cancelled); nothing is sent until it is removed -->' +
       '<div class="alert alert--danger" role="alert">' + ic("err") + '<div><p><b>ACCT 201 · 1001 can\'t be included any more.</b> Its instructor, Cooper Jones, no longer has a campus email on file. Nothing was sent.</p><p style="margin-top:8px"><button class="btn btn--sm" type="button" data-act="drop-remove">Remove section</button></p></div></div>' : "") +
-      '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs, "student") + "</b> in " + plural(a.secs, "section") + ". Emails go out <b>" + (w.when === "later" && w.sendOn && !S.noSched ? "on " + fmtD(w.sendOn, true) : "as soon as you send") + "</b>; responses close <b>" + closesW(w) + '</b>.</p><p class="t2" style="font-size:14px">'  + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
-      '<section class="card panel"><div class="card__pad" style="padding-bottom:16px"><div class="card__head"><h2>Who gets the email</h2><p class="t2">Instructors who share a section answer one report together.</p></div></div><div class="tablewrap"><table><colgroup><col><col><col style="width:120px"><col style="width:160px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Email</th></tr></thead><tbody>' +
-        instr.map(function (n) { var secs = []; var st = 0; COURSES.forEach(function (c) { c[3].forEach(function (s) { if (s[1] === n && w.picked[c[1] + "-" + s[0]]) { secs.push(c[1] + " · " + s[0]); st += s[2]; } }); }); return '<tr><td><span class="person">' + av(n) + "<span>" + esc(n) + "</span></span></td><td>" + secs.join(", ") + '</td><td class="num">' + st + '</td><td><span class="badge b-success">' + ic("check") + "Reachable</span></td></tr>"; }).join("") +
+      '<section class="card"><div class="card__pad"><p class="sentence"><b>' + plural(instr.length, "instructor") + "</b> will get one email each, asking about <b>" + plural(a.studs - left, "student") + "</b> in " + plural(a.secs, "section") + ". Emails go out <b>" + (w.when === "later" && w.sendOn && !S.noSched ? "on " + fmtD(w.sendOn, true) : "as soon as you send") + "</b>; responses close <b>" + closesW(w) + '</b>.</p><p class="t2" style="font-size:14px">'  + esc(w.name || "Untitled campaign") + " · " + esc(w.dept || "No department") + ' · <button class="linkbtn" type="button" data-step="1" style="font-size:12px">Edit basics</button> · <button class="linkbtn" type="button" data-step="2" style="font-size:12px">Edit audience</button></p></div></section>' +
+      '<section class="card panel mcards"><div class="card__pad" style="padding-bottom:16px"><div class="card__head"><h2>Who gets the email</h2><p class="t2">Instructors who share a section answer one report together.</p></div></div><div class="tablewrap"><table><colgroup><col><col><col style="width:120px"><col style="width:160px"></colgroup><thead><tr><th>Instructor</th><th>Sections</th><th>Students</th><th>Email</th></tr></thead><tbody>' +
+        instr.map(function (n) { var secs = []; var st = 0; COURSES.forEach(function (c) { c[3].forEach(function (s) { if (s[1] === n && w.picked[c[1] + "-" + s[0]]) { secs.push(c[1] + " · " + s[0]); st += s[2]; } }); }); if (n === "Cooper Jones") st -= left; return '<tr><td><span class="person">' + av(n) + "<span>" + esc(n) + "</span></span></td><td class=\"mc-first\" data-label=\"Sections\">" + secs.join(", ") + '</td><td class="num" data-label="Students">' + st + '</td><td class="mc-top"><span class="badge b-success">' + ic("check") + "Reachable</span></td></tr>"; }).join("") +
       "</tbody></table></div></section>" +
       '<section class="card"><div class="card__pad"><div class="card__head"><h2>The email</h2><p class="t2" style="font-size:14px">Write your message in the field. The deadline and the sign-in button are added for you, so they always match. Don\'t name students — the roster stays behind the sign-in. Replies come to you.</p></div>' +
         '<p class="note">' + ic("info") + '<span>' + (instr.length === 2 ? "Both instructors get this same email" : instr.length > 2 ? "All " + instr.length + " instructors get this same email" : "The instructor gets this email") + '; the button opens only their own sections.</span></p>' +
@@ -963,7 +1001,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var studs = r.students, q = r.q.trim().toLowerCase();
     var list = studs.filter(function (s) {
       if (r.oc !== "all" && s.oc !== r.oc) return false;
-      if (r.course && s.course !== r.course) return false;
+      if (r.course.length && r.course.indexOf(s.course) < 0) return false;
       if (q && (s.name + " " + s.id).toLowerCase().indexOf(q) < 0) return false;
       if (r.f.cats.length && !r.f.cats.some(function (x) { return s.cats.indexOf(x) > -1; })) return false;
       if (r.f.multi && !s.multi) return false; if (r.f.changed && !s.changed) return false; if (r.f.nofu && s.fu.length) return false;
@@ -973,13 +1011,15 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     var courses = []; studs.forEach(function (s) { if (courses.indexOf(s.course) < 0) courses.push(s.course); }); courses.sort();
     var show = list.slice(0, 25);
     var fpop = r.fpop ? '<div class="pop" role="dialog" aria-label="Filters"><fieldset><legend>Concern</legend>' + CATS.map(function (x) { return '<label data-fcat="' + esc(x) + '"><span class="cbx' + (r.f.cats.indexOf(x) > -1 ? " is-on" : "") + '">' + ic("check") + "</span>" + esc(x) + "</label>"; }).join("") + '</fieldset><fieldset><legend>Show only</legend><label data-fflag="nofu"><span class="cbx' + (r.f.nofu ? " is-on" : "") + '">' + ic("check") + '</span>No follow-up yet</label><label data-fflag="multi"><span class="cbx' + (r.f.multi ? " is-on" : "") + '">' + ic("check") + '</span>Flagged in more than one course</label><label data-fflag="changed"><span class="cbx' + (r.f.changed ? " is-on" : "") + '">' + ic("check") + '</span>Changed after it was submitted</label></fieldset><div class="pop__foot"><span>' + (nf ? nf + " selected" : "No filters") + '</span><button class="linkbtn" type="button" data-act="fclear" style="font-size:12px">Clear all</button></div></div>' : "";
-    var cl = r.clist ? '<ul class="listbox listbox--end" role="listbox"><li role="none"><button class="opt" type="button" role="option" data-course="" aria-selected="' + !r.course + '"><span>All courses</span>' + ic("check", "tick") + "</button></li>" + courses.map(function (x) { return '<li role="none"><button class="opt" type="button" role="option" data-course="' + x + '" aria-selected="' + (r.course === x) + '"><span>' + x + "</span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
+    var cl = r.clist ? '<ul class="listbox listbox--end" role="listbox" aria-label="Courses" aria-multiselectable="true"><li role="none"><button class="opt" type="button" role="option" data-course="" aria-selected="' + !r.course.length + '"><span>All courses</span>' + ic("check", "tick") + "</button></li>" + courses.map(function (x) { var inC = studs.filter(function (z) { return z.course === x; }), fl = inC.filter(function (z) { return z.oc === "risk"; }).length; return '<li role="none"><button class="opt" type="button" role="option" data-course="' + x + '" aria-selected="' + (r.course.indexOf(x) > -1) + '"><span class="two"><span>' + x + '</span><span class="t2">' + plural(inC.length, "report") + " · " + (fl ? fl : "none") + " at risk</span></span>" + ic("check", "tick") + "</button></li>"; }).join("") + "</ul>" : "";
+    var sh = function (h, k) { var on = r.sort && r.sort[0] === k; return "<th" + (on ? ' aria-sort="' + (r.sort[1] > 0 ? "ascending" : "descending") + '"' : "") + '><button class="sorth" type="button" data-rsort="' + k + '">' + h + ic("chevD") + "</button></th>"; };
+    if (r.sort) list.sort(function (x, y) { var o = { risk: 0, await: 1, ok: 2 }, k = r.sort[0]; return (k === "oc" ? o[x.oc] - o[y.oc] : k === "course" ? (x.course + x.sec).localeCompare(y.course + y.sec) : x.name.localeCompare(y.name)) * r.sort[1] || x.name.localeCompare(y.name); });
     return tabs + '<!-- ui-next: one row — Tabs variant="segmented" (outcome) · SearchField (grows) · Select (course) · Button variant="secondary" Filters; all 40px; wraps below 1024 -->' +
       '<div class="rtools"><div class="seg" role="tablist" aria-label="Outcome" style="padding:2px">' + [["all", "All"], ["risk", "At risk", nRisk], ["ok", "On track", nOk], ["await", "Waiting", nAw]].map(function (o) { return '<button class="tab" style="height:36px" role="tab" type="button" data-oc="' + o[0] + '" aria-selected="' + (r.oc === o[0]) + '">' + o[1] + (o[2] !== undefined ? ' <span class="count' + (o[0] === "risk" && o[2] ? " count--danger" : "") + '">' + o[2] + "</span>" : "") + "</button>"; }).join("") + "</div>" +
       '<div class="search">' + ic("search") + '<label class="vh" for="rq">Search students</label><input id="rq" type="search" placeholder="Student name or ID" value="' + esc(r.q) + '" /></div>' +
-      '<span class="pos"><button class="select" type="button" data-act="clist" aria-expanded="' + !!r.clist + '" style="width:170px;min-width:0"><span class="' + (r.course ? "" : "ph") + '">' + (r.course || "All courses") + "</span>" + ic("chevD") + "</button>" + cl + "</span>" +
+      '<span class="pos"><button class="select" type="button" data-act="clist" aria-expanded="' + !!r.clist + '" style="width:170px;min-width:0" aria-haspopup="listbox"><!-- ui-next: MultiSelectCombobox | "All courses" at the start, one or several courses; each with its number of reports and how many are at risk --><span class="' + (r.course.length ? "" : "ph") + '">' + (r.course.length > 1 ? r.course.length + " courses" : r.course[0] || "All courses") + "</span>" + ic("chevD") + "</button>" + cl + "</span>" +
       '<span class="pos"><button class="btn" type="button" data-act="fpop" aria-expanded="' + !!r.fpop + '">' + ic("filter") + "Filters" + (nf ? ' <span class="count">' + nf + "</span>" : "") + "</button>" + fpop + "</span></div>" +
-      (list.length ? '<section class="card panel mcards" aria-label="Students"><div class="tablewrap"><table><colgroup><col style="width:24%"><col style="width:16%"><col style="width:120px"><col><col style="width:18%"><col style="width:80px"></colgroup><thead><tr><th>Student</th><th>Course</th><th>Outcome</th><th>Concerns</th><th>Your follow-up</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
+      (list.length ? '<section class="card panel mcards" aria-label="Students"><div class="tablewrap"><table><colgroup><col style="width:24%"><col style="width:16%"><col style="width:120px"><col><col style="width:18%"><col style="width:80px"></colgroup><!-- ui-next: SortHeader | Student, Course, Outcome; until one is pressed: at risk first, then waiting, then on track --><thead><tr>' + sh("Student", "name") + sh("Course", "course") + sh("Outcome", "oc") + '<th>Concerns</th><th>Your follow-up</th><th><span class="vh">Open</span></th></tr></thead><tbody>' +
         show.map(function (s, i) {
           var oc = s.oc === "risk" ? '<span class="badge b-danger">At risk</span>' : s.oc === "ok" ? '<span class="badge b-success">On track</span>' : '<span class="badge b-neutral">Waiting</span>';
           var cats = s.cats.length ? '<span class="tags">' + s.cats.map(function (x) { return '<span class="tag">' + esc(x) + "</span>"; }).join("") + (s.multi ? '<span class="tag tag--plain">+1 other course</span>' : "") + "</span>" : s.oc === "await" ? '<span class="muted">' + esc(s.instr) + " hasn't reported</span>" : '<span class="muted">No concerns</span>';
@@ -1076,7 +1116,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   function closeFloating() { $("#layer").innerHTML = ""; document.documentElement.classList.remove("locked"); if (S.r) S.r.sheet = null; }
 
   function toast(m) { var t = $("#toast"); t.innerHTML = ic("check") + "<span>" + esc(m) + "</span>"; t.classList.add("is-on"); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove("is-on"); }, 2400); }
-  function openResults(id, extra) { var c = camp(id); S.view = "results"; S.r = Object.assign({ id: id, tab: "students", oc: "all", q: "", course: "", f: { cats: [], multi: false, changed: false, nofu: false }, students: mkStudents(c), digest: true }, extra || {}); render(); }
+  function openResults(id, extra) { var c = camp(id); S.view = "results"; S.r = Object.assign({ id: id, tab: "students", oc: "all", q: "", course: [], sort: null, f: { cats: [], multi: false, changed: false, nofu: false }, students: mkStudents(c), digest: true }, extra || {}); render(); }
   function whenField(w) {
     return '<div class="field" style="margin-top:20px"><span class="lbl" id="wt-l">Send</span>' +
       (S.noSched ? '<!-- Shown when sending on a later date isn\'t available for the institution: no choice, the campaign goes out on Send -->' +
@@ -1146,6 +1186,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       if (w.cal && !t.closest(".dp")) { w.cal = false; render2(); }
       if ((b = t.closest("[data-calnav]"))) { var nm = w.calM + Number(b.dataset.calnav); w.calY += Math.floor(nm / 12); w.calM = (nm + 12) % 12; render2(); return; }
       if ((b = t.closest("[data-day]"))) { var pp = b.dataset.day.split("-"); w.sendOn = new Date(+pp[0], +pp[1], +pp[2]); w.cal = false; render2(); $(".dp__trigger").focus(); return; }
+      if ((b = t.closest("[data-term]"))) { w.term = b.dataset.term; w.lists = {}; render2(); return; }
       if ((b = t.closest("[data-subj]"))) { w.subj = b.dataset.subj; w.lists = {}; render2(); return; }
       if ((b = t.closest("[data-copen]"))) { w.open[b.dataset.copen] = b.getAttribute("aria-expanded") !== "true"; render2(); return; }
       if ((b = t.closest("[data-addall]"))) { var cc = COURSES.filter(function (x) { return x[1] === b.dataset.addall; })[0], keys = cc[3].map(function (s) { return cc[1] + "-" + s[0]; }), all = keys.every(function (k2) { return w.picked[k2]; }); keys.forEach(function (k2) { w.picked[k2] = !all; }); render2(); return; }
@@ -1154,18 +1195,19 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
       if (w.rpop && !t.closest(".rpop")) { w.rpop = null; render2(); }
       if ((b = t.closest("[data-ex]"))) { e.preventDefault(); w.excluded[b.dataset.ex] = !w.excluded[b.dataset.ex]; render2(); return; }
       if ((b = t.closest("[data-step]"))) { w.step = +b.dataset.step; render(); return; }
-      if (w.lists.dept || w.lists.subj) { w.lists = {}; render2(); }
+      if (w.lists.dept || w.lists.subj || w.lists.term) { w.lists = {}; render2(); }
     }
     if (S.view === "results") {
       var r = S.r;
       if ((b = t.closest(".pop, .menu, .listbox"))) {
         if ((b = t.closest("[data-fcat]"))) { var i = r.f.cats.indexOf(b.dataset.fcat); if (i > -1) r.f.cats.splice(i, 1); else r.f.cats.push(b.dataset.fcat); render3(); return; }
         if ((b = t.closest("[data-fflag]"))) { r.f[b.dataset.fflag] = !r.f[b.dataset.fflag]; render3(); return; }
-        if ((b = t.closest("[data-course]"))) { r.course = b.dataset.course; r.clist = false; render3(); return; }
+        if ((b = t.closest("[data-course]"))) { var ci = r.course.indexOf(b.dataset.course); if (!b.dataset.course) r.course = []; else if (ci > -1) r.course.splice(ci, 1); else r.course.push(b.dataset.course); render3(); return; }
         return;
       }
       if ((b = t.closest("[data-rtab]"))) { r.tab = b.dataset.rtab; r.fpop = r.clist = r.menu = false; render3(); return; }
       if ((b = t.closest("[data-oc]"))) { r.oc = r.oc === b.dataset.oc && b.closest(".legend") ? "all" : b.dataset.oc; r.tab = "students"; render3(); return; }
+      if ((b = t.closest("[data-rsort]"))) { var sk = b.dataset.rsort; r.sort = [sk, r.sort && r.sort[0] === sk ? -r.sort[1] : 1]; render3(); return; }
       if ((b = t.closest("[data-stu]"))) { openSheet(+b.dataset.stu); return; }
       if (r.fpop || r.clist || r.menu) { r.fpop = r.clist = r.menu = false; render3(); }
     }
@@ -1186,7 +1228,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   function confirmLeave() { confirm("Leave without sending?", "This campaign hasn't been sent and won't be saved.", { label: "Leave", danger: true }, function () { S.view = "list"; render(); }); $("#dlg-yes").previousElementSibling.textContent = "Keep editing"; }
   function act(a, b) {
     var w = S.w, r = S.r, au;
-    if (a === "new") { S.view = "new"; S.w = freshWizard(); render(); return; }
+    if (a === "new") { S.view = "new"; S.noDept = false; S.w = freshWizard(); render(); return; }
     if (a === "stlist") { S.stlist = !S.stlist; render2(); return; }
     if (a === "srchopen") { S.srch = true; S.stlist = false; render2(); $("#cq").focus(); return; }
     if (a === "srchclose") { S.srch = false; S.listQ = ""; render2(); $(".srch-open") && $(".srch-open").focus(); return; }
@@ -1214,6 +1256,7 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
     }
     if (a === "back") { w.step--; render(); return; }
     if (a === "retry-courses") { w.loadErr = false; render2(); return; }
+    if (a === "retry-cover") { w.cover = ""; render2(); toast("Checked: no other open campaign covers these students"); return; }
     if (a === "drop-remove") { delete w.picked["ACCT 201-1001"]; w.dropErr = false; w.dropSim = false; render2(); toast("ACCT 201 · 1001 removed"); return; }
     if (a === "rpop-close") { var rk = w.rpop; w.rpop = null; render2(); var rb = $('[data-ropen="' + rk + '"]'); if (rb) rb.focus(); return; }
     if (a === "cal") { w.cal = !w.cal; if (w.cal && w.sendOn) { w.calY = w.sendOn.getFullYear(); w.calM = w.sendOn.getMonth(); } render2(); return; }
@@ -1264,16 +1307,17 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
   function go(s) {
     $$(".mk button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.go === s); });
     S.tab = "all";
-    if (/^list/.test(s)) { S.view = "list"; S.pg = 1; S.listQ = ""; S.srch = false; S.noadmin = s === "list-noadmin"; S.off = s === "list-off"; if (S.off) S.noadmin = true; S.lst = { "list-loading": "loading", "list-empty": "empty", "list-error": "error", "list-many": "many" }[s] || "default"; if (s === "list-nores") S.listQ = "biology"; if (s === "list-sent") { if (!camp(99)) CAMPAIGNS.unshift({ id: 99, name: "Week 10 check-in", dept: "Academic Advising", status: "open", sent: "Dec 9", closes: "Dec 23", left: 14, resp: 0, inst: 9, viewed: 0, students: 214, risk: 0, ok: 0, secs: CAMPAIGNS[0].secs }); S.newId = 99; render(); toast("Campaign sent to 9 instructors"); return; } S.newId = null; render(); return; }
+    if (/^list/.test(s)) { S.view = "list"; S.pg = 1; S.listQ = ""; S.srch = false; S.noadmin = s === "list-noadmin"; S.off = s === "list-off"; S.noaccess = s === "list-noaccess"; if (S.off || S.noaccess) S.noadmin = true; S.lst = { "list-loading": "loading", "list-empty": "empty", "list-error": "error", "list-many": "many" }[s] || "default"; if (s === "list-nores") S.listQ = "biology"; if (s === "list-sent") { if (!camp(99)) CAMPAIGNS.unshift({ id: 99, name: "Week 10 check-in", dept: "Academic Advising", status: "open", sent: "Dec 9", closes: "Dec 23", left: 14, resp: 0, inst: 9, viewed: 0, students: 214, risk: 0, ok: 0, secs: CAMPAIGNS[0].secs }); S.newId = 99; render(); toast("Campaign sent to 9 instructors"); return; } S.newId = null; render(); return; }
     if (/^new/.test(s)) {
       S.view = "new"; S.w = freshWizard();
       if (!/^new1(later|nosched)?$/.test(s)) { S.w.name = "Week 10 check-in"; S.w.dept = "Academic Advising"; }
       if (s === "new1err") { S.w.name = ""; S.w.dept = ""; S.w.err = true; }
-      S.noSched = s === "new1nosched";
+      S.noSched = s === "new1nosched"; S.noDept = s === "new1nodept";
       if (s === "new2" || /^new3/.test(s)) { S.w.subj = "ART"; S.w.picked = { "ART 130-1": true, "ART 110-1": true }; S.w.rpop = s === "new2" ? "ART 130-1" : null; S.w.excluded = { "ART 110-1|3": true }; }
       if (s === "new2" || s === "new2empty" || s === "new2err") S.w.step = 2;
       if (s === "new2err") { S.w.loadErr = true; S.w.subj = "ACCT"; }
       if (s === "new3drop") { S.w.dropSim = true; }
+      if (s === "new3cover") S.w.cover = "some"; if (s === "new3check") S.w.cover = "fail"; if (s === "new3fail") S.w.failed = true;
       if (/^new3/.test(s)) { S.w.step = 3; S.w.picked["ACCT 201-1001"] = true; }
       if (s === "new1later") { S.w.when = "later"; S.w.cal = true; S.w.calY = 2026; S.w.calM = 11; }
       render(); return;

@@ -1,0 +1,383 @@
+@@meta
+{ "states": [["default","Upcoming"],["past","Past"],["completed","Completed"],["no-show","No-show"],["cancelled","Cancelled"],["many","Many rows"],["empty","Empty"],["no-results","No results"],["details","Details panel"],["details-done","Details, completed"],["move","Change location"],["move-ready","Change location, ready"],["move-errors","Change location, errors"],["move-none","Change location, no matches"],["move-done","Change location, result"],["add-student","Add student"],["add-student-full","Add student, group full"],["reschedule","Reschedule"],["undo","Undo complete"],["cancel","Cancel"],["cancel-series","Cancel, series"],["delete","Delete"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff), Appointments
+FOR: advisors
+PURPOSE: The advisor's own appointments by status, with everything they can do to one, and a way to move many to another location at once.
+LOOKS LIKE: the live page (same five filters, period, campus, search, columns and row actions), laid out like the other HighPoint lists. The people are invented.
+URL: /arm/ui/scheduling/staff/appointments. The live address keeps nothing. Suggested: status, period, campus, search, sorting, page and rows per page, so that Back from an appointment returns to the same list.
+KNOWN BEFORE LOAD: the signed-in advisor and the institution.
+SEEN LIVE: all five filters, the period list, row menus of Past, Completed, No-show and Cancelled, the details panel for those four, Change location without any matching appointment, pagination. Not seen: upcoming rows (the account had none), so their menu, groups, series and online meetings come from the app's own texts. Nothing that saves was pressed.
+DATA:
+  - The list, one page at a time, with the total: /scheduling/appointments/api/as-organizer (seen on the live page)
+  - Campuses for the filter: /scheduling/lookups/location-campuses (seen)
+  - The details panel: /scheduling/appointments/api/sessions/<id>, the student's /scheduling/appointments/api/students/<student ID>/profile, and the reasons /scheduling/appointments/api/cancel-reasons (seen)
+  - What Change location matches and which appointments can move: OPEN QUESTIONS 1
+ACTIONS: filter by status, period and campus; search; sort; change page; open an appointment's details and write its session outcome there; change one appointment from its row menu; move many to another location.
+ITEMS:
+  - Row: day, then time and length; Avatar, student and ID (a group: "+ 3 more"); service, and for an online meeting the link "Join meeting"; status Badge; View; More actions.
+    Day: weekday, month, day; the year only when it is not this year.
+    Status Badge: Upcoming violet; Checked in blue; In progress blue; Past amber (its time is over and nobody closed it); Completed tone="success"; No-show tone="danger"; Cancelled tone="neutral".
+  - Row menu by status: Upcoming and Checked in: Mark started, Mark complete, Mark no-show, Reschedule, (group: Add student), Cancel, Delete. In progress: Mark complete, Mark no-show, Undo start. Past: Mark complete, Mark no-show, Reschedule, Delete. Completed: Edit summary, Undo complete. No-show: Mark complete, Undo no-show, Delete. Cancelled: Mark complete, Delete.
+  - Appointment in Change location: student, day and time, where it is now, and either "Can move" or the reason why not.
+OPEN QUESTIONS:
+  1. Where Change location gets its matches, its places to move to and the reasons an appointment can't move. The reasons drawn here ("Taken at that time", "Not used for this service") are examples.
+  2. Campus is always disabled on the test system. Assumed: no campuses are set up there. Hide the filter when there are fewer than two?
+  3. View opens a panel over the list, as on the live page, and "Open full page" goes to the same details on their own page. Are both needed?
+  4. How many appointments one "Change location" may move, and whether it can be undone.
+  5. Add student: is the student told, and do the same limits apply as when adding an appointment?
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <h2 class="vh">Appointments</h2>
+  <!-- ui-next: Toolbar | status tabs on the left; period, campus, search and Change location on the right -->
+  <!-- rule: from 1280px one row. From 768 to 1279px two rows: the tabs, then everything else, where the search field takes the width that is left. The order never changes -->
+  <!-- phone: three rows: the tabs (they scroll sideways), the two filters, then the search with Change location as an icon at its end -->
+  <div class="toolbar">
+    <!-- ui-next: SegmentedTabs | Upcoming, Past, Completed, No-show, Cancelled -->
+    <!-- action: loads that status from page 1. Upcoming sorts by the nearest first, the others by the latest first -->
+    <div class="seg" role="tablist" aria-label="Status" id="tabs"></div>
+    <div class="toolbar__end">
+      <!-- ui-next: SelectField | "All time", "This week", "This month"; "All time" at first -->
+      <!-- rule: no visible label on purpose, the value says what it is; accessible label "Date range" -->
+      <!-- action: filters at once, back to page 1 -->
+      <div class="pos"><button class="select" type="button" id="per-b" aria-label="Date range" aria-haspopup="listbox" aria-expanded="false" aria-controls="per"><span>All time</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="per" hidden><button class="opt" type="button" role="option" aria-selected="true">All time</button><button class="opt" type="button" role="option" aria-selected="false">This week</button><button class="opt" type="button" role="option" aria-selected="false">This month</button></div></div>
+      <!-- ui-next: SelectField | "All campuses" and the campuses -->
+      <!-- rule: no visible label on purpose; accessible label "Campus". Disabled when no campus is set up (OPEN QUESTIONS 2) -->
+      <div class="pos"><button class="select" type="button" id="cam-b" aria-label="Campus" aria-haspopup="listbox" aria-expanded="false" aria-controls="cam"><span>All campuses</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="cam" hidden><button class="opt" type="button" role="option" aria-selected="true">All campuses</button><button class="opt" type="button" role="option" aria-selected="false">Main campus</button><button class="opt" type="button" role="option" aria-selected="false">Downtown campus</button></div></div>
+      <!-- ui-next: SearchField | placeholder "Name, ID or service" -->
+      <!-- rule: no visible label on purpose; accessible label "Search appointments". Searches inside the chosen status, after typing stops -->
+      <label class="search"><i data-ic="search"></i><span class="vh">Search appointments</span><input type="search" id="q" placeholder="Name, ID or service" /></label>
+      <!-- ui-next: Button | variant="outline", size="base", pin icon, "Change location" -->
+      <!-- phone: IconButton variant="outline", aria-label "Change location", with a Tooltip -->
+      <!-- action: opens the Sheet "Change location" -->
+      <button class="btn" id="mv-b" type="button" data-move aria-label="Change location" title="Change location"><i data-ic="room"></i><span class="mvt">Change location</span></button>
+    </div>
+  </div>
+
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading appointments"><div class="skel"><div class="skel__row"><span style="width:12%"></span><span style="width:26%"></span><span style="width:20%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:12%"></span><span style="width:20%"></span><span style="width:26%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:12%"></span><span style="width:30%"></span><span style="width:18%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:12%"></span><span style="width:24%"></span><span style="width:22%"></span><span style="width:10%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load your appointments", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again with the same filters -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load your appointments</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns When, Attendee, Service, Status, and a last column with only a screen-reader heading "Actions" -->
+  <!-- ui-next: SortHeader | all four columns; the header text stays grey, only the arrow of the sorted column is darker -->
+  <!-- action: first click sorts up, second down; goes back to page 1 -->
+  <!-- ui-next: Button | variant="tint", size="sm", "View", accessible name "View <student>, <day>" -->
+  <!-- action: opens the details panel over the list -->
+  <!-- ui-next: AnchorButton | variant="link", "Join meeting", only for an online meeting that has a link: opens it in a new tab. No link: Text "Online meeting unavailable" -->
+  <!-- ui-next: DropdownMenu | trigger IconButton variant="ghost", more icon, aria-label "More actions for <student>"; items by status in ITEMS; Cancel and Delete red, after a line -->
+  <!-- action: Mark started, Undo start and Undo no-show work at once, with a toast variant="success": "<student> is with you now", "The appointment is no longer in progress", "Appointment is no longer a no-show". The others open their own panel or question. A row whose status changed leaves the list of the old status -->
+  <!-- ui-next: EmptyState | "No upcoming appointments" (by status: "No past appointments", "No completed appointments", "No no-shows", "No cancelled appointments"); with a search or filter "No appointments match your filters" -->
+  <!-- phone: below 1024px every row is a card without sort headers: when, with the status top right, then the student and the service. Tablet: Attendee and Service side by side, label above value. Phone: the student without a label, Service as label and value on one line; View and the menu at the bottom -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Appointments"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–25 of 47" and page buttons on the right -->
+  <!-- phone: centred, the two parts wrap onto two lines -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: Sheet | 560px. Top: Avatar, the student's name as Text as="h2", "ID 10051877", StatusBadge, IconButton close -->
+  <!-- state: after View. The same details as the page sch-appointment.html, in one column: when, service, place, summary (completed), session outcome (from the start of the session, if the service has one), intake, student, booking, history. The notes for each part are on that page -->
+  <!-- ui-next: Button | variant="outline", size="sm", "Save outcome" -->
+  <!-- action: saves only the outcome, the panel stays open. Worked: toast variant="success" "Outcome saved", the Badge changes. Failed: the text stays, toast variant="destructive" "Couldn't save the outcome. Try again." -->
+  <!-- ui-next: EmptyState | intake: the whole part is left out when the service has no intake form (live: a box saying so); a form without answers: "No answers yet" -->
+  <!-- ui-next: AnchorButton | variant="link", "Open full page", next to the ID: a link to the appointment's own page -->
+  <!-- state: while it loads SkeletonLine rows under the name; failed: ErrorState title "Couldn't load this appointment", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <!-- phone: covers the whole screen -->
+  <div class="sheet" id="view" hidden><div class="scrim" data-close></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="v-t"><div class="sheet__head" id="v-head"></div><div class="sheet__body" id="v-body"></div>
+    <!-- ui-next: Button | variant="primary" the next step: "Mark started" for Upcoming and Checked in, otherwise "Mark complete" (Completed: no primary, "Edit summary" variant="outline"); variant="outline" "Reschedule"; the rest in DropdownMenu "More actions" -->
+    <!-- action: opens that panel or question in place of this one -->
+    <!-- rule: what isn't possible in the status is not shown; the live page shows it disabled -->
+    <div class="sheet__foot" id="v-foot"></div></aside></div>
+
+  <!-- ui-next: Sheet | 720px, title Text as="h2" "Change location", under it "Times and advisors stay the same. Students are told the new location. Advisors get an email unless they turned off rescheduling emails." -->
+  <!-- state: after "Change location" -->
+  <!-- phone: covers the whole screen; dates and times stay two in a row -->
+  <div class="sheet" id="move" hidden><div class="scrim" data-close></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="m-t"><div class="sheet__head"><div><h2 id="m-t">Change location</h2><p class="t2">Times and advisors stay the same. Students are told the new location. Advisors get an email unless they turned off rescheduling emails.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body">
+      <div id="m-form" class="form">
+        <h3>Which appointments</h3>
+        <!-- ui-next: SelectField | label "Department", required: "Choose a department." -->
+        <!-- rule: only shown to people who work in more than one department -->
+        <div class="field" id="m-dep"></div>
+        <!-- ui-next: DateField | "From" (today) and "Through" (30 days later), both required: "Choose the first day.", "Choose the last day.", "The last day must be on or after the first." -->
+        <div class="field" id="m-dates"><div class="g2"><div class="field"><label for="m-a">From<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="date" id="m-a" /></div></div><div class="field"><label for="m-b">Through<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="date" id="m-b" /></div></div></div></div>
+        <!-- ui-next: SelectField | label "Now at", "Any location (5)" and each location with its count -->
+        <div class="field" id="m-now"></div>
+        <!-- ui-next: CollapsiblePanel | "More filters (optional)", closed at first: TimePicker "Starting from" and "Starting before", CheckboxGroup "Services", hint "All services when none is ticked" -->
+        <details class="mf"><summary><i data-ic="chev"></i>More filters <span class="opt-t">(optional)</span></summary><div class="form"><div class="g2"><div class="field"><label for="m-c">Starting from</label><div class="tf"><input type="time" id="m-c" /></div></div><div class="field"><label for="m-d">Starting before</label><div class="tf"><input type="time" id="m-d" /></div></div></div>
+          <div class="field" role="group" aria-labelledby="m-sl"><span class="lbl" id="m-sl">Services</span><p class="hint">All services when none is ticked.</p><div class="g2"><label class="crow"><input type="checkbox" /><span>Education plan</span></label><label class="crow"><input type="checkbox" /><span>Degree planning</span></label><label class="crow"><input type="checkbox" /><span>Change of major</span></label><label class="crow"><input type="checkbox" /><span>Transfer planning</span></label></div></div></div></details>
+        <h3 class="msep">Where to</h3>
+        <!-- ui-next: EmptyState | "No upcoming appointments match" -->
+        <!-- state: nothing matches the filters above; "Move to" and the list are hidden then -->
+        <div class="empty" id="m-none"><span>No upcoming appointments match</span></div>
+        <!-- ui-next: SelectField | label "Move to", required: "Choose the new location."; hint before a choice "5 appointments match. Choose where they move to, to see which can move." -->
+        <!-- action: checks every matching appointment against that location and shows the list below; nothing is moved yet -->
+        <div class="field" id="m-to"></div>
+        <!-- ui-next: Text | "4 of 5 can move", then the list: student, when, where now; tone="success" Badge "Can move" or tone="warning" Badge with the reason -->
+        <!-- ui-next: SkeletonLine | while it checks -->
+        <div id="m-list"></div>
+      </div>
+      <!-- ui-next: Alert | tone="success", title "4 appointments moved to Library 204", detail "The students have been told."; the ones that stayed are listed under it with the reason -->
+      <!-- state: after Move, inside the same panel; the only button is then "Done" -->
+      <div id="m-res" hidden></div>
+    </div>
+    <div class="sheet__foot end">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the panel; nothing is moved -->
+      <button class="btn" type="button" data-close id="m-no">Cancel</button>
+      <!-- ui-next: Button | variant="primary", "Move", after the check "Move 4 appointments"; "Moving…" and disabled while it saves -->
+      <!-- action: moves the ones that can move and shows the result; the list behind refreshes. Failed: the panel stays, toast variant="destructive" "Couldn't move the appointments. Nothing has changed." -->
+      <!-- rule: hidden when nothing matches -->
+      <button class="btn btn--primary" type="button" id="m-go">Move</button></div></aside></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Add a student", under it "Transfer planning, today, 1:00 PM · 4 of 8 seats taken" -->
+  <!-- state: "Add student" in the row menu of a group -->
+  <!-- ui-next: none | needs a new component: searchable select — the same student search as on Add appointment (sch-add.html); label "Student", required: "Choose a student." -->
+  <!-- ui-next: Alert | tone="warning", group full: "This meeting is full (8 of 8)", "You can still add the student."; the button then says "Add anyway". People who may not go over the limit see "You can't override this limit." and no button -->
+  <!-- action: Add student: toast variant="success" "<student> added to the meeting". Failed: the window stays, toast variant="destructive" "Couldn't add the student. Try again." -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="adds" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="as-t"><div><h2 id="as-t">Add a student</h2><p class="t2" id="as-s"></p></div><div class="alert alert--warn" id="as-full"><i data-ic="warn"></i><div><p><b>This meeting is full (8 of 8).</b></p><p>You can still add the student.</p></div></div><div class="field" id="as-stu"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="as-go">Add student</button></div></div></div>
+
+  <!-- ===== PANELS AND WINDOWS: the same on Today, Appointments and Appointment details; build them once ===== -->
+  <!-- ui-next: Sheet | 720px, title Text as="h2" "Mark complete", or "Edit summary" for a completed appointment; under it "<student> · <service>" -->
+  <!-- state: after "Mark complete", "Complete" or "Edit summary" -->
+  <!-- rule: closing with changes asks first: "Discard your notes?" -->
+  <!-- phone: covers the whole screen, fields under each other -->
+  <div class="sheet" id="comp" hidden><div class="scrim" data-x></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="c-t"><div class="sheet__head"><div><h2 id="c-t">Mark complete</h2><p class="t2" id="c-sub"></p></div><button class="iconbtn" type="button" data-x aria-label="Close"><i data-ic="x"></i></button></div><div class="sheet__body">
+      <!-- ui-next: Alert | tone="warning", only before the start time: "This appointment hasn't started yet", "Mark it complete only if it already took place." -->
+      <div class="alert alert--warn" id="c-early"><i data-ic="warn"></i><div><p><b>This appointment hasn't started yet.</b></p><p>Mark it complete only if it already took place.</p></div></div>
+      <!-- ui-next: DateTimeField | "Actual start" and "Actual end", both required, filled in from check-in and the booked time; hint "This records a 30-minute meeting." -->
+      <!-- rule: "Choose the start.", "Choose the end.", "The end must be after the start." Not shown in "Edit summary" -->
+      <div class="field" id="c-times"><div class="g2 keep1"><div class="field"><label for="c-s">Actual start<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="datetime-local" id="c-s" /></div></div><div class="field"><label for="c-e">Actual end<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="datetime-local" id="c-e" /></div></div></div><p class="hint" id="c-len"></p></div>
+      <!-- ui-next: none | needs a new component: rich text editor — bold, italic, lists; label "Notes" (the same one as in ARM Admin, sched-appointment.html) -->
+      <!-- rule: required only when the service asks for notes: "Write a few words about the meeting." -->
+      <div class="field"><label for="c-n">Notes <span class="opt-t">(optional)</span></label><div class="rte"><div class="rbar" role="toolbar" aria-label="Text style"><button type="button" aria-label="Bold">B</button><button type="button" aria-label="Italic"><em>I</em></button><button type="button" aria-label="Bulleted list">•</button><button type="button" aria-label="Numbered list">1.</button></div><div class="tf"><textarea id="c-n" placeholder="What did you discuss? What are the next steps?"></textarea></div></div><p class="hint">The student sees the notes, topics and files once the appointment is complete.</p></div>
+      <!-- ui-next: SelectField | label "Outcome", optional; the outcomes set up for the service -->
+      <!-- rule: hidden when the service has no outcomes -->
+      <div class="field" id="c-out"></div>
+      <!-- ui-next: CheckboxGroup | label "Topics", the service's topics -->
+      <!-- rule: hidden when the service has none; when the service requires them: "Choose at least one topic." -->
+      <div class="field" role="group" aria-labelledby="ct-l"><span class="lbl" id="ct-l">Topics <span class="opt-t">(optional)</span></span><div class="g2"><label class="crow"><input type="checkbox" /><span>Degree requirements</span></label><label class="crow"><input type="checkbox" /><span>Changing majors</span></label><label class="crow"><input type="checkbox" /><span>Registration</span></label><label class="crow"><input type="checkbox" /><span>Career exploration</span></label></div></div>
+      <!-- ui-next: none | needs a new component: file picker — label "Files", Button variant="outline", size="sm" "Add files", then each file with its name and an x, aria-label "Remove <file>" -->
+      <!-- action: opens the computer's file window. While a file uploads its row says "Uploading…" -->
+      <div class="field" role="group" aria-labelledby="cf-l"><span class="lbl" id="cf-l">Files <span class="opt-t">(optional)</span></span><div class="filesrow"><button class="btn btn--sm" type="button" id="c-file"><i data-ic="attach"></i>Add files</button></div></div>
+    </div><div class="sheet__foot end">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the panel; nothing is saved -->
+      <button class="btn" type="button" data-x>Cancel</button>
+      <!-- ui-next: Button | variant="primary", "Mark complete" or "Save summary"; "Saving…" and disabled while it saves -->
+      <!-- action: checks the fields, saves the times and the summary, and sets the status to Completed. Worked: closes, toast variant="success" "Appointment marked complete" ("Summary saved"). Failed: the panel stays with the entries, toast variant="destructive" "Couldn't save. Your notes are still here." -->
+      <button class="btn btn--primary" type="button" id="c-go">Mark complete</button></div></aside></div>
+
+  <!-- ui-next: Sheet | 560px, title Text as="h2" "Reschedule appointment", under it "<student> · now <day, time> with <advisor>" -->
+  <!-- state: after "Reschedule" -->
+  <!-- data: open times for this service in the next 14 days. While loading: SkeletonLine rows. Failed: ErrorState title "Couldn't load the open times", message "The appointment has not changed.", onRetry: fetches them again. None: EmptyState "No open times for this service in the next 14 days", without the Reschedule button -->
+  <!-- ui-next: ChipSelect | the days with open times: weekday, date, "9 times"; below it a second ChipSelect with the start times of that day -->
+  <!-- ui-next: Text | after a time is chosen: "The student gets a calendar invite with the new time." -->
+  <!-- phone: covers the whole screen; the days scroll sideways -->
+  <div class="sheet" id="res" hidden><div class="scrim" data-close></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="r-t"><div class="sheet__head"><div><h2 id="r-t">Reschedule appointment</h2><p class="t2" id="r-sub"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body" id="r-body"></div>
+    <div class="sheet__foot end">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the panel; the appointment stays as it was -->
+      <button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; "Rescheduling…" and disabled while it saves -->
+      <!-- action: moves the appointment. Worked: closes, toast variant="success" "Appointment moved to Thu, Dec 10, 10:30 AM". Failed: toast variant="destructive" "Couldn't reschedule. Choose another time." -->
+      <!-- rule: no time chosen: InlineAlert tone="error" "Choose a time." under the times -->
+      <button class="btn btn--primary" type="button" id="r-go">Reschedule</button></div></aside></div>
+
+  <!-- ui-next: ConfirmDialog | one per question, always with a button that keeps things as they are on the left -->
+  <!-- state: No-show: "Mark <student> as a no-show?", "The student is told they missed the appointment, with the reason you give here.", TextArea "Reason", required: "Write a reason."; "Keep appointment" / "Mark no-show" -->
+  <!-- state: Undo complete: the text below the title says what changes; "Keep as completed" / "Undo complete" -->
+  <!-- state: Cancel: SelectField "Reason for cancelling", required: "Choose a reason."; "Keep appointment" / "Cancel appointment". One meeting of a series: first RadioGroupField "Cancel": "Only this meeting", "This and all remaining meetings"; the red button then says "Cancel meeting" or "Cancel series" -->
+  <!-- state: Delete: SelectField "Reason for deleting", required: "Choose a reason."; "Keep appointment" / "Delete appointment" -->
+  <!-- data: the reasons for Cancel and Delete are lists set up by the institution (/scheduling/appointments/api/cancel-reasons); the ones here are samples -->
+  <!-- action: the right button does it and closes the window, with a toast variant="success": "Marked as a no-show", "Appointment is no longer complete", "Appointment cancelled", "Meeting cancelled", "Series cancelled", "Appointment deleted". Failed: the window stays, toast variant="destructive" "Couldn't save the change. Try again." -->
+  <!-- phone: 16px from the screen edges; the two buttons share the row, or stack when they don't fit -->
+  <div class="dlg" id="ask" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="k-t" aria-describedby="k-p"><h2 id="k-t"></h2><p id="k-p"></p><div id="k-f" class="form"></div><div class="dlg__foot"><button class="btn" type="button" data-close id="k-no"></button><button class="btn" type="button" id="k-yes"></button></div></div></div>
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts p.err { color: var(--danger-text); padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.b-blue { background: var(--primary-tint); color: var(--primary-text); }
+.panel, .panel .tablewrap { overflow: visible; }
+.mi .two, .mi .two > * { white-space: normal; } .mi--danger .t2 { color: var(--text-2); } .menu .mi { align-items: flex-start; } a.mi, a.mi:hover { color: var(--text); text-decoration: none; }
+.sheet__head > div:not(.person) { flex: 1; min-width: 0; } .sheet__foot { flex-wrap: wrap; align-items: center; } .sheet__foot.end { justify-content: flex-end; } .sheet .select, .dlg .select { min-width: 0; } .sheet .iconbtn, .dlg .iconbtn { flex: none; }
+.sheet__panel { width: min(560px, 100%); } #comp .sheet__panel { width: min(720px, 100%); } .sheet__foot .menu { top: auto; bottom: calc(100% + 4px); }
+.opt-t { font-weight: 400; color: var(--text-2); } .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .form { display: flex; flex-direction: column; gap: 20px; } .form:empty { display: none; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.rte { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .rbar { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--border); } .rbar button { min-width: 32px; height: 32px; border: 0; border-radius: 4px; background: none; cursor: pointer; font-weight: 600; } .rbar button:hover { background: var(--neutral-hover); } .rbar button[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary-text); } .rte .tf { border: 0; border-radius: 0; }
+.file { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 12px; } .file .iconbtn { width: 24px; height: 24px; } .filesrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.days { flex: none; display: flex; gap: 8px; overflow-x: auto; margin: -4px; padding: 4px; } .dayb { flex: 1 0 64px; padding: 8px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; } .dayb small, .dayb span { font-size: 12px; line-height: 16px; color: var(--text-2); } .dayb small { font-weight: 600; } .dayb b { font-size: 18px; line-height: 24px; } .dayb:hover, .timeb:hover { background: var(--neutral-hover); } .dayb[aria-pressed="true"], .timeb[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; } .dayb[aria-pressed="true"] * { color: #fff; }
+.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; } .timeb { height: 40px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+.sheet__body h3 { font-size: 14px; font-weight: 600; }
+.person .two { white-space: nowrap; }
+.rowacts .iconbtn { flex: none; width: 32px; height: 32px; } .rowacts .menu { text-align: left; }
+@media (max-width: 1023px) { .mcards td.mc-full .rowacts { display: flex; width: 100%; } .mcards td.mc-full .rowacts > .btn { width: auto; } .mcards td[data-label] { overflow: visible; } }
+@media (max-width: 767px) { .g2.keep1 { grid-template-columns: 1fr; } .sheet__head, .sheet__body, .sheet__foot { padding: 16px; } .sheet__foot .btn { flex: 1 1 auto; } .dlg__foot { flex-wrap: wrap; } .dlg__foot .btn { flex: 1 1 auto; } .mcards td.mc-full .rowacts > .btn { flex: 1; } }
+@media (max-width: 1023px) { .mcards td.wh .two { flex-direction: row; align-items: baseline; gap: 4px; } .mcards td.wh .t2::before { content: "· "; } .mcards td.who .two { flex-direction: column !important; align-items: flex-start; gap: 0; } .mcards td.who .two .t2::before { content: "" !important; } .mcards td.who .t1 { font-size: 14px !important; line-height: 20px !important; } .mcards td.who .avatar { font-size: 12px !important; } }
+@media (max-width: 559px) { .mcards td.who { display: block; margin-top: 12px; margin-bottom: 4px; text-align: left; } .mcards td.who::before { display: none; } .mcards td.mc-full { margin-top: 12px; } }
+.sheet__head h2 + .t2 { margin-top: 4px; }
+#rows a.t2 { color: var(--primary-text); font-weight: 600; } .mlist .two { min-width: 0; } .mlist .badge { flex: none; }
+.toolbar__end > .pos .select { min-width: 0; width: 144px; } .toolbar__end .search { width: 272px; } #tabs .tab { height: 32px; } #tabs.seg { height: 40px; }
+.card.panel table .num { font-variant-numeric: tabular-nums; }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; } .facts li { display: flex; gap: 12px; } .facts li > svg { color: var(--icon-2); } .facts .two > span:first-child { font-weight: 600; } .facts .two > * { white-space: normal; }
+.vdl { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px 16px; margin: 0; } .vdl dt { color: var(--text-2); } .vdl dd { margin: 0; overflow-wrap: anywhere; } .vqa { margin: 0; } .vqa dt { font-weight: 600; margin-bottom: 4px; } .vqa dd { margin: 0 0 16px; } .vqa dd:last-child { margin: 0; } .vsec { display: flex; flex-direction: column; gap: 12px; } .quote { padding: 12px 16px; border-radius: var(--radius); background: var(--surface-dim); }
+.sheet__head .badge { margin-top: 4px; } .sheet__foot .sp { flex: 1; } .vtop { display: flex; justify-content: space-between; gap: 12px; }
+#move .sheet__panel { width: min(720px, 100%); } .msep { padding-top: 20px; border-top: 1px solid var(--border); } .mf summary { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; list-style: none; font-weight: 600; cursor: pointer; } .mf summary::-webkit-details-marker { display: none; } .mf[open] summary svg { transform: rotate(90deg); } .mf .form { padding-top: 16px; } .mf summary svg { color: var(--icon-2); }
+.mlist { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); } .mlist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; } .mlist li + li { border-top: 1px solid var(--border); } #m-list:empty, #m-none[hidden] { display: none; }
+.toolbar { flex-wrap: nowrap; } .toolbar__end { flex: 1 1 0; flex-wrap: nowrap; justify-content: flex-end; } #tabs { flex: none; } .toolbar__end > * { flex: none; } .toolbar__end .select { width: 144px; } .toolbar__end .select > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .toolbar__end .search { flex: 0 1 280px; width: auto; min-width: 0; }
+@media (max-width: 767px) { .mvt { display: none; } #mv-b { width: 40px; padding: 0; } #mv-b svg { margin: 0; } }
+@media (max-width: 1279px) { .toolbar { flex-wrap: wrap; } .toolbar__end { flex: 1 0 100%; justify-content: flex-start; } .toolbar__end .search { flex: 0 1 320px; } }
+@media (max-width: 1023px) { #rows tr { padding-left: 24px; padding-right: 24px; } }
+@media (max-width: 767px) { #rows tr { padding-left: 16px; padding-right: 16px; } .toolbar__end { flex-wrap: wrap; } .toolbar .toolbar__end > .pos { flex: 1 1 calc(50% - 12px); width: auto; } .toolbar .toolbar__end > .pos .select { width: 100%; } .toolbar .toolbar__end .search { flex: 1 1 calc(100% - 64px); width: auto; } #tabs { width: 100%; } .vdl { grid-template-columns: 112px minmax(0, 1fr); } #v-foot > .btn { flex: 1; } }
+@@script
+// shared by Today, Appointments and Appointment details: statuses, row menu, Mark complete, Reschedule, questions
+var SCH = (function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, S = { cur: null, after: function () {} }, dirty = false, yes = null, R = {}, edit = false;
+  Object.assign(SM_ICONS, { room: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z", video: "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z", phone: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z", attach: "M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5a2.5 2.5 0 0 1 5 0v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5a2.5 2.5 0 0 0 5 0V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z", file: "M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" });
+  S.ST = { up: ["Upcoming", "b-violet"], "in": ["Checked in", "b-blue"], live: ["In progress", "b-blue"], past: ["Past", "b-amber"], done: ["Completed", "b-success"], no: ["No-show", "b-danger"], can: ["Cancelled", "b-neutral"] };
+  S.badge = function (k) { return '<span class="badge ' + S.ST[k][1] + '">' + S.ST[k][0] + "</span>"; };
+  S.hm = function (t) { var h = Math.floor(t / 60), m = t % 60; return (h % 12 || 12) + ":" + ("0" + m).slice(-2) + (h < 12 ? " AM" : " PM"); };
+  S.range = function (a) { var x = S.hm(a.t), y = S.hm(a.t + a.dur); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + "\u00a0–\u00a0" + y.replace(" ", "\u00a0"); };
+  S.av = function (n, c) { var p = n.split(" "), h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return '<span class="avatar ' + (c || "") + " av-" + ["blue", "green", "magenta", "teal", "violet"][h % 5] + '" aria-hidden="true">' + p[0][0] + p[p.length - 1][0] + "</span>"; };
+  S.day = function (off) { var d = new Date(2026, 11, 9 + off); return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()] + ", " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + " " + d.getDate() + (d.getFullYear() === 2026 ? "" : ", " + d.getFullYear()); };
+  // mockup-only: opens the details page on this appointment, in its status
+  S.href = function (a) { var v = /video/i.test(a.mode || a.loc || ""); return "sch-appointment.html#state=" + (a.grp && a.st === "up" ? "group" : { up: "default", "in": "checked-in", live: "progress", past: v ? "online" : "past", done: "completed", no: "no-show", can: "cancelled" }[a.st]) + "&a=" + encodeURIComponent(JSON.stringify({ who: a.who, sid: a.sid, svc: a.svc, off: a.off, t: a.t, dur: a.dur, grp: a.grp || 0, series: a.series || 0, arr: a.arr || 0, since: a.since || 0, loc: v ? "video" : /phone/i.test(a.mode || a.loc || "") ? "phone" : "room" })); };
+  S.items = function (a, view) { var k = a.st, L = [], add = function (x, l, h, d) { L.push([x, l, h, d]); };
+    if (view) add("open", "Open details");
+    if (k === "up" || k === "in") add("start", "Mark started", "The student is here but didn't check in");
+    if (k !== "done") add("complete", "Mark complete");
+    if (/up|in|live|past/.test(k)) add("noshow", "Mark no-show");
+    if (k === "live") add("undo-start", "Undo start", "The appointment stands and can be started again");
+    if (/^(up|in|past)$/.test(k)) add("resched", "Reschedule");
+    if (a.grp && k === "up") add("add", "Add student", "Fill another seat of this group");
+    if (k === "done") { add("edit", "Edit summary"); add("undo", "Undo complete", "Notes, outcome, topics and files are kept"); }
+    if (k === "no") add("undo-no", "Undo no-show");
+    if (/^(up|in)$/.test(k)) add("cancel", a.grp ? "Cancel meeting" : "Cancel appointment", "", 1);
+    if (k !== "done" && k !== "live") add("delete", "Delete appointment", "For an appointment entered by mistake", 1);
+    return L; };
+  S.menu = function (a, id, list) { return '<div class="menu" role="menu" id="' + id + '" hidden>' + list.map(function (x, i) { return (x[3] && i && !list[i - 1][3] ? '<div class="mi-sep"></div>' : "") + '<button class="mi' + (x[3] ? " mi--danger" : "") + '" role="menuitem" type="button" data-act="' + x[0] + '" data-id="' + a.id + '"><span class="two"><span>' + x[1] + "</span>" + (x[2] ? '<span class="t2">' + x[2] + "</span>" : "") + "</span></button>"; }).join("") + "</div>"; };
+  S.more = function (a, list, cls) { var id = "m-" + a.id; return '<span class="pos"><button class="iconbtn ' + (cls || "") + '" type="button" aria-label="More actions for ' + esc(a.who) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + SM.icon("more") + "</button>" + S.menu(a, id, list) + "</span>"; };
+  S.sel = function (box, id, label, ph, opts, val, req) { $("#" + box).innerHTML = '<span class="lbl" id="' + id + 'l">' + label + (req ? '<span class="req" aria-hidden="true">*</span>' : ' <span class="opt-t">(optional)</span>') + '</span><span class="pos"><button class="select" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span class="' + (val ? "" : "ph") + '">' + esc(val || ph) + "</span>" + SM.icon("chevD") + '</button><span class="listbox" role="listbox" id="' + id + '" hidden>' + opts.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === val) + '">' + esc(o) + "</button>"; }).join("") + "</span></span>"; };
+  S.er = function (box, m) { var f = $("#" + box), e = $(":scope > .err", f), s = $(".select, .tf", f); if (e) e.remove(); if (s && box !== "c-times") s.classList.toggle("is-invalid", !!m); if (m) f.insertAdjacentHTML("beforeend", '<p class="err" role="alert">' + SM.icon("err") + "<span>" + m + "</span></p>"); return !m; };
+  function bad(m) { if (SM.state !== "error-saving") return false; SM.toast(m || "Couldn't save the change. Try again.", true); return true; }
+  S.bad = bad;
+  S.ask = function (t, p, no, ok, red, fn, html) { $("#k-t").textContent = t; $("#k-p").textContent = p; $("#k-no").textContent = no; var y = $("#k-yes"); y.textContent = ok; y.className = "btn " + (red ? "btn--danger" : "btn--primary"); $("#k-f").innerHTML = html || ""; yes = fn; SM.open("ask"); };
+  function done(st, msg) { var a = S.cur; if (bad()) return; SM.close("ask"); if (st) a.st = st; S.after(st || "gone", a); SM.toast(msg); }
+  function reason(label) { S.sel("k-rs", "s-rs", label, "Choose a reason", /del/.test(label) ? ["Entered by mistake", "Entered twice", "Test entry"] : ["Student asked to cancel", "Advisor is away", "Booked by mistake", "Other"], "", 1); }
+  function hasReason() { return S.er("k-rs", $("#s-rsb .ph") ? "Choose a reason." : ""); }
+  S.act = function (k, a) {
+    S.cur = a; var n = a.who, RF = '<div class="field" id="k-rs"></div>';
+    if (k === "open") location.href = S.href(a);
+    else if (k === "complete" || k === "edit") S.comp(k === "edit");
+    else if (k === "resched") S.resc();
+    else if (k === "start") { if (bad()) return; a.st = "live"; a.since = 640; S.after("live", a); SM.toast(n + " is with you now"); }
+    else if (k === "undo-start") { if (bad()) return; a.st = "in"; S.after("in", a); SM.toast("The appointment is no longer in progress"); }
+    else if (k === "undo-no") { if (bad()) return; a.st = "past"; S.after("past", a); SM.toast("Appointment is no longer a no-show"); }
+    else if (k === "noshow") S.ask("Mark " + n + " as a no-show?", "The student is told they missed the appointment, with the reason you give here.", "Keep appointment", "Mark no-show", 1, function () { if (S.er("k-nr", $("#k-ta").value.trim() ? "" : "Write a reason.")) done("no", "Marked as a no-show"); }, '<div class="field" id="k-nr"><label for="k-ta">Reason<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="k-ta"></textarea></div></div>');
+    else if (k === "undo") S.ask("Undo complete?", "The appointment will show as Past, or as Upcoming if its time is still ahead. The notes, outcome, topics and files are kept for staff, but the student no longer sees them. The student is not told.", "Keep as completed", "Undo complete", 0, function () { done("past", "Appointment is no longer complete"); });
+    else if (k === "cancel" && a.series) { S.ask("Cancel this meeting or the whole series?", "This is a group meeting: all " + a.grp + " students are dropped and it is taken off the calendar.", "Keep meeting", "Cancel meeting", 1, function () { if (hasReason()) done("can", $('[name="k-s"][value="all"]').checked ? "Series cancelled" : "Meeting cancelled"); }, '<div class="field" role="radiogroup" aria-labelledby="k-r"><span class="lbl" id="k-r">Cancel</span><label class="crow"><input type="radio" name="k-s" checked /><span>Only this meeting, ' + S.day(a.off) + '</span></label><label class="crow"><input type="radio" name="k-s" value="all" /><span>This and all remaining meetings</span></label></div>' + RF); reason("Reason for cancelling"); }
+    else if (k === "cancel") { S.ask(a.grp ? "Cancel this meeting?" : "Cancel this appointment?", a.grp ? "This is a group meeting: all " + a.grp + " students are dropped and it is taken off the calendar." : n + ", " + S.day(a.off) + ", " + S.hm(a.t) + ". It will be cancelled and taken off the calendar.", a.grp ? "Keep meeting" : "Keep appointment", a.grp ? "Cancel meeting" : "Cancel appointment", 1, function () { if (hasReason()) done("can", a.grp ? "Meeting cancelled" : "Appointment cancelled"); }, RF); reason("Reason for cancelling"); }
+    else if (k === "delete") { S.ask("Delete this appointment?", "The appointment with " + n + " on " + S.day(a.off) + " will be removed from every list, calendar and report. It can't be restored. The student is not told.", "Keep appointment", "Delete appointment", 1, function () { if (hasReason()) done("", "Appointment deleted"); }, RF); reason("Reason for deleting"); }
+    else if (S.extra) S.extra(k, a);
+  };
+  function iso(a, m) { var d = new Date(2026, 11, 9 + a.off); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + "T" + ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); }
+  function len() { var a = $("#c-s").value, b = $("#c-e").value, m = (new Date(b) - new Date(a)) / 6e4, x = !a ? "Choose the start." : !b ? "Choose the end." : m <= 0 ? "The end must be after the start." : ""; $("#c-len").textContent = x ? "" : "This records a " + (m === 60 ? "1-hour" : m + "-minute") + " meeting."; return S.er("c-times", x); }
+  S.comp = function (ed) { var a = S.cur; edit = !!ed; $("#c-t").textContent = ed ? "Edit summary" : "Mark complete"; $("#c-go").textContent = ed ? "Save summary" : "Mark complete"; $("#c-sub").textContent = a.who + " · " + a.svc; $("#c-times").hidden = !!ed; $("#c-early").hidden = !!ed || a.st === "live" || a.off < 0 || (a.off === 0 && a.t <= 640); $("#c-s").value = iso(a, a.since || a.t); $("#c-e").value = iso(a, a.st === "live" ? Math.max(640, (a.since || a.t) + 10) : a.t + a.dur); $("#c-n").value = ed ? "We compared the two degree maps. Next step: meet the Psychology advisor before registration opens on Jan 11." : ""; $$("#comp .file").forEach(function (f) { f.remove(); }); $$('#comp [type="checkbox"]').forEach(function (i, n) { i.checked = !!ed && n < 2; }); S.sel("c-out", "s-out", "Outcome", "Choose an outcome", ["Education plan updated", "Referred to another office", "Follow-up needed", "Question answered"], ed ? "Education plan updated" : ""); len(); dirty = false; SM.open("comp"); $("#comp .sheet__body").scrollTop = 0; };
+  $("#comp").addEventListener("input", function (e) { dirty = true; if (/^c-[se]$/.test(e.target.id)) len(); });
+  $("#c-file").addEventListener("click", function () { if (!$("#comp .file")) { this.insertAdjacentHTML("afterend", '<span class="file">Degree map comparison.pdf<button class="iconbtn" type="button" data-unfile aria-label="Remove Degree map comparison.pdf">' + SM.icon("x") + "</button></span>"); dirty = true; } });
+  $("#c-go").addEventListener("click", function () { if (!edit && !len()) return; if (bad("Couldn't save. Your notes are still here.")) return; dirty = false; SM.close("comp"); S.cur.st = "done"; S.after("done", S.cur); SM.toast(edit ? "Summary saved" : "Appointment marked complete"); });
+  function leave() { if (!dirty) { SM.close("comp"); return; } S.ask("Discard your notes?", "What you entered will be lost.", "Keep editing", "Discard", 1, function () { dirty = false; SM.close("ask"); SM.close("comp"); }); }
+  // reschedule
+  var DAYS = [["Thu", 10], ["Fri", 11], ["Mon", 14], ["Tue", 15], ["Wed", 16], ["Thu", 17], ["Fri", 18]];
+  function open(i) { var t = []; for (var m = 540; m < 1020; m += 30) if ((m / 30 + i * 2) % 5 > 1) t.push(m); return t; }
+  function res() { var b = $("#r-body"); $("#r-go").hidden = !!R.none; if (R.none) { b.innerHTML = '<div class="empty"><span>No open times for this service in the next 14 days</span></div>'; return; }
+    b.innerHTML = '<div class="days" role="group" aria-label="Day">' + DAYS.map(function (d, i) { return '<button class="dayb" type="button" data-rd="' + i + '" aria-pressed="' + (i === R.d) + '"><small>' + d[0] + "</small><b>" + d[1] + "</b><span>" + open(i).length + " times</span></button>"; }).join("") + '</div><div id="r-times"><h3>' + DAYS[R.d][0] + ", Dec " + DAYS[R.d][1] + ' <span class="opt-t">· Pacific Time</span></h3><div class="times" role="group" aria-label="Time">' + open(R.d).map(function (m) { return '<button class="timeb" type="button" data-rt="' + m + '" aria-pressed="' + (m === R.t) + '">' + S.hm(m) + "</button>"; }).join("") + "</div></div>" + (R.t ? "<p>The student gets a calendar invite with the new time.</p>" : ""); }
+  S.resc = function (none) { var a = S.cur; R = { d: 0, t: 0, none: none }; $("#r-sub").textContent = a.who + " · now " + S.day(a.off) + ", " + S.hm(a.t) + " with Dana Whitfield"; res(); SM.open("res"); };
+  $("#r-go").addEventListener("click", function () { if (!S.er("r-times", R.t ? "" : "Choose a time.")) return; if (bad("Couldn't reschedule. Choose another time.")) return; var a = S.cur; SM.close("res"); a.off = DAYS[R.d][1] - 9; a.t = R.t; a.st = "up"; S.after("up", a); SM.toast("Appointment moved to " + S.day(a.off) + ", " + S.hm(a.t)); });
+  $("#k-yes").addEventListener("click", function () { yes && yes(); });
+  $("#ask").addEventListener("change", function (e) { if (e.target.name === "k-s") $("#k-yes").textContent = e.target.value === "all" ? "Cancel series" : "Cancel meeting"; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("#ask").hidden && !$("#comp").hidden && dirty) { e.stopImmediatePropagation(); leave(); } }, true);
+  document.addEventListener("pick", function (e) { if (e.target.id === "s-rs") S.er("k-rs", ""); if (e.target.id === "s-out") dirty = true; });
+  document.addEventListener("click", function (ev) { var t = ev.target, b;
+    if ((b = t.closest("[data-act]"))) { var a = S.find(b.getAttribute("data-id")); if (a) S.act(b.getAttribute("data-act"), a); }
+    else if (t.closest("[data-x]")) leave();
+    else if ((b = t.closest(".rbar button"))) b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    else if ((b = t.closest("[data-unfile]"))) b.parentNode.remove();
+    else if ((b = t.closest("[data-rd]"))) { R.d = +b.getAttribute("data-rd"); R.t = 0; res(); } else if ((b = t.closest("[data-rt]"))) { R.t = +b.getAttribute("data-rt"); res(); } });
+  SM.onState(function () { dirty = false; $("#al-1").checked = true; $("#al-2").checked = false; $("#al-2").disabled = false; $("#al-e").hidden = true; });
+  return S;
+})();
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, TABS = [["up", "Upcoming", "No upcoming appointments"], ["past", "Past", "No past appointments"], ["done", "Completed", "No completed appointments"], ["no", "No-show", "No no-shows"], ["can", "Cancelled", "No cancelled appointments"]], tab, per, cam, D, seq = 0;
+  var N = [["Priya Raman", "10051877"], ["Tomas Rivera", "10046105"], ["Hannah Brandt", "10047216"], ["Owen Castillo", "10052290"], ["Milo Bennett", "10049381"], ["Sofia Marchetti", "10055102"], ["Leo Fontaine", "10058823"], ["Lena Fischer", "10053318"], ["Dev Kapoor", "10044790"], ["Mina Sato", "10054466"], ["Alexandra Montgomery-Castellanos", "10056071"], ["Jin Park", "10043925"]], SV = ["Education plan", "Change of major", "Degree planning", "Transfer planning"], LOC = ["Student Center 214", "Video meeting", "Phone call"];
+  function mk(off, t, dur, i, s, st, x) { return Object.assign({ id: "a" + seq++, off: off, t: t, dur: dur, who: N[i % 12][0], sid: N[i % 12][1], svc: SV[s % 4], loc: LOC[0], st: st, cam: i % 4 === 1 ? "Downtown campus" : "Main campus" }, x || {}); }
+  var by = { find: function (id) { return D.filter(function (a) { return a.id === id; })[0]; } }; SCH.find = by.find;
+  function inTab(a) { return tab === "up" ? /up|in|live/.test(a.st) : a.st === tab; }
+  function rows() { return D.filter(function (a) { return inTab(a) && (cam === "All campuses" || a.cam === cam) && (per === "All time" || (per === "This week" ? a.off >= -2 && a.off <= 2 : a.off >= -8 && a.off <= 22)); }); }
+  var opt = { el: "#rows", foot: "#pager", search: "#q", size: 25, sort: ["When", 1], empty: "", none: "No appointments match your filters", rows: function () { var r = rows(); opt.empty = per === "All time" && cam === "All campuses" ? TABS.filter(function (t) { return t[0] === tab; })[0][2] : "No appointments match your filters"; return r; },
+    match: function (r, q) { return (r.who + " " + r.sid + " " + r.svc).toLowerCase().indexOf(q) > -1; },
+    cols: [{ h: "When", w: "18%", cls: "wh", sort: function (r) { return r.off * 1440 + r.t; }, cell: function (r) { return '<span class="two num"><b>' + (r.off ? SCH.day(r.off) : "Today") + '</b><span class="t2">' + SCH.hm(r.t) + " · " + r.dur + " min</span></span>"; } },
+      { h: "Attendee", w: "30%", cls: "who", sort: function (r) { return r.who; }, cell: function (r) { return '<span class="person">' + SCH.av(r.who) + '<span class="two"><span class="t1">' + esc(r.who) + (r.grp ? " + " + (r.grp - 1) + " more" : "") + '</span><span class="t2">ID ' + r.sid + "</span></span></span>"; } },
+      { h: "Service", sort: function (r) { return r.svc; }, cell: function (r) { return '<span class="two"><span>' + r.svc + "</span>" + (r.loc === LOC[1] && inTab(r) && tab === "up" ? '<a class="t2" href="#" data-join>Join meeting</a>' : '<span class="t2">' + r.loc + "</span>") + "</span>"; } },
+      { h: "Status", w: "140px", top: true, sort: function (r) { return SCH.ST[r.st][0]; }, cell: function (r) { return SCH.badge(r.st); } }],
+    actsW: "136px", acts: function (r) { return '<span class="rowacts"><button class="btn btn--tint" type="button" data-view="' + r.id + '" aria-label="View ' + esc(r.who) + ", " + SCH.day(r.off) + '">View</button>' + SCH.more(r, SCH.items(r)) + "</span>"; } }, list = SM.list(opt);
+  function tabs() { $("#tabs").innerHTML = TABS.map(function (t) { return '<button class="tab" type="button" role="tab" data-t="' + t[0] + '" aria-selected="' + (t[0] === tab) + '">' + t[1] + "</button>"; }).join(""); }
+  function go(t) { tab = t; list.sort = ["When", t === "up" ? 1 : -1]; list.page = 1; tabs(); list.draw(); }
+  var OUT = {};
+  function view(a) {
+    SCH.cur = a; var att = { "in": "Checked in " + SCH.hm(a.t - 26), live: "Checked in " + SCH.hm(a.t - 4) + ", started " + SCH.hm(a.since || a.t), done: "Checked in " + SCH.hm(a.t - 2) + ", started " + SCH.hm(a.t) + ", ended " + SCH.hm(a.t + a.dur) + " (" + a.dur + " min)" }[a.st], o = OUT[a.id] != null ? OUT[a.id] : /done|no/.test(a.st) ? "Next step is the declaration form." : ""; var f = /up|in|live/.test(a.st), it = SCH.items(a), has = function (k) { return it.some(function (x) { return x[0] === k; }); }, rest = it.filter(function (x) { return !/^(start|resched|edit)$/.test(x[0]) && (x[0] !== "complete" || has("start")); });
+    $("#v-head").innerHTML = '<span class="person">' + SCH.av(a.who, "avatar--lg") + '<span class="two"><h2 id="v-t">' + esc(a.who) + (a.grp ? " + " + (a.grp - 1) + " more" : "") + '</h2><span class="t2">ID ' + a.sid + ' · <a href="' + esc(SCH.href(a)) + '">Open full page</a></span></span></span>' + SCH.badge(a.st) + '<button class="iconbtn" type="button" data-close aria-label="Close">' + SM.icon("x") + "</button>";
+    $("#v-body").innerHTML = '<ul class="facts"><li>' + SM.icon("cal") + '<span class="two"><span>' + SCH.day(a.off) + ", " + SCH.range(a) + '</span><span class="t2">' + a.dur + " minutes · Pacific Time</span></span></li><li>" + SM.icon("task") + '<span class="two"><span>' + a.svc + '</span><span class="t2">Academic Advising</span></span></li><li>' + SM.icon(a.loc === LOC[1] ? "video" : a.loc === LOC[2] ? "phone" : "room") + '<span class="two"><span>' + a.loc + "</span>" + (a.loc === LOC[1] && f ? '<a href="#" data-join>Join meeting</a>' : "") + "</span></li></ul>" +
+      (a.st === "done" ? '<section class="vsec"><h3>Summary</h3><div class="quote"><p>We compared the two degree maps. Next step: meet the Psychology advisor before registration opens on Jan 11.</p><p class="t2" style="margin-top:8px">Outcome: Education plan updated<br>Topics: Degree requirements, Changing majors<br>File: <a href="#" data-file>Degree map comparison.pdf</a></p></div></section>' : "") +
+      (/live|past|done|no/.test(a.st) ? '<section class="vsec" id="v-out"><div class="vtop"><h3>Session outcome</h3><span class="badge ' + (o ? 'b-success">Filled in' : 'b-neutral">Not filled in') + '</span></div><div class="field"><label for="v-o">Session outcome and next steps</label><div class="tf"><textarea id="v-o">' + esc(o) + '</textarea></div></div><div><button class="btn btn--sm" type="button" id="v-os">Save outcome</button></div></section>' : "") +
+      (a.dur === 60 || a.st === "in" ? '<section class="vsec"><h3>Intake</h3><dl class="vqa"><dt>What would you like to talk about?</dt><dd>I\'d like to move from Biology to Psychology and still graduate in spring 2028.</dd><dt>Have you met with an advisor about this before?</dt><dd>No</dd></dl></section>' : "") +
+      '<section class="vsec"><h3>Student</h3><dl class="vdl"><dt>Program</dt><dd>Undergraduate, Biology BS<br><span class="t2">Unchanged since booking</span></dd><dt>Level</dt><dd>Junior</dd><dt>Phone</dt><dd>(555) 010-0177</dd><dt>Email</dt><dd><a href="mailto:' + a.who.toLowerCase().replace(/ /g, ".") + '@example.edu">' + a.who.toLowerCase().replace(/ /g, ".") + '@example.edu</a></dd></dl></section><section class="vsec"><h3>Booking</h3><dl class="vdl"><dt>Scheduled by</dt><dd>The student</dd>' + (att ? "<dt>Attendance</dt><dd>" + att + "</dd>" : "") + '</dl></section><section class="vsec"><h3>History</h3><dl class="vdl"><dt>Scheduled</dt><dd>' + SCH.day(a.off - 6) + ", 8:49 AM by " + esc(a.who) + "</dd>" + (/done|no|can/.test(a.st) ? "<dt>" + SCH.ST[a.st][0] + "</dt><dd>" + SCH.day(a.off) + ", " + SCH.hm(a.t + a.dur) + " by " + (a.st === "can" ? esc(a.who) : "you") + "</dd>" : "") + "</dl></section>";
+    $("#v-foot").innerHTML = (has("start") ? '<button class="btn btn--primary" type="button" data-v="start">Mark started</button>' : has("complete") ? '<button class="btn btn--primary" type="button" data-v="complete">Mark complete</button>' : "") + (has("edit") ? '<button class="btn" type="button" data-v="edit">Edit summary</button>' : "") + (has("resched") ? '<button class="btn" type="button" data-v="resched">Reschedule</button>' : "") + '<span class="sp"></span><span class="pos"><button class="iconbtn iconbtn--outline" type="button" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" aria-controls="v-m">' + SM.icon("more") + "</button>" + SCH.menu(a, "v-m", rest) + "</span>";
+    SM.open("view");
+  }
+  SCH.after = function (st, a) { SM.close("view"); if (st === "gone") D = D.filter(function (x) { return x !== a; }); list.draw(); };
+  SCH.extra = function (k, a) { if (k === "add") adds(a); };
+  function adds(a, full) { SCH.cur = a; $("#as-s").textContent = a.svc + ", " + SCH.day(a.off) + ", " + SCH.hm(a.t) + " · " + (full ? 8 : a.grp) + " of 8 seats taken"; $("#as-full").hidden = !full; $("#as-go").textContent = full ? "Add anyway" : "Add student"; SCH.sel("as-stu", "s-as", "Student", "Search by name or ID", ["Mina Sato, 10054466", "Jin Park, 10043925", "Dev Kapoor, 10044790"], "", 1); SM.open("adds"); }
+  $("#as-go").addEventListener("click", function () { if (!SCH.er("as-stu", $("#s-asb .ph") ? "Choose a student." : "")) return; if (SCH.bad("Couldn't add the student. Try again.")) return; var n = $("#s-asb span").textContent.split(",")[0]; SM.close("adds"); SCH.cur.grp++; list.draw(); SM.toast(n + " added to the meeting"); });
+  // change location
+  var M = [["Priya Raman", "Today, 11:00 AM", ""], ["Sofia Marchetti", "Thu, Dec 10, 9:00 AM", ""], ["Mina Sato", "Fri, Dec 11, 9:00 AM", "Taken at that time"], ["Leo Fontaine", "Mon, Dec 14, 10:00 AM", ""], ["Alexandra Montgomery-Castellanos", "Tue, Dec 15, 1:30 PM", ""]], to = "";
+  function moved() { $("#m-list").innerHTML = !to ? "" : '<h3>4 of 5 can move</h3><ul class="mlist">' + M.map(function (r) { return '<li><span class="two"><span class="t1">' + r[0] + '</span><span class="t2">' + r[1] + ' · Student Center 214</span></span><span class="badge ' + (r[2] ? "b-amber" : "b-success") + '">' + (r[2] || "Can move") + "</span></li>"; }).join("") + "</ul>"; $("#m-go").textContent = to ? "Move 4 appointments" : "Move"; }
+  function move(v, none) { to = v || ""; $("#m-form").hidden = false; $("#m-res").hidden = true; $("#m-no").textContent = "Cancel"; $(".mf").open = false;
+    SCH.sel("m-dep", "s-dep", "Department", "Choose a department", ["Academic Advising", "Counseling"], "Academic Advising", 1); SCH.sel("m-now", "s-now", "Now at", "Any location", ["Any location (5)", "Student Center 214 (5)"], none ? "Any location (0)" : "Any location (5)", 1); $("#s-nowl .req").remove(); $("#m-a").value = "2026-12-09"; $("#m-b").value = "2027-01-08"; SCH.er("m-dates", ""); $$("#m-dates .tf").forEach(function (f) { f.classList.remove("is-invalid"); });
+    SCH.sel("m-to", "s-to", "Move to", "Choose a location", ["Library 204", "Student Center 120", "Advising Hall 310"], to, 1); $("#m-to").hidden = !!none; $("#m-none").hidden = !none; if (!to) $("#m-to").insertAdjacentHTML("beforeend", '<p class="hint">5 appointments match. Choose where they move to, to see which can move.</p>'); moved(); $("#m-go").hidden = !!none; SM.open("move"); $("#move .sheet__body").scrollTop = 0; }
+  function result() { $("#m-form").hidden = true; $("#m-go").hidden = true; $("#m-no").textContent = "Done"; $("#m-res").hidden = false; $("#m-res").innerHTML = '<div class="alert alert--success" role="status">' + SM.icon("ok") + "<div><p><b>4 appointments moved to " + to + '.</b></p><p>The students have been told.</p></div></div><h3 style="margin-top:24px">1 stayed where it was</h3><ul class="mlist"><li><span class="two"><span class="t1">Mina Sato</span><span class="t2">Fri, Dec 11, 9:00 AM · Student Center 214</span></span><span class="badge b-amber">Taken at that time</span></li></ul>'; D.forEach(function (a) { if (/up|in/.test(a.st) && a.loc === LOC[0] && a.who !== "Mina Sato") a.loc = to; }); list.draw(); }
+  $("#m-go").addEventListener("click", function () { var a = $("#m-a").value, b = $("#m-b").value, x = !a ? "Choose the first day." : !b ? "Choose the last day." : b < a ? "The last day must be on or after the first." : "", ok = SCH.er("m-dates", x); $$("#m-dates .tf").forEach(function (t) { t.classList.toggle("is-invalid", !!x && (/first day/.test(x) ? t.contains($("#m-a")) : t.contains($("#m-b")))); }); if (!SCH.er("m-to", to ? "" : "Choose the new location.") || !ok) return; if (SCH.bad("Couldn't move the appointments. Nothing has changed.")) return; result(); });
+  document.addEventListener("pick", function (e) { if (e.target.id === "per") { per = e.detail.textContent; list.page = 1; list.draw(); } if (e.target.id === "cam") { cam = e.detail.textContent; list.page = 1; list.draw(); } if (e.target.id === "s-to") { to = e.detail.textContent; var h = $("#m-to .hint"); if (h) h.remove(); SCH.er("m-to", ""); moved(); } if (e.target.id === "s-as") SCH.er("as-stu", ""); });
+  document.addEventListener("click", function (e) { var b; if (e.target.closest("#v-os")) { if (SCH.bad("Couldn't save the outcome. Try again.")) return; var v = OUT[SCH.cur.id] = $("#v-o").value.trim(); b = $("#v-out .badge"); b.className = "badge " + (v ? "b-success" : "b-neutral"); b.textContent = v ? "Filled in" : "Not filled in"; SM.toast("Outcome saved"); } else if (e.target.closest("[data-file]")) { e.preventDefault(); SM.toast("Downloads the file"); } else if ((b = e.target.closest("[data-t]"))) go(b.getAttribute("data-t")); else if ((b = e.target.closest("[data-view]"))) view(by.find(b.getAttribute("data-view"))); else if ((b = e.target.closest("[data-v]"))) { SM.close("view"); SCH.act(b.getAttribute("data-v"), SCH.cur); } else if (e.target.closest("[data-move]")) move(); else if (e.target.closest("[data-join]")) { e.preventDefault(); SM.toast("Opens the online meeting in a new tab"); } else if (e.target.closest("#v-m .mi")) SM.close("view"); }, true);
+  SM.onState(function (k) {
+    seq = 0; per = "All time"; cam = "All campuses"; OUT = {}; $("#per-b > span").textContent = per; $$("#per .opt").forEach(function (o, i) { o.setAttribute("aria-selected", String(!i)); }); $("#cam-b > span").textContent = "All campuses"; $$("#cam .opt").forEach(function (o, i) { o.setAttribute("aria-selected", String(!i)); });
+    D = k === "empty" ? [] : [mk(0, 660, 30, 0, 0, "in"), mk(0, 780, 60, 1, 3, "up", { who: "Grace Okafor", sid: "10050464", grp: 4, series: 1, loc: LOC[1] }), mk(0, 870, 30, 1, 2, "up", { loc: LOC[2] }), mk(1, 540, 30, 5, 0, "up"), mk(1, 630, 60, 11, 1, "up", { loc: LOC[1] }), mk(2, 540, 30, 9, 0, "up"), mk(5, 600, 30, 6, 2, "up"), mk(6, 810, 60, 10, 1, "up"),
+      mk(0, 570, 30, 3, 2, "past", { loc: LOC[1] }), mk(-6, 600, 60, 8, 1, "past"), mk(-20, 900, 30, 6, 0, "past"), mk(-44, 600, 30, 7, 0, "past"), mk(-372, 435, 30, 2, 2, "past"),
+      mk(0, 540, 30, 2, 0, "done"), mk(-1, 840, 60, 4, 1, "done"), mk(-2, 570, 30, 11, 2, "done", { loc: LOC[1] }), mk(-5, 660, 30, 9, 0, "done"), mk(-7, 780, 60, 5, 3, "done"), mk(-12, 540, 30, 0, 0, "done"),
+      mk(-8, 540, 30, 8, 0, "no"), mk(-41, 600, 60, 10, 1, "no"), mk(1, 900, 30, 7, 0, "can"), mk(-3, 540, 60, 4, 1, "can"), mk(-15, 840, 30, 3, 2, "can")];
+    if (k === "many") for (var i = 0; i < 60; i++) D.push(mk(7 + Math.floor(i / 4), 540 + i % 4 * 90, i % 3 ? 30 : 60, i * 5, i, "up", { loc: LOC[i % 3] }));
+    $("#q").value = ""; list.q = ""; list.size = 25; go({ past: "past", completed: "done", "no-show": "no", cancelled: "can", undo: "done", "details-done": "done" }[k] || "up");
+    if (k === "no-results") { $("#q").value = "whitmore"; list.q = "whitmore"; list.draw(); }
+    if (k === "details") view(D[0]); if (k === "details-done") view(D[13]);
+    if (k === "move") move(); if (k === "move-ready") move("Library 204"); if (k === "move-none") move("", 1); if (k === "move-errors") { move(); $("#m-b").value = "2026-12-01"; $("#m-go").click(); } if (k === "move-done") { move("Library 204"); result(); }
+    if (/^add-student/.test(k)) adds(D[1], k !== "add-student"); if (k === "reschedule") SCH.act("resched", D[3]); if (k === "undo") SCH.act("undo", D[13]); if (k === "cancel") SCH.act("cancel", D[3]); if (k === "cancel-series") SCH.act("cancel", D[1]); if (k === "delete") SCH.act("delete", D[3]);
+  });
+})();

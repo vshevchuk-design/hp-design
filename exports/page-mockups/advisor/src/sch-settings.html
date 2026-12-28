@@ -1,0 +1,256 @@
+@@meta
+{ "title": "My settings", "back": ["sch-today", "Back to Scheduling"], "tab": "none", "narrow": true, "states": [["default","Default"],["sync-off","Sync off"],["not-connected","Not connected"],["problem","Connection problem"],["meetings-ready","Meetings ready"],["meetings-not-ready","Meetings not ready"],["away-set","Message set"],["pick-date","Choosing a date"],["link","Adding a link"],["unsaved","Unsaved"],["invalid","Dates not valid"],["leave","Leaving"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Scheduling — Settings (the advisor's own)
+FOR: the signed-in advisor, for themself. Nothing here changes other advisors or the institution
+PURPOSE: Keeps the advisor's two personal scheduling settings together: calendar sync, and the out-of-office message.
+LOOKS LIKE: the finished Settings mockups Calendar Sync and Out of Office (same cards, texts and rules); keep them the same when either changes.
+URL: /arm/ui/scheduling/staff/settings. TODAY THIS ADDRESS HAS NO PAGE OF ITS OWN: on the live system it goes straight to Settings, Calendar Sync (/arm/ui/settings/calendar-sync). See OPEN QUESTIONS 1 before building it.
+KNOWN BEFORE LOAD: the signed-in advisor and the institution chosen in Preferences.
+DATA (paths seen on the live pages):
+  - The connection, the calendar's address and whether sync is on: GET /scheduling/api/me/calendar-sync
+  - Online meeting status: GET /scheduling/online-meeting/integration-status (likely)
+  - The away message, its start and end: GET /arm/api/settings/away-message
+ACTIONS: turn calendar sync on or off; check online meetings; set, change, format and save the away message, with web and email links in it; open My Availability; open the full Settings pages.
+ITEMS: none; nothing on this page repeats.
+NOT HERE ON PURPOSE: the schedules, locations and scheduling link of the original appointment screens, which are being retired. They stay on Settings, Calendar Sync.
+OPEN QUESTIONS:
+  1. Is this page needed at all? The live address only forwards to Settings, Calendar Sync. Keep forwarding (then this mockup is not built), or give advisors this short page inside Scheduling?
+  2. When does the sync switch save? Assumed: at once. It was not pressed.
+  3. What an advisor sees when no calendar is connected, or when the connection stops working: both states and their texts are proposals.
+  4. What the readiness check's results look like: it was not pressed, so "Ready" and "Not ready" are proposals.
+  5. While the Appointments tool is off, the live help text says away periods are set on the Out of Office page instead of My Availability. That form could not be seen.
+  6. Is the away message required, and how long may it be? How does an advisor remove a saved one or end it early? The live page shows no button for it.
+  7. Whose time zone is used for the away dates, and may the start be in the past? Here past days can't be chosen.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page. -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Alerts" -->
+  <!-- action: the same Alerts as on every staff Scheduling page, described on the Today page; not opened from here -->
+  <!-- phone: icon only -->
+  <button class="btn" type="button" aria-label="Alerts" data-toast="Alerts are part of the shared Scheduling header"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@style
+.stack { width: 100%; } .note { padding: 0 24px 20px; } .mail { font-weight: 400; color: var(--text-2); overflow-wrap: anywhere; } .srow__text > b { flex-wrap: wrap; }
+.scard__head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .ends { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
+@media (max-width: 767px) { .note { padding: 0 16px 16px; } .srow--act { grid-template-columns: 1fr; } .srow--act .ends { justify-content: space-between; } }
+.form { padding: 0 24px 24px; max-width: 760px; }
+.dt { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; } .dt .select { min-width: 0; padding: 0 10px; } .field > .lbl { display: block; } .dt .select[aria-expanded="true"] > svg:not(:last-child) { transform: none; }
+/* DS Calendar in the DatePicker panel, as on Add appointment */
+.calpop { width: auto; padding: 12px; top: calc(100% + 4px); left: 0; z-index: 30; }
+.cal__h { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 32px; margin-bottom: 8px; font-weight: 600; } .cal__h .iconbtn { color: var(--icon); } .cal__h .iconbtn svg { width: 20px; height: 20px; } .cal__h .iconbtn:disabled { background: none; color: var(--text-disabled); }
+.cal__g { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; } .cal__w { display: flex; align-items: center; justify-content: center; height: 28px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.cal__d { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; cursor: pointer; } .cal__d:hover { background: var(--neutral-hover); } .cal__d:disabled { color: var(--text-disabled); background: none; cursor: default; } .cal__d.is-today { border-color: var(--border-strong); } .cal__d.is-on, .cal__d.is-on:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+/* the editor of Settings, Advising Notes */
+.ed { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; } .ed:focus-within { border-color: var(--focus); }
+.ed__tb { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.ed__tb button:not(.opt) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--icon); font-size: 14px; cursor: pointer; } .ed__tb button:not(.opt):hover, .ed__tb button[aria-expanded="true"] { background: var(--neutral-hover); }
+.ed__tb svg { width: 18px; height: 18px; } .ed__tb .ed__txt svg { width: 16px; height: 16px; } .ed__tb .sep { width: 1px; height: 16px; background: var(--border); } .ed__tb .listbox { right: auto; min-width: 200px; } .ed__tb .opt .tick { width: 16px; height: 16px; }
+.ed__txtarea { min-height: 160px; max-height: 300px; overflow-y: auto; padding: 12px; outline: none; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; } .ed__txtarea > * + * { margin-top: 8px; } .ed__txtarea:empty::before { content: attr(data-ph); color: var(--text-muted); } .ed__txtarea :is(h1, h2, h3) { font-weight: 600; } .ed__txtarea h1 { font-size: 20px; } .ed__txtarea h2 { font-size: 18px; } .ed__txtarea h3 { font-size: 16px; } .ed__txtarea blockquote { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid var(--border-strong); } .ed__txtarea code { padding: 0 4px; border-radius: 4px; background: var(--sunken); }
+@media (max-width: 767px) { .form { padding: 0 16px 16px; } .scard__head--act { flex-direction: column; } .scard__head--act .btn { width: 100%; } .dlg__foot .btn { flex: 1; } }
+
+@@body
+  <!-- ui-next: Text | one line under the title, with a link to the full Settings pages -->
+  <!-- action: the link opens Settings, Calendar Sync (/arm/ui/settings/calendar-sync) -->
+  <p style="color:var(--text-2)">Only for you. Everything else is in <a href="../settings/calendar-sync.html">Settings</a>.</p>
+
+  <!-- state: "Loading", while both settings are being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
+  <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading your settings"><section class="card card__pad"><span class="sk" style="width:20%"></span><span class="sk" style="width:55%"></span><span class="sk" style="width:40%"></span></section><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:70%"></span></section></div>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load your settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches them again -->
+  <!-- rule: if only one of the two fails, the other card stays and this replaces the failed one -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load your settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div class="stack" data-hide="loading error-loading">
+      <!-- ui-next: Card | title with a Badge after it -->
+      <!-- data: the advisor's connection. Badge: "Active" tone="success"; "Off" tone="neutral"; "Not connected" tone="neutral"; "Connection problem" tone="danger" -->
+      <section class="card" aria-labelledby="s-h">
+        <div class="scard__head"><div><h2 id="s-h">Calendar sync <span class="badge b-success" id="st">Active</span></h2><p class="t2">Your institution sets up the connection; you choose what's added.</p></div></div>
+        <!-- ui-next: Alert | tone="danger", title "We can't reach your Google calendar", detail the rest -->
+        <!-- state: State "Connection problem". The title names the provider: Google or Outlook -->
+        <!-- rule: no reconnect button: the institution manages the connection -->
+        <div class="note" data-show="problem"><div class="alert alert--danger" role="alert"><i data-ic="err"></i><div><p><b>We can't reach your Google calendar</b></p><p>New appointments may not be added, and your busy times may be out of date. Ask your ARM administrator to check the connection.</p></div></div></div>
+        <!-- ui-next: Alert | tone="info" -->
+        <!-- state: State "Not connected": the institution hasn't connected a calendar for this advisor. Replaces the switch and "Online meetings" -->
+        <div class="note" data-show="not-connected"><div class="alert"><i data-ic="info"></i><div><p><b>No calendar is connected for you yet</b></p><p>Your institution connects Google and Outlook calendars. Ask your ARM administrator to connect yours.</p></div></div></div>
+        <div data-hide="not-connected">
+          <!-- ui-next: SwitchRow | "Sync my Google calendar" ("Sync my Outlook calendar"), the calendar's address after it, an InfoButton, one line of help -->
+          <!-- action: saves at once (assumed: OPEN QUESTIONS 2). While saving the switch is disabled. Worked: the Badge changes, toast variant="success" "Calendar sync turned off" / "Calendar sync turned on". Failed: the switch goes back, toast variant="destructive" "Couldn't save. Calendar sync hasn't changed. Try again." (State "Error saving"). Leaving the page while it saves doesn't stop the save -->
+          <!-- phone: the address goes under the name -->
+          <div class="srow"><div class="srow__text"><b><span id="g1">Sync my Google calendar</span><span class="pos"><button class="infobtn" type="button" aria-label="About calendar sync" aria-expanded="false" aria-controls="p1"><i data-ic="info"></i></button><span class="popover" id="p1" style="top:28px;right:-60px;font-weight:400" hidden>While this is off, appointments already on your calendar stay up to date. Workshops, repeating appointments and appointments at a location that creates a meeting link are still added, because attendees get them through the calendar event.</span></span><span class="mail">dwhitfield@psu.example</span></b><span>New appointments are added to your calendar, and its busy times block bookings.</span></div><button class="sw" id="sync" role="switch" type="button" aria-checked="true" aria-labelledby="g1"></button></div>
+          <!-- ui-next: LabelValue | "Online meetings" with an InfoButton; on the right the status and a Button -->
+          <!-- data: the last check: "Not checked"; "Ready" Badge tone="success"; "Not ready" Badge tone="warning" -->
+          <!-- phone: status and button go under the text -->
+          <div class="srow srow--act"><div class="srow__text"><b>Online meetings<span class="pos"><button class="infobtn" type="button" aria-label="About online meetings" aria-expanded="false" aria-controls="p2"><i data-ic="info"></i></button><span class="popover" id="p2" style="top:28px;right:-120px;font-weight:400" hidden>Appointments at a virtual location that creates a meeting link need your mailbox to be usable by your institution's provider. Creating the meeting also depends on that provider's setup.</span></span></b><span id="om-t">Checks whether ARM can create meeting links for you.</span></div>
+            <div class="ends"><span id="om" class="t2" style="font-size:14px" role="status">Not checked</span>
+              <!-- ui-next: Button | variant="outline", size="sm" -->
+              <!-- action: asks the provider whether the advisor's mailbox can be used. While it runs: "Checking…" and the button is disabled. Then the status changes in place. Failed: toast variant="destructive" "Couldn't check online meetings. Try again." -->
+              <button class="btn btn--sm" type="button" id="check">Check readiness</button></div></div>
+        </div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: the signed-in advisor's own away message; the fields are empty when there is none (State "Default") -->
+      <section class="card" id="away" data-save aria-labelledby="m-h">
+        <div class="scard__head"><div><h2 id="m-h">Away message for students</h2><p class="t2">While you're away, students who look you up see this message. Times are in PST.</p></div></div>
+        <div class="form fgrid">
+          <!-- ui-next: DateTimeField in Field | label "Away from", required; date with a calendar, then time -->
+          <!-- action: marks the card as changed; saved with "Save away message" -->
+          <!-- rule: required. The time list has every half hour and opens at 8:00 AM. Errors under the field: no date or no time: "Choose a date and time." -->
+          <!-- phone: "Back on" goes under "Away from"; date and time stay side by side -->
+          <div class="field" role="group" aria-labelledby="af"><span class="lbl" id="af">Away from<span class="req" aria-hidden="true">*</span></span><div class="dt">
+            <div class="pos"><button class="select" type="button" data-date="1" aria-label="Away from, date" aria-expanded="false"><i data-ic="cal"></i><span class="ph">Select date</span><i data-ic="chevD"></i></button><div class="popover calpop" role="dialog" aria-label="Choose a date" hidden></div></div>
+            <div class="pos"><button class="select" type="button" aria-label="Away from, time" aria-haspopup="listbox" aria-expanded="false" aria-controls="t1"><span class="ph">Select time</span><i data-ic="chevD"></i></button><div class="listbox listbox--end" id="t1" role="listbox" aria-label="Time" style="min-width:140px" hidden></div></div></div><span class="err" id="af-e" hidden><i data-ic="err"></i><span></span></span></div>
+          <!-- ui-next: DateTimeField in Field | label "Back on", required -->
+          <!-- rule: required, and later than "Away from". Errors: missing: "Choose a date and time."; not later: "Choose a time after you leave." (State "Dates not valid"). Checked when "Save away message" is pressed -->
+          <div class="field" role="group" aria-labelledby="bo"><span class="lbl" id="bo">Back on<span class="req" aria-hidden="true">*</span></span><div class="dt">
+            <div class="pos"><button class="select" type="button" data-date="2" aria-label="Back on, date" aria-expanded="false"><i data-ic="cal"></i><span class="ph">Select date</span><i data-ic="chevD"></i></button><div class="popover calpop" role="dialog" aria-label="Choose a date" hidden></div></div>
+            <div class="pos"><button class="select" type="button" aria-label="Back on, time" aria-haspopup="listbox" aria-expanded="false" aria-controls="t2"><span class="ph">Select time</span><i data-ic="chevD"></i></button><div class="listbox listbox--end" id="t2" role="listbox" aria-label="Time" style="min-width:140px" hidden></div></div></div>
+            <span class="err" id="bo-e" hidden><i data-ic="err"></i><span></span></span></div>
+          <!-- ui-next: none | needs a new component: rich text editor — label "Message"; toolbar: Undo, Redo, Text style (Normal, Large heading, Medium heading, Small heading, Quote, Bulleted list, Numbered list), Bold, Italic, Underline, Strikethrough, Code, Align (Align left, Align center, Align right, Justify), Insert link, Insert email; the same editor as in Settings, Advising Notes; placeholder "I'm away until Monday. For urgent questions, contact the advising office." -->
+          <!-- action: every tool changes the selected text, or what is typed next; a list shows its current choice with a tick. "Insert link" and "Insert email" open the dialog below. Nothing is saved until "Save away message" -->
+          <!-- rule: whether the message is required is OPEN QUESTIONS 6 -->
+          <!-- phone: the toolbar wraps onto a second line -->
+          <div class="field full"><span class="lbl" id="ms-l">Message</span><div class="ed"><div class="ed__tb" id="bar" role="toolbar" aria-label="Formatting"></div><div class="ed__txtarea" id="msg" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="ms-l" data-ph="I'm away until Monday. For urgent questions, contact the advising office."></div></div></div>
+        </div>
+        <!-- ui-next: none | needs a new component: card save row — amber "Unsaved changes" Badge, Cancel, Save -->
+        <!-- state: only once something in the card has changed (State "Unsaved"). The same row is used by every settings card -->
+        <!-- rule: leaving the page with unsaved changes asks first: the ConfirmDialog at the end (State "Leaving") -->
+        <!-- phone: the buttons share the row's full width -->
+        <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span>
+          <!-- ui-next: Button | variant="outline" -->
+          <!-- action: puts the dates and the message back as last saved -->
+          <button class="btn" type="button" data-cancel>Cancel</button>
+          <!-- ui-next: Button | variant="primary" -->
+          <!-- action: checks the fields, then saves this card. Worked: the row goes away, toast variant="success" "Away message saved". Failed: the changes stay, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving") -->
+          <button class="btn btn--primary" type="button" id="save" data-dosave="Away message saved">Save away message</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <section class="card" aria-labelledby="p-h">
+        <!-- phone: the button goes under the text, full width -->
+        <div class="scard__head scard__head--act"><div><h2 id="p-h">Away from appointments</h2><p class="t2">Away periods stop students scheduling with you and take you off drop-in queues, and can cancel appointments already booked.</p></div>
+          <!-- ui-next: AnchorButton | variant="outline", size="sm" -->
+          <!-- action: opens My Availability in Scheduling, where away periods are set. With unsaved changes above, asks first -->
+          <!-- rule: while the Appointments tool is off, away periods are set on this page instead (OPEN QUESTIONS 5) -->
+          <a class="btn btn--sm" href="sch-availability.html">Open My Availability</a></div>
+      </section>
+  </div>
+
+  <!-- ui-next: DialogWindow | title "Insert link", or "Insert email" -->
+  <!-- ui-next: Field + TextInput | "Text", what students read, and "Web address" (placeholder "https://"), or "Email address" (placeholder "name@example.edu") -->
+  <!-- action: "Add" puts the link where the cursor was; "Cancel" closes and changes nothing. "Text" starts with the selected text; left empty, the address itself is shown -->
+  <!-- rule: address missing or not valid: "Enter a web address that starts with https://." / "Enter an email address, such as name@example.edu." -->
+  <!-- phone: the two buttons share the width -->
+  <!-- state: "Adding a link" -->
+  <div class="dlg" id="ins" hidden><div class="scrim" data-close></div><form class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="in-t" novalidate><h2 id="in-t">Insert link</h2>
+    <div class="field"><label for="in-x">Text <span class="t2" style="font-weight:400">(optional)</span></label><div class="tf"><input id="in-x" type="text" autocomplete="off" data-nodirty /></div></div>
+    <div class="field"><label for="in-u"><span id="in-l">Web address</span><span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="in-u" type="text" autocomplete="off" data-nodirty /></div><span class="err" id="in-e" hidden><i data-ic="err"></i><span></span></span></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="submit">Add</button></div></form></div>
+
+  <!-- ui-next: ConfirmDialog | title "Leave without saving?", text "Your changes to the away message will be lost.", buttons "Keep editing" and "Leave" -->
+  <!-- action: "Leave" opens the page that was asked for; "Keep editing" closes the dialog -->
+  <!-- state: "Leaving": a link or Back was pressed with unsaved changes; closing the browser tab shows the browser's own question -->
+  <div class="dlg" id="leave" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="lv-t" aria-describedby="lv-d"><h2 id="lv-t">Leave without saving?</h2><p id="lv-d">Your changes to the away message will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--primary" type="button" id="lv-go">Leave</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$;
+  Object.assign(SM_ICONS, { undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z", redo: "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z", bold: "M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z", italic: "M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z", under: "M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z", strike: "M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z", code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z", align: "M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z", link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" });
+  function tool(t) { return '<button type="button" aria-label="' + t[1] + '" title="' + t[1] + '" data-cmd="' + t[2] + '">' + SM.icon(t[0]) + "</button>"; }
+  function list(id, name, opts, face) { return '<span class="pos"><button type="button" class="ed__txt" aria-label="' + name + '" title="' + name + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '">' + face + '</button><div class="listbox" id="' + id + '" role="listbox" aria-label="' + name + '" hidden>' + opts.map(function (o, i) { return '<button class="opt" type="button" role="option" data-fmt="' + o[0] + '" data-label="' + o[1] + '" aria-selected="' + !i + '">' + o[1] + SM.icon("check").replace("<svg", '<svg class="tick"') + "</button>"; }).join("") + "</div></span>"; }
+  var SEP = '<span class="sep"></span>';
+  $("#bar").innerHTML = [["undo", "Undo", "undo"], ["redo", "Redo", "redo"]].map(tool).join("") + SEP + list("ts", "Text style", [["p", "Normal"], ["h1", "Large heading"], ["h2", "Medium heading"], ["h3", "Small heading"], ["blockquote", "Quote"], ["ul", "Bulleted list"], ["ol", "Numbered list"]], "<span>Normal</span>" + SM.icon("chevD")) + SEP + [["bold", "Bold", "bold"], ["italic", "Italic", "italic"], ["under", "Underline", "underline"], ["strike", "Strikethrough", "strikeThrough"], ["code", "Code", "code"]].map(tool).join("") + list("al", "Align", [["justifyLeft", "Align left"], ["justifyCenter", "Align center"], ["justifyRight", "Align right"], ["justifyFull", "Justify"]], SM.icon("align")) + [["link", "Insert link", "link"], ["mail", "Insert email", "email"]].map(tool).join("");
+  // the editor: every tool works on the last selection
+  var range = null, kind = "link";
+  function ed() { return $("#msg"); }
+  function back() { var e = ed(), g = getSelection(); e.focus({ preventScroll: true }); if (range && e.contains(range.startContainer)) { g.removeAllRanges(); g.addRange(range); } else { g.selectAllChildren(e.lastElementChild || e); g.collapseToEnd(); } }
+  function run(c, v) { back(); document.execCommand(c, false, v); }
+  function insert(k) { kind = k; var m = k === "email"; $("#in-t").textContent = m ? "Insert email" : "Insert link"; $("#in-l").textContent = m ? "Email address" : "Web address"; $("#in-u").placeholder = m ? "name@example.edu" : "https://"; $("#in-x").value = range && ed().contains(range.startContainer) ? range.toString() : ""; $("#in-u").value = ""; bad(""); SM.open("ins"); }
+  function bad(m) { $("#in-e").hidden = !m; $("#in-e > span").textContent = m; $("#in-u").parentNode.classList.toggle("is-invalid", !!m); }
+  document.addEventListener("selectionchange", function () { var g = getSelection(); if (g.rangeCount && ed() && ed().contains(g.anchorNode)) range = g.getRangeAt(0).cloneRange(); });
+  document.addEventListener("mousedown", function (e) { if (e.target.closest(".ed__tb")) e.preventDefault(); });
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-cmd]"), c; if (!b) return; c = b.getAttribute("data-cmd"); if (c === "link" || c === "email") insert(c); else if (c === "code") { back(); var x = getSelection().toString(); if (x) document.execCommand("insertHTML", false, "<code>" + SM.esc(x) + "</code>&nbsp;"); } else run(c); });
+  document.addEventListener("pick", function (e) { var v = e.detail.getAttribute("data-fmt"); if (!v) return; if (/^justify/.test(v)) run(v); else if (v === "ul" || v === "ol") run(v === "ul" ? "insertUnorderedList" : "insertOrderedList"); else run("formatBlock", v); });
+  $("#ins form").addEventListener("submit", function (e) {
+    e.preventDefault(); var u = $("#in-u").value.trim(), m = kind === "email", ok = m ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u) : /^https?:\/\/[^\s.]+\.\S+$/.test(u);
+    if (!ok) { bad(m ? "Enter an email address, such as name@example.edu." : "Enter a web address that starts with https://."); $("#in-u").focus(); return; }
+    SM.close("ins"); back(); document.execCommand("insertHTML", false, '<a href="' + SM.esc((m ? "mailto:" : "") + u) + '">' + SM.esc($("#in-x").value.trim() || u) + "</a>&nbsp;"); SM.dirty($("#away"), true);
+  });
+  // a link with unsaved changes asks first
+  var next = "";
+  document.addEventListener("click", function (e) { var a = e.target.closest("a[href]"); if (!a || a.closest(".mk, .dlg")) return; if (a.closest(".ed")) { e.preventDefault(); return; } if (!$("#away").classList.contains("is-dirty")) return; e.preventDefault(); next = a.getAttribute("href"); SM.open("leave"); }, true);
+  $("#lv-go").addEventListener("click", function () { location.href = next || "sch-today.html"; });
+  ["t1", "t2"].forEach(function (id) { document.getElementById(id).innerHTML = Array.apply(null, Array(48)).map(function (_, i) { var h = Math.floor(i / 2), l = (h % 12 || 12) + ":" + (i % 2 ? "30" : "00") + (h < 12 ? " AM" : " PM"); return '<div class="opt" role="option" tabindex="0" data-label="' + l + '" aria-selected="false">' + l + "</div>"; }).join(""); });
+  var MON = "January February March April May June July August September October November December".split(" "), TODAY = new Date(2027, 0, 4), view;
+  function txt(d) { return MON[d.getMonth()].slice(0, 3) + " " + d.getDate() + ", " + d.getFullYear(); }
+  function cal(p) { // DS Calendar, one month
+    var y = view.getFullYear(), m = view.getMonth(), cur = $("span", p.previousElementSibling).textContent, h = "", n = new Date(y, m + 1, 0).getDate();
+    for (var i = 0; i < view.getDay(); i++) h += "<i></i>";
+    for (i = 1; i <= n; i++) { var d = new Date(y, m, i), t = txt(d); h += '<button class="cal__d' + (t === cur ? " is-on" : "") + (+d === +TODAY ? " is-today" : "") + '" type="button" data-day="' + t + '" aria-label="' + MON[m] + " " + i + ", " + y + '" aria-pressed="' + (t === cur) + '"' + (d < TODAY ? " disabled" : "") + ">" + i + "</button>"; }
+    p.innerHTML = '<div class="cal__h"><button class="iconbtn" type="button" aria-label="Previous month" data-nav="-1"' + (y === TODAY.getFullYear() && m === TODAY.getMonth() ? " disabled" : "") + ">" + SM.icon("chevL") + "</button><span>" + MON[m] + " " + y + '</span><button class="iconbtn" type="button" aria-label="Next month" data-nav="1">' + SM.icon("chev") + '</button></div><div class="cal__g">' + ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(function (x) { return '<span class="cal__w">' + x + "</span>"; }).join("") + h + "</div>";
+  }
+  function shut(not) { $$(".calpop").forEach(function (c) { if (c !== not) { c.hidden = true; c.previousElementSibling.setAttribute("aria-expanded", "false"); } }); }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-date]"), d = ev.target.closest("[data-day]"), n = ev.target.closest("[data-nav]"), t = ev.target.closest('[aria-controls="t1"], [aria-controls="t2"]');
+    if (t) { var l = document.getElementById(t.getAttribute("aria-controls")), o = $('[aria-selected="true"]', l) || $$(".opt", l)[16]; if (!l.hidden) l.scrollTop = o.offsetTop - 4; }
+    if (n) { var c = n.closest(".calpop"), by = +n.getAttribute("data-nav"); view = new Date(view.getFullYear(), view.getMonth() + by, 1); cal(c); c.hidden = false; c.previousElementSibling.setAttribute("aria-expanded", "true"); ($('[data-nav="' + by + '"]:not(:disabled)', c) || $("[data-nav]:not(:disabled)", c)).focus(); return; }
+    if (b) { var p = b.nextElementSibling, was = b.getAttribute("aria-expanded") !== "true", v = $("span", b); shut(); if (was) { var a = v.classList.contains("ph") ? TODAY : new Date(v.textContent); view = new Date(a.getFullYear(), a.getMonth(), 1); cal(p); p.hidden = false; SM.fit(p); b.setAttribute("aria-expanded", "true"); } return; }
+    if (d) { var tr = $("[data-date]", d.closest(".pos")); put(tr, d.getAttribute("data-day")); SM.dirty($("#away"), true); shut(); tr.focus(); return; }
+    if (!ev.target.closest(".calpop")) shut();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  function put(b, v) { var s = $("span", b); s.textContent = v; s.classList.remove("ph"); }
+  function err(id, m) { var e = $("#" + id + "-e"); e.hidden = !m; $("span", e).textContent = m || ""; $$(".select", e.parentNode).forEach(function (b) { b.classList.toggle("is-invalid", !!m && (m !== NONE || $("span", b).classList.contains("ph"))); }); }
+  var NONE = "Choose a date and time.";
+  // checks before the kit's fake save runs
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest("#save")) return;
+    var v = $$("#away .dt .select > span").map(function (s) { return s.classList.contains("ph") ? "" : s.textContent; }), a = v[0] && v[1], b = v[2] && v[3];
+    err("af", a ? "" : NONE); err("bo", b ? (a && new Date(v[2] + " " + v[3]) <= new Date(v[0] + " " + v[1]) ? "Choose a time after you leave." : "") : NONE);
+    var x = $("#away .is-invalid"); if (x) { ev.stopImmediatePropagation(); x.focus(); }
+  }, true);
+  var clean;
+  SM.onState(function (k) {
+    range = null; next = ""; var card = $("#away"); if (clean) card.innerHTML = clean; else clean = card.innerHTML;
+    var B = $$("#away .dt .select");
+    if (/away-set|unsaved|invalid|error-saving|leave/.test(k)) {
+      [["Jan 11, 2027"], ["8:00 AM"], ["Jan 18, 2027"], ["8:00 AM"]].forEach(function (v, i) { put(B[i], v[0]); });
+      $("#msg").innerHTML = "<p>I'm away until Monday, January 18.</p><p>For urgent questions, contact the Academic Advising office at advising@psu.example.</p>";
+    }
+    SM.snap(card);
+    if (/unsaved|error-saving|leave/.test(k)) { put($$("#away .dt .select")[2], "Jan 19, 2027"); $("#msg").firstChild.textContent = "I'm away until Tuesday, January 19."; SM.dirty(card, true); }
+    if (k === "invalid") { put($$("#away .dt .select")[2], "Jan 8, 2027"); SM.dirty(card, true); err("bo", "Choose a time after you leave."); }
+    if (k === "pick-date") $("[data-date]").click();
+    if (k === "link") insert("link");
+    if (k === "leave") SM.open("leave");
+  });
+})();
+(function () {
+  var $ = SM.$;
+  document.addEventListener("sw", function (ev) {
+    var b = ev.target, on = b.getAttribute("aria-checked") === "true"; if (b.id !== "sync") return;
+    if (SM.state === "error-saving") { b.setAttribute("aria-checked", String(!on)); SM.toast("Couldn't save. Calendar sync hasn't changed. Try again.", true); return; }
+    status(on ? "Active" : "Off", on ? "b-success" : "b-neutral"); SM.toast("Calendar sync turned " + (on ? "on" : "off"));
+  });
+  function status(t, c) { var s = $("#st"); s.textContent = t; s.className = "badge " + c; }
+  function meet(k) { var o = $("#om"), t = $("#om-t"); $("#check").disabled = k === "busy"; $("#check").textContent = k && k !== "busy" ? "Check again" : "Check readiness"; o.innerHTML = k === "busy" ? "Checking…" : k === "ok" ? '<span class="badge b-success">Ready</span>' : k === "no" ? '<span class="badge b-amber">Not ready</span>' : "Not checked"; t.textContent = k === "no" ? "ARM can't use your mailbox to create meeting links. Ask your ARM administrator." : k === "ok" ? "ARM can create meeting links for you." : "Checks whether ARM can create meeting links for you."; }
+  $("#check").addEventListener("click", function () { meet("busy"); setTimeout(function () { meet("ok"); }, 900); });
+  SM.onState(function (k) {
+    $("#sync").setAttribute("aria-checked", String(k !== "sync-off")); meet(k === "meetings-ready" ? "ok" : k === "meetings-not-ready" ? "no" : "");
+    if (k === "sync-off") status("Off", "b-neutral"); else if (k === "not-connected") status("Not connected", "b-neutral"); else if (k === "problem") status("Connection problem", "b-danger"); else status("Active", "b-success");
+  });
+})();

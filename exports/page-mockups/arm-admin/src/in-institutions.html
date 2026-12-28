@@ -1,0 +1,81 @@
+@@meta
+{ "title": "Institutions", "narrow": true, "states": [["default","Default"],["many","Many institutions"],["switch-off","Switch off ARM"],["none-off","Filter finds nothing"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Institutions
+FOR: administrators who run ARM for more than one institution
+PURPOSE: Shows which institutions have ARM switched on, and switches it on or off.
+LOOKS LIKE: the "Institutions" card in Settings, General Advising. The address of this page (/arm/ui/institution-settings/institutions) answered "Page Not Found" on 2026-12-28, so the page itself was never seen; its list now lives in that card. This mockup is the same list, with the same words and actions as our Settings mockup (../settings/general.html), given a page of its own.
+URL: /arm/ui/institution-settings/institutions (gone, see above).
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA: every institution, whether ARM is on for it, and whether it is in the user's institution security: GET /arm/api/settings/institutions (noted for the Settings card; not seen for this page).
+ACTIONS: show all, only on or only off; switch ARM on or off for one institution; change page and rows per page.
+ITEMS:
+  - Institution row: name, On or Off, and one Button that does the opposite. An institution outside the user's institution security has no Button; a line under its name says why.
+OPEN QUESTIONS:
+  1. Is this page still needed? It looks replaced by Settings, General Advising. If so, the old address should lead there and this mockup can be dropped.
+  2. Does switching off ask first on the live page, and what exactly do staff and students there lose? The buttons were not pressed; the dialog's text needs checking.
+  3. Can someone switch off the institution they are working in?
+-->
+
+@@body
+  <h2 class="vh">Institution list</h2>
+  <!-- ui-next: Text | as="p", secondary colour -->
+  <p class="lead">Switch ARM on for each institution you run it for.</p>
+  <!-- ui-next: SegmentedTabs | "All", "On", "Off", each with a CountBadge; starts on "All" -->
+  <!-- action: shows only those institutions, at once and from page 1. An institution just switched leaves the list if it no longer fits -->
+  <!-- rule: hidden when there are no institutions, while loading and after an error -->
+  <!-- phone: the three share the full width -->
+  <div class="toolbar" data-hide="empty loading error-loading"><div class="seg" role="tablist" aria-label="Show institutions" id="seg"></div></div>
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading institutions"><div class="skel"><div class="skel__row"><span style="width:34%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:26%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:38%"></span><span style="width:14%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:20%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load institutions", message "Check your connection and try again.", onRetry: asks for the page's data again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load institutions</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Institution, ARM, and a last one with only a screen-reader heading "Actions"; in name order, no sorting -->
+  <!-- ui-next: Badge | "On" tone="success", "Off" tone="neutral", appearance="tint", size="sm" -->
+  <!-- ui-next: Button | variant="outline", size="sm", "Switch on" or "Switch off", accessible name "Switch on ARM for <institution>" -->
+  <!-- action: "Switch on" saves at once: toast variant="success" "ARM is on for <institution>". "Switch off" opens the ConfirmDialog first. Failed: nothing changes, toast variant="destructive" "Couldn't switch ARM on for <institution>. Try again." -->
+  <!-- rule: no Button for an institution outside the user's institution security; the line under its name says "Not in your institution security, so you can't switch it." -->
+  <!-- ui-next: EmptyState | "No institutions"; with a filter "No institutions with ARM on" or "No institutions with ARM off" -->
+  <!-- phone: below 1024px each row is a card: name, badge top right, the Button under them (its own width on a tablet, full width on a phone) -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Institutions"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, the range and page buttons -->
+  <!-- phone: centred, on two lines when needed -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: ConfirmDialog | title "Switch off ARM for <institution>?", danger confirm "Switch off", cancel "Keep it on" -->
+  <!-- action: "Switch off" saves and closes: toast variant="success" "ARM is off for <institution>". Failed: closes, nothing changes, toast variant="destructive" "Couldn't switch ARM off for <institution>. Try again." -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="off-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="off-t" aria-describedby="off-d"><h2 id="off-t"></h2><p id="off-d">Staff and students there won't be able to use ARM until it is switched on again.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep it on</button><button class="btn btn--danger" type="button" id="off-yes">Switch off</button></div></div></div>
+
+@@style
+.lead { color: var(--text-2); } .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+@media (max-width: 767px) { .toolbar .seg { display: flex; width: 100%; } .toolbar .tab { flex: 1; justify-content: center; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, f = "all", T = [], cur;
+  var BASE = [["Cedar Ridge College", 0, 0], ["Eastbrook Community College", 1, 1], ["Harbor Point University", 0, 1], ["Lakeview State University", 1, 1], ["Northfield Technical Institute", 0, 0], ["Riverside Community College", 0, 0], ["Summit Valley University", 0, 0], ["Your University", 1, 1]], MANY = BASE.slice();
+  ["Fairmont", "Glenwood", "Westlake", "Pine Hill", "Oakdale", "Brookside", "Kingsport", "Millbrook", "Ashford", "Stonegate", "Clearwater", "Maple Grove", "Redwood"].forEach(function (x, i) { ["Community College", "State University", "College of Nursing and Allied Health Professions, Continuing Education Campus", "Technical Institute"].forEach(function (y, j) { MANY.push([x + " " + y, (i + j) % 3 ? 0 : 1, (i + j) % 3 !== 1 ? 1 : 0]); }); });
+  MANY.sort(function (a, b) { return a[0].localeCompare(b[0]); });
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "", none: "", rows: function () { return T.filter(function (x) { return f === "all" || x.on === (f === "on"); }); },
+    cols: [{ h: "Institution", cell: function (x) { return '<div class="t1">' + esc(x.n) + "</div>" + (x.ok ? "" : '<div class="t2">Not in your institution security, so you can\'t switch it.</div>'); } },
+      { h: "ARM", w: "120px", top: true, cell: function (x) { return '<span class="badge ' + (x.on ? 'b-success">On' : 'b-neutral">Off') + "</span>"; } }],
+    actsW: "144px", acts: function (x) { return x.ok ? '<button class="btn btn--sm" type="button" data-i="' + T.indexOf(x) + '" aria-label="Switch ' + (x.on ? "off" : "on") + " ARM for " + esc(x.n) + '">Switch ' + (x.on ? "off" : "on") + "</button>" : ""; } });
+  function draw() { var n = T.filter(function (x) { return x.on; }).length; $("#seg").innerHTML = [["all", "All", T.length], ["on", "On", n], ["off", "Off", T.length - n]].map(function (x) { return '<button class="tab" role="tab" type="button" data-tab="' + x[0] + '" aria-selected="' + (x[0] === f) + '">' + x[1] + '<span class="count">' + x[2] + "</span></button>"; }).join(""); list.draw(); empty(); }
+  function empty() { var e = $("#rows .empty span"); if (e) e.textContent = T.length ? "No institutions with ARM " + f : "No institutions"; }
+  function flip(x, on) { if (SM.state === "error-saving") { SM.toast("Couldn't switch ARM " + (on ? "on" : "off") + " for " + x.n + ". Try again.", true); return; } x.on = on; draw(); SM.toast("ARM is " + (on ? "on" : "off") + " for " + x.n); }
+  function ask(x) { cur = x; $("#off-t").textContent = "Switch off ARM for " + x.n + "?"; SM.open("off-dlg"); }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) { var x = T[+b.getAttribute("data-i")]; if (x.on) ask(x); else flip(x, true); } });
+  $("#off-yes").addEventListener("click", function () { SM.close("off-dlg"); flip(cur, false); });
+  document.addEventListener("tab", function (e) { f = e.detail; list.page = 1; list.draw(); empty(); });
+  SM.onState(function (k) {
+    T = (k === "empty" ? [] : k === "many" ? MANY : BASE).map(function (x) { return { n: x[0], on: !!x[1], ok: !!x[2] }; }); f = "all";
+    if (k === "none-off") { T = T.filter(function (x) { return x.on; }); f = "off"; }
+    list.reset(); draw(); if (k === "switch-off") ask(T[1]); if (k === "error-saving") flip(T[2], true);
+  });
+})();

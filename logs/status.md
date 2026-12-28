@@ -2,7 +2,7 @@
 
 Update this file whenever component inventory or conventions change. For chronological history and the reasoning behind each decision, see `decision-log.md` — this file is the fast-load summary, that one is the archive.
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-28.
 
 ## Designs layer (prototype explorer) — added 2026-07-24
 
@@ -154,6 +154,31 @@ First entry: **Student Message Center** (`tools/build-design-student-message-cen
 - **Attachment compact density 2026-08-03** (research-backed, user call): pre-send files in BOTH composers render as **`attachment--compact` chips** — a real token subtree (`attachment.compact`: taller-but-narrow — the component's own two-line title/10px-size stack at 160px maxWidth, inline 16px icon, ~38px tall; reshaped same day per user review from the first 32px single-line cut) — sitting in ONE nowrap row with horizontal overflow (`rowGap`), per the Gmail-attachment-chip / messenger-thumbnail-row convention (pre-send files are transient dismissible input). The SENT message keeps the full base done row inside the Bubble — informative content, not dismissible input. Chip's remove × is Attachment's own `attachment__action` recipe (24px in compact). Documented on `attachment.html` (new Density section + row demo); the row container stays a composition, not a component (AttachmentGroup precedent).
 - **In-thread composer pass 2026-08-03**: the reply composer's attach button WORKS — it stacks Attachment idle-shape rows (real remove ×) above the field inside the form, and on Send they ride into the self Bubble as the done shape (shared FAKE_FILES/ATT templates with the compose dialog). The field is a **1-row textarea auto-growing to ~5 lines** (JS caps at 120px; Enter sends, Shift+Enter breaks — `.bubble p` got `white-space: pre-wrap` so the breaks survive), icons pinned to the bottom edge as it grows. Focusing the field docks the **fake keyboard** under the composer on the mobile takeover (same scaffolding as the compose dialog, `mc-thread--kbd`).
 - Icons still missing from the set for this area (non-blocking, text used instead): `archive`, `inbox`, `smartphone`, `tablet`.
+
+## Mobile QA skill — added 2026-12-28
+
+`.claude/skills/mobile-qa/` (`SKILL.md` + `probe.js`): walks every `.mk` state of a prototype at 360/390/768/1023 and reports sideways scroll, input text under 16px, tap targets under 24px, tables below 1024px, cut-off text, oversized fixed bars. Then a look at screenshots against our phone/tablet rules. **Default scope = `ACTIVE` in `probe.js`: prototypes after Advisors (Action Items, Progress Reports and later). Everything up to and including Advisors is with the developers — don't check or edit it unless the user names it.** Keep `ACTIVE` current when a prototype starts or is handed off.
+
+## Design process skills — added 2026-12-28
+
+- `.claude/skills/design-page/`: **start here for any new page or redesign.** Runs the Page Mockup Guide steps 2 to 6 one at a time and says when to run the other three: `ux-review` on the live page before a redesign and again when all states exist, `consistency` after the build, `mobile-qa` after the states, all three at the final check.
+- `.claude/skills/consistency/`: every element must be a DS component, never a lookalike (home-made controls are the first section of the report). Then size/colour drift against `docs/*.html`, differences between pages, colours and icons outside the DS, `ui-next:` names. `ui-next-gallery.md` = what the live gallery contains. The gallery and live HighPoint pages open only in the user's Chrome (Claude in Chrome), not in the built-in browser.
+- `.claude/skills/ux-review/`: real tasks step by step, comparison with the live page, at most 10 ranked findings, design scope only.
+- `.claude/skills/composition/` (2026-12-28): how controls sit together. Its script drags the window 1600 → 360 and reports controls that change lines outside our breakpoints (1280 / 1024 / 768 / 560), piles above the content, content that jumps between states; then ten questions for the eye. `test.html` = its own check. `design-page` runs it after the build and at the final check.
+- `.claude/skills/diagram-design/` (cathrynlavery, MIT, trimmed, in our colours and Plus Jakarta Sans): only when a diagram is asked for or a handoff needs one. Never for product charts: those are Recharts, the library the live app bundles.
+- **Buttons match the DS since 2026-12-28** on all active prototypes (padding 12/8, border.default, ghost text.secondary, icon-only 16px icon, danger #de394b, DS disabled look). One agreed difference: icons in outline buttons stay icon.secondary grey (user, 2026-12-16), the DS page shows icon.default.
+- **Open, found by the first runs, needs the user's decision:** dialog radius 12 vs 24; Select sm padding 12 vs 8; neutral badge colours; home-made controls (settings search, wizard steps, calendars, Scheduling's small segmented control and checkbox). Instructor form: submits without a word when the second section was never opened; search looks in one section only; Cancel throws changes away without asking; the phone list is about 5300px long.
+- **Next:** the user reviews the ARM drafts (below), then fixes page by page with `design-page`.
+
+## All ARM pages drafted — 2026-12-28
+
+Every current page of the ARM inventory has at least a raw draft. **Status per page and "is it needed at all" list: `exports/page-mockups/ARM-STATUS.md`.** Rules for agents who draw them: `exports/page-mockups/KIT-ARM.md`.
+
+- Three sets, one builder: `node tools/build-arm-admin.mjs [--set=advisor|analytics] [slug…]`, then `node tools/build-design-arm-admin.mjs [--set=…]`. No `--set` = `arm-admin`. All use the Settings `base.css` / `base.js`: a change there needs every builder.
+- `advisor/` 45 pages: Action Items and staff Scheduling redone from the live pages, Student Lookup, the student record (one invented student in `student.js`), reports. `analytics/` 10 pages. `arm-admin/` 40.
+- **Analytics charts are real Recharts** (the live app bundles it), through the helpers in `analytics/src/charts.js`; guide at its top.
+- Checks for many pages at once: `PROBE_BASE=http://localhost:<port> node .claude/skills/run-probe.mjs <composition|mobile-qa> '<pattern>'`, `consistency … --together`.
+- Rows ticked in a table: the bar lies over the header row, so rows don't move. Analytics filter row: one line from 1024px, Clear filters under it on a tablet.
 
 ## Release Emails — added 2026-10-29
 

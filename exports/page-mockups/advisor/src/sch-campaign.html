@@ -1,0 +1,271 @@
+@@meta
+{ "title": "Spring 2027 registration check-in", "back": ["sch-campaigns","Back to Campaigns"], "tab": "sch-campaigns", "states": [["default","Default"],["errored","Some not sent"],["reminders","Reminders on"],["ended","Ended"],["cancelled","Cancelled"],["legacy","From the old system"],["many","Many rows"],["no-results","No results"],["nobody","No students yet"],["message","Message"],["add","Add students"],["add-errors","Add, error"],["exclude","Exclude students"],["link","Link appointments"],["cancel","Cancel campaign"],["archive","Archive"],["error-saving","Error saving"],["loading","Loading"],["error-loading","Error loading"],["not-found","Not found"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Campaign details
+FOR: advisors and department staff who run an invitation campaign
+PURPOSE: Shows how far one campaign got (invited, sent, read, scheduled), what was sent, and each student's result.
+LOOKS LIKE: the current live page (same figures, details, list and actions), drawn like the HighPoint design pages. People and numbers are invented.
+URL: /arm/ui/scheduling/staff/campaigns/<id>. The live address does not keep the student search, status or page; keep them.
+KNOWN BEFORE LOAD: the campaign's id, the signed-in user and the institution.
+DATA:
+  - Campaign (name, status, figures, details, message, last send): /scheduling/campaigns/<id>.
+  - Students, one page at a time with the search and status: /scheduling/campaigns/<id>/students. Both seen on the live page.
+ACTIONS: edit; cancel; archive; read the message; search students by ID; filter by status, also from the figures; add students; exclude students; link appointments; change page and rows per page.
+ITEMS:
+  - Figures, always the same four in this order: Invited, Sent, Read, Scheduled. Each has its number, its share of Invited and a bar. Share: whole percent; "–" when nobody is invited.
+  - Student row: name and ID; advisor ("–" when none); status Badge; reason (only when there is one); date read; reminders sent.
+    Status: Pending tone="neutral"; Sent tone="success"; Errored tone="danger", worded "Not sent"; Skipped tone="warning"; Excluded tone="neutral", appearance="outline". The live words are Pending, Sent, Errored, Skipped, Excluded.
+    Reason: one plain sentence from the server, for example "No advisor assigned in Academic Advising".
+  - Who students meet with: "Their assigned advisor", "Their <role>", "Any member of <department>", or the advisor's name.
+  - Actions by status of the campaign, as seen live: Active: all. Ended (also one from the old system): Edit, Cancel, Archive, Add, Exclude; no Link appointments. Cancelled: Edit and Archive only.
+OPEN QUESTIONS:
+  1. What starts a send? The live page says "No recurring send is scheduled, so this campaign only moves when someone starts it", but has no button to start one.
+  2. "Link appointments" was not pressed on the live system. The window here is assumed: does it work at once, ask for a choice, or show matches first?
+  3. "Cancel campaign" and "Archive" were not pressed either. Both confirmations and their texts are assumed. Can an archived campaign be brought back?
+  4. The live list has an empty Actions column. Which actions can a student row have, and when (for example, remove a pending student or send again)?
+  5. Read and Reminders were empty for every live student. Here: the date it was read, and how many reminders were sent. Is that what they hold?
+  6. Can the list show who scheduled? The live status filter has no such choice, so "Scheduled" has no Show button.
+  7. An ended campaign from the old system still offers Edit, Cancel, Add and Exclude on the live page, though nothing in it can be sent. They are drawn as live. Should they be hidden?
+  8. Search is by ID only on the live page. Can it also find names?
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Alerts" -->
+  <!-- action: the same Alerts as on every staff Scheduling page; what it opens is described on the Today page and was not opened from here -->
+  <!-- phone: icon only -->
+  <button class="btn" type="button" aria-label="Alerts" data-toast="Alerts are part of the shared Scheduling header"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <h2 class="vh">Campaign details</h2>
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | the shape of the two cards and the list. The title in the TopBar is "Campaign" until the name is known -->
+  <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading campaign"><div class="top"><section class="card card__pad"><span class="sk" style="width:40%"></span><span class="sk" style="width:90%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:60%"></span></section><section class="card card__pad"><span class="sk" style="width:30%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:70%"></span><span class="sk" style="width:75%"></span></section></div><section class="card"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:18%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:28%"></span><span style="width:16%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:20%"></span><span style="width:12%"></span></div></div></section></div>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this campaign", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the campaign and its students again -->
+  <!-- rule: if only the students fail, the cards stay and the ErrorState "Couldn't load the students" takes the place of the list -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this campaign</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Not found", when the id does not exist or you may not see it -->
+  <!-- ui-next: EmptyState | "This campaign isn't available" --><!-- ui-next: AnchorButton | variant="outline", "Back to Campaigns" -->
+  <div class="nf" data-show="not-found"><div class="empty"><span>This campaign isn't available</span></div><a class="btn" href="sch-campaigns.html">Back to Campaigns</a></div>
+
+  <div class="stack" id="page" data-hide="loading error-loading not-found">
+    <!-- ui-next: DetailHeader | the campaign's name is the TopBar title; here its status and the days invitations run on the left, actions on the right -->
+    <!-- phone: status and days on one line; Edit takes the free width under them, the menu stays beside it -->
+    <div class="chead">
+      <p class="cmeta" id="meta"></p>
+      <div class="cacts">
+        <!-- ui-next: AnchorButton | variant="outline", edit icon, "Edit" --><!-- action: a link to the edit page (/campaigns/<id>/edit) -->
+        <a class="btn" id="b-edit" href="sch-campaign-form.html#state=edit"><i data-ic="edit"></i>Edit</a>
+        <!-- ui-next: DropdownMenu | trigger IconButton variant="outline", more icon, aria-label "More campaign actions" -->
+        <!-- action: Archive opens the Archive window; Cancel campaign (red) opens the Cancel window -->
+        <!-- rule: Cancel campaign is not offered once the campaign is cancelled -->
+        <span class="pos"><button class="iconbtn iconbtn--outline" type="button" aria-label="More campaign actions" aria-haspopup="menu" aria-expanded="false" aria-controls="cm"><i data-ic="more"></i></button><div class="menu" id="cm" role="menu" hidden><button class="mi" role="menuitem" type="button" data-open="ar-dlg">Archive</button><button class="mi mi--danger" role="menuitem" type="button" id="mi-cancel" data-open="ca-dlg">Cancel campaign</button></div></span>
+      </div>
+    </div>
+
+    <!-- ui-next: Alert | tone="danger", title "<n> invitations weren't sent", detail "The reason is next to each student.", with a Button variant="outline" size="sm" "Show them" -->
+    <!-- state: "Some not sent": at least one student has the status Not sent -->
+    <!-- action: sets the list's status filter to "Not sent" and moves to the list -->
+    <div class="alert alert--danger" id="al-err" hidden><i data-ic="err"></i><div><p><b id="al-n"></b></p><p>The reason is next to each student.</p></div><button class="btn btn--sm" type="button" data-f="Not sent">Show them</button></div>
+    <!-- ui-next: Alert | tone="info", title "This campaign ran in the old system", detail "It is kept as a record. Nothing here can be sent or sent again." -->
+    <!-- state: "From the old system" -->
+    <div class="alert" id="al-old" hidden><i data-ic="info"></i><div><p><b>This campaign ran in the old system</b></p><p>It is kept as a record. Nothing here can be sent or sent again.</p></div></div>
+
+    <div class="top">
+      <!-- ui-next: Card | "Progress" -->
+      <section class="card card__pad" aria-labelledby="pr-h">
+        <!-- data: one sentence. Active: "<n> of <invited> invited students have scheduled an appointment." Ended or cancelled: "Finished: <sent> sent, <n> scheduled an appointment." Nobody invited: "No students invited yet." -->
+        <div class="card__head"><h3 id="pr-h">Progress</h3><p class="muted2" id="sent"></p></div>
+        <!-- ui-next: Stat + Progress | four rows, see ITEMS: label, bar, number, share. The Scheduled bar is green, the others blue -->
+        <!-- ui-next: Button | variant="ghost", size="sm", "Show", accessible name "Show invited students" / "Show students the invitation was sent to" -->
+        <!-- action: Invited clears the list's filter, Sent sets it to "Sent"; both move to the list -->
+        <!-- rule: only on Invited and Sent, and only when the number isn't 0 -->
+        <!-- phone: label and number on one line, the bar under them across the card -->
+        <div class="funnel" id="funnel"></div>
+        <!-- data: when invitations last went out ("Never" if not yet) and what happens next, from the server -->
+        <p class="lastrun"><i data-ic="clock"></i><span id="run"></span></p>
+      </section>
+      <!-- ui-next: Card | "Details" --><!-- ui-next: DefinitionList | label left, value right -->
+      <!-- phone: same, labels in a narrower column -->
+      <section class="card card__pad" aria-labelledby="de-h">
+        <h3 id="de-h">Details</h3>
+        <dl class="facts" id="facts"></dl>
+        <!-- ui-next: Button | variant="outline", size="sm", mail icon, "View message" --><!-- action: opens the Message panel -->
+        <button class="btn btn--sm vmsg" type="button" data-open="msg"><i data-ic="mail"></i>View message</button>
+      </section>
+    </div>
+
+    <!-- ui-next: Toolbar | heading Text as="h3" "Students", search and filter on the left, actions on the right -->
+    <!-- phone: heading, search, filter, then the actions, each full width; the menu button stays beside "Add students" -->
+    <div class="toolbar" id="students">
+      <div class="toolbar__end"><h3 class="lh">Students</h3>
+        <!-- ui-next: SearchField | placeholder "Search by ID" --><!-- rule: no visible label on purpose; keep one for screen readers. Searches after typing stops; back to page 1 -->
+        <label class="search"><i data-ic="search"></i><span class="vh">Search students by ID</span><input id="q" type="search" placeholder="Search by ID" /></label>
+        <!-- ui-next: SelectField | "All statuses", Pending, Sent, Not sent, Skipped, Excluded --><!-- rule: no visible label; the first choice names the filter. Accessible label "Status" -->
+        <span class="pos"><button class="select" type="button" aria-label="Status" aria-haspopup="listbox" aria-expanded="false" aria-controls="fst"><span id="fst-v">All statuses</span><i data-ic="chevD"></i></button><div class="listbox" id="fst" role="listbox" aria-label="Status" hidden></div></span>
+      </div>
+      <div class="toolbar__end" id="s-acts">
+        <!-- ui-next: Button | variant="outline", plus icon, "Add students" --><!-- action: opens the Add students panel -->
+        <!-- rule: Add, Exclude and Link are not offered for a cancelled campaign; Link only while it is active -->
+        <button class="btn" type="button" data-open="add"><i data-ic="plus"></i>Add students</button>
+        <!-- ui-next: DropdownMenu | trigger IconButton variant="outline", aria-label "More student actions": Exclude students, Link appointments -->
+        <span class="pos"><button class="iconbtn iconbtn--outline" type="button" aria-label="More student actions" aria-haspopup="menu" aria-expanded="false" aria-controls="sm"><i data-ic="more"></i></button><div class="menu" id="sm" role="menu" hidden><button class="mi" role="menuitem" type="button" data-open="exc">Exclude students</button><button class="mi" role="menuitem" type="button" id="mi-link" data-open="li-dlg">Link appointments</button></div></span>
+      </div>
+    </div>
+    <!-- ui-next: Card --><!-- ui-next: Table | columns Student, Advisor, Status, Reason, Read, Reminders -->
+    <!-- ui-next: Badge | the status, appearance="tint", size="sm"; words and tones in ITEMS -->
+    <!-- rule: order A to Z by first name, as live; no sorting. "–" where there is nothing -->
+    <!-- ui-next: EmptyState | "No students in this campaign yet", or, with a search or filter, "No students match" -->
+    <!-- phone: below 1024px each student is a card: name and ID, status top right, then only the facts that have a value -->
+    <section class="card panel" aria-label="Students"><div id="rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–12 of 48" and page buttons on the right -->
+    <!-- rule: hidden when nothing is listed. The live page starts at 50 rows --><!-- phone: centred, on two lines -->
+    <div id="pager"></div>
+  </div>
+
+  <!-- ui-next: Sheet | title "Message", the subject under it --><!-- state: after "View message" -->
+  <!-- phone: full screen width -->
+  <div class="sheet" id="msg" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="msg-t">
+    <div class="sheet__head"><div class="grow"><h2 id="msg-t">Message</h2><p class="t2" id="msg-s"></p></div>
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close"; the same in every panel -->
+      <button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: HtmlContent | the message as written, each variable as a small Badge tone="primary" with its name ("Student first name"), the schedule link as a link that doesn't open -->
+    <!-- ui-next: Text | small: "Names and dates in blue are filled in for each student when the invitation is sent." -->
+    <!-- rule: with reminders on, a second block "Reminder" follows with the reminder's subject and message -->
+    <div class="sheet__body"><div class="mail" id="msg-b"></div><div id="msg-r" hidden><h3 class="lh">Reminder</h3><p class="t2 rs">Reminder: schedule your Degree planning appointment</p><div class="mail"><p>Hi <span class="var">Student first name</span>,</p><p>This is a reminder that you haven't scheduled your <span class="var">Appointment type</span> appointment yet. Choose a time that works for you:</p><p><span class="flink">Schedule an appointment</span></p></div></div><p class="t2">Names and dates in blue are filled in for each student when the invitation is sent.</p></div></div></div>
+
+  <!-- ui-next: Sheet | title "Add students", "Invite students by ID" under it, Cancel and Add at the bottom --><!-- state: after "Add students" -->
+  <!-- action: X, Cancel, Esc or a click outside closes it and drops what was typed -->
+  <div class="sheet" id="add" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="add-t">
+    <div class="sheet__head"><div class="grow"><h2 id="add-t">Add students</h2><p class="t2">They're invited on the next send. Anyone already on the list is skipped.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body">
+      <!-- ui-next: Alert | tone="danger", title "Couldn't add the students", detail "Your list is still here. Try again." --><!-- state: "Error saving" -->
+      <div class="alert alert--danger" id="add-al" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't add the students.</b> Your list is still here. Try again.</p></div></div>
+      <!-- ui-next: Field + TextArea | label "Student IDs", required, placeholder "STU0001, STU0002", hint "Separate them with spaces, commas or new lines." and the count "<n> students" at the right -->
+      <!-- rule: the count follows the typing; the same ID twice counts once. Nothing entered: "Enter at least one student ID." -->
+      <div class="field"><label for="add-i">Student IDs<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="add-i" aria-required="true" data-ids placeholder="STU0001, STU0002"></textarea></div><p class="hint hrow"><span>Separate them with spaces, commas or new lines.</span><b data-n>0 students</b></p><p class="err" hidden><i data-ic="err"></i><span>Enter at least one student ID.</span></p></div></div>
+    <!-- ui-next: Button | variant="primary"; "Add <n> students" once there are IDs; while saving disabled, "Adding…" -->
+    <!-- action: adds them as Pending. Worked: the panel closes, figures and list refresh, toast variant="success" "<n> students added". Failed: the panel stays with the Alert -->
+    <!-- rule: always active; the live page keeps it disabled. What the server says about unknown IDs still has to be written down -->
+    <div class="sheet__foot"><button class="btn btn--primary" type="button" data-do="add">Add students</button><button class="btn" type="button" data-close>Cancel</button></div></div></div>
+
+  <!-- ui-next: Sheet | title "Exclude students", Cancel and Exclude at the bottom; same field, count, messages and rules as Add students --><!-- state: after "Exclude students" -->
+  <div class="sheet" id="exc" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="exc-t">
+    <div class="sheet__head"><div class="grow"><h2 id="exc-t">Exclude students</h2><p class="t2">They're never invited to this campaign, even if they aren't on the list yet.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body">
+      <!-- ui-next: Alert | tone="danger", title "Couldn't exclude the students", detail "Your list is still here. Try again." --><!-- state: excluding failed -->
+      <div class="alert alert--danger" id="exc-al" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't exclude the students.</b> Your list is still here. Try again.</p></div></div>
+      <div class="field"><label for="exc-i">Student IDs<span class="req" aria-hidden="true">*</span></label><div class="tf"><textarea id="exc-i" aria-required="true" data-ids placeholder="STU0001, STU0002"></textarea></div><p class="hint hrow"><span>Separate them with spaces, commas or new lines.</span><b data-n>0 students</b></p><p class="err" hidden><i data-ic="err"></i><span>Enter at least one student ID.</span></p></div><p class="muted2">A student who is still pending is removed from the list. A message that was already sent can't be taken back.</p></div>
+    <!-- action: Worked: the panel closes, figures and list refresh, toast variant="success" "<n> students excluded". Failed: the panel stays with the Alert -->
+    <div class="sheet__foot"><button class="btn btn--primary" type="button" data-do="exc">Exclude students</button><button class="btn" type="button" data-close>Cancel</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Link appointments to this campaign?" --><!-- state: after "Link appointments". Assumed, OPEN QUESTIONS 2 -->
+  <div class="dlg" id="li-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="li-t" aria-describedby="li-d"><h2 id="li-t">Link appointments to this campaign?</h2><p class="muted2" id="li-d">Invited students who already booked this service another way will count as scheduled, and stop getting reminders.</p>
+    <!-- action: Worked: figures refresh, toast variant="success" "Appointments linked". Failed: toast variant="destructive" "Couldn't link the appointments. Try again." -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Not now</button><button class="btn btn--primary" type="button" id="li-go">Link appointments</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Cancel “<campaign>”?", red confirm button --><!-- state: "Cancel campaign". Text assumed, OPEN QUESTIONS 3 -->
+  <!-- phone: the two buttons keep their order and share the width -->
+  <div class="dlg" id="ca-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="ca-t" aria-describedby="ca-d"><h2 id="ca-t">Cancel “<span data-name></span>”?</h2><p class="muted2" id="ca-d">No more invitations or reminders go out. Appointments students already booked stay in place.</p>
+    <!-- action: Worked: status becomes Cancelled, toast variant="success" "Campaign cancelled". Failed: toast variant="destructive" "Couldn't cancel the campaign. Try again." -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Keep campaign</button><button class="btn btn--danger" type="button" id="ca-go">Cancel campaign</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Archive “<campaign>”?" --><!-- state: "Archive". Text assumed, OPEN QUESTIONS 3 -->
+  <div class="dlg" id="ar-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="ar-t" aria-describedby="ar-d"><h2 id="ar-t">Archive “<span data-name></span>”?</h2><p class="muted2" id="ar-d">It leaves the list of campaigns.</p>
+    <!-- action: Worked: back to Campaigns, toast variant="success" "Campaign archived". Failed: toast variant="destructive" "Couldn't archive the campaign. Try again." -->
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Keep in the list</button><button class="btn btn--primary" type="button" id="ar-go">Archive</button></div></div></div>
+
+@@style
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.muted2 { color: var(--text-2); } .grow { flex: 1; min-width: 0; } .grow p { margin-top: 4px; } .stack { gap: 16px; }
+.card h3, .lh { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; } .toolbar .lh { margin-right: 4px; }
+.chead { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; } .cacts { display: flex; gap: 8px; flex: none; }
+.cmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--text-2); } .cmeta .badge { margin-right: 4px; } 
+.top { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+.funnel { display: flex; flex-direction: column; flex: 1; justify-content: space-around; gap: 4px; }
+.fn { display: grid; grid-template-columns: 88px minmax(0, 1fr) 48px 48px 56px; align-items: center; gap: 0 16px; min-height: 40px; } .fn b { font-size: 20px; line-height: 24px; font-weight: 600; text-align: right; } .fn .t2 { text-align: right; }
+.fbar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; } .fbar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); } .fn--ok .fbar i { background: var(--success-fill); }
+.lastrun { display: flex; gap: 8px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; line-height: 16px; color: var(--text-2); } .lastrun svg { width: 16px; height: 16px; color: var(--icon-2); }
+.facts { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 8px 16px; margin: 0; line-height: 20px; } .facts dt { color: var(--text-2); } .facts dd { margin: 0; overflow-wrap: anywhere; } .vmsg { align-self: flex-start; margin-top: auto; }
+.toolbar__end > .pos .select { width: 176px; min-width: 0; } #students { margin-top: 8px; scroll-margin-top: 160px; } #students .search { width: 220px; }
+.b-outline { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--text-2); }
+.alert > .btn { align-self: center; }
+.mail { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); line-height: 1.6; } .mail p + p { margin-top: 8px; } .var { padding: 2px 8px; border-radius: 6px; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; white-space: nowrap; } .flink { color: var(--primary-text); font-weight: 600; } .rs { margin: 4px 0 12px; }
+.hrow { display: flex; justify-content: space-between; gap: 16px; } .hrow b { white-space: nowrap; color: var(--text); font-weight: 600; } .tf textarea[data-ids] { min-height: 160px; }
+.nf { display: flex; flex-direction: column; align-items: center; }
+@media (max-width: 1023px) { .top { grid-template-columns: minmax(0, 1fr); } .mcards td[data-label]:has(.none) { display: none; } .vmsg { margin-top: 0; } }
+@media (max-width: 767px) {
+  .chead { flex-direction: column; align-items: stretch; } .cacts .btn, #s-acts > .btn { flex: 1; } #students .search, #students .toolbar__end { width: 100%; } #s-acts > .pos { width: auto; } #students .toolbar__end > .pos .select { width: 100%; }
+  .card__pad { padding: 16px; } .fn { grid-template-columns: minmax(0, 1fr) 56px 40px 56px; grid-template-areas: "l n p s" "b b b b"; gap: 4px 12px; padding-bottom: 8px; } .fn > :nth-child(1) { grid-area: l; } .fn > :nth-child(2) { grid-area: b; } .fn > :nth-child(3) { grid-area: n; } .fn > :nth-child(4) { grid-area: p; } .fn > :nth-child(5) { grid-area: s; }
+  .facts { grid-template-columns: 112px minmax(0, 1fr); } .alert { flex-wrap: wrap; } .alert > div { flex: 1 0 calc(100% - 32px); } .alert > .btn { margin-left: 28px; } .dlg__foot .btn { flex: 1; } .pos .menu { max-width: calc(100vw - 32px); }
+}
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, ST = { Pending: "b-neutral", Sent: "b-success", "Not sent": "b-danger", Skipped: "b-amber", Excluded: "b-outline" }, D = "–";
+  var P = "Aisha Karim,Ben Ortega,Carla Mendes,Dana Whitfield,Elena Petrova,Felix Grant,Hana Sato,Ivan Kovac,Jade Thompson,Kofi Mensah,Lena Fischer,Milo Bennett,Nora Lindqvist,Omar Rashid,Priya Raman,Rosa Delgado,Samuel Okoye,Tessa Moreau".split(","), A = ["Ruth Calloway", "Tomas Vega", "Imani Brooks"];
+  var S = {}, f = "";
+  function make(n, bad) { var o = []; for (var i = 0; i < n; i++) { var nm = P[i % 18] + (i < 18 ? "" : " " + "ABCDEFGH"[Math.floor(i / 18) - 1] + "."), st = i % 12 === 5 ? "Pending" : bad && i % 7 === 2 ? "Not sent" : i === 9 ? "Skipped" : i === 13 ? "Excluded" : "Sent"; o.push({ n: nm, id: "STU" + (10214 + i * 37), a: st === "Not sent" ? "" : A[i % 3], s: st, r: st === "Not sent" ? "No advisor assigned in Academic Advising" : st === "Skipped" ? "Already has an appointment for this service" : "", rd: st === "Sent" && i % 3 ? "Dec " + (1 + i % 24) : "", rm: S.rem && st === "Sent" && i % 3 === 0 ? 1 + i % 2 : 0 }); } return o; }
+  function setF(v) { f = v; $("#fst-v").textContent = v || "All statuses"; $("#fst").innerHTML = ["All statuses"].concat(Object.keys(ST)).map(function (o, i) { return '<button class="opt" type="button" role="option" aria-selected="' + (v ? o === v : !i) + '">' + o + "</button>"; }).join(""); }
+  function none(v) { return v ? esc(v) : '<span class="none muted">' + D + "</span>"; }
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "No students match", none: "No students match", rows: function () { return S.rows.filter(function (r) { return (!f || r.s === f) && (!S.q || r.id.toLowerCase().indexOf(S.q) > -1); }); },
+    cols: [{ h: "Student", w: "20%", cell: function (r) { return '<span class="two"><span class="t1">' + esc(r.n) + '</span><span class="t2">' + r.id + "</span></span>"; } }, { h: "Advisor", w: "17%", cell: function (r) { return none(r.a); } }, { h: "Status", w: "13%", top: true, cell: function (r) { return '<span class="badge ' + ST[r.s] + '">' + r.s + "</span>"; } }, { h: "Reason", cell: function (r) { return none(r.r); } }, { h: "Read", w: "10%", cell: function (r) { return none(r.rd); } }, { h: "Reminders", w: "11%", cell: function (r) { return none(r.rm ? r.rm + " sent" : ""); } }] });
+  function draw() { list.draw(); if (!S.rows.length) $("#rows").innerHTML = '<div class="empty"><span>No students in this campaign yet</span></div>'; }
+  function show(v) { S.q = ""; $("#q").value = ""; setF(v); list.page = 1; draw(); $("#students").scrollIntoView({ block: "start" }); $("#q").focus({ preventScroll: true }); }
+  function render() {
+    var n = S.fig, inv = n[0], B = { Active: "b-success", Ended: "b-neutral", Cancelled: "b-danger" };
+    $(".topbar h1").textContent = S.name; SM.$$("[data-name]").forEach(function (x) { x.textContent = S.name; });
+    $("#meta").innerHTML = '<span class="badge ' + B[S.st] + '">' + S.st + "</span><span>Invitations run " + S.run + "</span>";
+    $("#sent").textContent = !inv ? "No students invited yet." : S.st === "Active" ? n[3] + " of " + inv + " invited students have scheduled an appointment." : "Finished: " + n[1] + " sent, " + n[3] + " scheduled an appointment.";
+    $("#funnel").innerHTML = ["Invited", "Sent", "Read", "Scheduled"].map(function (l, i) { var p = inv ? Math.round(n[i] / inv * 100) : 0; return '<div class="fn' + (i === 3 ? " fn--ok" : "") + '"><span>' + l + '</span><span class="fbar" role="img" aria-label="' + (inv ? p + "% of invited" : "No students") + '"><i style="width:' + p + '%"></i></span><b class="num">' + n[i] + '</b><span class="t2 num">' + (inv ? p + "%" : D) + "</span><span>" + (i < 2 && n[i] ? '<button class="btn btn--ghost btn--sm" type="button" data-f="' + (i ? "Sent" : "") + '" aria-label="' + (i ? "Show students the invitation was sent to" : "Show invited students") + '">Show</button>' : "") + "</span></div>"; }).join("");
+    $("#run").textContent = S.old ? "Last send: never run in this system." : S.last;
+    $("#facts").innerHTML = [["Service", S.svc], ["Department", "Academic Advising"], ["Students meet with", S.who], ["Reminders", S.rem ? "Weekly at 9 AM, up to 3" : "Off"], ["Usage limits", S.old ? "Apply to invited students" : "Invited students may book one appointment past them"], ["Subject", S.subj], ["Created by", "Ruth Calloway"]].map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("");
+    $("#msg-s").textContent = S.subj; $("#msg-r").hidden = !S.rem;
+    $("#msg-b").innerHTML = '<p>Hi <span class="var">Student first name</span>,</p><p>' + (S.name.indexOf("Spring") ? "Let's look at your classes together and agree on the next steps." : "Spring registration opens soon. Let's look at your classes together and make sure they fit your education plan.") + '</p><p><span class="flink">Schedule an appointment</span></p><p>Please book before <span class="var">End date</span>.</p>';
+    var bad = S.rows.filter(function (r) { return r.s === "Not sent"; }).length; $("#al-err").hidden = !bad; $("#al-n").textContent = bad + " invitations weren't sent"; $("#al-old").hidden = !S.old;
+    $("#mi-cancel").hidden = S.st === "Cancelled"; $("#s-acts").hidden = S.st === "Cancelled"; $("#mi-link").hidden = S.st !== "Active"; draw();
+  }
+  function ids(t) { var o = {}; t.value.split(/[\s,;]+/).forEach(function (x) { if (x) o[x.toUpperCase()] = 1; }); return Object.keys(o); }
+  function st(n) { return n + (n === 1 ? " student" : " students"); }
+  function count(t) { var n = ids(t).length, sh = t.closest(".sheet"); $("[data-n]", sh).textContent = st(n); $("[data-do]", sh).textContent = (sh.id === "add" ? "Add " : "Exclude ") + (n ? st(n) : "students"); if (n) bad(t, false); }
+  function bad(t, on) { t.parentNode.classList.toggle("is-invalid", on); $(".err", t.closest(".field")).hidden = !on; }
+  function go(k) { var t = $("#" + k + "-i"), n = ids(t); if (!n.length) { bad(t, true); t.focus(); return; } if (SM.state === "error-saving") { $("#" + k + "-al").hidden = false; return; }
+    if (k === "add") { n.forEach(function (x, i) { S.rows.unshift({ n: P[(i * 5 + 3) % 18], id: x, a: A[i % 3], s: "Pending", r: "", rd: "", rm: 0 }); }); S.fig[0] += n.length; }
+    else S.rows = S.rows.filter(function (r) { return n.indexOf(r.id) < 0 || r.s !== "Pending"; });
+    SM.close(k); t.value = ""; count(t); render(); SM.toast(st(n.length) + (k === "add" ? " added" : " excluded")); }
+  document.addEventListener("click", function (e) { var b; if ((b = e.target.closest("[data-f]"))) show(b.getAttribute("data-f")); else if ((b = e.target.closest("[data-do]"))) go(b.getAttribute("data-do")); });
+  document.addEventListener("input", function (e) { if (e.target.hasAttribute("data-ids")) count(e.target); });
+  $("#q").addEventListener("input", function () { S.q = this.value.trim().toLowerCase(); list.page = 1; draw(); });
+  $("#fst").addEventListener("pick", function (e) { var v = e.detail.textContent; setF(v === "All statuses" ? "" : v); list.page = 1; draw(); });
+  function fails(id, m) { SM.close(id); if (SM.state !== "error-saving") return false; SM.toast(m, true); return true; }
+  $("#li-go").addEventListener("click", function () { if (!fails("li-dlg", "Couldn't link the appointments. Try again.")) SM.toast("Appointments linked"); });
+  $("#ar-go").addEventListener("click", function () { if (!fails("ar-dlg", "Couldn't archive the campaign. Try again.")) location.href = "sch-campaigns.html#state=archived"; });
+  $("#ca-go").addEventListener("click", function () { if (fails("ca-dlg", "Couldn't cancel the campaign. Try again.")) return; S.st = "Cancelled"; render(); SM.toast("Campaign cancelled"); });
+  SM.onState(function (k) {
+    S = { name: "Spring 2027 registration check-in", subj: "Time to plan your spring classes", svc: "Degree planning", who: "Their assigned advisor", st: "Active", run: "Nov 30, 2026 – Jan 15, 2027", last: "Last send: Dec 14, 2026, 9:02 AM. No recurring send is set up, so new students wait until someone starts one.", q: "", rem: k === "reminders" || k === "message" };
+    if (k === "ended") { S.name = "Transfer planning, fall 2026"; S.subj = "Planning to transfer? Book a time with us"; S.st = "Ended"; S.run = "Oct 6 – Nov 20, 2026"; S.last = "Last send: Nov 16, 2026, 9:02 AM."; }
+    if (k === "cancelled") { S.name = "Education plan review"; S.subj = "Review your education plan before registration"; S.st = "Cancelled"; S.run = "Nov 20 – Dec 4, 2026"; S.who = "Ruth Calloway"; S.last = "Last send: Nov 20, 2026, 9:02 AM."; }
+    if (k === "legacy") { S.name = S.subj = "Fall advising"; S.st = "Ended"; S.run = "Mar 1 – Apr 30, 2025"; S.old = true; }
+    if (k === "errored") { S.name = "Probation follow-up, fall 2026"; S.subj = "Let's make a plan together"; S.run = "Oct 19 – Dec 31, 2026"; }
+    if (k === "many") S.name = "Undeclared students in the College of Liberal Arts and Sciences who still need an education plan";
+    S.rows = k === "nobody" ? [] : make(k === "many" ? 132 : k === "cancelled" ? 6 : k === "legacy" ? 40 : 24, k === "errored" || k === "legacy" || k === "many");
+    if (S.old) S.rows.forEach(function (r) { r.rd = ""; });
+    var s = S.rows.filter(function (r) { return r.s === "Sent"; }), rd = s.filter(function (r) { return r.rd; }).length; S.fig = [S.rows.filter(function (r) { return r.s !== "Excluded"; }).length, s.length, rd, S.old ? 0 : Math.round(rd * .6)];
+    if (k === "nobody") S.last = "Last send: never. No recurring send is set up, so students wait until someone starts one.";
+    setF(""); $("#q").value = ""; list.page = 1; list.size = 25; $("#add-al").hidden = $("#exc-al").hidden = true; ["add-i", "exc-i"].forEach(function (i) { var t = $("#" + i); t.value = ""; count(t); bad(t, false); });
+    render();
+    if (k === "loading" || k === "error-loading" || k === "not-found") $(".topbar h1").textContent = "Campaign";
+    if (k === "no-results") { $("#q").value = "STU99"; S.q = "stu99"; draw(); }
+    if (k === "message") SM.open("msg"); if (k === "exclude") SM.open("exc"); if (k === "link") SM.open("li-dlg"); if (k === "cancel") SM.open("ca-dlg"); if (k === "archive") SM.open("ar-dlg");
+    if (/^add|error-saving/.test(k)) { SM.open("add"); if (k !== "add") { if (k === "error-saving") { $("#add-i").value = "STU10940, STU10977"; count($("#add-i")); } go("add"); } }
+  });
+})();

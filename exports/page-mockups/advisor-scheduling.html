@@ -25,7 +25,7 @@ Sample data: signed in as Ava Robinson (AR0001), Academic Advising + Counseling;
   --icon: #485462; --icon-2: #758191; --primary: #077fec; --primary-hover: #0468c4; --primary-text: #0468c4; --primary-tint: #d9eaff; --focus: #0468c4;
   --neutral-hover: #e6e8eb; --counter-bg: #cdd1d6; --counter-text: #485462; --row-selected: #eef6ff;
   --info-bg: #eef6ff; --info-border: #b3d6fe; --warn-bg: #fff3e7; --warn-border: #ffc68c; --warn-icon: #c17702;
-  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #e0173d;
+  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #de394b;
   --success-bg: #d4f1da; --success-text: #057e3f; --success-fill: #12a150; --amber-bg: #ffe2c5; --amber-text: #935a03;
   --overlay: rgba(21, 25, 30, 0.5); --radius: 8px;
 }
@@ -51,17 +51,20 @@ h1, h2, h3, p { margin: 0; }
 .topbar h1 { flex: 1; font-size: 18px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wrap { container-type: inline-size; max-width: 1280px; margin: 0 auto; padding: 32px 32px 48px; display: flex; flex-direction: column; gap: 24px; }
 .wrap--narrow { max-width: 1120px; }
-.iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
+.iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
 .iconbtn:hover { background: var(--neutral-hover); }
+.iconbtn:not(.iconbtn--outline) { color: var(--icon-2); } .iconbtn:not(.iconbtn--outline) svg { width: 16px; height: 16px; } /* DS: Button ghost sm, icon only */
 .iconbtn--outline { width: 40px; height: 40px; border: 1px solid var(--border); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.btn:not(.btn--primary):not(.btn--tint):not(.btn--danger) svg { fill: var(--icon-2); } /* DS: icons in outline / ghost buttons are icon.secondary (grey), not the label colour */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn svg { fill: var(--icon-2); } /* user, 2026-12-16: icons in outline and ghost buttons are icon.secondary grey */
+.btn--primary svg, .btn--danger svg, .btn--red svg { fill: #fff; } .btn--tint svg { fill: var(--primary); }
 .btn:hover { background: var(--neutral-hover); }
 .btn svg { width: 20px; height: 20px; }
-.btn--sm { height: 32px; padding: 0 12px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
+.btn--sm { height: 32px; padding: 0 8px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
 .btn--primary { border: 0; background: var(--primary); color: #fff; } .btn--primary:hover { background: var(--primary-hover); }
-.btn--ghost { border-color: transparent; background: none; }
-.btn[aria-disabled="true"] { background: var(--sunken); border-color: transparent; color: var(--text-disabled); cursor: not-allowed; }
+.btn--ghost { border-color: transparent; background: none; color: var(--text-2); }
+.btn.btn:is(:disabled, [aria-disabled="true"]) { border-color: transparent; background: var(--sunken); color: var(--text-disabled); cursor: not-allowed; } .btn.btn:is(:disabled, [aria-disabled="true"]) svg { fill: var(--text-disabled); }
+.btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red):is(:disabled, [aria-disabled="true"]) { background: none; } .btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red, .btn--ghost, .btn--danger-ghost):is(:disabled, [aria-disabled="true"]) { border-color: var(--border); }
 .linkbtn { padding: 0; border: 0; background: none; color: var(--primary-text); font-weight: 600; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
 .muted { color: var(--text-muted); } .t2 { font-size: 12px; color: var(--text-2); }
@@ -113,7 +116,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 .rowbtn { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowbtn:hover { text-decoration: underline; }
 .cchev { display: none; }
-.btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
+.btn--tint { height: 32px; padding: 0 8px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
 .btn--tint:hover { background: #c7dffc; }
 /* desktop rows are not clickable (user, 2026-12-16): the View button opens the item; cards below 1024 stay tappable */
 @media (min-width: 1024px) { tr.click { cursor: default; } tr.click:hover td { background: none; } }
@@ -254,7 +257,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 .hint { font-size: 12px; color: var(--text-2); }
 .err { display: flex; gap: 4px; align-items: flex-start; color: var(--danger-text); font-size: 12px; }
 .err svg { width: 16px; height: 16px; }
-.tf { display: flex; align-items: center; width: 100%; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
+.tf { display: flex; align-items: center; width: 100%; min-width: 0; background: var(--surface-dim); border: 1px solid var(--border); border-radius: var(--radius); }
 .tf:focus-within { border-color: var(--focus); } .tf.is-invalid { border-color: var(--danger-text); }
 .tf input, .tf textarea { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font-size: 16px; }
 .tf input { height: 38px; padding: 0 12px; } .tf textarea { min-height: 96px; padding: 10px 12px; resize: vertical; }
@@ -464,6 +467,11 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
 }
 /* text in every field is 16px, as in DS Input — iOS Safari zooms the page on focus below 16px */
 .search input, .tf input, .tf textarea { font-size: 16px; }
+/* Touch: small text buttons and links keep their look but take at least 24px of finger room */
+@media (max-width: 767px), (pointer: coarse) {
+  .linkbtn, .swbtn, .checkl { position: relative; }
+  .linkbtn::after, .swbtn::after, .checkl::after { content: ""; position: absolute; inset: -4px; }
+}
 </style>
 </head>
 <body>
@@ -941,7 +949,7 @@ tr.is-new td { animation: flash 2.4s ease-out; } @keyframes flash { 0%, 50% { ba
     WORKSHOPS.forEach(function (w) { (w.series || []).forEach(function (s) { s.sessions.forEach(function (x) { evs.push({ off: x[0], start: x[1], dur: x[2], k: "work", type: "work", t: w.n, s: hm(x[1]) + " · " + x[3], attr: ' data-work="' + w.id + '"' }); }); }); });
     QUEUES.forEach(function (q) { if (q.st !== "none") { var p = q.hrs.match(/(\d+):(\d+)/); var st = q.n === "Quick Question" ? 9 * 60 : q.n === "Registration Help" ? 10 * 60 : q.n === "GE Verification" ? 13 * 60 : 14 * 60; evs.push({ off: 0, start: st, dur: q.n === "Quick Question" ? 180 : 120, k: "drop", type: "drop", t: "Drop-in · " + q.n, s: q.hrs, attr: ' data-q="' + q.id + '"', w: "left:auto;width:34%;right:2px;" }); } });
     evs.push({ off: -2, start: 8 * 60, dur: 30, k: "busy", type: "busy", t: "Busy", s: "8:00 – 8:30 · Outlook" }, { off: -2, start: 9 * 60, dur: 60, k: "busy", type: "busy", t: "Busy", s: "9:00 – 10:00 · Outlook" }, { off: 1, start: 12 * 60, dur: 60, k: "busy", type: "busy", t: "Busy", s: "Department meeting · Outlook" });
-    var types = [["all", "All", ""], ["appt", "Appointments", "#743ed8"], ["work", "Workshops", "#0b8c8c"], ["drop", "Drop-ins", "#077fec"], ["busy", "Busy elsewhere", "#adb5be"], ["done", "Completed", "#12a150"], ["noshow", "No-show", "#e0173d"]];
+    var types = [["all", "All", ""], ["appt", "Appointments", "#743ed8"], ["work", "Workshops", "#0b8c8c"], ["drop", "Drop-ins", "#077fec"], ["busy", "Busy elsewhere", "#adb5be"], ["done", "Completed", "#12a150"], ["noshow", "No-show", "#de394b"]];
     var shown = evs.filter(function (e) { return S.calType === "all" || e.type === S.calType; });
     var a = days[0], b = days[days.length - 1], title = S.calMode === "day" ? dLong(a) : MON[dOf(a).getMonth()] + " " + dOf(a).getDate() + " – " + dOf(b).getDate() + ", 2026";
     return '<div class="wrap"><div class="calbar"><div class="calnav"><button class="btn btn--sm" type="button" data-cal="today">Today</button><button class="iconbtn" type="button" data-cal="-1" aria-label="Previous">' + ic("chevL") + '</button><button class="iconbtn" type="button" data-cal="1" aria-label="Next">' + ic("chev") + "</button><h3>" + title + '</h3></div><div class="segsm" role="tablist"><button type="button" role="tab" data-cmode="day" aria-selected="' + (S.calMode === "day") + '">Day</button><button type="button" role="tab" data-cmode="week" aria-selected="' + (S.calMode === "week") + '">Week</button><button type="button" role="tab" data-cmode="month" aria-selected="false">Month</button></div></div>' +

@@ -1,0 +1,362 @@
+@@meta
+{ "title": "Scheduling", "states": [["default","Week"],["day","Day"],["month","Month"],["event","Event open"],["busy","Busy time open"],["all-hours","All hours and weekend"],["display","Display menu"],["alerts","Alerts open"],["add","New appointment"],["add-filled","New appointment, filled"],["add-errors","New appointment, errors"],["many","Many events"],["empty","Nothing this week"],["hidden","All kinds off"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Advisor, Scheduling, Calendar
+FOR: advisors and other staff who take appointments
+PURPOSE: Shows the signed-in person's own appointments, workshops, drop-ins, open sessions and busy times by day, week or month.
+LOOKS LIKE: the current live page (same kinds, views and options), drawn like the HighPoint design pages. Everyone and everything in it is invented. Three things differ on purpose: the colour key and the "Layers" of the Display menu are one row of FilterChips; on a phone there is no time grid but lists, because its blocks were too small to tap; the period opens a small calendar (live: text only).
+URL: /arm/ui/scheduling/staff/calendar?view=week&date=2026-12-09 : the view (day, week, month) and a date inside it. Without them: this week.
+KNOWN BEFORE LOAD: the signed-in user, the institution and its time zone, the view and the date.
+DATA (paths seen on the live page):
+  - The person's own appointments, workshops, drop-ins and open sessions: /scheduling/api/my-sessions.
+  - Busy times from the connected calendar: /scheduling/api/external-busy.
+  - Whether titles of busy times are shown: /scheduling/api/me/calendar-sync (syncTitles).
+  - Services in the New appointment form: /scheduling/appointments/api/meeting-types. Which paths give the students, free times and locations was not checked (OPEN QUESTIONS 7).
+ACTIONS: change the period and the view; show or hide a kind; show titles of busy times, all hours, weekends; open an event; add an appointment at a chosen time.
+ITEMS:
+  - Event block: title (the service or the event's name), time, then how and where: mode icon with the location, or "Group, 25 places" for more than one place. Colours: appointment blue, workshop magenta, drop-in teal, open session amber, busy grey stripes. The kind is also in its accessible name and in the details.
+  - Outcome: Completed = green check, No show = amber warning sign, on the block, with the word in the accessible name, in the details and in the phone list as Badge tone="success" / tone="warning".
+  - Busy time: "Busy", or the event's title when that option is on; all-day ones stand under the date.
+  - Details link: appointment "Open appointment", workshop "Open workshops", open session "Open session"; drop-ins and busy times have none, as live.
+  - Block height is its real length: an hour is 96px, so 15 minutes is 24px, the smallest target. Events at the same time stand side by side.
+OPEN QUESTIONS:
+  1. The live blocks name the service but not the student. Should an appointment show the student's name? It is the first thing an advisor looks for.
+  2. Are cancelled appointments in this calendar? None was seen, and the live colour key has no such status.
+  3. Workshops open the list of workshops on the live page, not the workshop itself. Can the link go to that workshop?
+  4. What the page says when no calendar is connected: live simply shows no busy times.
+  5. Mondays start the week on the live page, while the department calendar starts on Sundays. Which one is right?
+  6. Where the students, free times and locations of the form come from, and what the server says when the time was taken meanwhile.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" --><!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page --><!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="primary", size="base", "Add appointment"; primary here because it is this page's main action --><!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) --><!-- phone: icon only -->
+  <a class="btn btn--primary" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@style
+:root { --violet: #743ed8; --violet-bg: #e8e4ff; --teal: #057878; --teal-bg: #cfefef; --magenta: #b51c79; --magenta-bg: #ffddec; } /* the DS tag colours, the same values as the avatars in base.css */
+.calbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; } .calbar__e { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.dnav { display: flex; align-items: center; gap: 8px; min-width: 0; } .dnav .iconbtn { background: var(--surface); } .dnav .iconbtn:hover { background: var(--neutral-hover); } .dnav h2 { font: inherit; }
+.period { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; font-size: 18px; font-weight: 600; white-space: nowrap; cursor: pointer; } .period:hover { background: var(--neutral-hover); } .period svg { color: var(--icon-2); transition: transform .12s; } .period[aria-expanded="true"] svg { transform: rotate(180deg); }
+.mcal { width: 280px; } .popover:has(> .mcal) { width: 314px; } .mcal__h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .popover .mcal__h b { margin: 0; font-weight: 600; }
+.mcal__g { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; } .mcal__g > span { height: 24px; font-size: 12px; font-weight: 600; color: var(--text-muted); text-align: center; } .mcal__g button { height: 40px; padding: 0; border: 0; border-radius: var(--radius); background: none; cursor: pointer; font-variant-numeric: tabular-nums; } .mcal__g button:hover { background: var(--neutral-hover); } .mcal__g .out { color: var(--text-muted); } .mcal__g .now { box-shadow: inset 0 0 0 1px var(--primary); } .mcal__g .in { background: var(--primary-tint); border-radius: 0; } .mcal__g .in.a { border-radius: 8px 0 0 8px; } .mcal__g .in.b { border-radius: 0 8px 8px 0; } .mcal__g .on { background: var(--primary); color: #fff; }
+.wk { position: relative; overflow: auto; max-height: max(480px, calc(100vh - var(--mkh, 0px) - 268px)); border-radius: 8px; --hr: 96px; } .wk:focus-visible { outline-offset: -2px; }
+.wk__in { display: grid; grid-template-columns: 72px repeat(var(--n), minmax(var(--cw, 120px), 1fr)); min-width: 100%; }
+.wk__c, .wk__h { position: sticky; top: 0; z-index: 6; background: var(--surface); border-bottom: 1px solid var(--border); } .wk__c { left: 0; z-index: 7; display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px 12px 12px; font-size: 12px; color: var(--text-2); }
+.wk__h { border-left: 1px solid var(--border); padding: 8px; min-width: 0; } .wk__d { display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; font-size: 12px; color: var(--text-2); } .wk__d b { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; font-size: 16px; font-weight: 600; color: var(--text); } .wk__h.is-today .wk__d { color: var(--primary-text); font-weight: 600; } .wk__h.is-today b { border-radius: 999px; background: var(--primary); color: #fff; }
+.wk__a { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.wk__t { position: sticky; left: 0; z-index: 4; background: var(--surface); } .wk__t span { position: absolute; right: 12px; transform: translateY(-50%); font-size: 12px; line-height: 16px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wk__col { position: relative; border-left: 1px solid var(--border); background: linear-gradient(var(--border) 1px, transparent 1px) 0 16px / 100% var(--hr), linear-gradient(var(--surface-dim) 1px, transparent 1px) 0 calc(16px + var(--hr) / 2) / 100% var(--hr); cursor: pointer; }
+.slot { position: absolute; left: 2px; right: 2px; height: calc(var(--hr) / 2); display: none; align-items: center; justify-content: center; gap: 4px; border: 1px dashed var(--primary); border-radius: 6px; background: var(--info-bg); color: var(--primary-text); font-size: 12px; font-weight: 600; pointer-events: none; } .slot svg { width: 16px; height: 16px; } @media (hover: hover) { .wk__col:hover .slot { display: flex; } }
+.ev { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 4px 8px; border: 0; border-left: 4px solid; border-radius: 6px; overflow: hidden; font-size: 12px; line-height: 16px; text-align: left; cursor: pointer; box-shadow: 0 0 0 1px var(--surface); } .ev > * { max-width: 100%; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ev b { font-weight: 600; } button.ev:hover { box-shadow: inset 0 0 0 1px currentColor; z-index: 2; } .ev:focus-visible { outline-offset: -2px; z-index: 3; } .ev svg { width: 16px; height: 16px; } .ev[aria-expanded="true"] { box-shadow: inset 0 0 0 2px currentColor; }
+.ev__l { display: flex; align-items: center; gap: 4px; } .ev__l > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .ev__l > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ev__l > b + span:not(.oc) { flex: 0 1000 auto; }
+.wk__a .ev, .mo .ev { position: static; width: 100%; height: 24px; flex-direction: row; align-items: center; gap: 4px; } .mo .ev > span:first-child:not(:last-child) { flex: none; } .mo .ev > b { flex: 0 1 auto; }
+.nowl { position: absolute; left: -5px; right: 0; height: 2px; margin-top: -1px; background: var(--danger-fill); z-index: 3; pointer-events: none; } .nowl::before { content: ""; position: absolute; left: 0; top: -4px; width: 10px; height: 10px; border-radius: 999px; background: var(--danger-fill); }
+.mo { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .mo__h { padding: 12px 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; text-align: center; color: var(--text-muted); }
+.mo__c { min-height: 128px; min-width: 0; padding: 4px; border-top: 1px solid var(--border); border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; } .mo__c:nth-child(7n + 1) { border-left: 0; } .mo__c.out { background: var(--page); }
+.mo__n { align-self: flex-end; min-width: 28px; height: 28px; padding: 0 4px; border: 0; border-radius: 999px; background: none; font-size: 14px; font-weight: 600; cursor: pointer; } .mo__n:hover { background: var(--neutral-hover); } .out .mo__n { color: var(--text-muted); font-weight: 400; } .is-today .mo__n { background: var(--primary); color: #fff; } .mo__more { align-self: flex-start; min-height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--primary-text); font-size: 12px; font-weight: 600; cursor: pointer; } .mo__more:hover { background: var(--neutral-hover); }
+.calnote { padding: 12px 16px; border-bottom: 1px solid var(--border); } .calnote .empty { padding: 0; }
+.evp { position: fixed; width: 320px; z-index: 50; display: flex; flex-direction: column; gap: 12px; } .evp h3 { font-size: 16px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; } .evp__h { display: flex; align-items: flex-start; gap: 8px; } .evp__h > div { flex: 1; min-width: 0; } .evp__h .iconbtn { margin: -4px -4px 0 0; }
+.evp:focus { outline: 0; } .evp ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; } .evp li { display: flex; align-items: flex-start; gap: 8px; } .evp li svg { color: var(--icon-2); } .evp li > span { min-width: 0; overflow-wrap: anywhere; } .evp__f { display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.fchips { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 2px; margin: -2px; } .fchip { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; } .fchip:hover { background: var(--neutral-hover); } .fchip i { width: 8px; height: 8px; border-radius: 999px; } .fchip[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-tint); color: var(--primary-text); }
+.dpop { width: 280px; top: calc(100% + 4px); right: 0; display: flex; flex-direction: column; gap: 16px; } .dpop .field { gap: 12px; } .dpop .t2 { display: block; }
+.skcal { padding: 16px; display: grid; grid-template-columns: 56px repeat(5, 1fr); gap: 16px; } .skcal span { height: 64px; border-radius: 6px; background: var(--sunken); } .skcal span:nth-child(-n + 6) { height: 24px; } .skcal span:nth-child(6n + 1) { height: 12px; }
+.ph-only { display: none; }
+.strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; } .dayb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 72px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; font-size: 12px; line-height: 16px; color: var(--text-2); } .dayb b { font-size: 16px; line-height: 20px; color: var(--text); font-weight: 600; } .dayb.is-today b { color: var(--primary-text); } .dayb[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); } .dayb[aria-pressed="true"], .dayb[aria-pressed="true"] b { color: #fff; }
+.dots { display: flex; justify-content: center; gap: 4px; height: 8px; } .dots i { width: 6px; height: 6px; border-radius: 999px; }
+.agd > h3 { padding: 12px 16px; background: var(--surface-dim); font-size: 14px; font-weight: 600; } .agd + .agd { border-top: 1px solid var(--border); } .agd.is-today > h3 { color: var(--primary-text); } .agd ul { list-style: none; margin: 0; padding: 0; } .agd li + li { border-top: 1px solid var(--border); } .agd > .t2 { padding: 16px; font-size: 14px; }
+.agr { display: grid; grid-template-columns: 72px 4px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; background: none; color: var(--text); text-align: left; } a.agr, button.agr { cursor: pointer; } a.agr:hover { text-decoration: none; } a.agr:active, button.agr:active { background: var(--surface-dim); } .agr__t { font-size: 12px; line-height: 16px; color: var(--text-2); font-variant-numeric: tabular-nums; } .agr__t b { display: block; font-size: 14px; line-height: 20px; color: var(--text); font-weight: 600; } .agr__b { align-self: stretch; border-radius: 999px; overflow: hidden; } .agr__m { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; overflow-wrap: anywhere; } .agr > svg { color: var(--icon-2); }
+.agadd { padding: 12px 16px; border-top: 1px solid var(--border); } .agadd .btn { width: 100%; }
+.sheet__head > div { flex: 1; min-width: 0; } .sheet__foot { justify-content: flex-end; } .sheet .select { min-width: 0; } .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.optl { font-weight: 400; color: var(--text-2); } .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; } .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.dayc input { position: absolute; opacity: 0; width: 1px; height: 1px; } .days { display: flex; flex-wrap: wrap; gap: 8px; } .dayc { position: relative; } .dayc span { display: inline-flex; align-items: center; justify-content: center; min-width: 52px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; } .dayc span:hover { background: var(--neutral-hover); } .dayc input:checked + span { background: var(--primary-tint); border-color: var(--primary); color: var(--primary-text); font-weight: 600; } .dayc input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lsearch { width: auto; margin: 0 0 4px; } .lnone { padding: 8px; }
+@media (max-width: 1023px) { .calbar__e:has(.seg) { flex: 1 0 auto; } .calbar__e .seg { margin-right: auto; } .wk__in { grid-template-columns: 64px repeat(var(--n), minmax(var(--cw, 104px), 1fr)); } }
+@media (max-width: 767px) {
+  .ph-only { display: block; } .strip.ph-only { display: grid; } .d-only { display: none !important; }
+  .calbar { flex-direction: column; align-items: stretch; } .dnav { order: 0; } .dnav .period { padding: 0 4px; font-size: 16px; } .dnav .pos { order: -1; margin-right: auto; min-width: 0; } .calbar__e .seg { flex: 1; } .calbar__e .seg .tab { flex: 1; justify-content: center; height: 32px; }
+  .fchips { margin-right: -16px; padding-right: 16px; max-width: calc(100vw - 16px); }
+  .mo__h { padding: 8px 0; } .mo__c { min-height: 56px; padding: 4px 0; align-items: center; cursor: pointer; } .mo__n { align-self: center; } .mo__c.is-sel { background: var(--primary-tint); } .mo .ev, .mo__more { display: none; }
+  .popover.evp { left: 16px !important; right: 16px; top: auto !important; bottom: 16px; width: auto; max-width: none; box-shadow: 0 0 0 100vmax var(--overlay); z-index: 62; } .evp .btn { flex: 1; } .evp .pos { flex: 1; }
+  .sheet__head, .sheet__body, .sheet__foot { padding: 16px; } .sheet__foot .btn, .dlg__foot .btn { flex: 1; }
+  .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 > :last-child:nth-child(3) { grid-column: 1 / -1; }
+}
+.k-appt { background: var(--primary-tint); color: var(--primary-text); border-color: var(--primary); } .k-work { background: var(--magenta-bg); color: var(--magenta); border-color: var(--magenta); } .k-drop { background: var(--teal-bg); color: var(--teal); border-color: var(--teal); } .k-open { background: var(--amber-bg); color: var(--amber-text); border-color: var(--warn-icon); } .k-busy { background: repeating-linear-gradient(135deg, var(--surface-dim) 0 6px, var(--sunken) 6px 12px); color: var(--text-2); border-color: var(--border-strong); }
+.ev .oc { display: inline-flex; flex: none; overflow: visible; height: 16px; } .ev .oc--ok { color: var(--success-text); } .ev .oc--no { color: var(--amber-text); } .ev__t { width: 100%; }
+.slots { display: flex; flex-direction: column; gap: 16px; } .slots .empty { padding: 8px 0; } .slots > div > .t2 { display: block; margin-bottom: 8px; } .wnote { display: flex; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--amber-text); } .wnote svg { width: 16px; height: 16px; color: var(--warn-icon); } .lgrp { padding: 8px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.agr .badge { margin-top: 0; }
+@media (max-width: 767px) { .days .dayc span { height: 40px; } }
+
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+/* one layout per range: one row from 1024px, two rows from 768px, the phone layout below */
+@media (min-width: 1024px) { .calbar { flex-wrap: nowrap; } .calbar__e { flex: none; flex-wrap: nowrap; } } .tzl { display: none; }
+@media (min-width: 1024px) and (max-width: 1199px) { .dnav > .t2 { display: none; } .tzl { display: block; } }
+@media (min-width: 768px) and (max-width: 1023px) { .dnav, .calbar__e.calbar__e { flex: 1 0 100%; } }
+@media (max-width: 767px) { .tzl { display: block; } }
+.wk__col .ev--tall > *, .wk__col .ev--tall .ev__l > span { white-space: normal; overflow-wrap: anywhere; } .wk__col .ev--tall .ev__l { align-items: flex-start; } .wk__col .ev--tall b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+
+@@body
+  <div class="calbar">
+    <div class="dnav">
+      <!-- ui-next: IconButton | variant="outline", size="base", chevrons, aria-label "Previous week" / "Next week" (day, month by the view) --><!-- action: moves one day, week or month; the view and the date are written to the address -->
+      <button class="iconbtn iconbtn--outline" type="button" data-step="-1"><i data-ic="chevL"></i></button><button class="iconbtn iconbtn--outline" type="button" data-step="1"><i data-ic="chev"></i></button>
+      <!-- ui-next: Button | variant="outline", size="base", "Today" --><!-- action: goes to today in the same view -->
+      <button class="btn" type="button" data-now>Today</button>
+      <!-- ui-next: none | needs a new component: DateNavigator (hp-design has it): the period as Text as="h2" in a ghost button with a chevron, which opens a Popover with a Calendar. Until then: Button variant="ghost" + Popover + Calendar -->
+      <!-- action: choosing a day goes to it, or to its week or month; live has only the text, without the calendar -->
+      <!-- phone: the period comes first and the buttons go to the right end -->
+      <span class="pos"><h2><button class="period" id="period" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="period-pop"><span aria-live="polite"></span><i data-ic="chevD"></i></button></h2><div class="popover" id="period-pop" role="dialog" aria-label="Go to date" style="top:calc(100% + 4px);left:0" hidden></div></span>
+      <!-- ui-next: Text | small, secondary --><!-- data: the institution's time zone --><!-- phone: hidden here, it stands under the calendar, also from 1024 to 1199px -->
+      <span class="t2 d-only">Pacific Time</span>
+    </div>
+    <div class="calbar__e">
+      <!-- ui-next: SegmentedTabs | Day, Week, Month; accessible label "Calendar view" --><!-- action: redraws the same date in that view; kept in the address --><!-- phone: takes the free width of the second row -->
+      <div class="seg" id="views" role="tablist" aria-label="Calendar view"><button class="tab" role="tab" type="button" data-tab="day">Day</button><button class="tab" role="tab" type="button" data-tab="week">Week</button><button class="tab" role="tab" type="button" data-tab="month">Month</button></div>
+      <!-- ui-next: Button | variant="outline", size="base", eye icon, "Display" --><!-- ui-next: Popover | three SwitchRows, each works at once -->
+      <!-- action: "Titles of busy times" is saved to the person's calendar sync settings at once; failed: the switch goes back, toast variant="destructive" "Couldn't change this. Try again." "All hours" and "Weekends" are remembered on this computer only -->
+      <!-- rule: all three are off at first. Off: 7 AM to 8 PM, Monday to Friday. The month always has weekends -->
+      <!-- phone: icon only; "All hours" and "Weekends" are hidden, the list always has every hour and weekend days that have something -->
+      <span class="pos"><button class="btn" type="button" id="disp-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="disp" aria-label="Display"><i data-ic="eye"></i><span class="d-only">Display</span></button><div class="popover dpop" id="disp" role="dialog" aria-label="Display" hidden>
+        <div class="srow" style="padding:0;border:0"><div class="srow__text"><b>Titles of busy times</b><span>Show event names from your connected calendar.</span></div><button class="sw" type="button" role="switch" id="sw-titles" aria-checked="false" aria-label="Titles of busy times"></button></div>
+        <div class="srow d-only" style="padding:0;border:0"><div class="srow__text"><b>All hours</b><span>Midnight to midnight, not 7 AM to 8 PM.</span></div><button class="sw" type="button" role="switch" id="sw-all" aria-checked="false" aria-label="All hours"></button></div>
+        <div class="srow d-only" style="padding:0;border:0"><div class="srow__text"><b>Weekends</b><span>Add Saturday and Sunday to the week.</span></div><button class="sw" type="button" role="switch" id="sw-we" aria-checked="false" aria-label="Weekends"></button></div>
+      </div></span>
+    </div>
+  </div>
+
+  <!-- ui-next: FilterChip | five: Appointments, Workshops, Drop-ins, Open sessions, Busy times; a dot in the kind's colour, so the row is also the colour key -->
+  <!-- action: shows or hides that kind at once; remembered on this computer --><!-- rule: all on at first -->
+  <!-- phone: one row that scrolls sideways -->
+  <div class="fchips" id="kinds" role="group" aria-label="Shown in the calendar"></div>
+
+  <!-- ui-next: ChipSelect | the seven days of the week, one chosen: weekday, date, number of events; only on a phone, only in the Day view --><!-- action: shows that day -->
+  <div class="strip ph-only" id="strip" role="group" aria-label="Day"></div>
+
+  <!-- state: "Loading"; also while another period loads. The bar above can still be used --><!-- ui-next: SkeletonLine | grey blocks in the shape of the calendar -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading your calendar"><div class="skcal" id="skcal"></div></section>
+  <!-- state: "Error loading" --><!-- ui-next: ErrorState | title "Couldn't load your calendar", message "Check your connection and try again.", onRetry: loads the period again -->
+  <!-- rule: when only the busy times fail, the calendar is shown with Alert tone="warning" above it: "Busy times from your connected calendar couldn't be loaded. Check it before you book." -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load your calendar</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card -->
+  <section class="card panel" id="calcard" aria-label="Calendar" data-hide="loading error-loading">
+    <!-- state: "Nothing this week" / "All kinds off"; the calendar stays under it, so a free time can be chosen -->
+    <!-- ui-next: EmptyState | "Nothing scheduled this week" (this day, this month); every chip off: "Everything is hidden. Turn a kind on above." -->
+    <div class="calnote d-only" id="calnote" hidden><div class="empty"><span></span></div></div>
+    <!-- ui-next: WeekSchedule | the Week view: days across, hours down; the day row and the hours stay in place while the rest scrolls --><!-- ui-next: DayCalendar | the Day view: the same with one day -->
+    <!-- ui-next: Calendar | the Month view: up to three events a day, more: two and "+2 more", which opens that day, like the day's number. If the library's Calendar can't hold events: needs a new component -->
+    <!-- rule: opens at 8 AM; a red line marks the current time in today's column and moves every minute -->
+    <!-- action: a block opens its details next to it. Pointing at an empty half hour shows "+ 1:00 PM"; pressing it opens New appointment with that date and time. Keyboard users have "Add appointment" in the TopBar -->
+    <!-- rule: people who can't take appointments (appointmentsEnabled off) don't get the "+" -->
+    <!-- phone: below 768px lists instead of the grid. Week: every day with its events in order, "Nothing scheduled" for an empty weekday. Day: the seven day buttons, then the list. Month: small days with up to three dots; choosing one shows its list under the month. Each row is at least 64px high: start and end, a colour line, title, place, outcome; a row with a page is a link to it, the others only show text. "Add appointment" under the chosen day opens the form for that day -->
+    <div id="cal"></div>
+  </section>
+
+  <!-- ui-next: Text | small, secondary: "Times are in Pacific Time" --><!-- state: below 768px and from 1024 to 1199px, where the bar above has no room for the time zone -->
+  <p class="t2 tzl" data-hide="loading error-loading">Times are in Pacific Time</p>
+
+  <!-- ui-next: Popover | the details of one event: title Text as="h3", kind, date and time, mode and place, outcome Badge, close IconButton -->
+  <!-- ui-next: AnchorButton | variant="outline", size="base": the link by kind (ITEMS) -->
+  <!-- phone: not used, the list row has it all -->
+  <div class="popover evp" id="evp" role="dialog" tabindex="-1" hidden></div>
+
+  <!-- ui-next: Sheet | title Text as="h2" "New appointment", the chosen date and time under it -->
+  <!-- state: after an empty time was pressed --><!-- action: X, Cancel, Esc or a click outside closes it; with something filled in it asks first: ConfirmDialog "Discard this appointment?" -->
+  <!-- phone: full screen, the two buttons share the width -->
+  <div class="sheet" id="bk" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="bk-h">
+    <div class="sheet__head"><div><h2 id="bk-h">New appointment</h2><p class="t2" id="bk-sub"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body" id="bk-b">
+      <!-- ui-next: Alert | tone="danger", title "Couldn't add the appointment", detail "Your entries are still here. Try again." Time taken meanwhile: detail "This time was just booked. Choose another one." --><!-- state: "Error saving" -->
+      <div class="alert alert--danger" id="bk-a" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't add the appointment.</b> Your entries are still here. Try again.</p></div></div>
+      <!-- ui-next: LabelValue | "Advisor": always the signed-in person, can't be changed here -->
+      <div class="field"><span class="lbl">Advisor</span><span>Dana Whitfield</span></div>
+      <!-- ui-next: Field + SelectField | label "Student", required, placeholder "Find a student", search by name or ID in the list; each choice: name and ID -->
+      <!-- rule: empty: "Choose a student." Nobody found: "No students match your search." -->
+      <div class="field" id="b-stu"><span class="lbl" id="b-stu-l">Student<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="b-stu-b" aria-labelledby="b-stu-l b-stu-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="b-stu-o"><span class="ph">Find a student</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="b-stu-o" aria-labelledby="b-stu-l" hidden></div></div></div>
+      <!-- ui-next: Field + SelectField | label "Service", required, placeholder "Choose a service"; each choice: name and length, search in the list -->
+      <!-- rule: empty: "Choose a service." Changing it empties the time, the location, the topics and the reason -->
+      <div class="field" id="b-svc"><span class="lbl" id="b-svc-l">Service<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="b-svc-b" aria-labelledby="b-svc-l b-svc-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="b-svc-o"><span class="ph">Choose a service</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="b-svc-o" aria-labelledby="b-svc-l" hidden></div></div></div>
+      <!-- ui-next: RadioGroupField | label "Time", required: free times of the next 14 days for this service, by day, drawn as ChipSelect; the last choice is "Another time" -->
+      <!-- state: before a service is chosen: EmptyState "Choose a service to see free times" --><!-- rule: the pressed time is chosen if it is free; otherwise "Another time" is chosen and filled with it. None free: "No free times in the next 14 days", and "Another time" stays. No time: "Choose a time." -->
+      <div class="field" id="b-time" role="radiogroup" aria-labelledby="b-time-l"><span class="lbl" id="b-time-l">Time<span class="req" aria-hidden="true">*</span></span><div id="b-slots" class="slots rows"></div></div>
+      <!-- ui-next: Field + DateField "Date", Field + TimePicker "Start time", both required --><!-- ui-next: InlineAlert | tone="status", amber: "This is outside your availability. Minimum notice, blocked times and conflicts are still checked." -->
+      <!-- state: "Another time" is chosen --><!-- rule: empty: "Enter a date." / "Enter a time." -->
+      <div id="b-custom" hidden><div class="g2"><div class="field" id="b-date"><label for="b-d">Date<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="date" id="b-d" aria-required="true" /></div></div><div class="field" id="b-at"><label for="b-t">Start time<span class="req" aria-hidden="true">*</span></label><div class="tf"><input type="time" id="b-t" step="300" aria-required="true" /></div></div></div>
+        <p class="wnote"><i data-ic="warn"></i><span>This is outside your availability. Minimum notice, blocked times and conflicts are still checked.</span></p></div>
+      <!-- state: after a service is chosen -->
+      <div id="b-more" class="stack" style="gap:24px" hidden>
+        <!-- ui-next: Field + SelectField | label "Location": groups "Free at this time" and "Other department locations"; the advisor's own room is chosen at first -->
+        <div class="field"><span class="lbl" id="b-loc-l">Location</span><div class="pos"><button class="select" type="button" id="b-loc-b" aria-labelledby="b-loc-l b-loc-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="b-loc-o"><span>Hartwell Hall 214 (your room)</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="b-loc-o" aria-labelledby="b-loc-l" hidden><p class="lgrp">Free at this time</p><button class="opt" type="button" role="option" aria-selected="true">Hartwell Hall 214 (your room)</button><button class="opt" type="button" role="option" aria-selected="false">Phone, 555-0142</button><button class="opt" type="button" role="option" aria-selected="false">Virtual, your video room</button><p class="lgrp">Other department locations</p><button class="opt" type="button" role="option" aria-selected="false">Hartwell Hall front desk</button><button class="opt" type="button" role="option" aria-selected="false">Learning Commons 204</button></div></div></div>
+        <!-- ui-next: CheckboxGroup | label "Topics", optional --><!-- data: the topics of the chosen service; hidden when it has none -->
+        <div class="field" role="group" aria-labelledby="b-top"><span class="lbl" id="b-top">Topics <span class="optl">(optional)</span></span><div class="g2" style="gap:12px 16px"><label class="crow"><input type="checkbox" /><span>Declare a major</span></label><label class="crow"><input type="checkbox" /><span>Plan next term</span></label><label class="crow"><input type="checkbox" /><span>Transfer credit</span></label><label class="crow"><input type="checkbox" /><span>Academic standing</span></label></div></div>
+        <!-- ui-next: Field + SelectField | label "Reason", optional, "No reason" at first --><!-- data: the reason codes set up for the service --><!-- rule: hidden when the service has none -->
+        <div class="field"><span class="lbl" id="b-rs-l">Reason <span class="optl">(optional)</span></span><div class="pos"><button class="select" type="button" id="b-rs-b" aria-labelledby="b-rs-l b-rs-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="b-rs-o"><span>No reason</span><i data-ic="chevD"></i></button><div class="listbox" role="listbox" id="b-rs-o" aria-labelledby="b-rs-l" hidden><button class="opt" type="button" role="option" aria-selected="true">No reason</button><button class="opt" type="button" role="option" aria-selected="false">Student asked for it</button><button class="opt" type="button" role="option" aria-selected="false">Follow-up</button><button class="opt" type="button" role="option" aria-selected="false">Referred by an instructor</button></div></div><p class="hint">For your department's records.</p></div>
+      </div>
+    </div>
+    <div class="sheet__foot">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the Sheet without saving -->
+      <button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary", "Add appointment"; while saving it is disabled and says "Adding…" -->
+      <!-- action: checks the fields; if one is wrong, shows the errors and moves to the first. Worked: the Sheet closes, the appointment stands in the calendar, toast variant="success" "Appointment added". Failed: the Sheet stays with the entries and shows the Alert -->
+      <!-- rule: always active; live keeps Save disabled without saying what is missing -->
+      <button class="btn btn--primary" type="button" id="b-save">Add appointment</button></div>
+  </div></div>
+  <!-- ui-next: ConfirmDialog | title "Discard this appointment?", text "What you entered will be lost.", buttons "Keep editing" and "Discard" (variant="danger") -->
+  <!-- state: closing the form after something was entered --><!-- action: "Discard" closes both and saves nothing -->
+  <div class="dlg" id="disc" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="disc-h"><h2 id="disc-h">Discard this appointment?</h2><p>What you entered will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="disc-y">Discard</button></div></div></div>
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
+  SM_ICONS.room = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"; SM_ICONS.video = "M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"; SM_ICONS.phone = "M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99z";
+  // days are counted from Monday, December 7, 2026; "now" is Wednesday, December 9, 10:40 AM
+  var TODAY = 2, NOW = 640, DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], MODE = { i: ["In person", "room"], p: ["Phone", "phone"], v: ["Virtual", "video"] };
+  function D(o) { return new Date(2026, 11, 7 + o); } function off(d) { return Math.round((d - D(0)) / 864e5); } function wd(o) { return (o % 7 + 7) % 7; } function fmt(o, f) { return D(o).toLocaleDateString("en-US", f); }
+  function md(o) { return fmt(o, { month: "short", day: "numeric" }); } function dl(o) { return DOW[wd(o)] + ", " + md(o); } function dy(o) { return dl(o) + ", " + D(o).getFullYear(); }
+  function hm(m) { var h = Math.floor(m / 60), n = m % 60; return (h % 12 || 12) + ":" + ("0" + n).slice(-2) + (h % 24 < 12 ? " AM" : " PM"); } function tr(a, b) { var x = hm(a), y = hm(b); return (x.slice(-2) === y.slice(-2) ? x.slice(0, -3) : x) + " – " + y; }
+  function mob() { return matchMedia("(max-width: 767px)").matches; }
+  function lanes(list) { list = list.slice().sort(function (x, y) { return x.s - y.s || y.e - x.e; }); var g = [], end = -1; function flush() { var n = 1 + Math.max.apply(null, g.map(function (w) { return w.l; })); g.forEach(function (w) { w.n = n; }); g = []; } list.forEach(function (w) { if (w.s >= end) { if (g.length) flush(); end = -1; } var used = g.filter(function (x) { return x.e > w.s; }).map(function (x) { return x.l; }); w.l = 0; while (used.indexOf(w.l) > -1) w.l++; g.push(w); end = Math.max(end, w.e); }); if (g.length) flush(); return list; }
+  // month calendar in a popover
+  function mcal(host, a, b, pick) { var v = D(a), y = v.getFullYear(), m = v.getMonth(); function dr() { var f = off(new Date(y, m, 1)), s = f - wd(f), h = ""; for (var i = 0; i < 42; i++) { var x = s + i, d = D(x); if (i % 7 === 0 && i > 27 && d.getMonth() !== m) break; h += '<button type="button" data-md="' + x + '" aria-label="' + dy(x) + '" class="' + (d.getMonth() !== m ? "out " : "") + (x === TODAY ? "now " : "") + (a === b ? (x === a ? "on" : "") : x >= a && x <= b ? "in" + (x === a ? " a" : "") + (x === b ? " b" : "") : "") + '">' + d.getDate() + "</button>"; }
+      host.innerHTML = '<div class="mcal"><div class="mcal__h"><button class="iconbtn" type="button" data-mm="-1" aria-label="Previous month">' + ic("chevL") + "</button><b>" + new Date(y, m, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }) + '</b><button class="iconbtn" type="button" data-mm="1" aria-label="Next month">' + ic("chev") + '</button></div><div class="mcal__g">' + ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(function (x) { return "<span>" + x + "</span>"; }).join("") + h + "</div></div>"; }
+    host.onclick = function (e) { var t; if ((t = e.target.closest("[data-mm]"))) { e.stopPropagation(); var n = new Date(y, m + +t.getAttribute("data-mm"), 1); y = n.getFullYear(); m = n.getMonth(); dr(); } else if ((t = e.target.closest("[data-md]"))) { e.stopPropagation(); SM.closeFloat(); pick(+t.getAttribute("data-md")); } }; dr(); }
+  // the calendar: week, day and month on a computer; lists on a phone. o: { get(day), blk, cls, aria, row, mini, dot, none, slot(day, minute), slotText, addText, show(ev, el) }
+  function Cal(o) {
+    var C = { view: "week", cur: TODAY, weekends: false, all: false, reg: [] };
+    function mon() { return C.cur - wd(C.cur); } function mstart() { var d = D(C.cur); return off(new Date(d.getFullYear(), d.getMonth(), 1)); } function mend() { var d = D(C.cur); return off(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
+    C.range = function () { return C.view === "day" ? [C.cur, C.cur] : C.view === "week" ? [mon(), mon() + 6] : [mstart(), mend()]; };
+    C.label = function () { if (C.view === "day") return dy(C.cur); if (C.view === "month") return fmt(C.cur, { month: "long", year: "numeric" }); var a = mon(), b = a + 6, x = D(a), y = D(b); return md(a) + (x.getFullYear() !== y.getFullYear() ? ", " + x.getFullYear() : "") + " – " + (x.getMonth() === y.getMonth() ? y.getDate() : md(b)) + ", " + y.getFullYear(); };
+    function get(d) { return o.get(d).map(function (e) { e.d = d; e.i = C.reg.push(e) - 1; return e; }).sort(function (a, b) { return (b.all ? 1 : 0) - (a.all ? 1 : 0) || a.s - b.s; }); }
+    function btn(e, style, inner) { return '<button type="button" class="ev ' + o.cls(e) + '" data-ev="' + e.i + '" aria-haspopup="dialog" aria-label="' + esc(o.aria(e)) + '"' + (style ? ' style="' + style + '"' : "") + ">" + inner + "</button>"; }
+    function grid(days, E) {
+      var a0 = C.all ? 0 : 420, a1 = C.all ? 1440 : 1200, H = "", B = "", px = function (m) { return "calc(16px + " + (m - a0) / 60 + " * var(--hr))"; }, tall = "calc(20px + " + (a1 - a0) / 60 + " * var(--hr))", hrs = "", n = Math.max.apply(null, days.map(function (d) { return Math.max.apply(null, [1].concat(lanes(E[d].filter(function (e) { return !e.all; })).map(function (e) { return e.n; }))); }));
+      for (var h = a0; h <= a1; h += 60) hrs += '<span style="top:' + px(h) + '">' + (h === 1440 ? "" : ((h / 60) % 12 || 12) + (h < 720 ? " AM" : " PM")) + "</span>";
+      days.forEach(function (d) { var A = E[d].filter(function (e) { return e.all; }), t = d === TODAY;
+        H += '<div class="wk__h' + (t ? " is-today" : "") + '"><h3 class="wk__d">' + DOW[wd(d)] + " <b>" + D(d).getDate() + "</b>" + (t ? '<span class="vh">, today</span>' : "") + "</h3>" + (A.length ? '<div class="wk__a">' + A.map(function (e) { return btn(e, "", "<b>" + esc(o.name(e)) + "</b><span>All day</span>"); }).join("") + "</div>" : "") + "</div>";
+        B += '<div class="wk__col" data-col="' + d + '" style="height:' + tall + '"><span class="slot">' + ic("plus") + "<span></span></span>" + (t ? '<i class="nowl" style="top:' + px(NOW) + '"></i>' : "") + lanes(E[d].filter(function (e) { return !e.all && e.e > a0 && e.s < a1; })).map(function (e) { var s = Math.max(e.s, a0), z = Math.min(e.e, a1); return btn(e, "top:" + px(s) + ";height:calc(" + (z - s) / 60 + " * var(--hr));left:calc(" + 100 * e.l / e.n + "% + 3px);width:calc(" + 100 / e.n + "% - 5px)", o.blk(e)); }).join("") + "</div>"; });
+      return '<div class="wk" tabindex="0" role="region" aria-label="' + esc(C.label()) + '"><div class="wk__in" style="--n:' + days.length + ";--cw:" + (days.length > 1 ? Math.max(108, n * (innerWidth < 1024 ? 64 : 84)) : 200) + 'px"><div class="wk__c"></div>' + H + '<div class="wk__t">' + hrs + "</div>" + B + "</div></div>";
+    }
+    function month(E) { var s = mstart(); s -= wd(s); var h = DOW.map(function (x) { return '<div class="mo__h"><span class="d-only">' + x + '</span><span class="ph-only" aria-hidden="true">' + x[0] + "</span></div>"; }).join("");
+      for (var d = s; d <= mend() || wd(d); d++) { var L = E[d], m = D(d).getMonth() === D(C.cur).getMonth(), k = L.length > 3 ? 2 : 3; h += '<div class="mo__c' + (m ? "" : " out") + (d === TODAY ? " is-today" : "") + (d === C.cur ? " is-sel" : "") + '" data-cell="' + d + '"><button class="mo__n" type="button" data-dayn="' + d + '" aria-label="' + dl(d) + ", " + L.length + ' in the calendar">' + D(d).getDate() + '</button><span class="dots ph-only" style="display:' + (mob() ? "flex" : "none") + '">' + L.slice(0, 3).map(function (e) { return '<i style="background:' + o.dot(e) + '"></i>'; }).join("") + "</span>" + L.slice(0, k).map(function (e) { return btn(e, "", o.mini(e)); }).join("") + (L.length > k ? '<button class="mo__more" type="button" data-dayn="' + d + '">+' + (L.length - k) + " more</button>" : "") + "</div>"; }
+      return '<div class="mo">' + h + "</div>"; }
+    function list(d, L, add) { return '<section class="agd' + (d === TODAY ? " is-today" : "") + '"><h3>' + dl(d) + (d === TODAY ? " · Today" : "") + "</h3>" + (L.length ? "<ul>" + L.map(function (e) { return "<li>" + o.row(e) + "</li>"; }).join("") + "</ul>" : '<p class="t2">' + o.none + "</p>") + (add ? '<div class="agadd"><button class="btn" type="button" data-addon="' + d + '">' + ic("plus") + o.addText + "</button></div>" : "") + "</section>"; }
+    C.draw = function (box) {
+      C.reg = []; var r = C.range(), E = {}, a = C.view === "month" ? r[0] - wd(r[0]) : r[0], b = C.view === "month" ? r[1] + 6 - wd(r[1]) : r[1]; for (var d = a; d <= b; d++) E[d] = get(d); C.count = 0; for (d = r[0]; d <= r[1]; d++) C.count += E[d].length;
+      var days = []; for (d = r[0]; d <= r[1]; d++) if (C.view === "day" || C.weekends || wd(d) < 5) days.push(d);
+      var old = $(".wk", box), keep = old && [old.scrollTop, old.scrollLeft], ph = "";
+      if (C.view === "week") for (d = a; d <= b; d++) { if (wd(d) < 5 || E[d].length) ph += list(d, E[d]); } else ph = list(C.cur, E[C.cur], true);
+      box.innerHTML = (C.view === "month" ? '<div>' + month(E) + "</div>" : '<div class="d-only">' + grid(days, E) + "</div>") + '<div class="ph-only" style="' + (C.view === "month" ? "border-top:1px solid var(--border)" : "") + '">' + ph + "</div>";
+      var w = $(".wk", box); if (w) { var hp = 96; w.scrollTop = keep ? keep[0] : (C.all ? 8 : 0.75) * hp; w.scrollLeft = keep ? keep[1] : 0; if (!keep && !C.all) w.scrollTop = 72; }
+      $("#period span").textContent = C.label(); $("#strip").hidden = C.view !== "day";
+      var m0 = mon(); $("#strip").innerHTML = DOW.map(function (n, i) { var x = m0 + i, L = x === C.cur ? E[x] : o.get(x); return '<button class="dayb' + (x === TODAY ? " is-today" : "") + '" type="button" data-dayn="' + x + '" aria-pressed="' + (x === C.cur) + '" aria-label="' + dl(x) + ", " + L.length + ' in the calendar"><span>' + n + "</span><b>" + D(x).getDate() + "</b><span>" + (L.length || "–") + "</span></button>"; }).join("");
+      $$("#views [data-tab]").forEach(function (t) { t.setAttribute("aria-selected", String(t.getAttribute("data-tab") === C.view)); });
+      mcal($("#period-pop"), C.view === "month" ? C.cur : r[0], C.view === "month" ? C.cur : r[1], function (x) { C.cur = x; C.change(); });
+      $$("[data-step]").forEach(function (s) { s.setAttribute("aria-label", (s.getAttribute("data-step") < 0 ? "Previous " : "Next ") + C.view); });
+    };
+    C.step = function (n) { if (C.view === "month") { var d = D(C.cur); C.cur = off(new Date(d.getFullYear(), d.getMonth() + n, 1)); if (D(C.cur).getMonth() === D(TODAY).getMonth()) C.cur = TODAY; } else C.cur += n * (C.view === "week" ? 7 : 1); };
+    function where() { var w = $(".wk"); return [scrollY, w ? Math.round(w.scrollTop) + "," + Math.round(w.scrollLeft) : 0].join(); }
+    // the details popover stands next to its block, inside the screen; on a phone it is at the bottom
+    C.pop = function (e, el, html) { C.popAt = where(); var p = $("#evp"); p.innerHTML = html; p.hidden = false; p.setAttribute("aria-label", o.aria(e)); $$(".ev[aria-expanded]").forEach(function (x) { x.removeAttribute("aria-expanded"); }); if (el && !mob()) { el.setAttribute("aria-expanded", "true"); var r = el.getBoundingClientRect(), w = 320, h = p.offsetHeight, W = innerWidth, x = r.right + 8 + w < W - 8 ? r.right + 8 : r.left - w - 8 > 8 ? r.left - w - 8 : Math.max(8, Math.min(r.left + 24, W - w - 24)); p.style.left = x + "px"; p.style.top = Math.max(($(".mk").offsetHeight || 0) + 72, Math.min(r.top, innerHeight - h - 16)) + "px"; } p.focus({ preventScroll: true }); };
+    document.addEventListener("click", function (ev) {
+      var t = ev.target, b; if (t.closest(".popover, .sheet, .dlg")) return;
+      if ((b = t.closest("[data-ev]")) && !(mob() && b.closest(".mo"))) { var e = C.reg[+b.getAttribute("data-ev")]; o.show(e, b.classList.contains("ev") ? b : null); return; }
+      $$(".ev[aria-expanded]").forEach(function (x) { x.removeAttribute("aria-expanded"); });
+      if ((b = t.closest("[data-step]"))) { C.step(+b.getAttribute("data-step")); C.change(); }
+      else if (t.closest("[data-now]")) { C.cur = TODAY; C.change(); }
+      else if (mob() && (b = t.closest("[data-cell]"))) { C.cur = +b.getAttribute("data-cell"); C.change(); }
+      else if ((b = t.closest("[data-dayn]"))) { C.cur = +b.getAttribute("data-dayn"); C.view = "day"; C.change(); }
+      else if ((b = t.closest("[data-addon]"))) o.slot(+b.getAttribute("data-addon"), null);
+      else if ((b = t.closest("[data-col]"))) o.slot(+b.getAttribute("data-col"), at(b, ev));
+    });
+    function at(col, ev) { var y = ev.clientY - col.getBoundingClientRect().top - 16, a0 = C.all ? 0 : 420; return Math.max(a0, Math.min((C.all ? 1410 : 1170), a0 + Math.floor(y / 48) * 30)); }
+    document.addEventListener("mousemove", function (ev) { var c = ev.target.closest && ev.target.closest("[data-col]"); if (!c) return; var s = $(".slot", c), on = !ev.target.closest(".ev"); s.style.visibility = on ? "" : "hidden"; if (on) { var m = at(c, ev), a0 = C.all ? 0 : 420; s.style.top = 16 + (m - a0) * 1.6 + "px"; $("span", s).textContent = hm(m); } });
+    document.addEventListener("scroll", function (ev) { var p = $("#evp"); if (!p.hidden && !mob() && !p.contains(ev.target) && where() !== C.popAt) p.hidden = true; }, true);
+    document.addEventListener("tab", function (ev) { if (ev.target.closest("#views")) { C.view = ev.detail; C.change(); } });
+    addEventListener("resize", function () { if (C.box && !$("#calcard").hidden) C.draw(C.box); });
+    return C;
+  }
+  function ferr(id, msg) { var f = document.getElementById(id), e = $(":scope > .err", f); if (e) e.remove(); $$(".tf, .select", f).forEach(function (x) { if (!x.closest(".rows")) x.classList.toggle("is-invalid", !!msg); }); if (msg) f.insertAdjacentHTML("beforeend", '<p class="err" role="alert">' + ic("err") + "<span>" + msg + "</span></p>"); return msg ? f : null; }
+  function tgo(bad) { bad = bad.filter(Boolean); if (bad.length) { bad[0].scrollIntoView({ block: "center" }); var x = $("input, .select", bad[0]); if (x) x.focus({ preventScroll: true }); } return !bad.length; }
+  // kinds: name in the chips, one of them, dot colour, link text, link
+  var K = { appt: ["Appointments", "Appointment", "var(--primary)", "Open appointment", "sch-appointment.html"], work: ["Workshops", "Workshop", "var(--magenta)", "Open workshops", "sch-workshops.html"], drop: ["Drop-ins", "Drop-in", "var(--teal)"], open: ["Open sessions", "Open session", "var(--warn-icon)", "Open session", "sch-open.html"], busy: ["Busy times", "Busy time", "var(--border-strong)"] };
+  var R = "Hartwell Hall 214", V = "Your video room", P = "555-0142", LC = "Learning Commons 204";
+  // weekday: [kind, start, minutes, title, mode, place, outcome]
+  var W = [
+    [["busy", 480, 30, "Advising team stand-up"], ["appt", 540, 30, "Education Plan", "i", R, "ok"], ["appt", 600, 60, "Change of Major", "v", V, "ok"], ["busy", 720, 60, "Lunch with the transfer team"], ["appt", 840, 30, "Probation", "i", R, "no"], ["open", 900, 90, "Study hall", "i", "Group, 40 places"]],
+    [["busy", 480, 30, "Advising team stand-up"], ["work", 600, 90, "Choosing a major", "i", "Group, 25 places", "ok"], ["appt", 780, 30, "Education Plan", "p", P, "ok"], ["appt", 840, 60, "Change of Major", "i", R, "ok"], ["busy", 930, 60, "Curriculum committee"]],
+    [["busy", 480, 30, "Advising team stand-up"], ["appt", 540, 30, "Outreach", "p", P, "ok"], ["drop", 585, 15, "Quick Question", "i", R, "ok"], ["drop", 600, 15, "Quick Question", "i", R, "ok"], ["drop", 615, 15, "Registration Help", "i", R, "no"], ["appt", 660, 30, "Education Plan", "i", R], ["busy", 720, 60, "Doctor"], ["appt", 780, 60, "Change of Major", "v", V], ["appt", 870, 30, "Probation", "i", R], ["drop", 930, 15, "Quick Question", "i", R]],
+    [["busy", 480, 30, "Advising team stand-up"], ["appt", 570, 30, "Education Plan", "i", R], ["work", 660, 60, "Spring registration help", "v", "Group, 60 places"], ["busy", 690, 60, "Call with admissions"], ["appt", 840, 30, "Education Plan", "p", P], ["appt", 870, 30, "Outreach", "p", P]],
+    [["busy", 480, 30, "Advising team stand-up"], ["appt", 540, 60, "Change of Major", "i", R], ["appt", 630, 30, "Education Plan", "v", V], ["open", 780, 120, "Transfer drop-by", "i", "Group, 30 places"]],
+    [["work", 600, 120, "Family weekend: meet an advisor", "i", "Group, 80 places"]], []];
+  var on, titles, added, dirty, startAt, chosen;
+  function make(a) { return { k: a[0], s: a[1], e: a[1] + a[2], t: a[3], m: a[4], w: a[5], o: a[6] }; }
+  function events(d) {
+    if (SM.state === "empty") return []; var w = wd(d), n = Math.floor(d / 7), L = [];
+    if (d >= 17 && d <= 25 && w < 5) L = [{ k: "busy", all: true, s: 0, e: 1440, t: "Winter break" }]; else L = W[w].filter(function (_, i) { return n === 0 || (n > -14 && n < 14 && (w < 5 ? (i * 2 + n * 3 + w + 99) % 4 !== 0 : false)); }).map(make);
+    if (SM.state === "many" && w < 5 && n === 0) { L = L.concat([["appt", 540, 60, "Degree audit review for double majors and interdisciplinary programs", "i", "Center for First-Year Advising and Transfer Support, room 118"], ["drop", 600, 15, "Quick Question", "i", R], ["work", 630, 60, "Study abroad and credit transfer", "i", "Group, 45 places"], ["appt", 720, 30, "Education Plan", "v", V], ["appt", 780, 30, "Outreach", "p", P], ["drop", 810, 15, "Registration Help", "i", R], ["appt", 960, 60, "Education Plan", "i", R], ["busy", 1020, 60, "Faculty senate"]].map(make)); if (w === 3) L.push({ k: "busy", all: true, s: 0, e: 1440, t: "Advising conference" }); }
+    L.forEach(function (e) { if (e.k === "busy") e.o = ""; else if (d > TODAY || (d === TODAY && e.e > NOW)) e.o = ""; else if (!e.o) e.o = "ok"; });
+    return L.concat(added.filter(function (e) { return e.d0 === d; })).filter(function (e) { return on[e.k]; });
+  }
+  function name(e) { return e.k === "busy" && !titles ? "Busy" : e.t; } function when(e) { return e.all ? "All day" : tr(e.s, e.e); }
+  function outc(e) { return e.o ? '<span class="oc oc--' + e.o + '" title="' + (e.o === "ok" ? "Completed" : "No show") + '">' + ic(e.o === "ok" ? "ok" : "warn") + "</span>" : ""; } function badge(e) { return e.o ? '<span class="badge ' + (e.o === "ok" ? 'b-success">Completed' : 'b-amber">No show') + "</span>" : ""; }
+  var C = Cal({ get: events, name: name, none: "Nothing scheduled", slotText: "", addText: "Add appointment", cls: function (e) { return "k-" + e.k + (e.e - e.s >= (e.n > 1 ? 90 : 60) ? " ev--tall" : ""); }, dot: function (e) { return K[e.k][2]; },
+    aria: function (e) { return [K[e.k][1], name(e) === "Busy" ? "" : name(e), dl(e.d), when(e), e.m ? MODE[e.m][0] : "", e.w || "", e.o === "ok" ? "Completed" : e.o ? "No show" : ""].filter(Boolean).join(", "); },
+    blk: function (e) { var l = e.e - e.s, h = hm(e.s).replace(/ .M/, ""); if (l < 30) return '<span class="ev__l ev__t"><b>' + esc(name(e)) + "</b><span>" + h + "</span>" + outc(e) + "</span>"; return '<span class="ev__l ev__t"><b>' + esc(name(e)) + "</b>" + outc(e) + "</span><span>" + when(e) + "</span>" + (l >= 60 && e.w ? '<span class="ev__l">' + ic(MODE[e.m][1]) + "<span>" + esc(e.w) + "</span></span>" : ""); },
+    mini: function (e) { return (e.all ? "" : "<span>" + hm(e.s).replace(":00", "") + "</span>") + "<b>" + esc(name(e)) + "</b>"; },
+    row: function (e) { var l = K[e.k][4], g = l ? "a" : "div"; return "<" + g + ' class="agr"' + (l ? ' href="' + l + '"' : "") + '><span class="agr__t">' + (e.all ? "<b>All day</b>" : "<b>" + hm(e.s) + "</b>" + hm(e.e)) + '</span><span class="agr__b" style="background:' + K[e.k][2] + '"></span><span class="agr__m"><span class="t1">' + esc(name(e)) + '</span><span class="t2">' + (e.k === "busy" ? (titles ? "Busy" : "From your connected calendar") : K[e.k][1] + " · " + esc(e.w)) + "</span>" + badge(e) + "</span>" + (l ? ic("chev") : "") + "</" + g + ">"; },
+    slot: function (d, m) { book(d, m); },
+    show: function (e, el) { var k = K[e.k]; C.pop(e, el, '<div class="evp__h"><div><h3>' + esc(name(e)) + '</h3><span class="t2">' + (e.k === "busy" ? "From your connected calendar" : k[1]) + '</span></div><button class="iconbtn" type="button" data-popx aria-label="Close">' + ic("x") + "</button></div><ul><li>" + ic("clock") + "<span>" + dl(e.d) + "<br>" + when(e) + "</span></li>" + (e.m ? "<li>" + ic(MODE[e.m][1]) + "<span>" + MODE[e.m][0] + "<br><span class=\"t2\">" + esc(e.w) + "</span></span></li>" : "") + "</ul>" + (e.o ? "<div>" + badge(e) + "</div>" : "") + (k[4] ? '<div class="evp__f"><a class="btn" href="' + k[4] + '">' + k[3] + "</a></div>" : "")); } });
+  C.box = $("#cal");
+  C.change = function () { SM.closeFloat(); draw(); };
+  function draw() { chips(); if (/loading/.test(SM.state)) { $("#period span").textContent = C.label(); $("#strip").hidden = true; $$("#views [data-tab]").forEach(function (t) { t.setAttribute("aria-selected", String(t.getAttribute("data-tab") === C.view)); }); return; } C.draw(C.box); var none = !Object.keys(on).some(function (k) { return on[k]; }); $("#calnote").hidden = C.count > 0; $("#calnote").classList.toggle("d-only", !none); $$("#cal .agd").forEach(function (x) { x.hidden = none; }); $("#calnote span").textContent = none ? "Everything is hidden. Turn a kind on above." : "Nothing scheduled this " + C.view; }
+  function chips() { $("#kinds").innerHTML = Object.keys(K).map(function (k) { return '<button class="fchip" type="button" data-kind="' + k + '" aria-pressed="' + !!on[k] + '"><i style="background:' + K[k][2] + '"></i>' + K[k][0] + "</button>"; }).join(""); }
+  // ---- New appointment
+  var B0 = $("#bk-b").innerHTML, STU = [["Maya Ortiz", "ST20418"], ["Devon Clarke", "ST20533"], ["Aisha Rahman", "ST20671"], ["Lukas Brandvold", "ST20702"], ["Alexandria Montgomery-Castellanos", "ST21402"]], SV = [["Change of Major", 60], ["Education Plan", 30], ["Outreach", 30], ["Probation", 30]];
+  function opts(id, L, ph) { $("#" + id).innerHTML = '<div class="search lsearch">' + ic("search") + '<input type="search" placeholder="' + ph + '" aria-label="' + ph + '" /></div>' + L.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="false" data-label="' + esc(x[2]) + '">' + x[3] + "</button>"; }).join("") + '<p class="t2 lnone" hidden>' + (id === "b-stu-o" ? "No students match your search" : "No services match your search") + "</p>"; }
+  function book(d, m) {
+    startAt = [d, m]; dirty = false; chosen = null; $("#bk-b").innerHTML = B0; SM.icons($("#bk-b")); $("#bk-sub").textContent = dy(d) + (m == null ? "" : ", " + hm(m));
+    opts("b-stu-o", STU.map(function (s) { return [0, 0, s[0], '<span class="two"><span>' + esc(s[0]) + '</span><span class="t2">' + s[1] + "</span></span>"]; }), "Name or ID"); opts("b-svc-o", SV.map(function (s) { return [0, 0, s[0] + ", " + s[1] + " min", "<span>" + s[0] + '</span><span class="t2" style="margin-left:auto">' + s[1] + " min</span>"]; }), "Search services");
+    slots(); SM.open("bk"); $("#bk-b").scrollTop = 0; document.activeElement.blur && document.activeElement.blur();
+  }
+  function iso(d) { var x = D(d); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
+  function slots() {
+    var h = $("#b-slots"); $("#b-more").hidden = !chosen; if (!chosen) { h.innerHTML = '<div class="empty"><span>Choose a service to see free times</span></div>'; $("#b-custom").hidden = true; return; }
+    var d0 = Math.max(startAt[0], TODAY), days = [], f = [570, 600, 630, 780, 810, 840]; for (var d = d0; days.length < 3; d++) if (wd(d) < 5) days.push(d); var hit = false;
+    h.innerHTML = days.map(function (x, i) { return '<div><span class="t2">' + dl(x) + '</span><div class="days">' + f.filter(function (_, j) { return (j + i) % 3 !== 1; }).filter(function (m) { return x > TODAY || m > NOW; }).map(function (m) { var c = x === startAt[0] && m === startAt[1]; hit = hit || c; return '<label class="dayc"><input type="radio" name="b-s" value="' + x + "," + m + '"' + (c ? " checked" : "") + " /><span>" + hm(m) + "</span></label>"; }).join("") + "</div></div>"; }).join("") + '<label class="crow"><input type="radio" name="b-s" value="x"' + (!hit && startAt[1] != null ? " checked" : "") + " /><span>Another time</span></label>";
+    $("#b-d").value = iso(startAt[0]); $("#b-t").value = startAt[1] == null ? "" : ("0" + Math.floor(startAt[1] / 60)).slice(-2) + ":" + ("0" + startAt[1] % 60).slice(-2); $("#b-custom").hidden = hit || startAt[1] == null;
+  }
+  function pick(id, i) { var o = $$("#" + id + " .opt")[i]; $$("#" + id + " .opt").forEach(function (x) { x.setAttribute("aria-selected", String(x === o)); }); var s = $('[aria-controls="' + id + '"] > span'); s.textContent = o.getAttribute("data-label"); s.classList.remove("ph"); if (id === "b-svc-o") { chosen = SV[i]; slots(); } }
+  function saveB() {
+    var r = $('[name="b-s"]:checked'), x = r && r.value === "x", stu = $("#b-stu-b > span").classList.contains("ph");
+    if (!tgo([ferr("b-stu", stu ? "Choose a student." : ""), ferr("b-svc", chosen ? "" : "Choose a service."), ferr("b-time", chosen && !r ? "Choose a time." : ""), ferr("b-date", x && !$("#b-d").value ? "Enter a date." : ""), ferr("b-at", x && !$("#b-t").value ? "Enter a time." : "")])) return;
+    if (SM.state === "error-saving") { $("#bk-a").hidden = false; $("#bk-b").scrollTop = 0; return; }
+    var d, m; if (x) { var p = $("#b-d").value.split("-"), q = $("#b-t").value.split(":"); d = off(new Date(+p[0], p[1] - 1, +p[2])); m = +q[0] * 60 + +q[1]; } else { p = r.value.split(","); d = +p[0]; m = +p[1]; }
+    var L = $("#b-loc-b > span").textContent, mode = /^Phone/.test(L) ? "p" : /^Virtual/.test(L) ? "v" : "i"; added.push({ k: "appt", s: m, e: m + chosen[1], t: chosen[0], m: mode, w: mode === "p" ? P : mode === "v" ? V : L.replace(" (your room)", ""), o: "", d0: d }); dirty = false; SM.close("bk"); C.cur = d; draw(); SM.toast("Appointment added");
+  }
+  document.addEventListener("pick", function (e) { if (!e.target.closest("#bk")) return; dirty = true; var id = e.target.id; if (id === "b-svc-o") { pick(id, $$("#b-svc-o .opt").indexOf(e.detail)); ferr("b-svc", ""); ferr("b-time", ""); } if (id === "b-stu-o") ferr("b-stu", ""); });
+  document.addEventListener("input", function (e) { var l = e.target.closest(".listbox"); if (l && e.target.type === "search") { var q = e.target.value.trim().toLowerCase(), n = 0; $$(".opt", l).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(q) < 0; if (!o.hidden) n++; }); $(".lnone", l).hidden = n > 0; } else if (e.target.closest("#bk")) dirty = true; });
+  document.addEventListener("change", function (e) { if (e.target.name === "b-s") { $("#b-custom").hidden = e.target.value !== "x"; ferr("b-time", ""); } });
+  document.addEventListener("click", function (e) { if (e.target.closest("#bk [data-close]") && dirty) { e.stopPropagation(); SM.open("disc"); } }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dirty && !$("#bk").hidden && $("#disc").hidden && !$$("#bk .listbox").some(function (l) { return !l.hidden; })) { e.stopPropagation(); SM.open("disc"); } }, true);
+  $("#disc-y").addEventListener("click", function () { dirty = false; SM.close("disc"); SM.close("bk"); }); $("#b-save").addEventListener("click", saveB);
+  document.addEventListener("click", function (e) { var b; if (e.target.closest("[data-popx]")) { SM.closeFloat(); $$(".ev[aria-expanded]").forEach(function (x) { x.removeAttribute("aria-expanded"); x.focus(); }); } if ((b = e.target.closest("[data-kind]"))) { var k = b.getAttribute("data-kind"); on[k] = !on[k]; draw(); $('[data-kind="' + k + '"]').focus(); } });
+  $("#disp").addEventListener("sw", function () { titles = $("#sw-titles").getAttribute("aria-checked") === "true"; C.all = $("#sw-all").getAttribute("aria-checked") === "true"; C.weekends = $("#sw-we").getAttribute("aria-checked") === "true"; C.box.innerHTML = ""; draw(); });
+  $("#skcal").innerHTML = Array(37).join("<span></span>");
+  SM.onState(function (k) { $("#al-1").checked = true; $("#al-2").checked = false;
+    on = {}; Object.keys(K).forEach(function (x) { on[x] = k !== "hidden"; }); added = []; dirty = false; titles = k === "all-hours" || k === "many"; C.all = C.weekends = k === "all-hours"; C.view = k === "day" ? "day" : k === "month" ? "month" : "week"; C.cur = TODAY;
+    [["titles", titles], ["all", C.all], ["we", C.weekends]].forEach(function (x) { $("#sw-" + x[0]).setAttribute("aria-checked", String(x[1])); });
+    C.box.innerHTML = ""; draw();
+    if (k === "event" || k === "busy") setTimeout(function () { var e = C.reg.filter(function (x) { return x.d === TODAY && x.k === (k === "busy" ? "busy" : "appt") && x.s > 640; })[0]; C.box.querySelector('[data-ev="' + e.i + '"]').click(); }, 50);
+    if (k === "alerts") setTimeout(function () { $("#al-b").click(); }); if (k === "display") setTimeout(function () { $("#disp-b").click(); });
+    if (/^add|error-saving/.test(k)) { book(3, k === "add-filled" || k === "error-saving" ? 780 : 690); if (k === "add-errors") saveB(); if (k === "add-filled" || k === "error-saving") { pick("b-stu-o", 0); pick("b-svc-o", 1); dirty = true; } if (k === "error-saving") saveB(); }
+  });
+})();

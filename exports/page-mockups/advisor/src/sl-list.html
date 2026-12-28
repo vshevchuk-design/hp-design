@@ -1,0 +1,494 @@
+@@meta
+{ "states": [["default","Default"],["details","Student details"],["selected","Selected"],["view-only","View only"],["many","Many rows"],["add","Add student"],["add-results","Add, several found"],["add-none","Add, none found"],["indicators","Service indicators"],["remove","Remove students"],["rules","Rules"],["rules-empty","Rules, empty"],["new-rule","New rule"],["rule-errors","New rule, errors"],["edit-rule","Edit rule"],["preview","Rule preview"],["history","Rule history"],["delete-rule","Delete rule"],["edit","Edit list"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"]], "title": "Student list", "back": ["sl-lists","Back to student lists"], "tab": "sl-lists" }
+
+@@note
+<!--
+PAGE: Student Lookup, Student list details
+FOR: advisors working through one group of students
+PURPOSE: Shows who is on a list, lets the advisor contact or note them together, add and remove students, and set rules that keep the list up to date.
+LOOKS LIKE: the current live page (same data, actions, rule form), drawn like the HighPoint design pages. All people are invented.
+  Differences from live: one row per student (live repeats the student on one row for every plan; the other plans are in the row's details); adding a student is a window that always shows who was found; the list's visibility, owner and department are shown under its name.
+  Student Lookup search keeps one row per plan, as live; the two pages should agree in the end (OPEN QUESTIONS 1).
+  Dropped on purpose: "Send Appointment Campaign" (old appointments are being retired).
+SEEN LIVE: the students table, row details, both menus, the service indicators window (code, name and Release only), the empty Rules tab, the New rule form. NOT SEEN: a list that has rules, the rule preview, history and delete windows, and the results of adding a student. They follow the app's own code and texts.
+URL: /arm/ui/student-lookup/student-lists/<id>/details keeps sorting and page. The live page does not keep the tab.
+KNOWN BEFORE LOAD: the signed-in user, the institution, and what this person may do (change the list, send messages, add notes, release service indicators).
+DATA:
+  - The list's name, visibility, owner, department, its students and their number: /arm/api/graphql (seen on the live page).
+  - A student's details (contact, advisors, plans): fetched when the row is opened, /arm/api/graphql.
+  - Rules, preview and history: /arm/api/graphql, studentListRules (rules, previewRule, ruleExecutionHistory).
+ACTIONS: edit, duplicate, archive, delete the list; download it as CSV; add students; remove students; open a student; message, email, note, action item or scheduling campaign for one or several students; act as a student; see and release service indicators; create, edit, turn on or off, preview, run, delete a rule and see its history.
+ITEMS:
+  - Student row: name, ID, "My advisee" Badge (star) when the signed-in person advises them, "<n> service indicator(s)" Badge when there are any; career; program; the primary plan with its sub-plan under it and "+<n> more plan(s)"; admit term; expected graduation term. A missing value is "–".
+  - Student details: photo, phone, email, advisors; one block per plan: Career, Program, Plan (Badge "Primary" on the primary one), Sub-plan, Status, Admit term, Expected graduation, Requirement term.
+  - Rule row: name with its description under it; criteria as a sentence; last run ("Never" if none); on or off; menu.
+    Criteria sentence: "<field> is <value>", "<field> is not <value>", "<field> is any of <values>"; conditions in a group joined with "or", groups joined with "and".
+  - Rule condition: field Career, Program, Plan, Program status or Student group; operator "is" (EQUALS), "is not" (NOT_EQUALS), "is any of" (IN). The value list depends on the field and is searched as you type.
+OPEN QUESTIONS:
+  1. Grouping the plans into one row per student changes how the server pages and sorts. Can it return students instead of plan rows?
+  2. If someone removes a student whom a rule added, does the rule add them back on its next run? The confirmation should say so.
+  3. How often do the rules run by themselves? The page could say it next to "Last run".
+  4. Who sees the Rules tab? The app can hide it, but why was not visible. Here it is hidden for people who can't change the list.
+  5. The preview lists only student IDs live. Can it show names too?
+  6. What the edit form should do with the description (see Student lists, question 2).
+  7. Removing students and running a rule happen at once on the live page. Here removing asks first; should "Run now" ask too?
+  8. The live star on some rows has no label. This mockup reads it as "the signed-in person advises this student". Is that right?
+-->
+
+@@body
+  <!-- ui-next: DetailHeader | the list's name Text as="h2", under it the visibility Badge, the owner and the department; the menu button on the right -->
+  <!-- data: name, visibility, owner, department of this list. An archived list also has a Badge tone="warning" "Archived" -->
+  <!-- phone: a long name wraps; the menu stays top right -->
+  <div class="lhead" data-hide="loading error-loading"><div><h2 id="l-name"></h2><p class="lhead__m" id="l-meta"></p></div>
+    <!-- ui-next: IconButton | variant="outline", size="base", more icon, aria-label "More actions for this list", with DropdownMenu -->
+    <!-- action: Edit, Duplicate and Delete open their windows. Archive / Unarchive works at once, toast "Student list archived" / "Student list unarchived". Download CSV downloads the students of the list as a file; failed: toast variant="destructive" "Couldn't download the list. Try again." -->
+    <!-- rule: Edit and Archive only for people who may change the list; Duplicate not for a Public list when the person may not create public lists; Download CSV disabled while the file is being made -->
+    <button class="iconbtn iconbtn--outline" type="button" id="l-more" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for this list"><i data-ic="more"></i></button></div>
+
+  <!-- ui-next: Toolbar | SegmentedTabs on the left, the open tab's own button on the right -->
+  <!-- phone: stacked, full width -->
+  <div class="toolbar" data-hide="loading error-loading">
+    <!-- ui-next: SegmentedTabs | Students and Rules, each with a CountBadge: students on the list, rules -->
+    <!-- rule: Rules is hidden for people who can't change the list (OPEN QUESTIONS 4); then there are no tabs at all -->
+    <div class="seg" role="tablist" aria-label="List" id="tabs"><button class="tab" type="button" role="tab" data-tab="students" aria-selected="true">Students <span class="count" id="c-s"></span></button><button class="tab" type="button" role="tab" data-tab="rules" aria-selected="false">Rules <span class="count" id="c-r"></span></button></div>
+    <div class="toolbar__end" id="can-end">
+      <!-- ui-next: Button | variant="primary", size="base", plus icon, "Add student" -->
+      <!-- state: Students tab --><!-- rule: only for people who may change the list --><!-- action: opens the "Add student" DialogWindow -->
+      <button class="btn btn--primary" type="button" id="b-add"><i data-ic="plus"></i>Add student</button>
+      <!-- ui-next: Button | variant="primary", size="base", plus icon, "New rule" -->
+      <!-- state: Rules tab --><!-- action: opens the "New rule" Sheet -->
+      <button class="btn btn--primary" type="button" id="b-rule"><i data-ic="plus"></i>New rule</button></div>
+  </div>
+
+  <!-- state: "Loading" --><!-- ui-next: SkeletonLine | grey lines in the shape of the rows; no spinner -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the student list"><div class="skel"><div class="skel__row"><span style="width:24%"></span><span style="width:16%"></span><span style="width:18%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:14%"></span><span style="width:12%"></span><span style="width:12%"></span></div><div class="skel__row"><span style="width:20%"></span><span style="width:18%"></span><span style="width:16%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:26%"></span><span style="width:14%"></span><span style="width:18%"></span><span style="width:10%"></span></div><div class="skel__row"><span style="width:22%"></span><span style="width:16%"></span><span style="width:14%"></span><span style="width:12%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this student list", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this student list</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card | the Students tab -->
+  <section class="card panel" id="students" aria-label="Students">
+    <!-- ui-next: Toolbar | light blue row that covers the column headings, except the "Select all" checkbox, so the rows do not move: Text "<n> selected", Buttons variant="outline" size="sm" "Send message", "Send email", "More" with a chevron (DropdownMenu), Button variant="ghost" size="sm" "Clear" -->
+    <!-- state: "Selected", at least one student ticked -->
+    <!-- action: "More" holds Add note, Create action item, Send scheduling campaign and, for people who may change the list, Remove from list. Each action uses all ticked students, also those on other pages -->
+    <!-- phone: (and tablet) there are no headings to cover: the row sits at the top of the card and stays at the top of the screen while scrolling. Phone: the count is on its own line, the buttons under it -->
+    <div class="bulk" id="bulk" role="status" hidden><b></b><button class="btn btn--sm" type="button" data-bulk="msg">Send message</button><button class="btn btn--sm" type="button" data-bulk="email">Send email</button><button class="btn btn--sm" type="button" id="bulk-more" aria-haspopup="menu" aria-expanded="false">More<i data-ic="chevD"></i></button><button class="btn btn--sm btn--ghost" type="button" id="bulk-clear">Clear</button></div>
+    <!-- ui-next: Table | columns Student, Career, Program, Plan, Admit term, Grad term and a last column with only a screen-reader heading "Actions" -->
+    <!-- ui-next: SortHeader | every column but the last; Student sorts by last name, then first (live has separate sorts for ID, first name and last name) -->
+    <!-- ui-next: Checkbox | in the Student column, aria-label "Select <name>"; in the header "Select all students", mixed when some are ticked -->
+    <!-- ui-next: IconButton | variant="ghost", size="sm", chevron, aria-label "Show details of <name>", aria-expanded; in the header "Show details of all students" -->
+    <!-- action: opens the student's details under the row; they are fetched the first time, LoadingState label "Loading details" meanwhile -->
+    <!-- ui-next: Badge | star icon, "My advisee", tone="primary", appearance="tint", size="sm" -->
+    <!-- ui-next: Badge | warn icon, "<n> service indicator(s)", tone="warning", appearance="tint", size="sm"; a button when the person may release them -->
+    <!-- action: opens the "Service indicators" DialogWindow of that student -->
+    <!-- ui-next: AnchorButton | variant="tint", size="sm", "View", accessible name "View <name>": a link to the student's Overview; the address carries this list's id, so Back returns here -->
+    <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "More actions for <name>", with DropdownMenu: Send message, Send email, Add note, Create action item, Send scheduling campaign; "Act as this student": Dashboard, Degree progress, Unofficial transcript, Schedule Builder (staff); Service indicators (live "Release Service Indicators"), only when the student has any; Remove from list -->
+    <!-- rule: every menu item is shown only when the person may do it; Remove from list only when they may change the list -->
+    <!-- action: message, email, note and action item open the app's shared windows with the student filled in; the campaign goes to New campaign with the students chosen; the four "Act as" items open the student's own page as that student -->
+    <!-- ui-next: EmptyState | "No students on this list yet" -->
+    <!-- phone: from 1024 to 1279px the avatars are hidden to give the plan more room. Below 1024px every row is a card, no sort headers and no "select all". Tablet: name and badges on top, facts side by side with the label above. Phone: label and value on one line each. The checkbox and the chevron stay before the name; View and the menu at the bottom; open details show contact, advisors and plans one under another -->
+    <div id="rows"></div>
+  </section>
+  <!-- ui-next: Card | the Rules tab -->
+  <section class="card panel" id="rules" aria-label="Rules" hidden>
+    <!-- ui-next: Table | columns Rule, Who it adds, Last run, On and a last column with only a screen-reader heading "Actions" -->
+    <!-- ui-next: Switch | aria-label "<rule> is on" -->
+    <!-- action: saves at once. Failed: it goes back, toast variant="destructive" "Couldn't change the rule. Try again." -->
+    <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "More actions for <rule>", with DropdownMenu: Edit, Preview, Run now, History, Delete -->
+    <!-- action: Run now runs the rule at once; toast variant="success" "Rule run", description "+<added> added, −<removed> removed (<matched> matched)"; the students and counts refresh. Failed: toast variant="destructive" "Couldn't run the rule. Try again." -->
+    <!-- rule: Run now is disabled while the rule is off -->
+    <!-- ui-next: EmptyState | "No rules yet. Add one to keep this list up to date by itself." -->
+    <!-- phone: below 1024px every rule is a card: name, the switch top right, the menu next to the switch, criteria and last run under them -->
+    <div id="rrows"></div>
+  </section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100 on the left, "1–8 of 8" and page buttons on the right; Students tab only, the live rules table has no pages -->
+  <!-- rule: hidden while the list is empty, loading or failed. The live page starts at 10 rows -->
+  <div id="pager"></div>
+
+  <!-- ui-next: DropdownMenu | the menu of one list or row, opened by its IconButton; destructive item red and last, after a Separator -->
+  <div class="menu" id="rowmenu" role="menu" aria-label="Actions" hidden></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "New student list" or "Edit student list", Cancel and one primary button at the bottom -->
+  <!-- state: after "New list" (empty form) or after "Edit" (filled with the list's values) -->
+  <!-- action: X, Cancel, Esc or a click outside closes it and drops the changes -->
+  <!-- phone: 16px from the screen edges; it scrolls inside when taller than the screen -->
+  <div class="dlg" id="lf-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--md" role="dialog" aria-modal="true" aria-labelledby="lf-t">
+    <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Close" -->
+    <div class="dhead"><h2 id="lf-t">New student list</h2><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't save the list", detail "Your entries are still here. Try again." -->
+    <!-- state: "Error saving" -->
+    <div class="alert alert--danger" id="lf-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't save the list.</b> Your entries are still here. Try again.</p></div></div>
+    <!-- ui-next: Field + TextInput | label "Name", required -->
+    <!-- rule: empty: "Enter a name." If the name is taken, the server's message appears here, under the field -->
+    <div class="field"><label for="lf-n">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="lf-n" type="text" aria-required="true" /></div><p class="err" id="lf-ne" hidden></p></div>
+    <!-- ui-next: Field + TextInput | label "Description", optional -->
+    <!-- rule: only when creating. The live edit form has no description (OPEN QUESTIONS) -->
+    <div class="field" id="lf-df"><label for="lf-d">Description <span class="opt-l">(optional)</span></label><div class="tf"><input id="lf-d" type="text" /></div></div>
+    <!-- ui-next: RadioGroupField | label "Who can see it", required; Private, Department, Public, each with one line of help -->
+    <!-- rule: "Public" is offered only to people allowed to create public lists, or when the list is already public. New lists start as Private -->
+    <!-- action: Department shows the Department field; when editing, Private hides the Owner field -->
+    <div class="field" role="radiogroup" aria-labelledby="lf-vl"><span class="lbl" id="lf-vl">Who can see it<span class="req" aria-hidden="true">*</span></span><div class="rgroup" id="lf-vis"></div></div>
+    <!-- ui-next: Field + SelectField | "Department" (required, only for Department lists) and "Owner" (required), both with search inside the list -->
+    <!-- data: departments of the institution; owners are found by name or ID as you type, ten at a time. The owner starts as the signed-in person -->
+    <!-- rule: empty: "Choose a department." / "Choose an owner." When editing, Owner is hidden for Private lists, as live -->
+    <div class="fsel" id="lf-more"></div>
+    <div class="dlg__foot">
+      <!-- ui-next: Button | variant="outline" --><!-- action: closes the window without saving -->
+      <button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; "Create list" or "Save changes"; disabled while saving -->
+      <!-- action: checks the fields, shows errors and moves to the first. Then saves. Worked: the window closes, the list refreshes, toast variant="success" "Student list created" / "Student list updated". Failed: the window stays open and shows the Alert -->
+      <button class="btn btn--primary" type="button" id="lf-save">Create list</button></div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Duplicate student list" -->
+  <!-- state: after "Duplicate" -->
+  <div class="dlg" id="du-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="du-t">
+    <div class="dhead"><h2 id="du-t">Duplicate student list</h2><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <p class="t3">Makes a copy of <b id="du-of"></b>.</p>
+    <!-- ui-next: Field + TextInput | label "Name of the copy", required; starts empty -->
+    <!-- rule: empty: "Enter a name." Taken name: the server's message under the field -->
+    <div class="field"><label for="du-n">Name of the copy<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="du-n" type="text" aria-required="true" /></div><p class="err" id="du-ne" hidden></p></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button>
+      <!-- ui-next: Button | variant="primary" -->
+      <!-- action: creates the copy; toast variant="success" "Student list duplicated"; the user stays where they were. Failed: toast variant="destructive" "Couldn't duplicate the list. Try again.", the window stays open -->
+      <button class="btn btn--primary" type="button" id="du-save">Duplicate list</button></div>
+  </div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Delete student list?", text names the list, Cancel and a danger Button "Delete list" -->
+  <!-- state: after "Delete" -->
+  <!-- action: Delete list removes it; toast variant="success" "Student list deleted"; from the list's own page the user goes back to Student lists. Failed: toast variant="destructive" "Couldn't delete the list. Try again.", nothing changes -->
+  <div class="dlg" id="de-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="de-t" aria-describedby="de-m">
+    <h2 id="de-t">Delete student list?</h2><p class="t3" id="de-m"><b id="de-of"></b> will be deleted for everyone who can see it. The students' records don't change.</p>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="de-go">Delete list</button></div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Add student" -->
+  <!-- state: after "Add student" -->
+  <!-- phone: fields under each other; the window scrolls inside when it is taller than the screen -->
+  <div class="dlg" id="ad-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--md" role="dialog" aria-modal="true" aria-labelledby="ad-t">
+    <div class="dhead"><h2 id="ad-t">Add student</h2><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: SegmentedTabs | aria-label "Find by": ID or email, Name, Phone -->
+    <!-- action: changes the fields below and empties them and the results -->
+    <div class="seg" role="tablist" aria-label="Find by" id="ad-by"></div>
+    <!-- ui-next: Field + TextInput | "Student ID or email" / "First name" and "Last name" / "Phone number" -->
+    <!-- rule: Name needs at least one of the two; its hint: "Use * after part of a name: Alex* finds Alex, Alexander and Alexis." Nothing typed: "Enter a student ID or email." / "Enter a first or last name." / "Enter a phone number." -->
+    <div class="addf" id="ad-f"></div>
+    <!-- ui-next: Button | variant="primary", "Find student"; disabled with a spinner while searching. Enter in a field does the same -->
+    <!-- action: checks the fields, then looks for students in this institution and lists them below. Failed: toast variant="destructive" "Couldn't search. Try again." -->
+    <div class="addrow"><button class="btn btn--primary" type="button" id="ad-find">Find student</button></div>
+    <!-- ui-next: none | needs a new component: a short list of people, each with name, ID and one Button; the nearest is a Table without headings -->
+    <!-- ui-next: EmptyState | "No students found" -->
+    <!-- ui-next: Button | variant="tint", size="sm", "Add", accessible name "Add <name>"; turns into Text "On the list" -->
+    <!-- action: adds that student at once; toast variant="success" "<name> added"; the window stays open for the next one. Failed: toast variant="destructive" "Couldn't add the student. Try again." -->
+    <!-- rule: the live page adds a single match without showing it first; here the person always sees who it is -->
+    <div id="ad-r" aria-live="polite"></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Done</button></div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | the app's shared windows "Send message", "Send email", "Add note", "New action item" -->
+  <!-- action: sends or saves for every chosen student, closes, toast variant="success" "Message sent" / "Email sent" / "Note added" / "Action item created"; errors as in the shared window -->
+  <!-- rule: this is only a stand-in with the chosen students filled in. Use the shared window, not these fields; note and action item are designed on the student's Notes page and in Action Items -->
+  <div class="dlg" id="ac-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--md" role="dialog" aria-modal="true" aria-labelledby="ac-t">
+    <div class="dhead"><h2 id="ac-t"></h2><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="field"><span class="lbl">Students</span><div class="tags" id="ac-to"></div></div>
+    <div class="field" id="ac-sf"><label for="ac-s" id="ac-sl"></label><div class="tf"><input id="ac-s" type="text" /></div></div>
+    <div class="field"><label for="ac-m" id="ac-ml"></label><div class="tf"><textarea id="ac-m"></textarea></div></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="ac-go"></button></div>
+  </div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Remove <n> student(s) from the list?", text, Cancel and a danger Button "Remove" -->
+  <!-- state: "Remove students", from the bulk bar or a row's menu -->
+  <!-- action: removes them; toast variant="success" "<name> removed" or "<n> students removed"; the ticks are cleared. Failed: toast variant="destructive" "Couldn't remove the students. Try again." -->
+  <div class="dlg" id="rm-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="rm-t" aria-describedby="rm-m"><h2 id="rm-t"></h2><p class="t3" id="rm-m"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="rm-go">Remove</button></div></div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Service indicators", the student's name under it -->
+  <!-- data: each indicator: code and name; also department, start and end date and term, contact, reason, comments when the server sends them. The one opened live had only a code and a name. Empty ones are left out -->
+  <!-- ui-next: EmptyState | "No service indicators" -->
+  <div class="dlg" id="si-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--md" role="dialog" aria-modal="true" aria-labelledby="si-t">
+    <div class="dhead"><div><h2 id="si-t">Service indicators</h2><p class="t2" id="si-n"></p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <!-- ui-next: DefinitionList | the facts of one indicator under its name Text as="h3" -->
+    <!-- ui-next: Button | variant="outline", size="sm", "Release"; only on the ones this person may release -->
+    <!-- action: opens the ConfirmDialog below -->
+    <div id="si-l"></div>
+    <div class="dlg__foot"><button class="btn" type="button" data-close>Close</button></div>
+  </div></div>
+  <!-- ui-next: ConfirmDialog | title "Release service indicator?", text names the indicator and the student, Cancel and Button "Release" -->
+  <!-- action: releases it; toast variant="success" "Service indicator released". Failed: toast variant="destructive" "Couldn't release it. Try again." -->
+  <div class="dlg" id="re-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="re-t" aria-describedby="re-m"><h2 id="re-t">Release service indicator?</h2><p class="t3" id="re-m"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="re-go">Release</button></div></div></div>
+
+  <!-- ui-next: Sheet | title Text as="h2" "New rule" or "Edit rule"; Cancel and the primary button stay at the bottom -->
+  <!-- state: after "New rule" or a rule's Edit -->
+  <!-- action: X, Cancel, Esc or a click outside closes it and drops the changes -->
+  <!-- phone: full screen; in each condition the field has its own line, the operator and the value share the next one -->
+  <div class="sheet" id="ru-sh" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="ru-t">
+    <div class="sheet__head"><h2 id="ru-t">New rule</h2><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body">
+      <!-- ui-next: Alert | tone="danger", title "Couldn't save the rule", detail "Your entries are still here. Try again." --><!-- state: "Error saving" on the Rules tab -->
+      <div class="alert alert--danger" id="ru-alert" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't save the rule.</b> Your entries are still here. Try again.</p></div></div>
+      <!-- ui-next: Field + TextInput | label "Rule name", required --><!-- rule: empty: "Enter a rule name." -->
+      <div class="field"><label for="ru-n">Rule name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="ru-n" type="text" aria-required="true" placeholder="For example, Probation students" /></div><p class="err" id="ru-ne" hidden></p></div>
+      <!-- ui-next: Field + TextArea | label "Description", optional, 2,000 characters, counter "0 / 2,000" -->
+      <div class="field"><label for="ru-d">Description <span class="opt-l">(optional)</span></label><div class="tf"><textarea id="ru-d" maxlength="2000"></textarea></div><p class="hint cntr num" id="ru-c">0 / 2,000</p></div>
+      <!-- ui-next: SwitchRow | label "Rule is on", hint "When it is off, it doesn't add or remove anyone."; on for a new rule -->
+      <div class="swrow"><div><b class="t1" id="ru-sl">Rule is on</b><p class="hint">When it is off, it doesn't add or remove anyone.</p></div><button class="sw" type="button" role="switch" aria-checked="true" aria-labelledby="ru-sl" id="ru-on"></button></div>
+      <!-- ui-next: Text | as="h3" "Who to add", under it "A student is added when every group below is true." -->
+      <div><h3 class="t1">Who to add</h3><p class="hint">A student is added when every group below is true.</p></div>
+      <!-- ui-next: Card | one per group: "Group <n>" Text as="h4" with "Any of these is true", its conditions with "or" between them; the word "and" between groups -->
+      <!-- ui-next: SelectField | three per condition, accessible labels "Field", "Is or is not", "Value"; MultiSelectCombobox for the value when the operator is "is any of" -->
+      <!-- rule: changing the field empties the value; leaving "is any of" keeps only the first value. No value: "Choose at least one value." -->
+      <!-- ui-next: Button | variant="outline", size="sm": "Add condition" inside a group, "Add group" under the groups; variant="ghost", size="sm" "Remove group"; IconButton x "Remove condition" -->
+      <!-- rule: there is always one group with one condition: "Remove" is shown only when there are two or more. A new condition starts as Career, is, no value -->
+      <div class="groups" id="ru-g"></div>
+      <div class="addrow"><button class="btn btn--sm" type="button" id="ru-addg"><i data-ic="plus"></i>Add group</button></div>
+    </div>
+    <!-- ui-next: Button | variant="primary", "Create rule" / "Save changes" -->
+    <!-- action: checks everything, shows the errors and moves to the first. Then saves; toast variant="success" "Rule created" / "Rule saved"; the rules refresh. Failed: the panel stays open with the Alert -->
+    <div class="sheet__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="ru-save">Create rule</button></div>
+  </div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "Preview: <rule>", under it "What would change if this rule ran now." -->
+  <!-- state: after a rule's Preview; LoadingState label "Checking students" while it is counted -->
+  <!-- ui-next: Stat | Matched, Added by rules, Added by hand -->
+  <!-- ui-next: PillList | "To add" and "To remove", each with a CountBadge; the students' IDs --><!-- rule: an empty group is left out -->
+  <!-- ui-next: EmptyState | "Nothing would change. The list is up to date." -->
+  <div class="dlg" id="pv-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--md" role="dialog" aria-modal="true" aria-labelledby="pv-t">
+    <div class="dhead"><div><h2 id="pv-t"></h2><p class="t2">What would change if this rule ran now.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div id="pv-b" class="fsel"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Close</button></div></div></div>
+
+  <!-- ui-next: DialogWindow | title Text as="h2" "History: <rule>", under it "Runs of the last 30 days." -->
+  <!-- state: after a rule's History -->
+  <!-- ui-next: Table | Date, Result, Added, Removed, Matched, Run by; newest first; the live window shows ten per page, with a TablePaginationControl -->
+  <!-- ui-next: Badge | "Done" tone="success", "Failed" tone="danger" with the reason under it -->
+  <!-- ui-next: EmptyState | "No runs in the last 30 days" -->
+  <!-- phone: every run is a card, label and value on one line each -->
+  <div class="dlg" id="hi-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win dlg__win--xl" role="dialog" aria-modal="true" aria-labelledby="hi-t">
+    <div class="dhead"><div><h2 id="hi-t"></h2><p class="t2">Runs of the last 30 days.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="card panel" id="hi-b"></div><div id="hi-p"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Close</button></div></div></div>
+
+  <!-- ui-next: ConfirmDialog | title "Delete rule?", the text names the rule, Cancel and a danger Button "Delete rule" -->
+  <!-- action: deletes the rule and removes the students it added; toast variant="success" "Rule deleted"; students and counts refresh. Failed: toast variant="destructive" "Couldn't delete the rule. Try again." -->
+  <div class="dlg" id="dr-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="dr-t" aria-describedby="dr-m"><h2 id="dr-t">Delete rule?</h2><p class="t3" id="dr-m"><b id="dr-of"></b> will be deleted for good, and every student it added leaves the list. Students added by hand stay.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="dr-go">Delete rule</button></div></div></div>
+
+@@style
+.dhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dlg__win--md { width: min(520px, 100%); max-height: 100%; overflow: auto; } .t3 { color: var(--text-2); } .t3 b { color: var(--text); font-weight: 600; }
+.opt-l { color: var(--text-2); font-weight: 400; }
+.fsel { display: flex; flex-direction: column; gap: 16px; } .fsel:empty { display: none; } .dlg .listbox { max-height: 200px; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+#rowmenu { position: fixed; right: auto; min-width: 220px; z-index: 50; } .mi__h { padding: 8px 8px 4px; font-size: 12px; line-height: 16px; color: var(--text-2); }
+.mi:disabled { color: var(--text-disabled); cursor: default; background: none; }
+.opt[aria-selected="true"] .cbx { border-color: var(--primary); background: var(--primary); } .opt[aria-selected="true"] .cbx svg { display: block; }
+
+.lhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; } .lhead > div { min-width: 0; } .lhead h2 { font-size: 24px; line-height: 32px; font-weight: 600; overflow-wrap: anywhere; } .lhead__m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; color: var(--text-2); }
+.bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: var(--row-selected); border-bottom: 1px solid var(--info-border); } .bulk b { margin-right: auto; font-weight: 600; }
+#students { position: relative; overflow: clip; }
+@media (min-width: 1024px) { .bulk { position: absolute; z-index: 5; top: 0; left: 44px; right: 0; height: 41px; padding: 4px 16px 4px 8px; } #students:has(.bulk:not([hidden])) th:first-child { background: var(--row-selected); } }
+@media (max-width: 1023px) { .bulk { position: sticky; z-index: 5; top: var(--mkh, 0px); } }
+.who { display: flex; align-items: center; gap: 12px; min-width: 0; } .who > div { min-width: 0; } .who .crow, .hsel .crow { padding: 4px; margin: -4px; } .who .crow input, .hsel .crow input { margin: 0; }
+.who .iconbtn { margin: 0 -4px 0 -8px; } .iconbtn[data-x] svg, .iconbtn[data-xall] svg { transition: transform .12s; } .iconbtn[aria-expanded="true"][data-x] svg, .iconbtn[aria-expanded="true"][data-xall] svg { transform: rotate(90deg); }
+.who__n { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .who .tags:not(:empty) { margin-top: 4px; }
+.hsel { display: flex; align-items: center; gap: 12px; } .hsel .iconbtn { margin: -8px -4px -8px -8px; }
+button.badge { border: 0; cursor: pointer; font-family: inherit; } button.badge:hover { text-decoration: underline; } .b-star svg { fill: var(--primary); }
+.det td { padding: 0 !important; background: var(--surface-dim); } .det__in { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; padding: 20px 24px 20px 88px; } .det h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; } .det__c { display: flex; flex-direction: column; gap: 20px; } .det__c p { overflow-wrap: anywhere; }
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; } .plan { padding: 16px; } .plan__h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; font-weight: 600; }
+.dlg__win--xl { width: min(880px, 100%); max-height: 100%; overflow: auto; } .gh { margin: 0; font-size: 14px; font-weight: 600; } .gh .t2 { margin-left: 8px; font-weight: 400; } .pcell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; } .pcell .more { text-align: left; }
+.pdl { margin: 0; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 4px 12px; font-size: 12px; line-height: 20px; } .pdl dt { color: var(--text-2); } .pdl dd { margin: 0; overflow-wrap: anywhere; }
+.rgrp { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: flex; flex-direction: column; gap: 12px; } .rgrp__h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; } .rgrp__h h3 { font-size: 14px; font-weight: 600; }
+.cond { display: grid; grid-template-columns: 160px 120px minmax(0, 1fr) 32px; gap: 8px; align-items: start; } .cond .select { min-width: 0; } .cond .iconbtn { margin-top: 4px; } .cond .listbox { max-height: 200px; min-width: 160px; }
+.join { display: flex; align-items: center; gap: 12px; color: var(--text-2); font-size: 12px; font-weight: 600; } .join::after, .join--mid::before { content: ""; flex: 1; height: 1px; background: var(--border); }
+.groups { display: flex; flex-direction: column; gap: 12px; } #ru-sh .sheet__panel { width: min(680px, 100%); } #ru-sh .sheet__foot { justify-content: flex-end; } #ru-sh .sheet__head { align-items: center; justify-content: space-between; } .addrow { display: flex; }
+.swrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .cntr { text-align: right; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius); } .stats div { padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; } .stats div + div { border-left: 1px solid var(--border); } .stats b { font-size: 20px; line-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.idsec { display: flex; flex-direction: column; gap: 8px; } .idsec h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.found { border: 1px solid var(--border); border-radius: var(--radius); } .found > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); } .found > div:first-child { border-top: 0; }
+.addf { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .addf > .full { grid-column: 1 / -1; } .si { border-top: 1px solid var(--border); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; } .si:first-child { border-top: 0; padding-top: 0; } .si__h { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .si h3 { font-size: 14px; font-weight: 600; } #si-l { display: flex; flex-direction: column; gap: 16px; }
+button.more { color: var(--primary-text); } .cond:not(:has(> .iconbtn)) { grid-template-columns: 160px 120px minmax(0, 1fr); }
+@media (min-width: 1024px) { #rows td, #rows th { padding-left: 12px; padding-right: 12px; } #rows td:first-child, #rows th:first-child { padding-left: 16px; } }
+@media (min-width: 1024px) and (max-width: 1279px) { #rows .who .avatar { display: none; } #rows col:nth-child(1) { width: 23% !important; } #rows col:nth-child(2) { width: 12.5% !important; } #rows col:nth-child(3) { width: 13% !important; } #rows col:nth-child(5) { width: 112px !important; } #rows col:nth-child(6) { width: 112px !important; } #rows col:nth-child(7) { width: 112px !important; } }
+#rows tr.is-sel, #rows tr.is-sel td { background: var(--row-selected); } #hi-b .t2 { max-width: 160px; }
+@media (max-width: 1023px) { #rules .mcards tr { position: relative; } #rules .mcards td.act { position: absolute; grid-area: auto; top: 10px; right: 12px; margin: 0; } #rules .mcards td.mc-top { margin-right: 36px; } }
+@media (max-width: 1023px) { .mcards tr.det { display: block !important; padding: 0; } .mcards tr.det td { display: block; } .det__in { padding: 16px; } .mcards td .more { font-size: inherit; } .mcards .act .rowacts { width: 100%; } .det .person { display: none; } }
+@media (min-width: 560px) and (max-width: 1023px) { #students .mcards tr:not(.det) > td:first-child { flex: 0 0 100%; } #students .mcards td[data-label] { min-width: 104px; } #students .mcards tr:not(.det) { column-gap: 16px; } }
+@media (max-width: 559px) { .pcell { align-items: flex-end; text-align: right; } #students .mcards td:first-child { margin-bottom: 8px; } }
+@media (max-width: 767px) { .toolbar .seg { width: 100%; } .toolbar .seg .tab { flex: 1; justify-content: center; } .toolbar__end, .toolbar__end .btn { width: 100%; } .det__in { grid-template-columns: minmax(0, 1fr); } .bulk b { flex: 1 0 100%; }
+  .cond, .cond:not(:has(> .iconbtn)) { grid-template-columns: 120px minmax(0, 1fr) 32px; } .cond > :nth-child(1) { grid-column: 1 / 3; grid-row: 1; } .cond:not(:has(> .iconbtn)) > :nth-child(1) { grid-column: 1 / 4; } .cond > :nth-child(2) { grid-column: 1; grid-row: 2; } .cond > :nth-child(3) { grid-column: 2 / 4; grid-row: 2; } .cond > :nth-child(4) { grid-column: 3; grid-row: 1; } .addf { grid-template-columns: minmax(0, 1fr); } }
+
+@@script
+SM_ICONS.star = "M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, ME = "Dana Whitfield";
+  var OWN = [ME, "Marcus Bell", "Priya Raman", "Owen Castellano", "Leah Okafor"], DEP = ["Academic Advising", "Career Services", "First-Year Programs", "Graduate Studies", "Student Success Center"];
+  var VIS = { Private: "Only the owner", Department: "Everyone in one department", Public: "All advisors" }, VB = { Private: "b-neutral", Department: "b-violet", Public: "" };
+  function visBadge(v) { return '<span class="badge ' + VB[v] + '">' + v + "</span>"; }
+  function err(id, inp, m) { var p = $(id); p.hidden = !m; p.innerHTML = m ? ic("err") + "<span>" + esc(m) + "</span>" : ""; $(inp).closest(".tf").classList.toggle("is-invalid", !!m); }
+  function selBox(id, label, val, ph, opts, bad, attr, vh) {
+    return '<div class="field"><span class="' + (vh ? "vh" : "lbl") + '" id="' + id + 'l">' + label + (vh ? "" : '<span class="req" aria-hidden="true">*</span>') + '</span><div class="pos"><button class="select' + (bad ? " is-invalid" : "") + '" type="button" id="' + id + 'b" aria-labelledby="' + id + "l " + id + 'b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span class="' + (val ? "" : "ph") + '">' + esc(val || ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" ' + attr + " hidden>" + opts.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (o === val) + '">' + esc(o) + "</button>"; }).join("") + "</div></div>" + (bad ? '<p class="err">' + ic("err") + "<span>" + bad + "</span></p>" : "") + "</div>"; }
+  // one floating menu for rows and headers
+  var RM = $("#rowmenu"), rmBtn; document.body.appendChild(RM);
+  function mi(k, t, red, dis) { return '<button class="mi' + (red ? " mi--danger" : "") + '" type="button" role="menuitem" data-mi="' + k + '"' + (dis ? " disabled" : "") + ">" + esc(t) + "</button>"; }
+  function menuFor(b, html) {
+    if (b.getAttribute("aria-controls") !== "rowmenu") { $$('[aria-controls="rowmenu"]').forEach(function (x) { x.removeAttribute("aria-controls"); x.setAttribute("aria-expanded", "false"); }); b.setAttribute("aria-controls", "rowmenu"); b.setAttribute("aria-expanded", "true"); RM.hidden = false; }
+    if (RM.hidden) return; rmBtn = b; RM.innerHTML = html; RM.style.translate = "";
+    var r = b.getBoundingClientRect(), w = RM.offsetWidth, h = RM.offsetHeight; RM.style.left = Math.max(8, r.right - w) + "px"; RM.style.top = Math.max(8, r.bottom + 4 + h > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
+  }
+  window.addEventListener("scroll", function () { if (!RM.hidden) SM.closeFloat(); }, true);
+  function listMenu(l, csv) { return (l.can ? mi("edit", "Edit") : "") + mi("dup", "Duplicate") + (l.can ? mi("arch", l.arch ? "Unarchive" : "Archive") : "") + (csv ? mi("csv", "Download CSV") : "") + '<div class="mi-sep" role="separator"></div>' + mi("del", "Delete", 1); }
+  // create and edit a list
+  var LF = {}, CUR;
+  function lfVis() { $("#lf-vis").innerHTML = Object.keys(VIS).map(function (v) { return '<label class="crow"><input type="radio" name="lf-v" value="' + v + '"' + (LF.vis === v ? " checked" : "") + " /><span>" + v + '<span class="t2">' + VIS[v] + "</span></span></label>"; }).join(""); }
+  function lfMore() { $("#lf-more").innerHTML = (LF.vis === "Department" ? selBox("lf-dep", "Department", LF.dept, "Choose a department", DEP, LF.bad && !LF.dept && "Choose a department.", 'data-lf="dept"') : "") + (LF.edit && LF.vis === "Private" ? "" : selBox("lf-own", "Owner", LF.owner, "Choose an owner", OWN, LF.bad && !LF.owner && "Choose an owner.", 'data-lf="owner"')); }
+  function openForm(l) {
+    LF = l ? { edit: l, vis: l.vis, dept: l.dept, owner: l.owner } : { vis: "Private", dept: "", owner: ME };
+    $("#lf-t").textContent = l ? "Edit student list" : "New student list"; $("#lf-save").textContent = l ? "Save changes" : "Create list"; $("#lf-df").hidden = !!l; $("#lf-n").value = l ? l.name : ""; $("#lf-d").value = ""; $("#lf-alert").hidden = true; err("#lf-ne", "#lf-n", ""); lfVis(); lfMore(); SM.open("lf-dlg"); $("#lf-n").focus({ preventScroll: true });
+  }
+  $("#lf-vis").addEventListener("change", function (e) { LF.vis = e.target.value; LF.bad = false; lfMore(); });
+  $("#lf-more").addEventListener("pick", function (e) { LF[e.target.getAttribute("data-lf")] = e.detail.textContent; lfMore(); });
+  $("#lf-save").addEventListener("click", function () {
+    var n = $("#lf-n").value.trim(); LF.bad = true; err("#lf-ne", "#lf-n", n ? "" : "Enter a name."); lfMore(); var x = $("#lf-dlg .is-invalid"); if (x) { (x.querySelector("input") || x).focus(); return; }
+    if (SM.state === "error-saving") { $("#lf-alert").hidden = false; return; }
+    var l = LF.edit || { arch: 0, can: 1 }; l.name = n; l.vis = LF.vis; l.dept = LF.vis === "Department" ? LF.dept : ""; l.owner = LF.owner; SM.close("lf-dlg"); SM.toast(LF.edit ? "Student list updated" : "Student list created"); after(LF.edit ? "edit" : "new", l);
+  });
+  function openDup(l) { CUR = l; $("#du-of").textContent = l.name; $("#du-n").value = ""; err("#du-ne", "#du-n", ""); SM.open("du-dlg"); $("#du-n").focus({ preventScroll: true }); }
+  $("#du-save").addEventListener("click", function () { var n = $("#du-n").value.trim(); err("#du-ne", "#du-n", n ? "" : "Enter a name."); if (!n) { $("#du-n").focus(); return; } if (SM.state === "error-saving") { SM.toast("Couldn't duplicate the list. Try again.", true); return; } SM.close("du-dlg"); SM.toast("Student list duplicated"); after("dup", { name: n, vis: CUR.vis, dept: CUR.dept, owner: ME, arch: 0, can: 1 }); });
+  function openDel(l) { CUR = l; $("#de-of").textContent = l.name; SM.open("de-dlg"); }
+  $("#de-go").addEventListener("click", function () { if (SM.state === "error-saving") { SM.toast("Couldn't delete the list. Try again.", true); return; } SM.close("de-dlg"); SM.toast("Student list deleted"); after("del", CUR); });
+  function listAct(k, l) { if (k === "edit") openForm(l); if (k === "dup") openDup(l); if (k === "del") openDel(l); if (k === "arch") { if (SM.state === "error-saving") { SM.toast("Couldn't update the list. Try again.", true); return; } l.arch = l.arch ? 0 : 1; SM.toast(l.arch ? "Student list archived" : "Student list unarchived"); after("arch", l); } if (k === "csv") SM.toast("Downloading the CSV file"); }
+
+  var UG = "Undergraduate", LA = "Liberal Arts Undergraduate", SC = "Science Undergraduate";
+  function P(c, pr, p, s, a, g, st) { return { c: c, pr: pr, p: p, s: s || "", a: a, g: g || "", st: st || "Active in program", q: a }; }
+  function S(id, f, l, my, si, plans, adv) { return { id: id, f: f, l: l, n: f + " " + l, my: my, si: si, plans: plans, adv: adv || [ME] }; }
+  var LIST, STU, RULES, tab, sel, open, tb, row, rule;
+  var BASE = function () { return [
+    S("S1048213", "Amara", "Osei", 1, 0, [P(UG, LA, "Psychology BA", "Biopsychology", "Fall 2024", "Spring 2028")]),
+    S("S1047760", "Bianca", "Ferreira", 1, 1, [P(UG, SC, "Biology BS", "", "Fall 2023", "Spring 2027", "Active, on probation"), P(UG, LA, "Spanish minor", "", "Spring 2025", "Spring 2027")], [ME, "Marcus Bell"]),
+    S("S1049022", "Caleb", "Nguyen", 0, 0, [P(UG, SC, "Computer Science BS", "", "Fall 2024", "Spring 2028")], ["Marcus Bell"]),
+    S("S1045518", "Daniel", "Hargrove", 0, 2, [P("Continuing Education", "Certificate Programs", "Data Analytics Certificate", "", "Spring 2025", "")], ["Leah Okafor"]),
+    S("S1046903", "Elena", "Marchetti", 1, 0, [P(UG, LA, "Philosophy BA", "", "Spring 2024", "Fall 2027"), P(UG, SC, "Mathematics BS", "", "Fall 2024", "Fall 2027"), P(UG, LA, "Art History minor", "", "Fall 2024", "Fall 2027")]),
+    S("S1044187", "Farid", "Haddad", 0, 0, [P("Graduate", "Graduate Liberal Arts", "Teaching MA", "", "Fall 2025", "Spring 2027")], ["Priya Raman"]),
+    S("S1048876", "Grace", "Lindqvist", 1, 1, [P(UG, SC, "Chemistry BS", "", "Fall 2024", "Spring 2028", "Active, on probation")]),
+    S("S1047341", "Hugo", "Bennett", 0, 0, [P(UG, SC, "Environmental Science BS", "", "Fall 2023", "Spring 2027")], ["Marcus Bell", "Priya Raman"])]; };
+  function dash(v) { return v ? esc(v) : '<span class="muted">–</span>'; }
+  function pl(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function av(s, lg) { return '<span class="avatar ' + (lg ? "avatar--lg " : "") + "av-" + ["blue", "green", "magenta", "teal", "violet"][(s.f.length + s.l.length) % 5] + '" aria-hidden="true">' + s.f[0] + s.l[0] + "</span>"; }
+  function can() { return LIST.can; }
+  // students
+  tb = SM.list({ el: "#rows", foot: "#pager", size: 25, sort: ["Student", 1], empty: "No students on this list yet", none: "No students on this list yet", actsW: "136px",
+    rows: function () { return STU; },
+    cols: [
+      { h: "Student", w: "24%", sort: function (s) { return s.l + " " + s.f; }, cell: function (s) { return '<div class="who"><label class="crow"><input type="checkbox" data-sel="' + s.id + '" aria-label="Select ' + esc(s.n) + '"' + (sel[s.id] ? " checked" : "") + ' /></label><button class="iconbtn" type="button" data-x="' + s.id + '" aria-expanded="' + !!open[s.id] + '" aria-label="Show details of ' + esc(s.n) + '">' + ic("chev") + "</button>" + av(s) + '<div><div class="t1">' + esc(s.n) + '</div><div class="t2 num">' + s.id + '</div><div class="tags">' + (s.my ? '<span class="badge b-star">' + ic("star") + "My advisee</span>" : "") + (s.si ? '<button class="badge b-amber" type="button" data-si="' + s.id + '">' + ic("warn") + pl(s.si, "service indicator") + "</button>" : "") + "</div></div></div>"; } },
+      { h: "Career", w: "12.5%", sort: function (s) { return s.plans[0].c; }, cell: function (s) { return esc(s.plans[0].c); } },
+      { h: "Program", w: "14%", sort: function (s) { return s.plans[0].pr; }, cell: function (s) { return esc(s.plans[0].pr); } },
+      { h: "Plan", sort: function (s) { return s.plans[0].p + s.plans[0].s; }, cell: function (s) { var p = s.plans[0], m = s.plans.length - 1; return '<div class="pcell"><span>' + esc(p.p) + "</span>" + (p.s ? '<span class="t2">' + esc(p.s) + "</span>" : "") + (m ? '<button class="linkbtn t2 more" type="button" data-x="' + s.id + '" aria-expanded="' + !!open[s.id] + '">+' + pl(m, "more plan") + "</button>" : "") + "</div>"; } },
+      { h: "Admit term", w: "128px", sort: function (s) { return term(s.plans[0].a); }, cell: function (s) { return esc(s.plans[0].a); } },
+      { h: "Grad term", w: "124px", sort: function (s) { return term(s.plans[0].g); }, cell: function (s) { return dash(s.plans[0].g); } }],
+    acts: function (s) { return '<span class="rowacts"><a class="btn btn--tint" href="st-overview.html" aria-label="View ' + esc(s.n) + '">View</a><button class="iconbtn" type="button" data-rm="' + s.id + '" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ' + esc(s.n) + '">' + ic("more") + "</button></span>"; } });
+  function term(t) { var p = t.split(" "); return t ? +p[1] * 10 + (p[0] === "Fall" ? 9 : 1) : 99999; }
+  function byId(id) { return STU.filter(function (s) { return s.id === id; })[0]; }
+  function dl(a) { return '<dl class="pdl">' + a.filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") + "</dl>"; }
+  function detail(s) { return '<td colspan="7"><div class="det__in"><div class="det__c"><div class="person">' + av(s, 1) + '<div class="two"><span class="t1">' + esc(s.n) + '</span><span class="t2 num">' + s.id + '</span></div></div><div><h3>Contact</h3><p>(555) 010-' + s.id.slice(-4) + '</p><p>' + (s.f[0] + s.l).toLowerCase() + '@youruniversity.example</p></div><div><h3>Advisors</h3>' + s.adv.map(function (a) { return "<p>" + esc(a) + "</p>"; }).join("") + '</div></div><div><h3>' + (s.plans.length > 1 ? "Plans" : "Plan") + '</h3><div class="plans">' + s.plans.map(function (p, i) { return '<div class="card plan"><div class="plan__h"><span>' + esc(p.p) + "</span>" + (i ? "" : '<span class="badge b-success">Primary</span>') + "</div>" + dl([["Career", p.c], ["Program", p.pr], ["Sub-plan", p.s], ["Status", p.st], ["Admit term", p.a], ["Expected grad term", p.g], ["Requirement term", p.q]]) + "</div>"; }).join("") + "</div></div></div></td>"; }
+  var raw = tb.draw;
+  tb.draw = function () {
+    raw(); var th = $("#rows th"), n = STU.filter(function (s) { return sel[s.id]; }).length, all = STU.length && STU.every(function (s) { return open[s.id]; });
+    if (th) { th.innerHTML = '<span class="hsel"><label class="crow"><input type="checkbox" id="sel-all" aria-label="Select all students" /></label><button class="iconbtn" type="button" data-xall aria-expanded="' + all + '" aria-label="Show details of all students">' + ic("chev") + "</button>" + th.innerHTML + "</span>"; var a = $("#sel-all"); a.checked = n && n === STU.length; a.indeterminate = n > 0 && n < STU.length; }
+    $$("#rows tbody tr").forEach(function (tr) { var b = $("[data-x]", tr), s = b && byId(b.getAttribute("data-x")); if (s && open[s.id]) { var d = document.createElement("tr"); d.className = "det"; d.innerHTML = detail(s); tr.after(d); } if (s && sel[s.id]) tr.classList.add("is-sel"); });
+    $("#bulk").hidden = !n; $("#bulk b").textContent = n + " selected"; $("#c-s").textContent = STU.length;
+  };
+  function head() {
+    $("#l-name").textContent = LIST.name; $("#l-meta").innerHTML = visBadge(LIST.vis) + (LIST.arch ? '<span class="badge b-amber">Archived</span>' : "") + "<span>Owner: " + esc(LIST.owner) + "</span>" + (LIST.dept ? "<span>" + esc(LIST.dept) + "</span>" : "");
+    var ld = /^(loading|error-loading)$/.test(SM.state), r = tab === "rules"; $("#tabs").hidden = !can(); $("#can-end").hidden = !can(); $("#tabs").closest(".toolbar").hidden = ld || !can(); $("#b-add").hidden = r; $("#b-rule").hidden = !r; $("#students").hidden = ld || r; $("#rules").hidden = ld || !r; $("#pager").hidden = ld || r;
+    $$("#tabs [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === tab)); });
+  }
+  function picked() { return STU.filter(function (s) { return sel[s.id]; }); }
+  function after(k, l) { if (k === "del") location.href = "sl-lists.html"; head(); }
+  // message, email, note, action item
+  var AC = { msg: ["Send message", "", "Message", "Send message", "Message sent"], email: ["Send email", "Subject", "Message", "Send email", "Email sent"], note: ["Add note", "", "Note", "Save note", "Note added"], item: ["New action item", "Title", "Details", "Create action item", "Action item created"] }, ac;
+  var RMV = [];
+  function act(k, who) {
+    if (k === "si") { openSi(who[0]); return; } if (k === "camp") { location.href = "sch-campaign-form.html"; return; }
+    if (k === "rem") { RMV = who; $("#rm-t").textContent = who.length === 1 ? "Remove student from the list?" : "Remove " + who.length + " students from the list?"; $("#rm-m").innerHTML = "<b>" + who.slice(0, 3).map(function (s) { return esc(s.n); }).join(", ") + (who.length > 3 ? " and " + (who.length - 3) + " more" : "") + "</b> will no longer be on " + esc(LIST.name) + ". Nothing else about " + (who.length === 1 ? "this student" : "these students") + " changes."; SM.open("rm-dlg"); return; }
+    if (/^as/.test(k)) { SM.toast("Opening the page as this student"); return; }
+    ac = AC[k]; if (!ac) return; $("#ac-t").textContent = ac[0]; $("#ac-sf").hidden = !ac[1]; $("#ac-sl").textContent = ac[1]; $("#ac-ml").textContent = ac[2]; $("#ac-go").textContent = ac[3]; $("#ac-s").value = $("#ac-m").value = "";
+    $("#ac-to").innerHTML = who.slice(0, 8).map(function (s) { return '<span class="chip">' + esc(s.n) + "</span>"; }).join("") + (who.length > 8 ? '<span class="chip">+' + (who.length - 8) + " more</span>" : ""); SM.open("ac-dlg");
+  }
+  $("#ac-go").addEventListener("click", function () { SM.close("ac-dlg"); SM.toast(ac[4]); });
+  $("#rm-go").addEventListener("click", function () { if (SM.state === "error-saving") { SM.toast("Couldn't remove the students. Try again.", true); return; } STU = STU.filter(function (s) { return RMV.indexOf(s) < 0; }); sel = {}; SM.close("rm-dlg"); tb.draw(); SM.toast(RMV.length === 1 ? RMV[0].n + " removed" : RMV.length + " students removed"); });
+  // service indicators
+  var SI = [["LIB", "Library hold", "University Library", "Sep 14, 2026", "Fall 2026", "Circulation desk", "Overdue items", "Two books are overdue since August."], ["ADV", "Advising required", "Academic Advising", "Oct 2, 2026", "Fall 2026", "Marcus Bell", "", ""]], siS;
+  function openSi(s) { siS = s; $("#si-n").textContent = s.n + " · " + s.id; $("#si-l").innerHTML = s.si ? SI.slice(s.rel || 0, (s.rel || 0) + s.si).map(function (h) { return '<div class="si"><div class="si__h"><h3>' + h[1] + ' <span class="t2">' + h[0] + "</span></h3>" + (h[0] === "ADV" ? "" : '<button class="btn btn--sm" type="button" data-rel aria-label="Release ' + h[1] + '">Release</button>') + "</div>" + dl([["Department", h[2]], ["Start date", h[3]], ["Start term", h[4]], ["Contact", h[5]], ["Reason", h[6]], ["Comments", h[7]]]) + "</div>"; }).join("") : '<div class="empty"><span>No service indicators</span></div>'; SM.open("si-dlg"); }
+  $("#re-go").addEventListener("click", function () { if (SM.state === "error-saving") { SM.toast("Couldn't release it. Try again.", true); return; } siS.si--; siS.rel = 1; SM.close("re-dlg"); SM.close("si-dlg"); tb.draw(); SM.toast("Service indicator released"); });
+  // add a student
+  var BY = { id: ["ID or email", [["Student ID or email", "a"]], "Enter a student ID or email."], name: ["Name", [["First name", "a"], ["Last name", "b"]], "Enter a first or last name."], phone: ["Phone", [["Phone number", "a"]], "Enter a phone number."] }, by, FOUND = [S("S1050114", "Alexander", "Reyes", 0, 0, [P(UG, SC, "Physics BS", "", "Fall 2025", "Spring 2029")]), S("S1050327", "Alexis", "Whitcombe", 0, 0, [P(UG, LA, "English BA", "", "Fall 2025", "Spring 2029")]), S("S1047760", "Bianca", "Ferreira")];
+  function adDraw(k) { by = k; $("#ad-by").innerHTML = Object.keys(BY).map(function (x) { return '<button class="tab" type="button" role="tab" data-by="' + x + '" aria-selected="' + (x === k) + '">' + BY[x][0] + "</button>"; }).join(""); $("#ad-f").innerHTML = BY[k][1].map(function (f) { return '<div class="field' + (k === "name" ? "" : " full") + '"><label for="ad-' + f[1] + '">' + f[0] + '</label><div class="tf"><input id="ad-' + f[1] + '" type="' + (k === "phone" ? "tel" : "text") + '" /></div></div>'; }).join("") + (k === "name" ? '<p class="hint full">Use * after part of a name: Alex* finds Alex, Alexander and Alexis.</p>' : "") + '<p class="err full" id="ad-e" hidden></p>'; $("#ad-r").innerHTML = ""; }
+  function find(none) { var v = $$("#ad-f input").some(function (i) { return i.value.trim(); }), e = $("#ad-e"); e.hidden = v; e.innerHTML = v ? "" : ic("err") + "<span>" + BY[by][2] + "</span>"; $$("#ad-f .tf").forEach(function (t) { t.classList.toggle("is-invalid", !v); }); if (!v) { $("#ad-f input").focus(); return; }
+    $("#ad-r").innerHTML = none ? '<div class="empty"><span>No students found</span></div>' : '<div class="found">' + FOUND.map(function (s, i) { return '<div><span class="person">' + av(s) + '<span class="two"><span class="t1">' + s.n + '</span><span class="t2 num">' + s.id + "</span></span></span>" + (byId(s.id) ? '<span class="t2">On the list</span>' : '<button class="btn btn--tint" type="button" data-addst="' + i + '" aria-label="Add ' + s.n + '">Add</button>') + "</div>"; }).join("") + "</div>"; }
+  $("#ad-find").addEventListener("click", function () { find(); });
+  $("#ad-f").addEventListener("keydown", function (e) { if (e.key === "Enter") find(); });
+  function openAdd(k) { adDraw(k || "id"); SM.open("ad-dlg"); $("#ad-f input").focus({ preventScroll: true }); }
+  // rules
+  var F = { Career: [UG, "Graduate", "Continuing Education", "Law", "Medical School"], Program: [LA, SC, "Graduate Liberal Arts", "Certificate Programs"], Plan: ["Biology BS", "Chemistry BS", "Computer Science BS", "Psychology BA"], "Program status": ["Active in program", "Leave of absence", "Suspended", "Dismissed"], "Student group": ["Academic probation", "Athlete", "First generation", "Honors student", "Veteran"] }, OPS = ["is", "is not", "is any of"];
+  var RB = function () { return [{ n: "Students on probation", d: "Undergraduates in the probation group", on: 1, last: "Dec 27, 2026, 2:00 AM", g: [[["Career", "is", [UG]]], [["Student group", "is", ["Academic probation"]]]] }, { n: "Lab science majors", d: "", on: 1, last: "Dec 27, 2026, 2:00 AM", g: [[["Plan", "is any of", ["Biology BS", "Chemistry BS"]], ["Student group", "is", ["Honors student"]]], [["Program status", "is", ["Active in program"]]]] }, { n: "First-generation graduates", d: "Paused until the spring term", on: 0, last: "", g: [[["Career", "is", ["Graduate"]]], [["Student group", "is", ["First generation"]]]] }]; };
+  function crit(r) { return r.g.map(function (g) { return g.map(function (c) { return c[0] + " " + c[1] + " " + c[2].join(", "); }).join(" or "); }).join("; and "); }
+  var rt = SM.list({ el: "#rrows", size: 100, empty: "No rules yet. Add one to keep this list up to date by itself.", none: "", actsW: "72px", rows: function () { return RULES; },
+    cols: [{ h: "Rule", w: "26%", cell: function (r) { return '<div><div class="t1">' + esc(r.n) + "</div>" + (r.d ? '<div class="t2">' + esc(r.d) + "</div>" : "") + "</div>"; } }, { h: "Who it adds", cell: function (r) { return "<span>" + esc(crit(r)) + "</span>"; } }, { h: "Last run", w: "196px", cell: function (r) { return r.last || "Never"; } }, { h: "On", w: "84px", top: true, cell: function (r) { return '<button class="sw" type="button" role="switch" aria-checked="' + !!r.on + '" data-ron="' + RULES.indexOf(r) + '" aria-label="' + esc(r.n) + ' is on"></button>'; } }],
+    acts: function (r) { return '<button class="iconbtn" type="button" data-rrm="' + RULES.indexOf(r) + '" aria-haspopup="menu" aria-expanded="false" aria-label="More actions for ' + esc(r.n) + '">' + ic("more") + "</button>"; } });
+  function rdraw() { rt.draw(); $("#c-r").textContent = RULES.length; }
+  var G, RE, rbad;
+  function box(id, lab, val, ph, opts, at, multi, vals, bad) { return '<div class="field"><div class="pos"><button class="select' + (bad ? " is-invalid" : "") + '" type="button" aria-label="' + lab + ": " + esc(val || "nothing chosen") + '" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span class="' + (val ? "" : "ph") + '">' + esc(val || ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox"' + (multi ? ' aria-multiselectable="true"' : "") + ' aria-label="' + lab + '" id="' + id + '" data-c="' + at + '" hidden>' + opts.map(function (o) { return '<button class="opt" type="button" role="option" aria-selected="' + (vals.indexOf(o) >= 0) + '">' + (multi ? '<span class="cbx">' + ic("check") + "</span>" : "") + esc(o) + "</button>"; }).join("") + "</div></div>" + (bad ? '<p class="err">' + ic("err") + "<span>Choose at least one value.</span></p>" : "") + "</div>"; }
+  function gdraw() {
+    $("#ru-g").innerHTML = G.map(function (g, i) { return (i ? '<div class="join join--mid">and</div>' : "") + '<div class="rgrp"><div class="rgrp__h"><h4 class="gh">Group ' + (i + 1) + ' <span class="t2">Any of these is true</span></h4>' + (G.length > 1 ? '<button class="btn btn--sm btn--ghost" type="button" data-gdel="' + i + '" aria-label="Remove group ' + (i + 1) + '">Remove group</button>' : "") + "</div>" + g.map(function (c, j) { var k = i + "-" + j, m = c[1] === "is any of"; return (j ? '<div class="join">or</div>' : "") + '<div class="cond">' + box("c0-" + k, "Field", c[0], "", Object.keys(F), k + "-0", 0, [c[0]]) + box("c1-" + k, "Is or is not", c[1], "", OPS, k + "-1", 0, [c[1]]) + box("c2-" + k, "Value", c[2].join(", "), m ? "Choose values" : "Choose a value", F[c[0]], k + "-2", m, c[2], rbad && !c[2].length) + (g.length > 1 ? '<button class="iconbtn" type="button" data-cdel="' + k + '" aria-label="Remove condition ' + (j + 1) + ' of group ' + (i + 1) + '">' + ic("x") + "</button>" : "") + "</div>"; }).join("") + '<div class="addrow"><button class="btn btn--sm" type="button" data-cadd="' + i + '">' + ic("plus") + "Add condition</button></div></div>"; }).join("");
+  }
+  function ruleForm(r) { RE = r; rbad = false; G = r ? JSON.parse(JSON.stringify(r.g)) : [[["Career", "is", []]]]; $("#ru-t").textContent = r ? "Edit rule" : "New rule"; $("#ru-save").textContent = r ? "Save changes" : "Create rule"; $("#ru-n").value = r ? r.n : ""; $("#ru-d").value = r ? r.d : ""; $("#ru-on").setAttribute("aria-checked", String(!r || !!r.on)); cnt(); $("#ru-alert").hidden = true; err("#ru-ne", "#ru-n", ""); gdraw(); SM.open("ru-sh"); $("#ru-n").focus({ preventScroll: true }); }
+  function cnt() { $("#ru-c").textContent = $("#ru-d").value.length.toLocaleString("en-US") + " / 2,000"; }
+  $("#ru-d").addEventListener("input", cnt);
+  $("#ru-g").addEventListener("pick", function (e) { var k = e.target.getAttribute("data-c").split("-").map(Number), c = G[k[0]][k[1]], v = e.detail.textContent.trim(), multi = k[2] === 2 && c[1] === "is any of"; if (k[2] === 0) { if (c[0] !== v) { c[0] = v; c[2] = []; } } else if (k[2] === 1) { c[1] = v; if (v !== "is any of") c[2] = c[2].slice(0, 1); } else if (multi) { var i = c[2].indexOf(v); if (i < 0) c[2].push(v); else c[2].splice(i, 1); } else c[2] = [v]; gdraw(); if (multi) { var id = "c2-" + k[0] + "-" + k[1]; $("#" + id).hidden = false; $('[aria-controls="' + id + '"]').setAttribute("aria-expanded", "true"); } });
+  $("#ru-addg").addEventListener("click", function () { G.push([["Career", "is", []]]); gdraw(); });
+  $("#ru-save").addEventListener("click", function () {
+    var n = $("#ru-n").value.trim(); rbad = true; err("#ru-ne", "#ru-n", n ? "" : "Enter a rule name."); gdraw(); var x = $("#ru-sh .is-invalid"); if (x) { (x.querySelector("input") || x).focus(); return; }
+    if (SM.state === "error-saving") { $("#ru-alert").hidden = false; $(".sheet__body").scrollTop = 0; return; }
+    var r = RE || { last: "" }; r.n = n; r.d = $("#ru-d").value.trim(); r.on = $("#ru-on").getAttribute("aria-checked") === "true"; r.g = G; if (!RE) RULES.push(r); SM.close("ru-sh"); rdraw(); SM.toast(RE ? "Rule saved" : "Rule created");
+  });
+  function preview(r) { function ids(t, a, c) { return '<div class="idsec"><h3>' + t + ' <span class="badge ' + c + '">' + a.length + '</span></h3><div class="tags">' + a.map(function (x) { return '<span class="chip num">' + x + "</span>"; }).join("") + "</div></div>"; }
+    $("#pv-t").textContent = "Preview: " + r.n; $("#pv-b").innerHTML = '<div class="stats"><div><span class="t2">Matched</span><b>9</b></div><div><span class="t2">Added by rules</span><b>6</b></div><div><span class="t2">Added by hand</span><b>2</b></div></div>' + ids("To add", ["S1050114", "S1050327", "S1049871", "S1049903"], "b-success") + ids("To remove", ["S1047341"], "b-danger"); SM.open("pv-dlg"); }
+  var HI = [["Dec 27, 2026, 2:00 AM", 1, 2, 1, 6, "Automatic"], ["Dec 20, 2026, 2:00 AM", 1, 0, 0, 5, "Automatic"], ["Dec 17, 2026, 4:12 PM", 1, 3, 0, 5, ME], ["Dec 13, 2026, 2:00 AM", 0, 0, 0, 0, "Automatic"], ["Dec 6, 2026, 2:00 AM", 1, 2, 0, 2, "Automatic"]];
+  var ht = SM.list({ el: "#hi-b", foot: "#hi-p", size: 25, rows: function () { return HI; }, empty: "No runs in the last 30 days", none: "", cols: [{ h: "Date", w: "28%", cell: function (r) { return '<span class="t1">' + r[0] + "</span>"; } }, { h: "Result", w: "24%", top: true, cell: function (r) { return r[1] ? '<span class="badge b-success">Done</span>' : '<div><span class="badge b-danger">Failed</span><div class="t2">Student data was not available</div></div>'; } }, { h: "Added", right: true, cell: function (r) { return r[2]; } }, { h: "Removed", right: true, cell: function (r) { return r[3]; } }, { h: "Matched", right: true, cell: function (r) { return r[4]; } }, { h: "Run by", w: "18%", cell: function (r) { return r[5]; } }] });
+  function hist(r) { $("#hi-t").textContent = "History: " + r.n; ht.draw(); SM.open("hi-dlg"); }
+  function delRule(r) { rule = r; $("#dr-of").textContent = r.n; SM.open("dr-dlg"); }
+  $("#dr-go").addEventListener("click", function () { if (SM.state === "error-saving") { SM.toast("Couldn't delete the rule. Try again.", true); return; } RULES.splice(RULES.indexOf(rule), 1); SM.close("dr-dlg"); rdraw(); SM.toast("Rule deleted"); });
+  document.addEventListener("sw", function (e) { var i = e.target.getAttribute("data-ron"); if (i === null) return; if (SM.state === "error-saving") { rdraw(); SM.toast("Couldn't change the rule. Try again.", true); return; } RULES[+i].on = RULES[+i].on ? 0 : 1; });
+  // clicks
+  var mode;
+  $("#b-add").addEventListener("click", function () { openAdd(); }); $("#b-rule").addEventListener("click", function () { ruleForm(); });
+  $("#bulk-clear").addEventListener("click", function () { sel = {}; tb.draw(); });
+  document.addEventListener("change", function (e) { var t = e.target; if (t.id === "sel-all") { sel = {}; if (t.checked) STU.forEach(function (s) { sel[s.id] = 1; }); tb.draw(); } else if (t.hasAttribute("data-sel")) { var id = t.getAttribute("data-sel"); if (t.checked) sel[id] = 1; else delete sel[id]; tb.draw(); $('[data-sel="' + id + '"]').focus({ preventScroll: true }); } });
+  document.addEventListener("tab", function (e) { if (e.target.closest("#tabs")) { tab = e.detail; head(); } });
+  document.addEventListener("click", function (e) {
+    var t = e.target, b, s;
+    if ((b = t.closest("[data-x]"))) { s = b.getAttribute("data-x"); if (open[s]) delete open[s]; else open[s] = 1; tb.draw(); }
+    else if (t.closest("[data-xall]")) { var on = !STU.every(function (x) { return open[x.id]; }); open = {}; if (on) STU.forEach(function (x) { open[x.id] = 1; }); tb.draw(); }
+    else if ((b = t.closest("[data-si]"))) openSi(byId(b.getAttribute("data-si")));
+    else if (t.closest("[data-rel]")) { $("#re-m").innerHTML = "<b>" + SI[0][1] + "</b> will be released for " + esc(siS.n) + "."; SM.open("re-dlg"); }
+    else if ((b = t.closest("[data-by]"))) { adDraw(b.getAttribute("data-by")); $("#ad-f input").focus(); }
+    else if ((b = t.closest("[data-addst]"))) { if (SM.state === "error-saving") { SM.toast("Couldn't add the student. Try again.", true); return; } s = FOUND[+b.getAttribute("data-addst")]; STU.push(s); tb.draw(); find(); SM.toast(s.n + " added"); }
+    else if ((b = t.closest("[data-gdel]"))) { G.splice(+b.getAttribute("data-gdel"), 1); gdraw(); }
+    else if ((b = t.closest("[data-cadd]"))) { G[+b.getAttribute("data-cadd")].push(["Career", "is", []]); gdraw(); }
+    else if ((b = t.closest("[data-cdel]"))) { s = b.getAttribute("data-cdel").split("-"); G[+s[0]].splice(+s[1], 1); gdraw(); }
+    else if ((b = t.closest("#l-more"))) { mode = "list"; menuFor(b, listMenu(LIST, 1)); }
+    else if ((b = t.closest("[data-rm]"))) { mode = "row"; row = byId(b.getAttribute("data-rm")); menuFor(b, mi("msg", "Send message") + mi("email", "Send email") + mi("note", "Add note") + mi("item", "Create action item") + mi("camp", "Send scheduling campaign") + '<div class="mi-sep" role="separator"></div><div class="mi__h">Act as this student</div>' + mi("as1", "Dashboard") + mi("as2", "Degree progress") + mi("as3", "Unofficial transcript") + mi("as4", "Schedule Builder (staff)") + (row.si ? '<div class="mi-sep" role="separator"></div>' + mi("si", "Service indicators") : "") + (can() ? '<div class="mi-sep" role="separator"></div>' + mi("rem", "Remove from list", 1) : "")); }
+    else if ((b = t.closest("#bulk-more"))) { mode = "bulk"; menuFor(b, mi("note", "Add note") + mi("item", "Create action item") + mi("camp", "Send scheduling campaign") + (can() ? '<div class="mi-sep" role="separator"></div>' + mi("rem", "Remove from list", 1) : "")); }
+    else if ((b = t.closest("[data-bulk]"))) act(b.getAttribute("data-bulk"), picked());
+    else if ((b = t.closest("[data-rrm]"))) { mode = "rule"; rule = RULES[+b.getAttribute("data-rrm")]; menuFor(b, mi("re", "Edit") + mi("rp", "Preview") + mi("rr", "Run now", 0, !rule.on) + mi("rh", "History") + '<div class="mi-sep" role="separator"></div>' + mi("rd", "Delete", 1)); }
+    else if ((b = t.closest("[data-mi]"))) { var k = b.getAttribute("data-mi"); if (mode === "list") listAct(k, LIST); else if (mode === "row") act(k, [row]); else if (mode === "bulk") act(k, picked()); else if (k === "re") ruleForm(rule); else if (k === "rp") preview(rule); else if (k === "rh") hist(rule); else if (k === "rd") delRule(rule); else if (k === "rr") { if (SM.state === "error-saving") SM.toast("Couldn't run the rule. Try again.", true); else { rule.last = "Just now"; rdraw(); SM.toast("Rule run. +2 added, −1 removed (6 matched)"); } } }
+  });
+  SM.onState(function (k) {
+    LIST = { name: "Probation follow-up", vis: "Department", dept: "Student Success Center", owner: ME, arch: 0, can: 1 }; STU = k === "empty" ? [] : BASE(); RULES = k === "rules-empty" || k === "empty" ? [] : RB(); sel = {}; open = {}; tab = /rule|^preview|^history/.test(k) ? "rules" : "students";
+    if (k === "view-only") { LIST = { name: "First-generation students", vis: "Public", dept: "", owner: "Priya Raman", arch: 0, can: 0 }; }
+    if (k === "many") { LIST.name = "Midterm progress check, second-year biology and chemistry majors with lab holds"; for (var i = 0; i < 64; i++) { var s = S("S10" + (60000 + i * 37), ["Maximiliana", "Jonah", "Keiko", "Oluwaseun", "Rosa"][i % 5], ["Vandenberg-Castellanos", "Price", "Tanaka", "Adebayo", "Delgado"][(i * 3 + (i / 5 | 0)) % 5], i % 3 === 0, i % 7 === 0 ? 1 : 0, [P(UG, SC, i % 2 ? "Biology BS" : "Molecular, Cellular and Developmental Biology BS", i % 4 ? "" : "Genetics and Genomics", "Fall 2024", "Spring 2028")]); STU.push(s); } }
+    if (k === "selected") { sel.S1048213 = sel.S1047760 = sel.S1048876 = 1; } if (k === "details") open.S1047760 = 1;
+    tb.reset(); rdraw(); head();
+    if (/^add/.test(k)) { openAdd(k === "add" ? "id" : "name"); if (k !== "add") { $("#ad-a").value = k === "add-none" ? "Zeph*" : "Alex*"; find(k === "add-none"); } }
+    if (k === "indicators") openSi(byId("S1045518")); if (k === "remove") act("rem", [STU[0], STU[1], STU[6]]);
+    if (k === "new-rule" || k === "rule-errors") ruleForm(); if (k === "rule-errors") { G[0].push(["Program status", "is", ["Suspended"]]); G.push([["Student group", "is any of", []]]); $("#ru-save").click(); }
+    if (k === "edit-rule") ruleForm(RULES[1]); if (k === "preview") preview(RULES[0]); if (k === "history") hist(RULES[0]); if (k === "delete-rule") delRule(RULES[0]); if (k === "edit") openForm(LIST);
+    if (k === "error-saving") { openForm(LIST); $("#lf-save").click(); }
+  });
+})();

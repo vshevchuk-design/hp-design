@@ -1,0 +1,146 @@
+@@meta
+{ "title": "Analytics settings", "back": ["home", "Back to Analytics"], "narrow": true, "states": [["default","Default"],["unsaved","Unsaved"],["preview-loading","Preview, checking"],["preview","Preview"],["preview-none","Preview, nothing to delete"],["preview-error","Preview failed"],["errors","Field errors"],["confirm","Confirm deletion"],["read-only","View only"],["conflict","Changed by someone else"],["loading","Loading"],["error-loading","Error loading"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Analytics settings
+FOR: administrators with the "Manage Analytics settings" permission; people who can only view them see the same page without buttons
+PURPOSE: Sets how many students a department needs before it is compared with others, and how long the history of reminders is kept.
+LOOKS LIKE: the live page (same two settings, one Save), drawn like the HighPoint Settings mockups. The live headings "Small-Group Privacy Floor" and "Fact Retention" are said in plain words.
+CHANGED ON PURPOSE:
+  - "Leave it empty to keep everything" is now a choice between two options, so nobody has to know what an empty field means. What is saved is the same: no number, or a number of days.
+  - Save asks once more when it would start deleting history (OPEN QUESTIONS 1).
+  - Save is always active and says what is wrong; the live Save stays disabled without a reason.
+URL: /arm/ui/analytics/settings. Nothing else is kept in the address.
+KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences.
+DATA:
+  - Both values, their version, and whether this person may change them: /armx/analytics/api/settings (seen on the live page).
+  - Preview: how many reminder records are older than the chosen number of days, the cut-off date and the oldest record. Its address was not checked.
+ACTIONS: change either setting; preview what would be deleted; save both together; cancel the changes.
+SEEN: the page itself was seen live. The preview result, the errors, the view-only text and "changed by someone else" were not triggered; they are drawn from the app's own texts.
+OPEN QUESTIONS:
+  1. The confirmation before saving a shorter history is new: the live page only advises to preview first. Keep it?
+  2. When the deletion runs after saving ("Saving the window schedules the removal"), and whether it can still be stopped by choosing "Keep everything" before that.
+  3. How few departments are "too few" for a comparison to be shown at all. The live text doesn't say.
+-->
+
+@@body
+  <h2 class="vh">Settings</h2>
+  <!-- state: "Loading", while the settings are being fetched -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; no spinner -->
+  <div class="stack" data-show="loading" aria-busy="true" aria-label="Loading settings"><section class="card card__pad"><span class="sk" style="width:24%"></span><span class="sk" style="width:64%"></span><span class="sk" style="width:32%;height:40px"></span></section><section class="card card__pad"><span class="sk" style="width:24%"></span><span class="sk" style="width:56%"></span><span class="sk" style="width:40%"></span><span class="sk" style="width:40%"></span></section></div>
+
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the analytics settings", message "Nothing has changed. Check your connection and try again.", onRetry: fetches them again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the analytics settings</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <div class="stack" id="form" data-hide="loading error-loading">
+    <!-- state: "View only", for people without the permission -->
+    <!-- ui-next: Alert | tone="info", title "You can view these settings, not change them", detail "Changing them needs the “Manage Analytics settings” permission." -->
+    <!-- rule: every field is disabled, Preview, Cancel and Save are not shown -->
+    <div class="alert" data-show="read-only"><i data-ic="info"></i><div><p><b>You can view these settings, not change them.</b></p><p>Changing them needs the “Manage Analytics settings” permission.</p></div></div>
+    <!-- state: "Changed by someone else", when another administrator saved while this person was editing -->
+    <!-- ui-next: Alert | tone="warning", title "Your changes were not saved", detail as shown -->
+    <!-- rule: the fields now show the values the other administrator saved; the message goes away with the next change -->
+    <div class="alert alert--warn" id="stale" role="alert" hidden><i data-ic="warn"></i><div><p><b>Your changes were not saved.</b></p><p>Another administrator changed these settings while you were editing. The fields now show the current values. Enter yours again if you still want them.</p></div></div>
+
+    <!-- ui-next: Card -->
+    <section class="card" aria-labelledby="g-h">
+      <div class="scard__head"><div><h2 id="g-h">Comparing small groups</h2><p class="t2">Some rates are shown beside the median of all departments. A department counts in that median only if enough different students are behind its number, so nobody can be recognized.</p></div></div>
+      <!-- ui-next: Field + NumberField | label "Minimum students", required, unit "students" after the number, hint under the field -->
+      <!-- data: the saved minimum; 10 when nobody has changed it -->
+      <!-- rule: a whole number from 1 to 1000; error under the field: "Enter a whole number from 1 to 1000." It goes away when the number is right -->
+      <!-- phone: the field takes the full width -->
+      <div class="part"><div class="field narrowf" data-f="min"><label for="min">Minimum students<span class="req" aria-hidden="true">*</span></label><div class="tf tf--unit"><input id="min" type="number" inputmode="numeric" min="1" max="1000" aria-required="true" aria-describedby="min-h min-e" /><span>students</span></div><p class="hint" id="min-h">1 to 1000. The default is 10, the usual number in education reporting.</p><p class="err" id="min-e" role="alert" hidden></p></div>
+        <!-- ui-next: Text | three short facts as a bulleted list, small grey text -->
+        <ul class="facts"><li>A higher number compares fewer departments. If too few are left, the comparison is not shown.</li><li>Every rate is checked on its own, so a department can count for one and not for another.</li><li>People always see their own numbers. They can already open those records.</li></ul></div>
+    </section>
+
+    <!-- ui-next: Card -->
+    <section class="card" aria-labelledby="r-h">
+      <div class="scard__head"><div><h2 id="r-h">Reminder history</h2><p class="t2">The scheduling log of which students were sent reminders. Weekly offered advising hours are always kept, because they can't be worked out again later.</p></div></div>
+      <div class="part">
+        <!-- ui-next: RadioGroupField | label "How long to keep it", two choices -->
+        <!-- data: "Keep everything" when no number of days is saved, which is how every institution starts -->
+        <!-- action: choosing "Delete old records" shows the days field and Preview; choosing "Keep everything" hides them and drops the number -->
+        <div class="field" role="radiogroup" aria-labelledby="k-l"><span class="lbl" id="k-l">How long to keep it</span><div class="rgroup"><label class="crow"><input type="radio" name="keep" value="all" /><span>Keep everything</span></label><label class="crow"><input type="radio" name="keep" value="days" /><span>Delete old records</span></label></div></div>
+        <div class="sub" id="win" hidden>
+          <!-- state: "Delete old records" is chosen -->
+          <!-- ui-next: Field + NumberField | label "Days to keep", required, unit "days" -->
+          <!-- rule: a whole number from 30 to 3650; error: "Enter a whole number from 30 to 3650." -->
+          <div class="field narrowf" data-f="days"><label for="days">Days to keep<span class="req" aria-hidden="true">*</span></label><div class="tf tf--unit"><input id="days" type="number" inputmode="numeric" min="30" max="3650" aria-required="true" aria-describedby="days-h days-e" /><span>days</span></div><p class="hint" id="days-h">30 to 3650. Older records are deleted for good, and dashboards show less for the time before.</p><p class="err" id="days-e" role="alert" hidden></p></div>
+          <!-- ui-next: Button | variant="outline", "Preview what would be deleted"; while it works it is disabled and says "Checking…" -->
+          <!-- action: counts the records older than the number of days in the field. Nothing is saved or deleted. A wrong number shows the field's error instead -->
+          <!-- rule: not shown to people who can only view. Changing the number removes the last result -->
+          <!-- phone: full width -->
+          <button class="btn" type="button" id="pv">Preview what would be deleted</button>
+          <!-- ui-next: Alert | tone="info"; title "<n> reminder records would be deleted", detail "Everything before <date>. The oldest is from <date>. Nothing is deleted until you save." With none: title "Nothing would be deleted", detail "There are no reminder records from before <date>." -->
+          <!-- ui-next: Alert | tone="danger", title "Couldn't check what would be deleted", detail "Try again." (State "Preview failed") -->
+          <div id="pv-r" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ui-next: none | needs a new component: page save row, amber "Unsaved changes" Badge, Cancel, Save; the same row as on the Settings cards, here for both cards because they are saved together -->
+    <!-- rule: the Badge and Cancel only once something has changed. Leaving with unsaved changes asks first: ConfirmDialog "Leave without saving?", buttons "Keep editing" and "Leave" -->
+    <!-- phone: Cancel and Save share the full width, the Badge above them -->
+    <div class="svrow" id="sv" data-hide="read-only"><span class="badge b-amber" data-dirty hidden>Unsaved changes</span>
+      <!-- ui-next: Button | variant="outline" --><!-- action: puts both settings back as last saved -->
+      <button class="btn" type="button" id="cancel" data-dirty hidden>Cancel</button>
+      <!-- ui-next: Button | variant="primary"; while saving it is disabled and says "Saving…" -->
+      <!-- action: checks both numbers; if one is wrong, shows the error and moves to it. If old records would be deleted that are kept today, opens the ConfirmDialog. Otherwise saves both. Worked: toast variant="success" "Analytics settings saved". Failed: toast variant="destructive" "Couldn't save. Your changes are still here. Try again." Saved by someone else meanwhile: State "Changed by someone else" -->
+      <button class="btn btn--primary" type="button" id="save">Save analytics settings</button></div>
+  </div>
+
+  <!-- ui-next: ConfirmDialog | title "Delete reminder history older than <n> days?", detail as shown, buttons "Cancel" and "Save and delete" (variant="danger") -->
+  <!-- state: after Save, when a number of days is set for the first time or is lower than the saved one -->
+  <!-- action: "Save and delete" saves both settings and schedules the deletion; Cancel, Esc or a click outside goes back to the page with the changes kept -->
+  <div class="dlg" id="cf" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-d"><h2 id="cf-t"></h2><p id="cf-d"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--red" type="button" id="cf-ok">Save and delete</button></div></div></div>
+
+@@style
+.scard__head { padding-bottom: 16px; }
+.part { display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding: 20px 24px 24px; border-top: 1px solid var(--border); }
+.narrowf .tf { max-width: 240px; }
+.facts { display: flex; flex-direction: column; gap: 8px; max-width: 640px; margin: 0; padding: 0 0 0 16px; color: var(--text-2); font-size: 12px; line-height: 16px; } .facts li::marker { color: var(--border-strong); }
+.sub { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin-left: 24px; } .sub #pv-r { width: 100%; } .sub #pv-r:empty { display: none; }
+.svrow { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 40px; }
+.btn--red { border: 0; background: var(--danger-fill); color: #fff; } .btn--red:hover { background: var(--danger-text); }
+@media (max-width: 767px) { .part { padding: 16px; } .narrowf .tf { max-width: none; } .sub { margin-left: 0; align-items: stretch; } .svrow { flex-wrap: wrap; justify-content: flex-start; } .svrow .badge { margin-right: calc(100% - 140px); } .svrow .btn { flex: 1 1 0; } .stack > .alert { margin: 0; } }
+
+@@script
+(function () {
+  var $ = SM.$, TODAY = new Date(2026, 11, 13), saved = { min: "10", days: "" }, min = $("#min"), days = $("#days"), tm;
+  var OLDEST = new Date(2024, 2, 4), day = function (d) { return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); };
+  function mode() { return $('[name="keep"]:checked').value; }
+  function val() { return { min: min.value.trim(), days: mode() === "all" ? "" : days.value.trim() }; }
+  function err(f, m) { var w = $('[data-f="' + f + '"]'), p = $(".err", w); $(".tf", w).classList.toggle("is-invalid", !!m); $("input", w).setAttribute("aria-invalid", String(!!m)); p.hidden = !m; p.innerHTML = m ? SM.icon("err") + "<span>" + m + "</span>" : ""; }
+  function ok(v, a, b) { return /^\d+$/.test(v) && +v >= a && +v <= b; }
+  function check(f) { var good = f === "min" ? ok(min.value.trim(), 1, 1000) : mode() === "all" || ok(days.value.trim(), 30, 3650); err(f, good ? "" : f === "min" ? "Enter a whole number from 1 to 1000." : "Enter a whole number from 30 to 3650."); return good; }
+  function dirty() { var v = val(), on = v.min !== saved.min || v.days !== saved.days || mode() === "days" && !saved.days; SM.$$("[data-dirty]").forEach(function (x) { x.hidden = !on; }); }
+  function fill() { min.value = saved.min; days.value = saved.days; $('[name="keep"][value="' + (saved.days ? "days" : "all") + '"]').checked = true; $("#win").hidden = !saved.days; $("#pv-r").innerHTML = ""; err("min", ""); err("days", ""); dirty(); }
+  function choose(k) { $('[name="keep"][value="' + k + '"]').checked = true; $("#win").hidden = k === "all"; $("#pv-r").innerHTML = ""; if (k === "all") { days.value = ""; err("days", ""); } dirty(); }
+  function count(n) { var cut = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - n), old = Math.round((cut - OLDEST) / 864e5); return { cut: cut, n: old > 0 ? Math.round(old * 7.4) : 0 }; }
+  function box(tone, ic, t, d) { $("#pv-r").innerHTML = '<div class="alert' + tone + '">' + SM.icon(ic) + "<div><p><b>" + t + "</b></p><p>" + d + "</p></div></div>"; }
+  function result() { var c = count(+days.value); if (SM.state === "preview-error") box(" alert--danger", "err", "Couldn't check what would be deleted", "Try again."); else if (!c.n) box("", "info", "Nothing would be deleted", "There are no reminder records from before " + day(c.cut) + "."); else box("", "info", c.n.toLocaleString("en-US") + " reminder record" + (c.n === 1 ? "" : "s") + " would be deleted", "Everything before " + day(c.cut) + ". The oldest is from " + day(OLDEST) + ". Nothing is deleted until you save."); }
+  function idle() { clearTimeout(tm); var b = $("#pv"); b.disabled = false; b.textContent = "Preview what would be deleted"; }
+  function preview(stay) { if (!check("days")) { days.focus(); return; } var b = $("#pv"); $("#pv-r").innerHTML = ""; b.disabled = true; b.textContent = "Checking…"; if (!stay) tm = setTimeout(function () { idle(); result(); }, 700); }
+  function store() { if (SM.state === "error-saving") { SM.toast("Couldn't save. Your changes are still here. Try again.", true); return; } saved = val(); fill(); SM.toast("Analytics settings saved"); }
+  function save() {
+    var a = check("min"), b = check("days"); if (!a || !b) { (a ? days : min).focus(); return; }
+    var v = val(); if (v.days && (!saved.days || +v.days < +saved.days)) { $("#cf-t").textContent = "Delete reminder history older than " + v.days + " days?"; $("#cf-d").textContent = "Reminder records from before " + day(count(+v.days).cut) + " will be deleted for good, and later ones as they reach that age. This can't be undone."; SM.open("cf"); return; }
+    store();
+  }
+  $("#form").addEventListener("input", function (e) { $("#stale").hidden = true; if (e.target === days) { idle(); $("#pv-r").innerHTML = ""; } if (e.target.closest(".narrowf") && e.target.getAttribute("aria-invalid") === "true") check(e.target === min ? "min" : "days"); dirty(); });
+  $("#form").addEventListener("change", function (e) { if (e.target.name === "keep") { idle(); choose(e.target.value); if (e.target.value === "days") days.focus(); } });
+  $("#pv").addEventListener("click", function () { preview(); }); $("#save").addEventListener("click", save); $("#cancel").addEventListener("click", function () { idle(); fill(); });
+  $("#cf-ok").addEventListener("click", function () { SM.close("cf"); store(); });
+  SM.onState(function (k) {
+    idle(); saved = k === "conflict" ? { min: "15", days: "" } : k === "read-only" ? { min: "10", days: "730" } : { min: "10", days: "" }; fill();
+    var ro = k === "read-only"; SM.$$("#form input").forEach(function (i) { i.disabled = ro; }); $("#pv").hidden = ro; $("#stale").hidden = k !== "conflict";
+    if (k === "unsaved" || k === "error-saving") min.value = "20";
+    if (/^preview|confirm/.test(k)) { choose("days"); days.value = k === "preview-none" ? "3650" : "365"; }
+    if (k === "preview-loading") preview(true); else if (/^preview/.test(k)) result();
+    if (k === "errors") { min.value = "0"; choose("days"); days.value = "12"; check("min"); check("days"); }
+    dirty(); if (k === "confirm" || k === "error-saving") save();
+  });
+})();

@@ -1,0 +1,81 @@
+@@meta
+{ "title": "Analytics", "states": [["default","Default"],["limited","Fewer dashboards"],["loading","Loading"],["empty","No access"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Analytics, catalog
+FOR: advising directors, department leads and administrators
+PURPOSE: The way into every dashboard: says which question each one answers, so people open the right one first.
+LOOKS LIKE: the cards of the live page with the same dashboards, grouped and worded by question. No numbers on the cards, because the live page has none.
+LEFT OUT ON PURPOSE: the first row of the live page (Appointments, Appointment Campaigns, Drop-Ins). Those are the old version of scheduling and are being retired; the Scheduling group replaces them.
+URL: /arm/ui/analytics
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, which dashboards the user may open.
+DATA:
+  - The cards are fixed texts; no call fills them on the live page. Which cards a user sees: OPEN QUESTIONS 1.
+ACTIONS: open a dashboard; open Analytics settings.
+ITEMS:
+  - Dashboard card: an icon, the name (Text as="h3"), the question it answers, and what is inside. The whole card is one link; its accessible name is the dashboard's name and its description the question.
+  - "Scheduling activity" is the wide card of its group: it combines the other four. The links to each of them ("Drill into a feature") are on that dashboard, as on the live page.
+OPEN QUESTIONS:
+  1. Does every user see every dashboard? The live page showed all of them to an administrator. The mockup hides a card the user may not open, and a group without cards.
+  2. Who sees "Analytics settings"? Shown to everyone here.
+  3. The order: the live page lists Action items, Notes and Progress reports first and Scheduling second. The mockup starts with Scheduling because it is the larger group with the combined view.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="outline", size="base", "Analytics settings" -->
+  <!-- action: a link to the Analytics settings page -->
+  <!-- rule: hidden for people who may not change the settings (OPEN QUESTIONS 2) -->
+  <!-- phone: a chart settings icon only, aria-label "Analytics settings" -->
+  <a class="btn" href="settings.html" aria-label="Analytics settings"><i data-ic="tune"></i><span class="hide-sm">Analytics settings</span></a>
+
+@@body
+  <!-- state: "Loading", while the page finds out what the user may open -->
+  <!-- ui-next: SkeletonLine | in the shape of the cards -->
+  <div class="cat" data-show="loading" aria-busy="true" aria-label="Loading dashboards"><div class="dc dc--wide"><span class="sk" style="width:40px;height:40px"></span><span class="sk" style="width:48%"></span><span class="sk" style="width:80%"></span></div><div class="dc"><span class="sk" style="width:40px;height:40px"></span><span class="sk" style="width:40%"></span><span class="sk" style="width:88%"></span></div><div class="dc"><span class="sk" style="width:40px;height:40px"></span><span class="sk" style="width:52%"></span><span class="sk" style="width:72%"></span></div><div class="dc"><span class="sk" style="width:40px;height:40px"></span><span class="sk" style="width:44%"></span><span class="sk" style="width:80%"></span></div><div class="dc"><span class="sk" style="width:40px;height:40px"></span><span class="sk" style="width:36%"></span><span class="sk" style="width:84%"></span></div></div>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load Analytics", message "Check your connection and try again.", onRetry: loads the page again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load Analytics</p><p class="errst__m">Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "No access", the user may open none of the dashboards -->
+  <!-- ui-next: EmptyState | "No dashboards available to you" -->
+  <section class="card" data-show="empty"><div class="empty"><span>No dashboards available to you</span></div></section>
+
+  <section class="asec" data-hide="loading empty error-loading" aria-labelledby="g-s"><div class="asec__h"><h2 id="g-s">Scheduling</h2><p>Appointments, drop-ins, workshops and the campaigns that invite students to them</p></div>
+    <div class="cat">
+      <!-- ui-next: Card | the wide card, light blue; the card itself is a link to the Activity overview -->
+      <!-- action: the whole card is a link to Scheduling activity -->
+      <!-- phone: first in the group, edge to edge, icon on the left as on the other cards -->
+      <article class="dc dc--wide" data-hide="limited loading empty error-loading"><span class="dc__i"><i data-ic="pulse"></i></span><h3><a class="dc__a" href="overview.html">Scheduling activity</a></h3><p>How much is going on across all of scheduling, and does it work?</p><p class="dc__in">Volume, students reached, results and conversion for all features together</p></article>
+      <!-- ui-next: Card | one per dashboard, the whole card is one link; on hover the border turns blue and the arrow moves -->
+      <!-- phone: edge to edge with hairlines between; the icon on the left, the arrow on the right -->
+      <article class="dc"><span class="dc__i av-blue"><i data-ic="cal"></i></span><h3><a class="dc__a" href="appointments.html">Appointments</a></h3><p>How many appointments are there, and how do they end?</p><p class="dc__in">Volume, completion and attendance, outcomes, no-shows, advisor workload</p></article>
+      <article class="dc"><span class="dc__i av-teal"><i data-ic="walkin"></i></span><h3><a class="dc__a" href="drop-ins.html">Drop-ins</a></h3><p>How long do students wait, and are they served?</p><p class="dc__in">Queue steps, typical and longest waits, served and left, removals by reason</p></article>
+      <article class="dc" data-hide="limited loading empty error-loading"><span class="dc__i av-violet"><i data-ic="people"></i></span><h3><a class="dc__a" href="workshops.html">Workshops</a></h3><p>Do workshops fill up, and do people come?</p><p class="dc__in">Registrations, attendance rates, how full they are, results per series</p></article>
+      <article class="dc" data-hide="limited loading empty error-loading"><span class="dc__i av-magenta"><i data-ic="campaign"></i></span><h3><a class="dc__a" href="campaigns.html">Campaigns</a></h3><p>Do invitations turn into booked appointments?</p><p class="dc__in">Invited, sent, read and booked, by campaign and advisor</p></article>
+    </div></section>
+
+  <section class="asec" data-hide="loading empty error-loading" aria-labelledby="g-a"><div class="asec__h"><h2 id="g-a">Advising</h2><p>The work around the appointments</p></div>
+    <div class="cat cat--3">
+      <article class="dc"><span class="dc__i av-green"><i data-ic="task"></i></span><h3><a class="dc__a" href="action-items.html">Action items</a></h3><p>Is the work getting done on time?</p><p class="dc__in">Status, type, outcome and department, time to close, overdue items</p></article>
+      <article class="dc"><span class="dc__i av-blue"><i data-ic="note"></i></span><h3><a class="dc__a" href="notes.html">Notes</a></h3><p>Who writes notes, and what about?</p><p class="dc__in">Advising note volume, categories and topics, advisor activity</p></article>
+      <article class="dc" data-hide="limited loading empty error-loading"><span class="dc__i av-violet"><i data-ic="report"></i></span><h3><a class="dc__a" href="progress-reports.html">Progress reports</a></h3><p>Do instructors answer, and which students are covered?</p><p class="dc__in">Who was asked, who answered, and how many students came back with a report</p></article>
+    </div></section>
+
+@@style
+.cat { --arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'/%3E%3C/svg%3E"); }
+.amain { max-width: 1280px; gap: 40px; padding-top: 32px; }
+.cat { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } .cat--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cat > * { animation: rise .4s cubic-bezier(.2, .7, .3, 1) backwards; } .cat > :nth-child(2) { animation-delay: .05s; } .cat > :nth-child(3) { animation-delay: .1s; } .cat > :nth-child(n+4) { animation-delay: .15s; }
+.dc { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color .15s; }
+.dc:has(.dc__a:hover) { border-color: var(--primary); } .dc:has(.dc__a:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dc__i { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 8px; border-radius: var(--radius); } .dc h3 { font-size: 16px; line-height: 24px; font-weight: 600; } .dc p { line-height: 20px; }
+.dc__a { color: var(--text); outline: none; } .dc__a:hover { text-decoration: none; } .dc__a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); } .dc__in { color: var(--text-2); font-size: 12px; } .dc p.dc__in { line-height: 16px; }
+.dc__i::after { content: ""; position: absolute; top: 34px; right: 24px; width: 20px; height: 20px; background: var(--icon-2); -webkit-mask: var(--arr) center / 20px no-repeat; mask: var(--arr) center / 20px no-repeat; transition: transform .15s, background .15s; } .dc:has(.dc__a:hover) .dc__i::after { transform: translateX(4px); background: var(--primary); }
+.dc--wide { grid-column: 1 / -1; padding: 24px 80px 24px 88px; border-color: var(--info-border); background: var(--info-bg); } .dc--wide h3 { font-size: 20px; line-height: 28px; } .dc--wide > p { font-size: 16px; line-height: 24px; } .dc--wide > p.dc__in { font-size: 14px; line-height: 20px; } .dc--wide .dc__i { position: absolute; left: 24px; top: 24px; margin: 0; background: var(--primary); color: #fff; } .dc--wide .dc__i::after { left: auto; right: auto; top: 10px; display: none; } .dc--wide::after { content: ""; position: absolute; top: 50%; right: 24px; width: 20px; height: 20px; margin-top: -10px; background: var(--icon-2); -webkit-mask: var(--arr) center / 20px no-repeat; mask: var(--arr) center / 20px no-repeat; pointer-events: none; transition: transform .15s, background .15s; } .dc--wide:has(.dc__a:hover)::after { transform: translateX(4px); background: var(--primary); }
+.dc .sk + .sk { margin-top: 4px; }
+@media (max-width: 1100px) { .cat { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } .cat--3 > :last-child:nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 767px) {
+  .amain { gap: 24px; padding-top: 16px; } .cat, .cat--3 { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 -16px; } .dc { padding: 16px 48px 16px 72px; gap: 4px; border-width: 1px 0 0; border-radius: 0; } .cat > .dc:last-child { border-bottom-width: 1px; } .dc__i { position: absolute; left: 16px; top: 16px; margin: 0; } .dc__i::after { left: calc(100vw - 52px); right: auto; top: 10px; }
+  .dc--wide { padding: 20px 48px 20px 72px; } .dc--wide .dc__i { left: 16px; top: 20px; } .dc--wide::after { top: 30px; right: 16px; margin: 0; } .dc--wide h3 { font-size: 18px; line-height: 24px; } .dc--wide > p { font-size: 14px; line-height: 20px; } .dc--wide > p.dc__in { font-size: 12px; line-height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .cat > *, .dc__i::after { animation: none; transition: none; } }

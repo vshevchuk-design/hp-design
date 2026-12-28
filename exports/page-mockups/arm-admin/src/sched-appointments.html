@@ -66,9 +66,10 @@ OPEN QUESTIONS:
 @media (max-width: 767px) {
   .cal { display: none; } .alist { display: block; } .sheet__head, .sheet__body, .sheet__foot { padding: 16px; } .sheet__foot .btn { flex: 1 1 auto; } .sheet__foot .sp { display: none; }
 }
-.toolbar.top { align-items: flex-end; } .depf { flex-direction: row; align-items: center; gap: 12px; } .depf .pos { width: 280px; min-width: 0; } .acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.bar1, .bar2 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 16px 24px 0; } .bar2 { padding-top: 12px; }
-.bar2 .fs { display: flex; flex-wrap: wrap; gap: 8px; } .bar2 .pos { width: 176px; } .bar2 .select { min-width: 0; }
+.toolbar.top { align-items: flex-end; } .depf { flex-direction: row; align-items: center; gap: 12px; } .depf .pos { width: 240px; min-width: 0; } .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bar1 { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 16px 24px 0; } .barend { display: flex; align-items: center; gap: 8px; min-width: 0; } .dnav h2 { white-space: nowrap; }
+@media (max-width: 1279px) { .bar1 { flex-direction: column; align-items: stretch; } .barend .disp { margin-left: auto; } }
+.barend .fs { display: flex; gap: 8px; min-width: 0; } .barend .fs .pos { width: 144px; min-width: 0; } .barend .select { min-width: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 24px 16px; margin: 0; list-style: none; font-size: 12px; color: var(--text-2); } .legend li { display: inline-flex; align-items: center; gap: 6px; } .key { width: 12px; height: 12px; border-radius: 3px; border: 1px solid; }
 .dpop { width: 260px; top: calc(100% + 4px); right: 0; display: flex; flex-direction: column; gap: 16px; } .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; } .crow input:disabled { background: var(--surface-dim); }
 .multi .cbx { margin-right: 4px; } .multi .opt[aria-selected="true"] .cbx, .multi .opt.on .cbx { background: var(--primary); border-color: var(--primary); } .multi .opt[aria-selected="true"] .cbx svg, .multi .opt.on .cbx svg { display: block; } .multi .opt .two { flex: 1; min-width: 0; }
@@ -79,7 +80,7 @@ OPEN QUESTIONS:
 .mvs { display: flex; flex-direction: column; gap: 16px; } .svcset { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 @media (max-width: 767px) {
   .toolbar.top { flex-direction: column; align-items: stretch; } .depf { flex-direction: column; align-items: stretch; gap: 8px; } .depf .pos { width: 100%; } .acts .btn { flex: 1 1 0; }
-  .bar1, .bar2 { padding-left: 16px; padding-right: 16px; } .dnav { flex-wrap: wrap; } .dnav h2 { margin-left: 4px; } .dnav .t2 { flex: 1 0 100%; margin: 0; } .disp { display: none !important; } .bar2 { padding-bottom: 16px; } .bar2 .fs, .bar2 .pos { width: 100%; } .legend { display: none; }
+  .bar1 { padding: 16px; } .barend { display: grid; grid-template-columns: 1fr 1fr; } .barend .fs { display: contents; } .barend .fs .pos, .barend .disp, .disp .btn { width: 100%; margin: 0; } .dpop .field { display: none; } .dnav { flex-wrap: wrap; } .dnav h2 { margin-left: 4px; } .dnav .t2 { flex: 1 0 100%; margin: 0; } .legend { display: none; }
   .dlg .g2 { grid-template-columns: 1fr; } .mvr, .mv--w .mvr { grid-template-columns: 1fr; } .dlg .dlg__foot .btn { flex: 1; } .evpop { left: 16px !important; right: 16px; width: auto; }
 }
 
@@ -116,11 +117,22 @@ OPEN QUESTIONS:
       <!-- rule: opens on today unless the address names a day. The new day is announced to screen readers -->
       <!-- phone: the time zone goes under the day -->
       <div class="dnav"><button class="iconbtn" type="button" data-day="-1" aria-label="Previous day"><i data-ic="chevL"></i></button><button class="btn btn--sm" type="button" data-day="0">Today</button><button class="iconbtn" type="button" data-day="1" aria-label="Next day"><i data-ic="chev"></i></button><h2 id="day-h" aria-live="polite"></h2><span class="t2">Times are in Pacific Time</span></div>
-      <!-- ui-next: Popover | opened by Button variant="outline", size="sm", tune icon, "Display" -->
+      <div class="barend">
+      <!-- ui-next: MultiSelectCombobox | three filters, each with a search field and "Select all" in the list. Closed: the one choice's name, "3 statuses", or "All …" when none or all are chosen -->
+      <!-- data: Status: Completed, Past, Upcoming, Cancelled, No-show. Advisors: the department's advisors with their ID. Services: the department's services -->
+      <!-- action: narrows the calendar at once; kept in this browser for the next visit -->
+      <!-- rule: no visible label on purpose, because "All advisors" names what it filters; accessible labels "Status", "Advisors", "Services". First visit: Completed, Past and Upcoming are chosen. Status and service touch appointments only; availability, busy time and drop-ins stay. Nothing found in a list: "No statuses found", "No advisors found", "No services found" -->
+      <!-- phone: two in a row, Display is the fourth; 768 to 1279px: the filters and Display are the second line under the day -->
+      <div class="fs" id="filters"></div>
+      <!-- ui-next: Popover | opened by Button variant="outline", size="base", tune icon, "Display" -->
       <!-- state: "Display options" -->
       <!-- action: every choice works at once, changes only how the calendar is drawn, and is kept in this browser for the next visit -->
-      <!-- phone: hidden, because phones show a list instead of the calendar -->
-      <span class="pos disp"><button class="btn btn--sm" type="button" id="disp-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="disp"><i data-ic="tune"></i>Display</button><div class="popover dpop" id="disp" role="dialog" aria-label="Display" hidden>
+      <!-- phone: only "Hide advisors with no events this day" is left in it, because phones show a list instead of the calendar -->
+      <span class="pos disp"><button class="btn" type="button" id="disp-b" aria-haspopup="dialog" aria-expanded="false" aria-controls="disp"><i data-ic="tune"></i>Display</button><div class="popover dpop" id="disp" role="dialog" aria-label="Display" hidden>
+        <!-- ui-next: CheckboxRow -->
+        <!-- action: shows or hides advisors who have nothing on this day, at once; kept in this browser -->
+        <!-- rule: on at the first visit. Busy time alone also counts as an event, as on the live page -->
+        <label class="crow"><input type="checkbox" id="hide" checked /><span>Hide advisors with no events this day</span></label>
         <!-- ui-next: CheckboxGroup | label "Show": Availability, Appointments, Busy time, All hours of the day -->
         <!-- rule: the first three are on at the first visit. "All hours of the day" off: 7 AM to 8 PM, starting earlier when an event does; on: 24 hours -->
         <div class="field" role="group" aria-labelledby="dp1"><span class="lbl" id="dp1">Show</span><label class="crow"><input type="checkbox" data-lay="avail" checked /><span>Availability</span></label><label class="crow"><input type="checkbox" data-lay="appt" checked /><span>Appointments</span></label><label class="crow"><input type="checkbox" data-lay="busy" checked /><span>Busy time</span></label><label class="crow"><input type="checkbox" id="d-all" /><span>All hours of the day</span></label></div>
@@ -129,18 +141,8 @@ OPEN QUESTIONS:
         <!-- ui-next: RadioGroupField | label "Time lines every": 15, 30 (first visit) or 60 minutes -->
         <!-- rule: 15 minutes is disabled for Advisors as rows; if it was chosen, it changes to 30 -->
         <div class="field" role="radiogroup" aria-labelledby="dp3"><span class="lbl" id="dp3">Time lines every</span><label class="crow"><input type="radio" name="d-st" value="15" /><span>15 minutes</span></label><label class="crow"><input type="radio" name="d-st" value="30" checked /><span>30 minutes</span></label><label class="crow"><input type="radio" name="d-st" value="60" /><span>60 minutes</span></label></div></div></span>
+      </div>
     </div>
-    <div class="bar2">
-      <!-- ui-next: MultiSelectCombobox | three filters, each with a search field and "Select all" in the list. Closed: the one choice's name, "3 statuses", or "All …" when none or all are chosen -->
-      <!-- data: Status: Completed, Past, Upcoming, Cancelled, No-show. Advisors: the department's advisors with their ID. Services: the department's services -->
-      <!-- action: narrows the calendar at once; kept in this browser for the next visit -->
-      <!-- rule: no visible label on purpose, because "All advisors" names what it filters; accessible labels "Status", "Advisors", "Services". First visit: Completed, Past and Upcoming are chosen. Status and service touch appointments only; availability, busy time and drop-ins stay. Nothing found in a list: "No statuses found", "No advisors found", "No services found" -->
-      <!-- phone: under each other, full width -->
-      <div class="fs" id="filters"></div>
-      <!-- ui-next: CheckboxRow -->
-      <!-- action: shows or hides advisors who have nothing on this day, at once; kept in this browser -->
-      <!-- rule: on at the first visit. Busy time alone also counts as an event, as on the live page -->
-      <label class="crow"><input type="checkbox" id="hide" checked /><span>Hide advisors with no events this day</span></label></div>
     <!-- ui-next: none | needs a new component: colour key — a small square and a word for each kind of block; the same one as on Advisor Availability -->
     <!-- phone: hidden; the list says every kind in words -->
     <ul class="legend" aria-label="Colors"><li><span class="key k-up"></span>Upcoming</li><li><span class="key k-done"></span>Completed</li><li><span class="key k-past"></span>Past</li><li><span class="key k-no"></span>No-show</li><li><span class="key k-can"></span>Cancelled</li><li><span class="key k-avail"></span>Available</li><li><span class="key k-drop"></span>Drop-in</li><li><span class="key k-busy"></span>Busy</li></ul>

@@ -1,0 +1,265 @@
+@@meta
+{ "title": "Progress reports", "back": ["home", "Back to Analytics"], "states": [["default","Charts"],["records","Records"],["filtered","Filters set"],["undelivered","Nothing delivered"],["date","Date range open"],["expanded","Chart enlarged"],["long","Long names"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-chart","One chart failed"]] }
+
+@@note
+<!--
+PAGE: Analytics, Progress reports
+FOR: advising directors, department leads and administrators
+PURPOSE: Shows whether instructors answer progress report requests and how many students advisors heard about, and lists the requests behind the numbers.
+LOOKS LIKE: every number, chart, filter, column and export of the live "Progress Reports" analytics page, in a new order: the response rate and the way to it first, then what came back, then who asks and when. The live page answers most questions with a ring chart. All data is invented; the numbers, charts and records of this mockup are counted from one set of sample requests, so they always agree.
+MERGED FROM THE LIVE PAGE (nothing dropped):
+  - "Instructor Response Funnel": a ring on the live page, here a real funnel. Its five states stay readable: each step names those who stopped before it, and the larger view lists all five.
+  - "Instructors Asked by Campaign" and "Responses by Campaign": one chart, the answers inside the requests.
+  - "Response Rate", "Instructors Asked", "Instructors Responded", "Awaiting Response": one card, because the last three are what the rate is made of.
+  - "Students Asked About", "Students Covered", "Student Coverage Rate": one card with a ring.
+URL: /arm/ui/analytics/progress-reports. The live address does not change with filters or tabs (OPEN QUESTIONS 1).
+KNOWN BEFORE LOAD: the signed-in user, the institution chosen in Preferences, today's date (the range starts as the last 90 days).
+DATA:
+  - Numbers and charts: /armx/analytics/api/progress-reports/dashboard (seen on the live page). Filter choices: /armx/analytics/api/progress-reports/filter-options (seen). Rows of the Records view: not checked (OPEN QUESTIONS 2).
+  - A request = one instructor in one campaign and term, with all the sections and students asked about.
+  - Delivered = the request reached the instructor (Responded, Opened only, Not opened). Undeliverable and Not yet sent are left out of every number and chart except the funnel's first step.
+  - "Prior period" = the same number of days just before the chosen range.
+ACTIONS: switch between Charts and Records; change the date range and filters; open a chart larger with its numbers; choose columns, sort and page the records; export a PDF (Charts) or a CSV (Records).
+CHART LIBRARY: Recharts, which the live app already bundles (the live charts here are drawn by hand). Each chart's note names the Recharts chart and the props that matter. Colours: the DS chart palette (chart-series); responded and covered are blue, what is still open is the light blue of the same scale.
+ITEMS:
+  - Chart card: a question as the title, one line with the unit, the chart, and a button that opens it larger with every number in a table. The table is the accessible alternative of the chart.
+  - Chart tooltip: DS Tooltip surface; the name on top, then the value in bold with its unit. It follows the pointer and, on column charts, the arrow keys.
+  - Change pill: the difference from the prior period with an up or down arrow; rates change in points ("pts"). Green or red only where more is clearly better or worse (Responded, Covered and both rates: more is better; Awaiting: more is worse); grey for how many were asked.
+  - Response words and Badge tones: Responded success, Opened only primary, Not opened warning, Not yet sent neutral, Undeliverable danger.
+OPEN QUESTIONS:
+  1. Should the date range, filters and the open view be kept in the address, so a view can be shared?
+  2. Which call fills the Records view, and does it sort and page on the server.
+  3. The live page shows terms as codes (such as 0970). The mockup shows term names: are they available here?
+  4. A request can be undeliverable for several reasons (no instructor found, address failed, do-not-email list). The live page doesn't say which. Should the records name the reason?
+  5. What the exported PDF looks like, and whether a long CSV is prepared in the background (not tried on the live page).
+  6. Future ideas, not on the live page: a campaign's bar or name could open that campaign's results, and "Awaiting response" could open the Records view already filtered to it.
+-->
+
+@@body
+  <h2 class="vh">Progress reports</h2>
+  <!-- ui-next: Toolbar | the view switch on the left, the exports on the right -->
+  <div class="abar">
+    <!-- ui-next: SegmentedTabs | "Charts", "Records"; the live tabs are called Chart and Table -->
+    <!-- action: switches the view below; the filters stay as they are and count for both -->
+    <div class="seg" role="tablist" aria-label="View"><button class="tab" role="tab" type="button" data-tab="charts" id="t-charts" aria-selected="true">Charts</button><button class="tab" role="tab" type="button" data-tab="records" id="t-records" aria-selected="false">Records</button></div>
+    <div class="abar__end" data-hide="loading empty error-loading">
+      <!-- state: Records view -->
+      <!-- ui-next: Button | variant="outline", columns icon, "Columns"; opens a Popover with a CheckboxRow per column -->
+      <!-- action: shows or hides the column at once; Instructor is always shown -->
+      <!-- phone: icon only, aria-label "Columns" -->
+      <span class="pos" id="cols" hidden></span>
+      <!-- ui-next: Button | variant="outline", download icon; "Export PDF" in Charts, "Export CSV" in Records -->
+      <!-- action: downloads the view with the current range and filters. While it is prepared the button is disabled and says "Preparing…". Worked: toast variant="success" "Exported". Failed: toast variant="destructive" "Couldn't export. Try again." -->
+      <!-- phone: icon only, with the same words as aria-label -->
+      <button class="btn" type="button" id="exp" data-toast="Exported"><i data-ic="dl"></i><span class="hide-sm">Export PDF</span></button>
+    </div>
+  </div>
+
+  <!-- ui-next: Toolbar | the filters; one row that stays under the TopBar while the page scrolls -->
+  <!-- ui-next: none | needs a new component: DateRangePicker, a field-like button that opens a Popover with presets (Today, Yesterday, Last 7 days, Last 30 days, This month, Last month, This quarter, Last quarter), two months to click a first and last day in, Reset and Apply. It exists in hp-design (docs/date-range-picker.html) and on the live page -->
+  <!-- data: the range is about the day the request was made -->
+  <!-- action: Apply loads the range; Reset puts back the last 90 days; closing without Apply changes nothing -->
+  <!-- ui-next: MultiSelectCombobox | Campaign ("All campaigns"), Term ("All terms") and Response ("All responses": Responded, Opened only, Not opened, Not yet sent, Undeliverable), a search field on top when there are more than 7 choices -->
+  <!-- ui-next: Button | variant="outline", filter icon, "More filters": a Popover with Department (MultiSelectCombobox), Instructor (TextInput, a name or ID) and Requested by (TextInput, a name) -->
+  <!-- rule: the filters have no visible label because their text names what they filter; each has an accessible label. A filter that is set turns blue and shows its value, or its name and how many are chosen -->
+  <!-- action: every choice applies at once: the page keeps its numbers, dimmed, until the new ones arrive -->
+  <!-- ui-next: Button | variant="ghost", "Clear filters"; only when a filter is set; keeps the date range -->
+  <!-- phone: not fixed while scrolling; the date range takes a full row, the filters stand two in a row; the calendar shows one month and the presets become a row that scrolls sideways -->
+  <div class="afil" id="fil" role="group" aria-label="Filters"></div>
+  <p class="vh" role="status" id="live"></p>
+
+  <!-- state: "Error loading", when the whole dashboard could not be loaded -->
+  <!-- ui-next: ErrorState | title "Couldn't load the progress reports", message "Your filters are still set. Check your connection and try again.", onRetry: loads the same range and filters again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the progress reports</p><p class="errst__m">Your filters are still set. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Empty", no requests in the range: "No progress report requests in this period"; with filters set: "No requests match these filters" -->
+  <!-- ui-next: EmptyState -->
+  <section class="card" id="none" hidden><div class="empty"><span></span></div></section>
+
+  <!-- ===== CHARTS ===== -->
+  <div id="v-charts" class="stack" role="tabpanel" aria-labelledby="t-charts">
+    <div class="agrid">
+      <!-- ui-next: Card + Stat | the response rate in the largest size with its change in points, then both periods as two thin bars (Progress; this one blue, the one before grey) -->
+      <!-- ui-next: InfoButton | what the number means, one per number; texts from the live page, shorter -->
+      <!-- data: "Response Rate" = responded of delivered, a rounded whole percent -->
+      <!-- rule: with nothing delivered in the range the rate is "–" and the bar says "None delivered"; with nothing delivered in the prior period the change is hidden -->
+      <!-- phone: above the chart, full width -->
+      <!-- ui-next: DefinitionList | under a line in the same card: "Instructors asked", "Responded", "Awaiting", each with an InfoButton, its number and its change from the same prior period as the rate -->
+      <!-- data: "Instructors Asked", "Instructors Responded", "Awaiting Response" -->
+      <!-- phone: three side by side, the change under the number -->
+      <div class="s5 herowrap" id="hero"></div>
+      <!-- ui-next: Card -->
+      <!-- chart: Recharts BarChart | layout="vertical", four steps in order (Requests, Delivered, Opened, Responded), one blue from dark to light; the name, the number and those who stopped before the step stand above the bar (LabelList) -->
+      <!-- data: "Instructor Response Funnel". Requests = all five states; Delivered = without Undeliverable and Not yet sent; Opened = Responded and Opened only -->
+      <!-- ui-next: IconButton | variant="ghost", size="sm", aria-label "Open larger with the numbers: <title>"; on every chart card -->
+      <!-- action: opens a DialogWindow with the chart and a Table of all its numbers -->
+      <!-- phone: the dialog fills the screen; the campaigns table, with five columns, scrolls sideways -->
+      <!-- state: while loading a SkeletonLine shape in every chart card; if one chart fails, only its card shows ErrorState "Couldn't load this chart", "The other charts are up to date. Try this one again."; with nothing to show an EmptyState names what is missing -->
+      <section class="card ch s7" id="funnel"><div class="ch__head"><div><h3>Where do requests get stuck?</h3><p>Requests to instructors, step by step, and how many stopped before each step</p></div></div><div class="ch__body"></div></section>
+    </div>
+
+    <section class="asec"><div class="asec__h"><h2>What came back</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | layout="vertical", one row per campaign: the whole bar is everyone asked, the dark part those who responded (custom bar shape); name, "38 of 46" and the rate stand above it. The 7 largest, then "Other (n)" with its numbers and no bar -->
+        <!-- data: "Instructors Asked by Campaign" and "Responses by Campaign" -->
+        <!-- phone: the same; a long campaign name is cut with "…", whole in the tooltip and the table -->
+        <section class="card ch s7" id="camp"><div class="ch__head"><div><h3>Which campaigns get answers?</h3><p>Instructors asked and responded, by campaign</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts PieChart | Pie innerRadius 74%, paddingAngle 2, rounded ends; the coverage rate in the middle, both parts listed with numbers. The only ring on the page, because one part is the message -->
+        <!-- data: "Student Coverage Rate", "Students Covered"; a student counts once per campaign and is covered when at least one report came back -->
+        <section class="card ch s5" id="cover"><div class="ch__head"><div><h3>How many students did advisors hear about?</h3><p>Students with at least one report back, counted once per campaign</p></div></div><div class="ch__body"></div>
+          <!-- ui-next: DefinitionList | "Asked about", "Covered", "Coverage rate", each with an InfoButton, its number and its change -->
+          <!-- phone: three side by side, the change under the number -->
+          <dl class="cov" id="cov"></dl></section>
+      </div></section>
+
+    <section class="asec"><div class="asec__h"><h2>Who asks, and when</h2></div>
+      <div class="agrid">
+        <!-- chart: Recharts BarChart | columns up to 24px wide, rounded top; the largest week has its number. Columns, not the line of the live page: campaigns go out on single days, so weeks between them are really 0 -->
+        <!-- data: "Requests Sent by Week", delivered requests by the week they were made, starting Monday -->
+        <section class="card ch s8" id="weekly"><div class="ch__head"><div><h3>When were instructors asked?</h3><p>Delivered requests by week, starting Monday</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | layout="vertical", one stacked row, a Bar per term with 2px between parts; the numbers are in the legend below -->
+        <!-- data: "Instructors Asked by Term", latest term first; from the 6th term on they join into "Earlier terms" -->
+        <section class="card ch s4" id="term"><div class="ch__head"><div><h3>For which terms?</h3><p>Instructors asked, by term</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | ranked bars with the share of all at the end -->
+        <!-- data: "Instructors Asked by Department"; the department of the campaign -->
+        <section class="card ch s6" id="dept"><div class="ch__head"><div><h3>Which departments ask the most?</h3><p>Instructors asked, by department, and the share of all</p></div></div><div class="ch__body"></div></section>
+        <!-- chart: Recharts BarChart | ranked bars; the 7 largest, then "Other (n)" with its number and no bar -->
+        <!-- data: "Instructors Asked by Requesting Advisor"; the live page also prints the advisor's ID before the name -->
+        <section class="card ch s6" id="advisor"><div class="ch__head"><div><h3>Which advisors send the requests?</h3><p>Instructors asked, by the advisor who made the campaign</p></div></div><div class="ch__body"></div></section>
+      </div></section>
+  </div>
+
+  <!-- ===== RECORDS ===== -->
+  <!-- state: Records view -->
+  <div id="v-records" class="stack" role="tabpanel" aria-labelledby="t-records" hidden>
+    <!-- ui-next: Card + Table | all 13 columns of the live page, one row per request; seven are shown first, the others are in "Columns". With more columns than fit, the table scrolls sideways -->
+    <!-- ui-next: SortHeader | Instructor, Instructor ID, Campaign, Term, Department, Requested by, Response, Requested (default, latest first), Completed; the four counts can't be sorted, as on the live page -->
+    <!-- ui-next: Badge | the response, appearance="tint", size="sm"; tones in ITEMS -->
+    <!-- rule: Completed is "–" until every report is in. Times are in the institution's time zone -->
+    <!-- phone: below 1024px every row is a card: instructor with the response top right, then the chosen columns. Tablet: side by side, label above value. Phone: label and value on one line each -->
+    <section class="card panel" aria-label="Progress report requests"><div id="rows"></div></section>
+    <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, "1–25 of n", page buttons -->
+    <div id="pager"></div>
+  </div>
+
+@@style
+#v-charts { gap: 32px; } #v-records { gap: 16px; }
+.herowrap { display: flex; } .herowrap .kpi { flex: 1; justify-content: flex-start; } #hero .cov { grid-template-columns: 1.4fr 1fr 1fr; margin: auto 0 0; padding: 20px 0 0; } #hero .cmp { margin-bottom: 20px; }
+#dept .ch__body, #advisor .ch__body { justify-content: flex-start; } .chx__t th:first-child { width: 36%; }
+@media (max-width: 767px) { .chx__t:has(th:nth-child(5)) { overflow-x: auto; } .chx__t:has(th:nth-child(5)) table { min-width: 560px; } }
+.cov { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 24px; padding: 20px 0 24px; border-top: 1px solid var(--border); }
+.cov dt { position: relative; display: flex; align-items: center; gap: 4px; color: var(--text-2); font-size: 12px; line-height: 16px; white-space: nowrap; } .cov dd { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; } .cov dd > b { font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -.01em; } .cov .popover { top: auto; bottom: calc(100% + 4px); left: 0; width: 280px; font-size: 14px; line-height: 20px; white-space: normal; }
+.wide table { min-width: var(--tw, 0); } .wide .tablewrap { overflow-x: auto; }
+@media (max-width: 1023px) { .wide table { min-width: 0; } .wide .tablewrap { overflow: visible; } }
+@media (max-width: 767px) { #v-charts, .asec { gap: 16px; } .asec__h { margin-top: 8px; } .cov { margin: 0 16px; padding: 16px 0; gap: 8px; } .cov dd { flex-direction: column; align-items: flex-start; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, RC = window.RC, h = CH.h, TODAY = new Date(2026, 11, 13), FROM = new Date(2026, 8, 14), seed = 11;
+  function R() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  // ---- invented campaigns: name, department, advisor, sent, instructors, share answered, term, students in it ----
+  var AA = "Academic Advising", AT = "Athletics Academic Support", FY = "First-Year Experience", EN = "English", NU = "Nursing", FA = "Financial Aid", F26 = "Fall 2026", W27 = "Winter 2027", E26 = "Late fall 2026", S26 = "Summer 2026", P26 = "Spring 2026";
+  var CAMP = [["Spring midterm reports", AA, "Marcus Bell", [2, 16], 58, .7, P26, 320], ["Athlete spring check", AT, "Leah Novak", [3, 6], 30, .82, P26, 110], ["Spring final weeks check-in", AA, "Dana Whitfield", [3, 20], 36, .6, P26, 180],
+    ["Summer bridge check", FY, "Priya Raman", [6, 6], 22, .64, S26, 90], ["Summer athlete check", AT, "Leah Novak", [6, 13], 18, .72, S26, 60], ["Summer midterm reports", AA, "Marcus Bell", [6, 20], 38, .55, S26, 170], ["Early start check", FY, "Priya Raman", [7, 31], 24, .75, F26, 120],
+    ["Week 4 check-in", AA, "Dana Whitfield", [8, 22], 46, .85, F26, 290], ["First-year seminar check", FY, "Priya Raman", [8, 29], 28, .8, F26, 210], ["Athlete progress check", AT, "Leah Novak", [9, 6], 34, .92, F26, 130], ["Midterm progress reports", AA, "Marcus Bell", [9, 13], 74, .76, F26, 460], ["ENGL 101 midterm check-in", EN, "Grace Okafor", [9, 15], 18, .66, F26, 140], ["Probation check-in", AA, "Dana Whitfield", [9, 27], 26, .68, F26, 95], ["Scholarship students review", FA, "Ruth Kessler", [10, 3], 22, .55, F26, 80], ["Nursing clinical readiness", NU, "Tomas Herrera", [10, 10], 16, .78, E26, 72], ["Athlete check before finals", AT, "Leah Novak", [10, 17], 34, .7, F26, 130], ["Final weeks check-in", AA, "Marcus Bell", [11, 1], 48, .5, F26, 260], ["Winter session early alert", AA, "Priya Raman", [11, 10], 14, .22, W27, 64]];
+  var FN = "Alan Beatriz Curtis Deborah Edwin Fatima Gerald Helen Irene Joel Karen Louis Miriam Nathan Olga Peter Renata Stuart Thea Walter".split(" "), LN = "Ashford Barros Calloway Drummond Eriksen Fontaine Greer Holloway Iyer Jacobs Kowalski Lambert Mercado Nolan Ortega Prescott Quigley Rosen Sato Thornton".split(" ");
+  var INS = []; for (var i = 0; i < 150; i++) INS.push({ n: FN[i % 20] + " " + LN[(i * 7 + Math.floor(i / 20)) % 20], id: "IN" + (4021 + i * 13) });
+  var ALL = [];
+  CAMP.forEach(function (c, ci) {
+    var used = {}, day = new Date(2026, c[3][0], c[3][1]);
+    for (var k = 0; k < c[4]; k++) {
+      var x; do { x = Math.floor(R() * 150); } while (used[x]); used[x] = 1;
+      var r = R(), late = c[3][0] === 11 && c[3][1] === 10, st = R() < .035 ? "Undeliverable" : late && R() < .3 ? "Not yet sent" : r < c[5] ? "Responded" : r < c[5] + (1 - c[5]) * .45 ? "Opened only" : "Not opened";
+      var sec = R() < .7 ? 1 : R() < .75 ? 2 : 3, req = 0, stu = [], got = [], part = st === "Opened only" && R() < .4;
+      for (var s = 0; s < sec; s++) for (var n = 3 + Math.floor(R() * 9); n > 0; n--) { var id = ci + "|" + Math.floor(R() * c[7]); req++; stu.push(id); if (st === "Responded" || part && R() < .5) got.push(id); }
+      if (part && got.length === req) got.pop();
+      var at = new Date(+day + (8 + Math.floor(R() * 8)) * 36e5 + Math.floor(R() * 60) * 6e4), done = null;
+      if (st === "Responded") { done = new Date(+at + (R() * R() * 14 + .05) * 864e5); done.setHours(8 + Math.floor(R() * 10)); if (done < at || done > TODAY) done = new Date(Math.min(+at + 3 * 36e5, +TODAY)); }
+      ALL.push({ camp: c[0], dept: c[1], by: c[2], at: at, term: c[6], ins: INS[x], st: st, sec: sec, req: req, sub: got.length, stu: stu, got: got, rem: st === "Undeliverable" || st === "Not yet sent" ? 0 : st === "Responded" ? +(R() < .35) : late ? 0 : 1 + Math.floor(R() * 2), done: done });
+    }
+  });
+  var LONG = { "Midterm progress reports": "Midterm progress reports for all undergraduate students with fewer than 60 credits", "Marcus Bell": "Alexandria Montgomery-Whitfield of the Honors College", "Academic Advising": "Academic Advising and Student Success Center for Undergraduate Programs", "Late fall 2026": "Fall 2026, second eight-week session" }, nm = function (s) { return SM.state === "long" && LONG[s] || s; };
+
+  // ---- filters ----
+  var STATES = ["Responded", "Opened only", "Not opened", "Not yet sent", "Undeliverable"], TERMS = [W27, F26, E26, S26, P26], uniq = function (k) { var o = {}; ALL.forEach(function (r) { o[r[k]] = 1; }); return Object.keys(o).sort(); };
+  var F = CH.filters("#fil", { today: TODAY, from: FROM, to: TODAY,
+    defs: [{ key: "camp", label: "Campaign", all: "All campaigns", options: uniq("camp") }, { key: "term", label: "Term", all: "All terms", options: TERMS }, { key: "st", label: "Response", all: "All responses", options: STATES }],
+    more: [{ key: "dept", label: "Department", all: "All departments", options: uniq("dept") }, { key: "ins", label: "Instructor", text: "Name or ID" }, { key: "by", label: "Requested by", text: "Name" }],
+    onChange: function () { CH.refetch(draw); } });
+  function rowsIn(a, b) { var v = F.v, z = CH.add(b, 1), has = function (k, x) { return !v[k].length || v[k].indexOf(x) >= 0; }, q = v.ins.toLowerCase(); return ALL.filter(function (r) { return r.at >= a && r.at < z && has("camp", r.camp) && has("term", r.term) && has("st", r.st) && has("dept", r.dept) && (!q || r.ins.n.toLowerCase().indexOf(q) >= 0 || r.ins.id.toLowerCase().indexOf(q) >= 0) && (!v.by || r.by.toLowerCase().indexOf(v.by.toLowerCase()) >= 0); }); }
+  function group(a, k) { var o = {}; a.forEach(function (r) { (o[r[k]] = o[r[k]] || { name: nm(r[k]), value: 0, done: 0 }).value++; if (r.st === "Responded") o[r[k]].done++; }); return Object.keys(o).map(function (x) { return o[x]; }).sort(function (x, y) { return y.value - x.value; }); }
+  function sums(a) { var c = {}, ask = {}, got = {}; STATES.forEach(function (s) { c[s] = 0; }); a.forEach(function (r) { c[r.st]++; }); var D = a.filter(function (r) { return r.st !== "Not yet sent" && r.st !== "Undeliverable"; }); D.forEach(function (r) { r.stu.forEach(function (s) { ask[s] = 1; }); r.got.forEach(function (s) { got[s] = 1; }); });
+    var o = { c: c, D: D, asked: D.length, done: c.Responded, wait: c["Opened only"] + c["Not opened"], stu: Object.keys(ask).length, cov: Object.keys(got).length }; o.rate = o.asked ? Math.round(o.done / o.asked * 100) : null; o.crate = o.stu ? Math.round(o.cov / o.stu * 100) : null; return o; }
+
+  // ---- one bar per campaign: everyone asked, the answers inside ----
+  var cx = document.createElement("canvas").getContext("2d"), fit = function (t, w) { cx.font = "14px 'Plus Jakarta Sans', sans-serif"; if (cx.measureText(t).width <= w) return t; while (t.length > 1 && cx.measureText(t + "…").width > w) t = t.slice(0, -1); return t.trim() + "…"; };
+  function CampRow(p) { var w = RC.useChartWidth() || 0, d = p.payload, W = w * d.value / p.max, a = Math.max(W * d.done / d.value, d.done ? 8 : 0), y = p.y - 10; if (!d.value) return null;
+    return h("g", { fontSize: 14 }, h("text", { x: 0, y: y, fill: "var(--text)" }, fit(d.name, w - 136)), h("text", { x: w - 48, y: y, textAnchor: "end", fontSize: 12, fill: "var(--text-2)" }, CH.n(d.done) + " of " + CH.n(d.value)), h("text", { x: w, y: y, textAnchor: "end", fontWeight: 700, fill: "var(--text)" }, CH.pct(d.done, d.value)), d.rest ? null : h("g", null, h(RC.Rectangle, { x: 0, y: p.y, width: W, height: 8, radius: 4, fill: "var(--q2)" }), h(RC.Rectangle, { x: 0, y: p.y, width: a, height: 8, radius: 4, fill: "var(--c1)" }))); }
+  function campaigns(el, G, top) {
+    var D = G.slice(); if (D.length > top + 1) { var t = D.slice(top), z = { name: "Other (" + t.length + ")", value: 0, done: 0, rest: 1 }; t.forEach(function (r) { z.value += r.value; z.done += r.done; }); D = D.slice(0, top).concat(z); }
+    var max = Math.max.apply(null, D.map(function (r) { return r.rest ? 0 : r.value; }).concat(1)), H = D.length * 48; D = D.map(function (r) { return Object.assign({ bar: r.rest ? 1 : r.value }, r); });
+    CH.mount(el, h("div", null, CH.legend([{ name: "Responded", color: "--c1" }, { name: "Awaiting response", color: "--q2" }]), h("div", { className: "rc" }, h(RC.ResponsiveContainer, { width: "100%", height: H, initialDimension: { width: 600, height: H } }, h(RC.BarChart, { layout: "vertical", data: D, margin: { top: 8, right: 0, bottom: -8, left: 0 }, barSize: 8 }, h(RC.XAxis, { type: "number", hide: true, domain: [0, max] }), h(RC.YAxis, { type: "category", dataKey: "name", hide: true, width: 0 }),
+      h(RC.Tooltip, { cursor: { fill: "none" }, isAnimationActive: false, wrapperStyle: { zIndex: 20, outline: "none" }, allowEscapeViewBox: { x: false, y: true }, content: function (p) { var d = p.active && p.payload && p.payload[0] && p.payload[0].payload; return d ? h("div", { className: "ctip" }, h("p", null, d.name), h("div", null, h("i", { style: { "--k": "var(--c1)" } }), h("b", null, CH.n(d.done)), h("span", null, "responded")), h("div", null, h("i", { style: { "--k": "var(--q2)" } }), h("b", null, CH.n(d.value - d.done)), h("span", null, "awaiting response"))) : null; } }),
+      h(RC.Bar, { dataKey: "bar", isAnimationActive: false, shape: function (p) { return h(CampRow, Object.assign({}, p, { max: max })); } }))))));
+  }
+
+  // ---- charts ----
+  var CUR = [], view = "charts", U = "instructors", CHARTS = ["#funnel", "#camp", "#cover", "#weekly", "#term", "#dept", "#advisor"], NOD = "No request reached an instructor", pts = function (n) { return n + (n === 1 ? " pt" : " pts"); };
+  function ranked(id, data, head, o) { var s = data.reduce(function (a, r) { return a + r.value; }, 0); CH.chart(id, { empty: NOD, head: [head, "Instructors asked", "Share"], rows: data.map(function (r) { return [r.name, r.value, CH.pct(r.value, s)]; }), draw: function (el, big) { CH.unmount(el); /* fewer rows than before would break the row labels */ CH.bars(el, Object.assign({ data: data, unit: U, top: big ? 14 : 7 }, o)); } }); }
+  function facts(id, list) { return list.map(function (r, i) { return "<div><dt>" + r[0] + '<button class="infobtn" type="button" aria-label="What ' + r[0] + ' means" aria-expanded="false" aria-controls="' + id + i + '">' + SM.icon("info") + '</button><span class="popover" id="' + id + i + '" hidden>' + r[3] + "</span></dt><dd><b>" + (typeof r[1] === "number" ? CH.n(r[1]) : r[1]) + "</b>" + (r[2] ? CH.delta(r[2]) : "") + "</dd></div>"; }).join(""); }
+  function draw() {
+    var v = F.v, P = F.prior(); CUR = rowsIn(v.from, v.to); var none = !CUR.length || SM.state === "empty", busy = /^(loading|error-loading)$/.test(SM.state);
+    $("#none").hidden = !none || busy; $("#none span").textContent = F.active() && SM.state !== "empty" ? "No requests match these filters" : "No progress report requests in this period";
+    $("#v-charts").hidden = none || view !== "charts" || SM.state === "error-loading"; $("#v-records").hidden = none || view !== "records" || busy;
+    $("#cols").hidden = view !== "records"; $("#exp span").textContent = view === "records" ? "Export CSV" : "Export PDF"; $("#exp").setAttribute("aria-label", $("#exp span").textContent);
+    $("#live").textContent = busy ? "" : none ? $("#none span").textContent : CH.n(CUR.length) + " requests";
+    if (SM.state === "loading") { $("#hero").innerHTML = '<div class="kpi kpi--hero" aria-busy="true"><span class="sk" style="width:48%"></span><span class="sk" style="width:64%;height:56px"></span><span class="sk" style="width:100%"></span><span class="sk" style="width:80%"></span><dl class="cov"></dl></div>'; CHARTS.forEach(function (c) { CH.state(c, "loading"); }); $("#cov").innerHTML = $("#hero .cov").innerHTML = Array(4).join('<div><span class="sk" style="width:80%"></span><span class="sk" style="width:56%;height:24px"></span></div>'); return; }
+    if (none || busy) return; if (view === "records") { recs(); return; }
+    var S = sums(CUR), Q = sums(rowsIn(P.from, P.to)), both = S.rate != null && Q.rate != null;
+    $("#hero").innerHTML = CH.kpi({ id: "rate", hero: 1, label: "Response rate", value: S.rate == null ? "–" : S.rate + "%", info: "Delivered requests that came back finished, as a whole percent. Requests that never reached the instructor are left out, not counted as failures. A draft counts as no answer.", delta: both ? { n: S.rate - Q.rate, good: "up", fmt: pts } : null }, "r").replace(/<\/div>$/, '<div class="cmp">' + [[F.range(v.from, v.to), S.rate, "--c1"], [F.range(P.from, P.to), Q.rate, "--c-prev"]].map(function (r) { return "<div><p><span>" + r[0] + "</span><b>" + (r[1] == null ? "None delivered" : r[1] + "%") + '</b></p><div class="meter" style="--mc:var(' + r[2] + ');--mt:var(--surface-dim)"><i style="width:' + (r[1] || 0) + '%"></i></div></div>'; }).join("") + '</div><dl class="cov">' + facts("ha", [["Instructors asked", S.asked, { n: S.asked - Q.asked }, "Requests that reached an instructor, counted once per instructor, campaign and term. Undeliverable requests and those still waiting to go out are left out."],
+      ["Responded", S.done, { n: S.done - Q.done, good: "up" }, "Every section they were asked about has a submitted report for every student. Opening the form, filling in a part or leaving a draft is not a response."],
+      ["Awaiting", S.wait, { n: S.wait - Q.wait, good: "down" }, "Delivered requests with at least one report not submitted yet, whether or not the instructor opened the form. These are the ones to follow up."]]) + "</dl></div>");
+    var c = S.c, op = c.Responded + c["Opened only"], FD = [{ name: "Requests", value: CUR.length, note: "everyone the campaigns named" }, { name: "Delivered", value: S.asked, note: c.Undeliverable + " undeliverable, " + c["Not yet sent"] + " not yet sent" }, { name: "Opened", value: op, note: c["Not opened"] + " not opened" }, { name: "Responded", value: c.Responded, note: c["Opened only"] + " opened only" }];
+    CH.chart("#funnel", { frame: 208, head: ["Response", "Requests", "Share"], rows: STATES.map(function (s) { return [s, c[s], CH.pct(c[s], CUR.length)]; }), draw: function (el) { CH.funnel(el, { data: FD, unit: "requests" }); } });
+    var G = group(S.D, "camp");
+    CH.chart("#camp", { frame: 432, empty: NOD, head: ["Campaign", "Asked", "Responded", "Awaiting", "Response rate"], rows: G.map(function (r) { return [r.name, r.value, r.done, r.value - r.done, CH.pct(r.done, r.value)]; }), draw: function (el, big) { campaigns(el, G, big ? 20 : 7); } });
+    var CV = [{ name: "Covered", value: S.cov, color: "--c1" }, { name: "Not covered", value: S.stu - S.cov, color: "--q2" }];
+    CH.chart("#cover", { frame: 176, empty: NOD, head: ["Students", "Number", "Share"], rows: S.stu ? CV.map(function (r) { return [r.name, r.value, CH.pct(r.value, S.stu)]; }) : [], draw: function (el, big) { ring(el, CV, S.crate, big); } });
+    $("#cov").innerHTML = facts("cv", [["Asked about", S.stu, { n: S.stu - Q.stu }, "Students a delivered request asked about, counted once per campaign, however many of its sections they are in."], ["Covered", S.cov, { n: S.cov - Q.cov, good: "up" }, "Students asked about who have at least one submitted report back, counted once per campaign."], ["Coverage rate", S.crate == null ? "–" : S.crate + "%", S.crate != null && Q.crate != null ? { n: S.crate - Q.crate, good: "up", fmt: pts } : null, "Covered students of those asked about. It is higher than the response rate when the instructors who answered teach the larger sections, and lower when they teach the smaller ones."]]);
+    var W = []; for (var w = CH.wk(v.from); w <= v.to; w = CH.add(w, 7)) { var e = CH.add(w, 7), in7 = S.D.filter(function (r) { return r.at >= w && r.at < e; }); W.push({ x: CH.dm(w), full: "Week of " + CH.d(w), v: in7.length, d: in7.filter(function (r) { return r.st === "Responded"; }).length }); }
+    CH.chart("#weekly", { frame: 240, empty: NOD, head: ["Week", "Delivered requests", "Responded since"], rows: S.asked ? W.map(function (r) { return [r.full, r.v, r.d]; }) : [], draw: function (el, big) { CH.columns(el, { data: W, unit: "requests", labels: "all", height: big ? 320 : 240 }); } });
+    var TC = ["--c5", "--c1", "--c7", "--c4", "--c3"], T = TERMS.map(function (t, i) { return { name: nm(t), value: S.D.filter(function (r) { return r.term === t; }).length, color: TC[i] }; }).filter(function (t) { return t.value; });
+    CH.chart("#term", { frame: 120, empty: NOD, head: ["Term", "Instructors asked", "Share"], rows: T.map(function (t) { return [t.name, t.value, CH.pct(t.value, S.asked)]; }), draw: function (el) { CH.split(el, { data: T, unit: U }); } });
+    ranked("#dept", group(S.D, "dept"), "Department", { share: 1 }); ranked("#advisor", group(S.D, "by"), "Requested by");
+    if (SM.state === "error-chart") CH.state("#camp", "error");
+  }
+  // CH.donut names the largest part in the middle; here the middle is always the covered part
+  function ring(el, D, rate) {
+    var on = D.filter(function (d) { return d.value; }).map(function (d) { return Object.assign({ fill: "var(" + d.color + ")" }, d); }), sum = D[0].value + D[1].value, box = typeof el === "string" ? $(el) : el, sz = box.clientWidth > 500 ? 224 : box.clientWidth > 400 ? 152 : 128;
+    CH.mount(el, h("div", { className: "dn", style: { gridTemplateColumns: sz + "px minmax(0, 1fr)" } }, h("div", { className: "rc" }, h(RC.ResponsiveContainer, { width: "100%", height: sz, initialDimension: { width: sz, height: sz } }, h(RC.PieChart, null,
+      h(RC.Tooltip, { isAnimationActive: false, wrapperStyle: { zIndex: 20 }, allowEscapeViewBox: { x: true, y: true }, content: function (p) { var x = p.active && p.payload && p.payload[0]; return x ? h("div", { className: "ctip" }, h("p", null, x.name), h("div", null, h("b", null, CH.n(x.value)), h("span", null, (x.value === 1 ? "student, " : "students, ") + CH.pct(x.value, sum)))) : null; } }),
+      h(RC.Pie, { data: on, dataKey: "value", nameKey: "name", innerRadius: "74%", outerRadius: "100%", startAngle: 90, endAngle: -270, paddingAngle: on.length > 1 ? 2 : 0, cornerRadius: 4, stroke: "none", isAnimationActive: false }))), h("div", { className: "dn__c" }, h("b", null, rate + "%"), h("span", null, "Covered"))),
+      h("ul", { className: "dnl" }, D.map(function (d) { return h("li", { key: d.name }, h("i", { className: "key", style: { "--k": "var(" + d.color + ")" } }), h("span", null, d.name), h("b", null, CH.n(d.value)), h("em", null, CH.pct(d.value, sum))); }))));
+  }
+
+  // ---- records ----
+  var TONE = { Responded: "b-success", "Opened only": "", "Not opened": "b-amber", "Not yet sent": "b-neutral", Undeliverable: "b-danger" }, time = function (d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }, two = function (d) { return d ? '<span class="two"><span>' + CH.d(d) + '</span><span class="t2">' + time(d) + "</span></span>" : '<span class="muted">–</span>'; };
+  function C(h, w, f, sort, on, x) { return Object.assign({ h: h, px: w, cell: f, sort: sort, on: on, def: on }, x); }
+  var by = function (k) { return function (r) { return r[k]; }; }, txt = function (k) { return function (r) { return esc(nm(r[k])); }; }, num = { right: true };
+  var COLS = [C("Instructor", 168, function (r) { return '<span class="t1">' + esc(r.ins.n) + "</span>"; }, function (r) { return r.ins.n; }, true, { lock: 1 }), C("Instructor ID", 136, function (r) { return '<span class="num">' + r.ins.id + "</span>"; }, function (r) { return r.ins.id; }), C("Campaign", 200, txt("camp"), by("camp"), true), C("Term", 168, txt("term"), by("term")), C("Department", 200, txt("dept"), by("dept")), C("Requested by", 160, txt("by"), by("by")),
+    C("Response", 128, function (r) { return '<span class="badge ' + TONE[r.st] + '">' + r.st + "</span>"; }, by("st"), true, { top: true }), C("Sections", 112, by("sec"), null, false, num), C("Reports requested", 168, by("req"), null, true, num), C("Reports submitted", 168, by("sub"), null, true, num), C("Reminders", 120, by("rem"), null, false, num), C("Requested", 136, function (r) { return two(r.at); }, function (r) { return +r.at; }, true), C("Completed", 136, function (r) { return two(r.done); }, function (r) { return r.done ? +r.done : 0; }, true)];
+  var O = { el: "#rows", foot: "#pager", size: 25, sort: ["Requested", -1], none: "No requests match these filters", empty: "No requests match these filters", rows: function () { return CUR; }, cols: [] }, list = SM.list(O);
+  function recs(keep) { O.cols = COLS.filter(function (c) { return c.on; }); var t = O.cols.reduce(function (a, c) { return a + c.px; }, 0); O.cols.forEach(function (c) { c.w = c.px / t * 100 + "%"; }); $("#rows").className = "wide"; $("#rows").style.setProperty("--tw", t + "px"); if (!keep) list.page = 1; list.draw(); }
+  function menu() { CH.columnsMenu("#cols", COLS, function () { recs(true); }); $("#cols .btn").setAttribute("aria-label", "Columns"); }
+  menu();
+
+  function show(k) { view = k; SM.$$(".abar [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === k)); }); draw(); }
+  document.addEventListener("tab", function (e) { if (e.target.closest(".abar")) show(e.detail); });
+  SM.onState(function (k) {
+    F.reset(); COLS.forEach(function (c, i) { c.on = !!c.def; var b = $('[data-col="' + i + '"]'); if (b) b.checked = c.on; }); list.size = 25; list.sort = ["Requested", -1];
+    if (k === "filtered") { F.set("term", [F26]); F.set("dept", [AA, AT]); }
+    if (k === "undelivered") F.set("st", ["Undeliverable"]);
+    show(k === "records" ? "records" : "charts");
+    if (k === "date") setTimeout(function () { $("[data-frange]").click(); }, 50);
+    if (k === "expanded") setTimeout(function () { $("#camp [data-chx]").click(); }, 100);
+  });
+})();

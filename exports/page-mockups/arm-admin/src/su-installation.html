@@ -1,0 +1,139 @@
+@@meta
+{ "title": "Installation", "states": [["default","Up to date"],["pending","Scripts waiting"],["run","Run migrations"],["running","Running"],["error-run","Run failed"],["grants","Run grants"],["drift","Drift: none"],["drift-found","Drift: found"],["test","Test error handler"],["lock","Release lock"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: ARM Admin — Installation
+FOR: technical staff who install and update ARM
+PURPOSE: Says whether the database matches the installed version of ARM, updates it, and lists every migration script that has run.
+LOOKS LIKE: the current live page (same facts, table and actions), drawn like the HighPoint design pages: the answer "is it up to date" first, the history under it. The connection address and scripts are invented.
+URL: /arm/ui/installation/installation. The live page keeps nothing in the address.
+KNOWN BEFORE LOAD: the signed-in user. Reading needs the permission "Read migrations", running "Update migrations".
+DATA: whether the database is up to date, the connection address, and the scripts (id, description, when installed, status): /installation/api/graphql (seen on the live page; which query fills which part was not checked).
+ACTIONS: run migrations; download the list as CSV; run grants; check schema drift; test the error handler; release the Liquibase lock; open the configuration and the installation guide; change page and rows per page.
+ITEMS:
+  - Script row: description, the script's id under it, date and time installed with the time zone, status. The live page cuts long descriptions; here they wrap. Newest first.
+    Status: EXECUTED "Executed", plain text because it is nearly always this one. Others were not seen: a waiting script is drawn as Badge "Waiting" tone="warning", a failed one as "Failed" tone="danger".
+OPEN QUESTIONS:
+  1. No action was pressed on the live page, because each may change the database. Only "up to date" with "Executed" rows was seen. Everything else is assumed: whether actions ask first, all dialog texts, "Scripts waiting", "Running", "Run failed" and the results of the drift check.
+  2. What does each tool do exactly: Run grants, Check schema drift, Test error handler, Release Liquibase lock? The dialogs describe them by their names only.
+  3. Which statuses exist besides EXECUTED, and are waiting scripts in this list?
+  4. Can Run migrations be pressed when nothing is waiting? It is active on the live page, so it stays here, as a quieter button.
+  5. While scripts run: how is progress known, and does it go on if the page is closed?
+  6. The live page starts at 10 rows per page; the mockup uses the common 25, 50 and 100.
+-->
+
+@@body
+  <!-- state: "Loading" -->
+  <!-- ui-next: SkeletonLine | grey lines in the shape of the status and the rows -->
+  <section class="card" data-show="loading" aria-busy="true" aria-label="Loading the installation"><div class="skel"><div class="skel__row"><span style="width:34%"></span><span style="width:18%"></span></div><div class="skel__row"><span style="width:26%"></span><span style="width:24%"></span></div><div class="skel__row"><span style="width:38%"></span><span style="width:14%"></span></div><div class="skel__row"><span style="width:30%"></span><span style="width:20%"></span></div></div></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the installation", message "Nothing was changed. Check your connection and try again.", onRetry: asks for the page's data again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the installation</p><p class="errst__m">Nothing was changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+
+  <!-- ui-next: Card | title Text as="h2" "Database" -->
+  <!-- phone: the buttons go under the title; Run migrations fills the row, the menu stays beside it -->
+  <section class="card" data-hide="loading error-loading" aria-labelledby="d-h">
+    <div class="ihead"><h2 id="d-h">Database</h2>
+      <div class="iacts">
+        <!-- ui-next: Button | "Run migrations", size="base"; variant="primary" while scripts are waiting, otherwise variant="outline" -->
+        <!-- action: opens the ConfirmDialog "Run migrations?" -->
+        <!-- rule: disabled while scripts run -->
+        <button class="btn" type="button" id="run" data-ask="run">Run migrations</button>
+        <!-- ui-next: DropdownMenu | trigger IconButton variant="outline", size="base", aria-label "More database tools": Check schema drift, Run grants, Test error handler, a line, Release Liquibase lock -->
+        <!-- action: each opens its own window first; nothing runs from the menu itself -->
+        <!-- rule: disabled while scripts run -->
+        <span class="pos"><button class="iconbtn iconbtn--outline" type="button" id="more" aria-label="More database tools" aria-haspopup="menu" aria-expanded="false" aria-controls="more-m"><i data-ic="more"></i></button><div class="menu" id="more-m" role="menu" aria-label="Database tools" hidden><button class="mi" role="menuitem" type="button" data-ask="drift">Check schema drift</button><button class="mi" role="menuitem" type="button" data-ask="grants">Run grants</button><button class="mi" role="menuitem" type="button" data-ask="test">Test error handler</button><div class="mi-sep"></div><button class="mi" role="menuitem" type="button" data-ask="lock">Release Liquibase lock</button></div></span>
+      </div></div>
+    <div class="istat" id="status" aria-live="polite">
+      <!-- state: nothing is waiting -->
+      <!-- ui-next: Alert | tone="success", title "This environment's database is up to date with this build." -->
+      <div class="alert alert--success" data-hide="pending run running error-run"><i data-ic="ok"></i><div><p>This environment's database is up to date with this build.</p></div></div>
+      <!-- state: "Scripts waiting" -->
+      <!-- ui-next: Alert | tone="warning", title "3 migration scripts are waiting", detail "Running them updates the database schema. Back up the database first." -->
+      <div class="alert alert--warn" data-show="pending run"><i data-ic="warn"></i><div><p><b>3 migration scripts are waiting.</b> Running them updates the database schema. Back up the database first.</p></div></div>
+      <!-- state: "Running" -->
+      <!-- ui-next: LoadingState | label "Running migration scripts. The list updates when it's done." -->
+      <div class="loading" role="status" data-show="running">Running migration scripts. The list updates when it's done.</div>
+      <!-- state: "Run failed" -->
+      <!-- ui-next: Alert | tone="danger", title "The run stopped at a script that failed", detail "The scripts after it did not run. The failed one is first in the list." -->
+      <div class="alert alert--danger" role="alert" data-show="error-run"><i data-ic="err"></i><div><p><b>The run stopped at a script that failed.</b> The scripts after it did not run. The failed one is first in the list.</p></div></div>
+    </div>
+    <!-- ui-next: DefinitionList | Connection address, Configuration, Documentation -->
+    <!-- ui-next: AnchorButton | variant="link", "Application configuration" and "Installation guide", both open in a new tab -->
+    <!-- action: both links only open a page; nothing changes here -->
+    <!-- phone: label above value. Tablet: the address on its own line, the two links side by side under it; phone: all three under each other -->
+    <dl class="ifacts"><div><dt>Connection address</dt><dd class="mono">jdbc:oracle:thin:@//db.example.edu:1521/ARMDB</dd></div><div><dt>Configuration</dt><dd><a href="#" onclick="return false">Application configuration</a></dd></div><div><dt>Documentation</dt><dd><a href="#" onclick="return false">Installation guide</a></dd></div></dl>
+  </section>
+
+  <div class="toolbar thead" data-hide="loading error-loading">
+    <!-- ui-next: Text | as="h2" -->
+    <h2>Migration scripts</h2>
+    <!-- ui-next: Button | variant="outline", size="base", download icon, "Download CSV" -->
+    <!-- action: downloads the whole list, not only this page. Failed: toast variant="destructive" "Couldn't download the list. Try again." -->
+    <!-- rule: hidden when the list is empty -->
+    <button class="btn" type="button" data-hide="empty" data-toast="Migration scripts downloaded"><i data-ic="dl"></i>Download CSV</button></div>
+  <!-- ui-next: Card -->
+  <!-- ui-next: Table | columns Script, Installed on, Status; newest first, no sorting -->
+  <!-- ui-next: EmptyState | "No migration scripts" -->
+  <!-- phone: below 1024px each script is a card: description and id, then Installed on and Status (side by side on a tablet, one line each on a phone) -->
+  <section class="card panel" data-hide="loading error-loading" aria-label="Migration scripts"><div id="rows"></div></section>
+  <!-- ui-next: TablePaginationControl | "Rows per page" 25, 50 or 100, the range and page buttons -->
+  <!-- phone: centred, on two lines when needed -->
+  <div id="pager" data-hide="loading error-loading"></div>
+
+  <!-- ui-next: ConfirmDialog | one for each action: title, text, "Cancel" and the action's own name.
+       Run migrations: "Run migrations?" "This updates the database schema and can't be undone from here. Back up the database first." primary "Run migrations".
+       Check schema drift: "Check schema drift?" "This compares the database with what this build expects. It can take a few minutes." primary "Check schema".
+       Run grants: "Run grants?" "This gives ARM's database users access to its tables again." primary "Run grants".
+       Test error handler: "Test the error handler?" "This causes an error on purpose, to check that errors are caught and recorded." primary "Send test error".
+       Release Liquibase lock: "Release the Liquibase lock?" "Do this only when a run stopped and left the lock behind. Releasing it while scripts are running can damage the database." danger "Release lock" -->
+  <!-- action: Run migrations closes the window and shows "Running" in the card; done: toast variant="success" "Migrations finished"; failed: State "Run failed". Check schema drift opens the "Schema drift" window. Run grants: "Grants finished". Test error handler: "Test error sent". Release Liquibase lock: "Lock released". Failed: toast variant="destructive" "Couldn't <do it>. Try again." -->
+  <!-- phone: 16px from the screen edges -->
+  <div class="dlg" id="ask-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="a-t" aria-describedby="a-d"><h2 id="a-t"></h2><p id="a-d"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn" type="button" id="a-go"></button></div></div></div>
+  <!-- ui-next: DialogWindow | title "Schema drift": first a LoadingState "Comparing the database with this build.", then the result -->
+  <!-- action: Close, Esc or a click outside closes it; nothing in the database changes. Check failed: closes, toast variant="destructive" "Couldn't check the schema. Try again." -->
+  <!-- ui-next: Alert | nothing found: tone="success" "The database schema matches this build."; found: tone="warning" "2 differences found", then a plain list -->
+  <!-- phone: 16px from the screen edges; scrolls inside when long -->
+  <div class="dlg" id="drift-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="dr-t"><h2 id="dr-t">Schema drift</h2><div id="dr"></div><div class="dlg__foot"><button class="btn" type="button" data-close>Close</button></div></div></div>
+
+@@style
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 16px; color: var(--text-2); overflow-wrap: anywhere; } .perm { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+.ihead { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 24px; } .iacts { display: flex; gap: 8px; }
+.istat { padding: 0 24px; } .istat .loading { justify-content: flex-start; padding: 12px 0; }
+.ifacts { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 0; padding: 16px 24px 20px; } .ifacts div { min-width: 0; } .ifacts dt { font-size: 12px; line-height: 16px; color: var(--text-2); } .ifacts dd { margin: 4px 0 0; line-height: 20px; } .ifacts .mono { font-size: 14px; line-height: 20px; color: var(--text); }
+.thead { flex-wrap: nowrap; margin-top: 8px; } .thead h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+@media (min-width: 560px) and (max-width: 1023px) { #rows .mcards tr:not(.mc-group) td:first-child:not([data-label]) { flex: 0 0 100%; } }
+@media (min-width: 768px) and (max-width: 1023px) { .ifacts div:first-child { flex: 0 0 100%; } }
+#dr .loading { justify-content: flex-start; padding: 12px 0; } #dr ul { margin: 12px 0 0; padding-left: 20px; } #dr li { padding: 2px 0; }
+@media (max-width: 767px) { .ihead { flex-direction: column; align-items: stretch; padding: 16px; } .iacts > .btn { flex: 1; } .istat { padding: 0 16px; } .ifacts { flex-direction: column; padding: 16px; } .ifacts .mono { font-size: 12px; } }
+
+@@script
+(function () {
+  var $ = SM.$, esc = SM.esc, D = [["session-deleted", "Add the reason a session was deleted, linked to the list of cancellation reasons."], ["session-deleted", "Add who deleted a session and when."], ["drop-in-left-line", "Create an index on meeting type and end time, so waiting lists open faster."], ["calendar-sync-state", "Oracle only: allow one current recurring event for each series and calendar provider; ended events are not counted."], ["calendar-sync-state", "Record how far ahead each calendar event reaches."], ["calendar-sync-state", "Fill in the source and the owner of calendar events that were written before both were recorded."], ["outbox-series", "Let an outbox row point to a series."], ["registration-moved-to", "Create an index on the registration a student was moved to."]], M = ["Dec", "Nov", "Oct", "Sep", "Aug", "Jul", "Jun", "May", "Apr", "Mar", "Feb", "Jan"], ALL = [], live = false, done = false, idle = false, timer;
+  function Z(d) { var m = d.getMonth(); return m > 2 && m < 10 ? "PDT" : "PST"; }
+  for (var i = 0; i < 895; i++) { var d = D[i % 8], day = new Date(2026, 11, 22 - Math.floor(i / 8) * 6 - (i % 8 > 2 ? 3 : 0)), t = 1798100000 - i * 41000; ALL.push({ d: d[1], id: "releases/t-" + t + "-" + d[0] + "-" + String(8 - i % 8).padStart(2, "0"), at: M[11 - day.getMonth()] + " " + day.getDate() + ", " + day.getFullYear() + ", " + (i % 8 > 2 ? "3:45 PM " + Z(day) : "11:11 AM " + Z(day)), s: "ok" }); }
+  var W = [["advisor-notes-index", "Create an index on the student and date of advising notes."], ["advisor-notes-index", "Add the date an advising note was last read."], ["survey-answers", "Let a survey answer hold more than 4,000 characters."]].map(function (x, i) { return { d: x[1], id: "releases/t-1798400000-" + x[0] + "-0" + (3 - i), at: "", s: "wait" }; });
+  var DONE = W.map(function (x) { return { d: x.d, id: x.id, at: "Dec 28, 2026, 9:20 AM PST", s: "ok" }; });
+  var list = SM.list({ el: "#rows", foot: "#pager", size: 25, empty: "No migration scripts", none: "No migration scripts",
+    rows: function () { var k = SM.state; return k === "empty" ? [] : k === "running" && idle ? ALL : done ? DONE.concat(ALL) : /^(pending|run|running)$/.test(k) ? W.concat(ALL) : k === "error-run" ? [{ d: W[2].d, id: W[2].id, at: "", s: "bad" }].concat(W.slice(0, 2), ALL) : ALL; },
+    cols: [{ h: "Script", cell: function (r) { return '<span class="perm"><span>' + esc(r.d) + '</span><span class="mono">' + r.id + "</span></span>"; } },
+      { h: "Installed on", w: "240px", cell: function (r) { return r.at ? '<span class="num">' + r.at + "</span>" : '<span class="muted">Not installed</span>'; } },
+      { h: "Status", w: "136px", cell: function (r) { return r.s === "ok" ? "Executed" : r.s === "wait" ? '<span class="badge b-amber">Waiting</span>' : '<span class="badge b-danger">Failed</span>'; } }] });
+  var ASK = {
+    run: ["Run migrations?", "This updates the database schema and can't be undone from here. Back up the database first.", "Run migrations", "primary", ""],
+    grants: ["Run grants?", "This gives ARM's database users access to its tables again.", "Run grants", "primary", "Grants finished"],
+    test: ["Test the error handler?", "This causes an error on purpose, to check that errors are caught and recorded.", "Send test error", "primary", "Test error sent"],
+    lock: ["Release the Liquibase lock?", "Do this only when a run stopped and left the lock behind. Releasing it while scripts are running can damage the database.", "Release lock", "danger", "Lock released"],
+    drift: ["Check schema drift?", "This compares the database with what this build expects. It can take a few minutes.", "Check schema", "primary", ""] }, cur;
+  function ask(k) { cur = k; var a = ASK[k]; $("#a-t").textContent = a[0]; $("#a-d").textContent = a[1]; var b = $("#a-go"); b.textContent = a[2]; b.className = "btn btn--" + a[3]; SM.open("ask-dlg"); }
+  function drift(n) { $("#dr").innerHTML = n ? '<div class="alert alert--warn">' + SM.icon("warn") + "<div><p><b>2 differences found.</b> The database is not what this build expects.</p></div></div><ul><li>Table HPT_AR_ADVISING_NOTE: the index on student and date is missing</li><li>Table HPT_AR_MEETING_TYPE: the column DESCR is shorter than expected</li></ul>" : '<div class="alert alert--success">' + SM.icon("ok") + "<div><p>The database schema matches this build.</p></div></div>"; SM.open("drift-dlg"); }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-ask]"); if (b) ask(b.getAttribute("data-ask")); });
+  $("#a-go").addEventListener("click", function () { SM.close("ask-dlg"); if (cur === "run") { idle = !$("#run").classList.contains("btn--primary"); live = true; SM.set("running"); timer = setTimeout(function () { done = !idle; live = true; SM.set("default"); SM.toast("Migrations finished"); }, 2500); }
+    else if (cur === "drift") { $("#dr").innerHTML = '<div class="loading" role="status">Comparing the database with this build.</div>'; SM.open("drift-dlg"); timer = setTimeout(function () { if (!$("#drift-dlg").hidden) drift(false); }, 1500); } else SM.toast(ASK[cur][4]); });
+  SM.onState(function (k) {
+    clearTimeout(timer); if (!live) done = idle = false; live = false; list.reset(); var w = /^(pending|run|error-run)$/.test(k); $("#run").classList.toggle("btn--primary", w); $("#run").disabled = $("#more").disabled = k === "running";
+    if (ASK[k] && k !== "drift") ask(k); if (k === "drift") drift(false); if (k === "drift-found") drift(true);
+  });
+})();

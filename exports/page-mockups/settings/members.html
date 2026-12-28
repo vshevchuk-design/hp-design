@@ -7,7 +7,7 @@ PAGE: Settings — Members
 FOR: administrators of a department (its members) or of the whole institution
 PURPOSE: Decides who belongs to a department and what they may do there.
 LOOKS LIKE: the current live page (same card, columns, fields and order), drawn like the HighPoint design pages. Every person in the sample is invented.
-URL: /arm/ui/settings/members?dept=<id>&q=<search>&sort=name|employeeId|role|membership&dir=asc|desc&page=<from 0>&size=25|50|100. Values that are the default are left out. A form that is open is not kept.
+URL: /arm/ui/settings/members?dept=<id>&q=<search>&sort=name|employeeId|role|membership&dir=asc|desc&page=<from 0>&size=25|50|100. Values that are the default are left out. A form that is open is not kept. "Original scheduling" is a page of its own: /arm/ui/settings/members/old-scheduling?dept=<id>&member=<ID>&name=<name>; the mockup shows it as States "Original scheduling" and after.
 KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
 DATA:
   - Departments this user may open, and whether they may open role pages and other people's away messages: GET /arm/api/settings/members (seen on the live page).
@@ -18,8 +18,11 @@ ACTIONS (paths from the live page's code; none was called while studying it):
   - Choose a department; search; sort by Name, ID, Role or Membership; change page and rows per page.
   - Add a member (POST …/members/departments/{id}), edit role and membership (PUT …/{id}/{employeeId}), remove (DELETE …/{id}/{employeeId}).
   - Open the role's permissions, or a member's calendar sync, away message or original scheduling settings; these are other pages.
+  - Original scheduling, for one member: copy, create or replace the scheduling link; add or delete a location; choose, add, edit, duplicate, copy to another department or delete a schedule.
   - Nothing saves by itself.
 ITEMS:
+  - Original scheduling, location: way of meeting (in person, phone, virtual), the place, number or link, then a Badge if it is a default. Only the member's own have a menu; the department's are changed in Original Appointment Screens.
+  - Original scheduling, day: one table row per day with hours; a day with several slots has one line per slot. Days off are not listed.
   - Member row: name (the ID if there is no name); ID; role: its name, with the PeopleSoft role ID under it, and a warning line when the role has no effect; "Member" or Badge "Guest"; Badge for calendar sync; a menu.
   - Role warnings, any number per row: the person's PeopleSoft profile lacks the role: "The member's PeopleSoft profile doesn't hold this role, so it grants nothing until it does." The role has no ARM permissions: "<role ID> grants no ARM permissions." A member (not a guest) without a role: "No role, so this membership grants no permissions here."
 OPEN QUESTIONS:
@@ -27,7 +30,7 @@ OPEN QUESTIONS:
   2. Which call fills Calendar sync: it runs separately from the member list, but the exact path wasn't identified.
   3. What happens to a removed member's open appointments and action items. The confirm window says only that they lose the role's permissions in this department.
   4. The live page confirms Remove with a second click in the menu ("Confirm: Remove?"). The mockup uses a ConfirmDialog that names the person and the department. Confirm the change.
-  5. "Original scheduling" opens a page of its own (/settings/members/old-scheduling), which is not designed here.
+  5. Original scheduling: does an administrator edit a member's own location, or only delete it? The live menu was not opened. And what happens to schedules that use a deleted location?
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Members · Settings</title>
@@ -39,7 +42,7 @@ OPEN QUESTIONS:
   --icon: #485462; --icon-2: #758191; --primary: #077fec; --primary-hover: #0468c4; --primary-text: #0468c4; --primary-tint: #d9eaff; --focus: #0468c4;
   --neutral-hover: #e6e8eb; --counter-bg: #cdd1d6; --counter-text: #485462; --row-selected: #eef6ff;
   --info-bg: #eef6ff; --info-border: #b3d6fe; --warn-bg: #fff3e7; --warn-border: #ffc68c; --warn-icon: #c17702;
-  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #e0173d;
+  --danger-bg: #ffdfde; --danger-text: #c11435; --danger-fill: #de394b;
   --success-bg: #d4f1da; --success-text: #057e3f; --success-fill: #12a150; --amber-bg: #ffe2c5; --amber-text: #935a03;
   --overlay: rgba(21, 25, 30, 0.5); --radius: 8px;
 }
@@ -61,17 +64,20 @@ h1, h2, h3, p { margin: 0; }
 .mk button[aria-pressed="true"] { background: #fff; color: #121921; border-color: #fff; }
 .topbar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .topbar h1 { flex: 1; font-size: 18px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
+.iconbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--radius); background: none; color: var(--icon); cursor: pointer; }
 .iconbtn:hover { background: var(--neutral-hover); }
+.iconbtn:not(.iconbtn--outline) { color: var(--icon-2); } .iconbtn:not(.iconbtn--outline) svg { width: 16px; height: 16px; } /* DS: Button ghost sm, icon only */
 .iconbtn--outline { width: 40px; height: 40px; border: 1px solid var(--border); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.btn:not(.btn--primary):not(.btn--tint):not(.btn--danger) svg { fill: var(--icon-2); } /* DS: icons in outline / ghost buttons are icon.secondary (grey), not the label colour */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn svg { fill: var(--icon-2); } /* user, 2026-12-16: icons in outline and ghost buttons are icon.secondary grey */
+.btn--primary svg, .btn--danger svg, .btn--red svg { fill: #fff; } .btn--tint svg { fill: var(--primary); }
 .btn:hover { background: var(--neutral-hover); }
 .btn svg { width: 20px; height: 20px; }
-.btn--sm { height: 32px; padding: 0 12px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
+.btn--sm { height: 32px; padding: 0 8px; font-size: 12px; } .btn--sm svg { width: 16px; height: 16px; }
 .btn--primary { border: 0; background: var(--primary); color: #fff; } .btn--primary:hover { background: var(--primary-hover); }
-.btn--ghost { border-color: transparent; background: none; }
-.btn[aria-disabled="true"] { background: var(--sunken); border-color: transparent; color: var(--text-disabled); cursor: not-allowed; }
+.btn--ghost { border-color: transparent; background: none; color: var(--text-2); }
+.btn.btn:is(:disabled, [aria-disabled="true"]) { border-color: transparent; background: var(--sunken); color: var(--text-disabled); cursor: not-allowed; } .btn.btn:is(:disabled, [aria-disabled="true"]) svg { fill: var(--text-disabled); }
+.btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red):is(:disabled, [aria-disabled="true"]) { background: none; } .btn.btn:not(.btn--primary, .btn--tint, .btn--danger, .btn--red, .btn--ghost, .btn--danger-ghost):is(:disabled, [aria-disabled="true"]) { border-color: var(--border); }
 .linkbtn { padding: 0; border: 0; background: none; color: var(--primary-text); font-weight: 600; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; }
 .muted { color: var(--text-muted); } .t2 { font-size: 12px; color: var(--text-2); }
@@ -122,7 +128,7 @@ tbody tr:last-child td { border-bottom: none; }
 .skel__row span { height: 12px; border-radius: 6px; background: #e6e8eb; }
 .pager { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; }
 .select:disabled, .iconbtn:disabled, .tab:disabled, .search:has(input:disabled) { opacity: 1; color: var(--text-disabled); cursor: default; background: #f5f6f7; } .tab:disabled { background: none; } .search:has(input:disabled) svg { opacity: .5; }
-.btn--tint { height: 32px; padding: 0 12px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
+.btn--tint { height: 32px; padding: 0 8px; border: 0; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; }
 .btn--tint:hover { background: #c7dffc; }
 .right { text-align: right; }
 .num { font-variant-numeric: tabular-nums; }
@@ -259,10 +265,10 @@ body:has(#app > .actionbar) { min-height: 100vh; display: flex; flex-direction: 
 .search input, .tf input, .tf textarea { font-size: 16px; }
 @media (min-width: 560px) and (max-width: 1023px) {
   /* tablet (user, 2026-12-16): label ABOVE value, the facts side by side in columns under the name (not label | value rows on the right) */
-  .mcards tr:not(.mc-group) { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 24px; }
+  .mcards tr:not(.mc-group) { display: flex; flex-wrap: wrap; align-items: stretch; column-gap: 0; } /* the gap is inside the facts, so the line above them is not broken */
   .mcards td.mc-main, .mcards td:first-child:not([data-label]):not(.mc-hide) { order: -2; flex: 1 0 calc(100% - 200px); }
-  .mcards td.mc-top { order: -1; flex: none; margin-left: auto; }
-  .mcards td[data-label] { flex: 1 1 0; min-width: 140px; display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); text-align: left; }
+  .mcards td.mc-top { order: -1; flex: none; margin-left: auto; padding-left: 24px; }
+  .mcards td[data-label] { flex: 1 1 0; min-width: 140px; display: block; margin-top: 12px; padding: 12px 24px 0 0; border-top: 1px solid var(--border); text-align: left; }
   .mcards td[data-label]::before { display: block; margin: 0 0 4px; padding: 0; }
   .mcards td[data-label], .mcards td[data-label] *:not(.btn) { font-size: 14px; line-height: 20px; }
   .mcards td[data-label]::before { font-size: 12px; line-height: 16px; }
@@ -299,7 +305,7 @@ body { min-height: 100vh; }
 .scard__head { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .scard__head > div:first-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .scard__head p { max-width: 640px; } .scard__head .btn { flex: none; }
 .scard__acts { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
-.scard__tools { padding: 0 24px 16px; } .card > .tablewrap, .card > .empty, .card > .errst, .card > .skel { border-top: 1px solid var(--border); }
+.tablewrap { position: relative; } .scard__tools { padding: 0 24px 16px; } .card > .tablewrap, .card > .empty, .card > .errst, .card > .skel { border-top: 1px solid var(--border); }
 .scard__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); } .scard__foot > .t2:first-child { margin-right: auto; }
 .card > .foot { padding: 12px 24px; border-top: 1px solid var(--border); }
 .dl { margin: 0; padding: 0 24px 20px; display: grid; grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); gap: 12px 24px; } .dl dt { color: var(--text-2); } .dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -312,7 +318,7 @@ body { min-height: 100vh; }
 .fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; } .fgrid > .full { grid-column: 1 / -1; }
 .crow { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; } .crow input { appearance: none; flex: none; width: 16px; height: 16px; margin: 2px 0 0; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface); cursor: pointer; } .crow input[type="radio"] { border-radius: 999px; }
 .crow input:checked { border-color: var(--primary); background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/14px no-repeat; } .crow input[type="radio"]:checked { background: var(--surface); border: 5px solid var(--primary); } .crow span { display: flex; flex-direction: column; gap: 2px; }
-.chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font-size: 12px; white-space: nowrap; } .chip button { display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; } .chip svg { width: 14px; height: 14px; color: var(--icon-2); }
+.chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font-size: 12px; white-space: nowrap; } .chip button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin: 0 -8px 0 -4px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; } .chip button:hover { background: var(--counter-bg); } /* × = ghost button, 24px, flush with the chip's edge */ .chip svg { width: 14px; height: 14px; color: var(--icon-2); }
 .sheet__panel .field, .dlg__win .field { width: 100%; } .dlg__win--lg { width: min(640px, 100%); max-height: 100%; overflow: auto; }
 .alert > div { flex: 1; min-width: 0; } .alert--success { border-color: #a5e2b3; background: #eaf9ed; } .alert--success > svg { color: var(--success-text); }
 .popover { position: absolute; z-index: 50; width: 320px; max-width: calc(100vw - 32px); padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); } .popover b { display: block; margin-bottom: 4px; font-weight: 600; } .popover p { color: var(--text-2); }
@@ -339,16 +345,24 @@ body { min-height: 100vh; }
 .card:not(.is-dirty) [data-savefoot] > .badge { display: none; }
 @media (max-width: 767px) {
   .mk { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .mk > * { flex: none; }
-  .phead .btn--ghost { margin-left: -12px; } .scard__head { flex-wrap: nowrap; } .scard__head:has(.scard__acts) { flex-wrap: wrap; }
+  .phead .btn--ghost { margin-left: -8px; } .scard__head { flex-wrap: nowrap; } .scard__head:has(.scard__acts) { flex-wrap: wrap; }
   .dl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; } .dl dd { text-align: right; } .dl dd + dt { margin-top: 0; }
   .scard__foot { justify-content: flex-start; } .scard__foot > .badge { flex: 0 0 auto; margin-right: calc(100% - 140px); }
 }
 .toast { width: max-content; max-width: min(480px, calc(100vw - 32px)); }
+/* Touch: small text buttons and links keep their look but take at least 24px of finger room */
+@media (max-width: 767px), (pointer: coarse) {
+  .linkbtn, .role a, .fsec__h, .back, .backl, .elink, .nm a, .pp a, a.t1, a.t2, .two a, .dl dd a, .adl dd a, .vdl dd a, .det a:not(.btn), .wn__l a, a.badge, button.badge { position: relative; }
+  .linkbtn::after, .role a::after, .fsec__h::after, .back::after, .backl::after, .elink::after, .nm a::after, .pp a::after, a.t1::after, a.t2::after, .two a::after, .dl dd a::after, .adl dd a::after, .vdl dd a::after, .det a:not(.btn)::after, .wn__l a::after, a.badge::after, button.badge::after { content: ""; position: absolute; inset: -4px; }
+  .sw::before { content: ""; position: absolute; inset: -4px; }
+  .rowbtn { padding: 4px 0; margin: -4px 0; }
+}
 
 /* small things base.css doesn't have */
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .seg--sm .tab { height: 32px; }
 .toolbar { justify-content: flex-start; } .toolbar .search { width: 320px; }
+@media (min-width: 768px) { .scard__tools .toolbar { flex-wrap: nowrap; } .scard__tools .toolbar .search { flex: 0 1 320px; width: auto; min-width: 160px; } }
 .scope { display: flex; align-items: center; gap: 8px; min-width: 0; } .scope > .lbl { font-size: 12px; font-weight: 600; } .scope .pos { width: 240px; } .scope .listbox { min-width: 320px; }
 .sorth { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; color: inherit; text-transform: inherit; cursor: pointer; }
 .sorth svg { width: 16px; height: 16px; color: var(--border-strong); } th[aria-sort] .sorth svg { color: var(--icon); } th[aria-sort="ascending"] .sorth svg { transform: rotate(180deg); }
@@ -363,7 +377,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
 .listbox .lb-q { width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-dim); font-size: 16px; outline-offset: -2px; } .lb-none { padding: 8px; color: var(--text-2); }
 .count2 { flex: none !important; padding: 2px 6px; border-radius: 999px; background: var(--counter-bg); color: var(--counter-text); font-size: 12px; font-weight: 600; }
 .ed { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .ed:focus-within { border-color: var(--focus); } .ed.is-invalid { border-color: var(--danger-text); }
-.ed__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .ed__bar .iconbtn svg { width: 18px; height: 18px; } .ed__bar .btn { padding: 0 8px; font-weight: 400; } .ed__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
+.ed__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-bottom: 1px solid var(--border); } .ed__bar .iconbtn svg { width: 16px; height: 16px; } .ed__bar .btn { padding: 0 8px; font-weight: 400; } .ed__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--border); }
 .ed__txt { min-height: 120px; padding: 12px; font-size: 16px; line-height: 1.6; outline: none; overflow-wrap: anywhere; } .ed__txt:empty::before { content: attr(data-ph); color: var(--text-muted); }
 .pager .rg { white-space: nowrap; } .listbox--up { top: auto; bottom: calc(100% + 4px); min-width: 72px; }
 @media (max-width: 1023px) {
@@ -387,6 +401,23 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
 .role { display: block; overflow-wrap: anywhere; } .role > * { display: block; } .role .t2 { font-size: 12px; } .role .warnl { display: flex; }
 @media (min-width: 768px) and (max-width: 1023px) { .mcards td[data-label] { flex: 1 1 88px; min-width: 88px; } .mcards tr td:first-child:not([data-label]):not(.mc-hide) { flex-basis: calc(100% - 72px); } .mcards td.wide[data-label] { flex: 2 1 220px; } }
 @media (max-width: 559px) { .mcards td.wide[data-label] a, .mcards td.wide[data-label] .rn { font-size: 14px; } }
+/* original scheduling: as on Calendar Sync */
+.backl { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px -4px; font-weight: 500; line-height: 24px; } .backl svg { width: 20px; height: 20px; } .phead p b { font-weight: 600; color: var(--text); } .linkrow--none { flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.linkrow { display: flex; gap: 8px; padding: 0 24px 24px; } .linkrow .tf { flex: 1; min-width: 0; } .linkrow input { text-overflow: ellipsis; }
+.way { display: inline-flex; align-items: center; gap: 8px; } .way svg { fill: var(--icon-2); } .place { overflow-wrap: anywhere; }
+#locs th:first-child, #locs td:first-child, #sch th:first-child, #sch td:first-child { padding-left: 24px; }
+.schbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; padding: 0 24px 20px; } .schbar .pos { width: 280px; } .schbar dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; } .schbar dl div { display: flex; flex-direction: column; gap: 4px; } .schbar dt { font-size: 12px; color: var(--text-2); } .schbar dd { margin: 0; font-weight: 600; line-height: 20px; }
+#locs .mc-top .iconbtn { margin: -6px 0 -6px auto; } .select > .badge { flex: none; } .opt .badge { margin-left: auto; }
+.used { padding: 16px 24px; border-top: 1px solid var(--border); background: var(--surface-dim); } .used ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+#f-sch .sheet__panel { width: min(680px, 100%); } .sheet__head > h2 { flex: 1; }
+.days { display: flex; width: 100%; } .days .tab { flex: 1 0 auto; flex-direction: column; justify-content: center; gap: 0; height: 48px; padding: 0 8px; line-height: 16px; } .days .tab small { font-size: 12px; font-weight: 400; color: var(--text-2); }
+.slot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); } .slot .select { min-width: 0; } .slot .stepin { width: max-content; } .slot .stepin input { width: 96px; }
+.dayh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; } .dayh h3 { margin: 0; font-size: 16px; font-weight: 600; } .av { display: flex; flex-direction: column; gap: 16px; } .av > h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.opt .two { flex: 1; } .opt[aria-selected="true"] .cbx { background: var(--primary); border-color: var(--primary); } .opt[aria-selected="true"] .cbx svg { display: block; }
+.dlg .danger { border: 0; background: var(--danger-fill); color: #fff; }
+@media (min-width: 560px) and (max-width: 1023px) { #locs td[data-label], #sch td[data-label] { min-width: 120px; } #locs td.mc-main { flex: 1 0 calc(100% - 200px); } #locs td[data-label] { flex: 1 1 40%; } }
+@media (max-width: 1023px) { #locs td:first-child, #sch td:first-child { padding-left: 0; } #sch td:first-child, #locs tr:not(:has(.mc-top)) .mc-main { flex-basis: 100%; } #locs tr, #sch tr { padding: 16px 24px; } }
+@media (max-width: 767px) { .slot { grid-template-columns: minmax(0, 1fr); } #locs tr, #sch tr, .used { padding: 16px; } .linkrow { flex-wrap: wrap; padding: 0 16px 16px; } .linkrow .tf { flex: 1 0 100%; } .linkrow .btn { flex: 1; } .schbar { padding: 0 16px 16px; } .schbar .field, .schbar .pos { width: 100%; } .dlg__foot .btn { flex: 1; } .days { overflow-x: auto; } }
 </style>
 </head>
 <body>
@@ -413,6 +444,14 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
   <button type="button" data-go="error-saving">Error saving</button>
   <button type="button" data-go="conflict">Changed by someone else</button>
   <button type="button" data-go="read-only">Can't edit</button>
+  <button type="button" data-go="old">Original scheduling</button>
+  <button type="button" data-go="old-empty">Original scheduling, empty</button>
+  <button type="button" data-go="old-location">Add location</button>
+  <button type="button" data-go="old-schedule">Edit schedule</button>
+  <button type="button" data-go="old-schedule-errors">Schedule errors</button>
+  <button type="button" data-go="old-copy">Copy schedule</button>
+  <button type="button" data-go="old-delete">Delete schedule</button>
+  <button type="button" data-go="old-new-link">New link</button>
 </div>
 
 <!-- SETTINGS SHELL: the same on every settings page; build it once as the settings layout -->
@@ -453,7 +492,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     <!-- /SETTINGS SHELL -->
 <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
     <!-- phone: the button moves under the title -->
-    <div class="phead"><div><h1>Members</h1><p>Who belongs to each department and their role.</p></div>
+    <div class="phead" data-hide="old old-empty old-location old-schedule old-schedule-errors old-copy old-delete old-new-link"><div><h1>Members</h1><p>Who belongs to each department and their role.</p></div>
       <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
       <!-- action: shows or hides the info Alert below. Nothing is saved -->
       <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
@@ -469,7 +508,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     <!-- ui-next: ErrorState | title "Couldn't load members", message "Nothing has changed. Check your connection and try again.", onRetry: fetches the list again -->
     <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load members</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
 
-    <div class="stack" data-hide="loading error-loading">
+    <div class="stack" data-hide="loading error-loading old old-empty old-location old-schedule old-schedule-errors old-copy old-delete old-new-link">
       <!-- ui-next: Card -->
       <section class="card" id="members" aria-labelledby="m-h">
         <div class="scard__head"><div><h2 id="m-h">Department members</h2><p class="t2">Search by name, or enter an employee ID for an exact match.</p></div>
@@ -507,6 +546,86 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
         <!-- ui-next: EmptyState -->
         <!-- state: State "No departments": there are no departments this user may open; the button and the toolbar are hidden. "There are no departments you can open yet". If the institution has no departments at all and the user may add them: "No department has been added yet", with an AnchorButton variant="link" "Open Departments" under it -->
         <div data-show="no-departments"><div class="empty" style="border-top:1px solid var(--border)"><span>There are no departments you can open yet</span></div></div>
+      </section>
+    </div>
+
+    <!-- One member's settings for the original appointment screens: its own page, opened from "Original scheduling" in the row menu -->
+    <div class="stack" data-show="old old-empty old-location old-schedule old-schedule-errors old-copy old-delete old-new-link">
+      <!-- ui-next: DetailHeader | back link "Members" (AnchorButton variant="link", chevron left), title Text as="h1" "Original scheduling", then the member's name and the department -->
+      <!-- data: the member and department from the address; their link, locations and schedules in that department. While they load, SkeletonLine cards. Couldn't load: ErrorState "Couldn't load this member's scheduling settings" -->
+      <!-- action: the link goes back to the member list with the same department, search and page -->
+      <!-- rule: only while the institution uses the original appointment screens. Nothing here changes the new Scheduling -->
+      <div class="phead"><div><a class="backl" href="#members" data-go="default"><i data-ic="chevL"></i>Members</a><h1>Original scheduling</h1><p><b id="old-n">Hana Kowalczyk</b>, <span id="old-d">Academic Advising</span>. Used only by the original appointment screens.</p></div></div>
+
+      <!-- ui-next: Card -->
+      <!-- data: the advisor's own scheduling link in the chosen department -->
+      <section class="card" aria-labelledby="l-h">
+        <div class="scard__head"><div><h2 id="l-h">Scheduling link</h2><p class="t2">Students who open it can schedule with this advisor.</p></div></div>
+        <!-- phone: the link takes the full width, the two buttons share the row under it -->
+        <!-- state: no link yet (State "Original scheduling, empty"): the text and a Button variant="outline" "Create scheduling link", which makes one at once; toast variant="success" "Scheduling link created". A user who may not create one sees only "You don't have permission to create a scheduling link." -->
+        <div class="linkrow linkrow--none" data-show="old-empty"><span class="t2">No scheduling link is set up.</span><button class="btn" type="button" data-toast="Scheduling link created">Create scheduling link</button></div>
+        <div class="linkrow" data-hide="old-empty">
+          <!-- ui-next: TextInput | read-only; label for screen readers "Scheduling link" (the card's title names it) -->
+          <div class="tf"><input type="text" readonly aria-label="Scheduling link" value="https://arm.psu.example/arm/ui/meet/k4t9vq2m7xw1" /></div>
+          <!-- ui-next: Button | variant="outline", copy icon -->
+          <!-- action: copies the link; toast variant="success" "Link copied". Failed: toast variant="destructive" "Couldn't copy the link. Select it and copy it yourself." -->
+          <button class="btn" type="button" data-toast="Link copied"><i data-ic="copy"></i>Copy</button>
+          <!-- ui-next: Button | variant="outline", refresh icon (the live page calls it "Refresh Link") -->
+          <!-- action: opens the ConfirmDialog "Get a new link?" -->
+          <button class="btn" type="button" data-open="d-link"><i data-ic="refresh"></i>New link</button></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: the department's locations and the advisor's own ones in it -->
+      <section class="card" aria-labelledby="lo-h">
+        <div class="scard__head"><div><h2 id="lo-h">Locations</h2><p class="t2">Where this advisor meets students. Defaults are chosen when hours are added to a schedule.</p></div>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the location form, empty -->
+          <button class="btn btn--sm" type="button" data-loc=""><i data-ic="plus"></i>Add location</button></div>
+        <!-- ui-next: Table | "Way of meeting" (icon and word), "Location", "Default" (Badge tone="neutral" "Department default" or tone="primary" "Advisor default"; empty otherwise), menu; not sortable. All rows are shown -->
+        <!-- ui-next: DropdownMenu | IconButton variant="ghost", more icon, aria-label "Actions for Library, Room 214"; items Edit, Delete (red) -->
+        <!-- action: Edit opens the form with this location; Delete opens the ConfirmDialog -->
+        <!-- rule: only the advisor's own locations have the menu; the department's are changed in Original Appointment Screens (OPEN QUESTIONS 5) -->
+        <!-- state: no locations: EmptyState "No locations" (State "Original scheduling, empty") -->
+        <!-- phone: below 1024px each location is a card: the location on top with its menu on the right, then way of meeting and default as label and value; without a default that line is left out -->
+        <div class="tablewrap mcards" id="locs"></div>
+      </section>
+
+      <!-- ui-next: Card -->
+      <!-- data: the advisor's schedules in the chosen department; the current one is shown first -->
+      <section class="card" aria-labelledby="sc-h">
+        <div class="scard__head"><div><h2 id="sc-h">Schedule</h2><p class="t2">Weekly appointment hours in this department.</p></div><div class="scard__acts">
+          <span id="sch-acts" style="display:contents">
+          <!-- ui-next: Button | variant="outline", size="sm", edit icon -->
+          <!-- action: opens the schedule form with the schedule shown below -->
+          <button class="btn btn--sm" type="button" data-sch="edit"><i data-ic="edit"></i>Edit</button>
+          <!-- ui-next: DropdownMenu | Button variant="outline", size="sm", "More" -->
+          <!-- action: "Duplicate schedule" opens the schedule form as a new schedule with these hours. "Copy to another department" opens the same form with a department to choose first (State "Copy schedule"). "Delete schedule" opens the ConfirmDialog -->
+          <span class="pos"><button class="btn btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="sm">More<i data-ic="chevD"></i></button><div class="menu" id="sm" role="menu" hidden><button class="mi" role="menuitem" type="button" data-sch="dup"><i data-ic="copy"></i>Duplicate schedule</button><button class="mi" role="menuitem" type="button" data-sch="copy"><i data-ic="copy"></i>Copy to another department</button><div class="mi-sep"></div><button class="mi mi--danger" role="menuitem" type="button" data-open="d-sch"><i data-ic="trash"></i>Delete schedule</button></div></span></span>
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
+          <!-- action: opens the schedule form for a new schedule: today as the start, Monday to Friday 8:00 AM to 5:00 PM, the default locations -->
+          <button class="btn btn--sm" type="button" data-sch="add"><i data-ic="plus"></i>Add schedule</button></div></div>
+        <!-- state: no schedules in this department: EmptyState "No schedules"; Edit, More and everything below are left out (State "Original scheduling, empty") -->
+        <div class="empty" data-show="old-empty"><span>No schedules</span></div>
+        <div data-hide="old-empty">
+          <div class="schbar">
+            <!-- ui-next: SelectField | label "Schedule shown"; each option has its name and a Badge: "Current" tone="success", "Past" tone="neutral", "Future" tone="primary"; with search in the list; nothing found: "No schedules match your search" -->
+            <!-- action: shows that schedule below. Nothing is saved -->
+            <!-- phone: full width; the dates and time zone go under it -->
+            <div class="field"><span class="lbl" id="sw-l">Schedule shown</span><div class="pos"><button class="select" type="button" aria-labelledby="sw-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="ss"><span>Advising 2026</span><b class="badge b-success" id="ss-b">Current</b><i data-ic="chevD"></i></button><div class="listbox" id="ss" role="listbox" aria-labelledby="sw-l" hidden><input class="lb-q" type="text" placeholder="Search schedules" aria-label="Search schedules" data-lbq><div class="opt" role="option" tabindex="0" data-label="Advising 2026" aria-selected="true">Advising 2026<span class="badge b-success">Current</span></div><div class="opt" role="option" tabindex="0" data-label="Summer schedule" aria-selected="false">Summer schedule<span class="badge b-neutral">Past</span></div><div class="opt" role="option" tabindex="0" data-label="Advising" aria-selected="false">Advising<span class="badge b-neutral">Past</span></div><div class="opt" role="option" tabindex="0" data-label="Spring 2027" aria-selected="false">Spring 2027<span class="badge">Future</span></div><p class="lb-none" hidden>No matches</p></div></div></div>
+            <!-- ui-next: DefinitionList -->
+            <dl><div><dt>Dates</dt><dd>Aug 1 – Dec 31, 2026</dd></div><div><dt>Time zone</dt><dd>America/Los_Angeles</dd></div></dl>
+            <!-- ui-next: Button | variant="link", "Show locations" / "Hide locations" -->
+            <!-- action: shows or hides the list of the places this schedule uses. Nothing is saved -->
+            <button class="linkbtn" type="button" id="showloc" aria-expanded="false" aria-controls="used" style="line-height:20px">Show locations</button>
+          </div>
+          <!-- state: after "Show locations" -->
+          <!-- ui-next: DefinitionList | way of meeting and the place; a virtual link opens in a new tab -->
+          <div class="used" id="used" hidden><ul><li class="way"><i data-ic="people"></i><span>In person: Hall B, Room 329</span></li><li class="way"><i data-ic="phone"></i><span>Phone: 555-010-0142</span></li><li class="way"><i data-ic="laptop"></i><span class="place">Virtual: <a href="#" data-toast="Opens the meeting link in a new tab">https://meet.psu.example/advising</a></span></li></ul></div>
+          <!-- ui-next: Table | "Day", "Appointment hours", "Locations" (ways of meeting), "Meeting types" (how many), "Max appointments" (a number or "Unlimited"); not sortable -->
+          <!-- phone: below 1024px each day is a card with its hours and the rest as label and value -->
+          <div class="tablewrap mcards" id="sch"></div>
+        </div>
       </section>
     </div>
 
@@ -550,6 +669,81 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     <!-- action: Cancel changes nothing. The red button does it: the row goes away, toast variant="success" "<Name> removed from <department>". Failed: the window closes, nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
     <!-- phone: 16px from the screen edges -->
     <div class="dlg" id="confirm" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-p"><h2 id="cf-t"></h2><p id="cf-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="cf-y"></button></div></div></div>
+
+    <!-- ui-next: Sheet | title "Add location" or "Edit location" -->
+    <!-- state: State "Add location" -->
+    <!-- rule: closing it with changes asks first, as when leaving the page: ConfirmDialog "Leave without saving?", "Keep editing" / "Leave" -->
+    <!-- phone: the panel is full width -->
+    <div class="sheet" id="f-loc" hidden><div class="scrim" data-close></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="fl-t"><div class="sheet__head"><h2 id="fl-t">Add location</h2><button class="iconbtn" type="button" aria-label="Close" data-close><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: SelectField in Field | label "Way of meeting" (live: "Meeting Mode"), required; In person, Phone, Virtual -->
+        <!-- action: changes the hint of the next field and whether "Make this the default" can be used -->
+        <div class="field"><span class="lbl" id="wm-l">Way of meeting<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" aria-labelledby="wm-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="wm"><span>In person</span><i data-ic="chevD"></i></button><div class="listbox" id="wm" role="listbox" aria-labelledby="wm-l" hidden><div class="opt" role="option" tabindex="0" aria-selected="true">In person</div><div class="opt" role="option" tabindex="0" aria-selected="false">Phone</div><div class="opt" role="option" tabindex="0" aria-selected="false">Virtual</div></div></div></div>
+        <!-- ui-next: TextInput in Field | label "Location", required; hint by way of meeting: "For example, 123 Example St." / "For example, 123-456-7890" / "For example, https://zoom.us/myzoomroom" -->
+        <!-- rule: required. Error by way of meeting: "Enter an address or room." / "Enter a phone number." / "Enter a meeting link." (shown after Save location) -->
+        <div class="field"><label for="lv">Location<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="lv" type="text" aria-describedby="lv-h" /></div><span class="err" id="lv-e" hidden><i data-ic="err"></i><span></span></span><span class="hint" id="lv-h"></span></div>
+        <!-- ui-next: SwitchRow | "Make this the default" -->
+        <!-- rule: disabled when this way of meeting already has a default; then the Alert under it says why (state shown when that way of meeting has one) -->
+        <div class="srow" style="padding:0;border:0"><div class="srow__text"><b id="md">Make this the default</b><span>Chosen when hours are added to a schedule.</span></div><button class="sw" id="mdsw" role="switch" type="button" aria-checked="false" aria-labelledby="md"></button></div>
+        <!-- ui-next: Alert | tone="info" -->
+        <div class="alert" id="md-a"><i data-ic="info"></i><div><p>This way of meeting already has a default location.</p></div></div>
+      </div>
+      <div class="sheet__foot"><button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary" -->
+        <!-- action: checks the fields, then saves the location. Worked: the form closes, the list shows it, toast variant="success" "Location saved". Failed: the form stays open, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
+        <button class="btn btn--primary" type="button" id="loc-save">Save location</button></div></aside></div>
+
+    <!-- ui-next: Sheet | title "Add schedule", "Edit schedule" or "Copy schedule to another department", wider than the location form -->
+    <!-- state: States "Edit schedule", "Schedule errors" and "Copy schedule" -->
+    <!-- phone: the panel is full width; fields one per row; the day tabs scroll sideways -->
+    <div class="sheet" id="f-sch" hidden><div class="scrim" data-close></div><aside class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="fs-t"><div class="sheet__head"><h2 id="fs-t">Edit schedule</h2><button class="iconbtn" type="button" aria-label="Close" data-close><i data-ic="x"></i></button></div>
+      <div class="sheet__body">
+        <!-- ui-next: SelectField in Field | label "Copy to department", required, placeholder "Choose a department", with search; only when copying -->
+        <!-- data: the member's other departments -->
+        <!-- rule: error "Choose a department." After choosing, places and meeting types that department doesn't have are taken out, and an Alert tone="warning" names them -->
+        <div class="field" id="cp" data-f="cpd" hidden><span class="lbl" id="cpd-l">Copy to department<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" aria-labelledby="cpd-l" aria-haspopup="listbox" aria-expanded="false" aria-controls="cpd-lb"><span class="ph">Choose a department</span><i data-ic="chevD"></i></button><div class="listbox" id="cpd-lb" role="listbox" aria-labelledby="cpd-l" hidden><div class="opt" role="option" tabindex="0" aria-selected="false">Career and Talent Development</div><div class="opt" role="option" tabindex="0" aria-selected="false">Transfer Center</div><div class="opt" role="option" tabindex="0" aria-selected="false">Tutoring Center</div></div></div><p class="err" hidden></p></div>
+        <div class="alert alert--warn" id="cp-w" hidden><i data-ic="warn"></i><div><p>Not available in <span id="cp-n"></span>, so removed from the copy: Hall B, Room 329; Transfer credit.</p></div></div>
+        <div class="fgrid">
+          <!-- ui-next: TextInput in Field | label "Schedule name", required -->
+          <!-- rule: error "Enter a name." -->
+          <div class="field" data-f="sn"><label for="sn">Schedule name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="sn" type="text" /></div><p class="err" hidden></p></div>
+          <!-- ui-next: SelectField in Field | label "Time zone", required; all time zones, with search; a new schedule starts with the advisor's own -->
+          <div class="field"><span class="lbl" id="tz-l">Time zone<span class="req" aria-hidden="true">*</span></span><button class="select" type="button" aria-labelledby="tz-l" data-toast="Time zone list: not designed here"><span>America/Los_Angeles</span><i data-ic="chevD"></i></button></div>
+          <!-- ui-next: DateField in Field | labels "Start date" and "End date", both required -->
+          <!-- rule: the end is not before the start. Errors: "Choose a date." and "Choose a date on or after the start date." -->
+          <div class="field" data-f="sd"><label for="sd">Start date<span class="req" aria-hidden="true">*</span></label><div class="tf tf--icon"><i data-ic="cal"></i><input id="sd" type="text" /></div><p class="err" hidden></p></div>
+          <div class="field" data-f="ed"><label for="ed">End date<span class="req" aria-hidden="true">*</span></label><div class="tf tf--icon"><i data-ic="cal"></i><input id="ed" type="text" placeholder="Choose a date" /></div><p class="err" hidden></p></div>
+        </div>
+        <div class="av"><h3>Weekly hours</h3><p class="t2">Changes apply to this schedule only.</p>
+          <!-- ui-next: SegmentedTabs | one tab per day, Sunday to Saturday: the day and its hours, or "Off" -->
+          <!-- action: shows that day's slots below. Nothing is saved -->
+          <div class="seg days" id="days" role="tablist" aria-label="Day"></div>
+          <!-- ui-next: Card | the chosen day: its name as="h3", its slots and its buttons -->
+          <!-- ITEMS, slot: SelectField "Start time" and "End time" (required), MultiSelectCombobox "Locations" and "Meeting types" (required, with search and "Select all"; shows the first choice and "+3"), NumberField "Max appointments" (empty means unlimited) -->
+          <!-- rule: the end is later than the start, and a day's slots don't overlap. Errors under the field: "Choose a time.", "Choose a time after the start.", "Choose at least one location.", "Choose at least one meeting type.", "This overlaps another slot." -->
+          <!-- ui-next: Button | variant="ghost", size="sm": "Copy to weekdays" puts this day's slots on Monday to Friday, replacing what is there; "Mark unavailable" makes it a day off; on a day off "Mark available" adds one slot, and "Copy to weekdays" is disabled -->
+          <!-- ui-next: Button | variant="outline", size="sm", plus icon: "Add another slot" adds an empty slot to this day. A slot after the first has a remove IconButton -->
+          <!-- state: a day off: EmptyState "Unavailable" -->
+          <!-- action: all of these only change the form; saved with "Save schedule" -->
+          <div class="av" id="day" role="tabpanel" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="sheet__foot"><button class="btn" type="button" data-close>Cancel</button>
+        <!-- ui-next: Button | variant="primary" -->
+        <!-- rule: when editing, disabled until something changes -->
+        <!-- action: checks the fields, then saves this schedule only. An error on another day opens that day. Worked: the form closes, the table shows it, toast variant="success" "Schedule saved", when copying "Schedule copied to <department>". Failed: the form stays open, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." -->
+        <button class="btn btn--primary" type="button" id="sch-save">Save schedule</button></div></aside></div>
+
+    <!-- ui-next: ConfirmDialog | title "Delete Library, Room 214?" (the location's name); "Cancel", and "Delete location" variant="danger" -->
+    <!-- action: deletes it. Worked: the row goes away, toast variant="success" "Location deleted". Failed: toast variant="destructive" "Couldn't delete the location. Try again." -->
+    <!-- rule: what happens to schedules that use the location is not known; the text must say it once it is -->
+    <div class="dlg" id="d-loc" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="dl-t"><h2 id="dl-t">Delete Library, Room 214?</h2><p>It can't be chosen for schedules anymore.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn danger" type="button" data-do="Location deleted" data-bad="Couldn't delete the location. Try again.">Delete location</button></div></div></div>
+    <!-- ui-next: ConfirmDialog | title "Delete Advising 2026?" (the schedule's name); "Cancel", and "Delete schedule" variant="danger" -->
+    <!-- action: deletes it. Worked: the next schedule is shown, toast variant="success" "Schedule deleted". Failed: toast variant="destructive" "Couldn't delete the schedule. Try again." -->
+    <div class="dlg" id="d-sch" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="ds-t"><h2 id="ds-t">Delete Advising 2026?</h2><p>Its weekly hours are removed from the original appointment screens for Academic Advising.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn danger" type="button" data-do="Schedule deleted" data-bad="Couldn't delete the schedule. Try again.">Delete schedule</button></div></div></div>
+    <!-- ui-next: ConfirmDialog | title "Get a new link?"; "Cancel" and "Get new link" -->
+    <!-- action: replaces the link in the field. Toast variant="success" "New link ready". Failed: toast variant="destructive" "Couldn't get a new link. Your current link hasn't changed." -->
+    <div class="dlg" id="d-link" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="dk-t"><h2 id="dk-t">Get a new link?</h2><p>Links shared before stop working. The new one has to be shared again.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" data-do="New link ready" data-bad="Couldn't get a new link. Your current link hasn't changed.">Get new link</button></div></div></div>
   </main>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -678,8 +872,8 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   }
   List({ id: "mem", rows: function () { return mem.slice(); }, can: function () { return true; }, sort0: ["Name", 1], none: "No members match these filters", empty: function () { return can() ? "There are no members yet. Add the people who work in this department." : "There are no members yet."; },
     match: function (r, q) { return r.name.toLowerCase().indexOf(q) >= 0 || r.id.toLowerCase() === q; },
-    menu: function (r) { var links = (r.sync === 2 ? [] : [{ l: "Calendar sync", i: "cal", href: "calendar-sync.html" }]).concat([{ l: "Away message", i: "chat", href: "out-of-office.html" }, { l: "Original scheduling", i: "clock", href: "#old-scheduling", nogo: "Original scheduling page: not designed here" }]); return can() ? [{ k: "edit", l: "Edit", i: "edit" }].concat(links, ["-", { k: "rm", l: "Remove", i: "trash", d: 1 }]) : links; },
-    act: function (k, r) { if (k === "edit") openMem(r); if (k === "rm") confirm("Remove " + r.name + "?", "They leave " + dept + " and lose the permissions their role gives them there. You can add them again later.", "Remove", function () { mem.splice(mem.indexOf(r), 1); draw(LISTS.mem); SM.toast(r.name + " removed from " + dept); }); },
+    menu: function (r) { var links = (r.sync === 2 ? [] : [{ l: "Calendar sync", i: "cal", href: "calendar-sync.html" }]).concat([{ l: "Away message", i: "chat", href: "out-of-office.html" }, { k: "old", l: "Original scheduling", i: "clock" }]); return can() ? [{ k: "edit", l: "Edit", i: "edit" }].concat(links, ["-", { k: "rm", l: "Remove", i: "trash", d: 1 }]) : links; },
+    act: function (k, r) { if (k === "edit") openMem(r); if (k === "old") { var od = dept; SM.set("old"); $("#old-n").textContent = r.name; $("#old-d").textContent = od; } if (k === "rm") confirm("Remove " + r.name + "?", "They leave " + dept + " and lose the permissions their role gives them there. You can add them again later.", "Remove", function () { mem.splice(mem.indexOf(r), 1); draw(LISTS.mem); SM.toast(r.name + " removed from " + dept); }); },
     cols: [{ h: "Name", w: "22%", sort: function (r) { return r.name; }, cell: nm }, { h: "ID", w: "12%", sort: function (r) { return r.id; }, cell: function (r) { return '<span class="num" style="color:var(--text-2)">' + r.id + "</span>"; } }, { h: "Role", cls: "wide", sort: function (r) { return R[r.role] || ""; }, cell: role }, { h: "Membership", w: "146px", sort: function (r) { return r.guest ? "Guest" : "Member"; }, cell: function (r) { return r.guest ? '<span class="badge b-neutral">Guest</span>' : "Member"; } }, { h: "Calendar sync", w: "144px", cell: function (r) { return r.sync === 2 ? "–" : r.sync ? '<span class="badge b-success">Active</span>' : '<span class="badge b-neutral">Inactive</span>'; } }] });
   function roleTxt(x) { return x + ": " + R[x]; }
   function roles(v) { var full = isOn("m-full"); $("#m-role-req").hidden = full ? false : true; pick("m-role", (full ? [] : ["No role"]).concat(Object.keys(R).map(roleTxt)), v || (full ? "" : "No role"), { ph: "Select a role" }); if (!full) err("m-role", ""); }
@@ -690,10 +884,75 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   $("#mem-save").addEventListener("click", function () { if (!check()) return; if (busy()) return alertIn("mem-sheet", FAIL); var r = editing, p = !r && picked("m-who").match(/^(.*) \((.*)\)$/); if (!r) mem.push(r = { name: p[1], id: p[2], sync: 0 }); r.guest = !isOn("m-full"); var v = picked("m-role"); v = v === "No role" ? "" : v.split(":")[0]; if (v !== r.role) r.w = ""; r.role = v; draw(LISTS.mem); saved("mem-sheet", r.name + (editing ? " saved" : " added")); });
   $("#add").addEventListener("click", function () { openMem(null); });
   SM.onState(function (k) {
-    dept = "Academic Advising"; pick("dep", DEPTS, dept); fresh(k); var L = LISTS.mem; L.reset(); if (k === "no-results") L.q = $("#mem-q").value = "harrison"; draw(L); var by = function (n) { return mem.filter(function (m) { return m.name === n; })[0]; };
+    dept = "Academic Advising"; $("#old-n").textContent = "Hana Kowalczyk"; $("#old-d").textContent = dept; pick("dep", DEPTS, dept); fresh(k); var L = LISTS.mem; L.reset(); if (k === "no-results") L.q = $("#mem-q").value = "harrison"; draw(L); var by = function (n) { return mem.filter(function (m) { return m.name === n; })[0]; };
     if (k === "menu") setTimeout(function () { menuOpen("mem", 1); }); if (k === "departments") setTimeout(function () { $("#dep-b").click(); });
     if (/^add|^person/.test(k)) openMem(null); if (k === "add-errors") check(); if (k === "person-search") setTimeout(function () { $("#m-who-b").click(); var q = $("#m-who-lb .lb-q"); q.value = "am"; q.dispatchEvent(new Event("input", { bubbles: true })); q.focus(); });
     if (k === "edit" || k === "error-saving" || k === "conflict") openMem(by("Hana Kowalczyk")); if (k === "edit-guest") openMem(by("Ruth Tamsin")); if (k === "error-saving") alertIn("mem-sheet", FAIL); if (k === "conflict") alertIn("mem-sheet", CONFLICT("member")); if (k === "remove") L.act("rm", by("Hana Kowalczyk"));
+  });
+})();
+
+// ----- mockup-only: original scheduling of one member (as on Calendar Sync)
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc;
+  Object.assign(SM_ICONS, { phone: "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z", people: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z", laptop: "M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z", refresh: "M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" });
+  var ICO = { "In person": "people", Phone: "phone", Virtual: "laptop" };
+  // Locations and schedule tables
+  var L = [["In person", "Library, Room 214", "", 1], ["In person", "Hall B, Room 329", "d"], ["Phone", "555-010-0117", "", 1], ["Phone", "555-010-0142", "d"], ["Virtual", "https://meet.psu.example/hana.kowalczyk", "", 1], ["Virtual", "https://meet.psu.example/advising", "d"]];
+  function locs(list) {
+    $("#locs").innerHTML = !list.length ? '<div class="empty"><span>No locations</span></div>' : '<table aria-labelledby="lo-h"><colgroup><col style="width:180px" /><col /><col style="width:190px" /><col style="width:64px" /></colgroup><thead><tr><th>Way of meeting</th><th>Location</th><th>Default</th><th><span class="vh">Actions</span></th></tr></thead><tbody>' + list.map(function (r, i) {
+      return '<tr><td data-label="Way of meeting"><span class="way">' + SM.icon(ICO[r[0]]) + r[0] + '</span></td><td class="mc-main place t1">' + esc(r[1]) + "</td>" + (r[2] ? '<td data-label="Default"><span class="badge ' + (r[2] === "d" ? "b-neutral" : "") + '">' + (r[2] === "d" ? "Department default" : "Advisor default") + "</span></td>" : '<td class="mc-hide"></td>') + (r[3] ? '<td class="mc-top" style="overflow:visible"><span class="pos"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(r[1]) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="lm' + i + '">' + SM.icon("more") + '</button><div class="menu" id="lm' + i + '" role="menu" style="min-width:140px" hidden><button class="mi" role="menuitem" type="button" data-loc="' + i + '">' + SM.icon("edit") + 'Edit</button><button class="mi mi--danger" role="menuitem" type="button" data-locdel="' + i + '">' + SM.icon("trash") + "Delete</button></div></span></td>" : '<td class="mc-hide"></td>') + "</tr>";
+    }).join("") + "</tbody></table>";
+    locs.list = list;
+  }
+  $("#sch").innerHTML = '<table aria-labelledby="sc-h"><thead><tr><th>Day</th><th>Appointment hours</th><th>Locations</th><th>Meeting types</th><th>Max appointments</th></tr></thead><tbody>' + ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map(function (d, i) { return '<tr><td class="t1">' + d + '</td><td data-label="Appointment hours">8:00 AM – 5:00 PM</td><td data-label="Locations">In person, phone' + (i ? ", virtual" : "") + '</td><td data-label="Meeting types">4</td><td data-label="Max appointments">Unlimited</td></tr>'; }).join("") + "</tbody></table>";
+
+  // Location form
+  var HINT = { "In person": "For example, 123 Example St.", Phone: "For example, 123-456-7890", Virtual: "For example, https://zoom.us/myzoomroom" }, ERR = { "In person": "Enter an address or room.", Phone: "Enter a phone number.", Virtual: "Enter a meeting link." };
+  function way() { return $('[aria-controls="wm"] > span').textContent; }
+  function lerr(m) { $("#lv-e").hidden = !m; $("#lv-e > span").textContent = m || ""; $("#lv").parentNode.classList.toggle("is-invalid", !!m); }
+  function wayset(w) { $('[aria-controls="wm"] > span').textContent = w; $$("#wm .opt").forEach(function (o) { o.setAttribute("aria-selected", String(o.textContent === w)); }); $("#lv-h").textContent = HINT[w]; var has = locs.list.some(function (r) { return r[0] === w && r[2]; }); $("#mdsw").disabled = has; $("#md-a").hidden = !has; lerr(""); }
+  $("#wm").addEventListener("pick", function () { wayset(way()); });
+  function loc(i) { var r = i === "" ? null : locs.list[+i]; $("#fl-t").textContent = r ? "Edit location" : "Add location"; $("#lv").value = r ? r[1] : ""; $("#mdsw").setAttribute("aria-checked", "false"); wayset(r ? r[0] : "In person"); SM.open("f-loc"); }
+  $("#loc-save").addEventListener("click", function () { if (!$("#lv").value.trim()) { lerr(ERR[way()]); return; } done("f-loc", "Location saved"); });
+  function done(id, ok, bad) { if (SM.state === "error-saving") { SM.toast(bad || "Couldn't save. Your changes are still here. Try again.", true); return; } SM.close(id); SM.toast(ok); }
+
+  // Schedule form
+  var D = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], on, cur, n = 0;
+  function days() { $("#days").innerHTML = D.map(function (d, i) { return '<button class="tab" role="tab" type="button" data-day="' + i + '" aria-selected="' + (i === cur) + '" aria-label="' + d + '">' + d.slice(0, 3) + "<small>" + (on[i] ? "8–5" : "Off") + "</small></button>"; }).join(""); }
+  function lb(label, val, opts, multi) { var id = "z" + ++n; return '<div class="field"><span class="lbl" id="' + id + 'l">' + label + '<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" aria-labelledby="' + id + 'l" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"><span>' + val + "</span>" + SM.icon("chevD") + '</button><div class="listbox" id="' + id + '" role="listbox" aria-labelledby="' + id + 'l"' + (multi ? ' aria-multiselectable="true"' : "") + " hidden>" + opts.map(function (o) { return '<div class="opt" role="option" tabindex="0" data-label="' + o[0] + '" aria-selected="' + !!o[1] + '">' + (multi ? '<span class="cbx">' + SM.icon("check") + "</span>" : "") + '<span class="two"><span>' + o[0] + "</span>" + (o[2] ? '<span class="t2">' + o[2] + "</span>" : "") + "</span></div>"; }).join("") + "</div></div></div>"; }
+  function slot(rm) { var T = ["8:00 AM", "8:30 AM", "9:00 AM", "9:30 AM", "12:00 PM", "4:30 PM", "5:00 PM"]; return '<div class="slot">' + lb("Start time", "8:00 AM", T.map(function (t) { return [t, t === "8:00 AM"]; })) + lb("End time", "5:00 PM", T.map(function (t) { return [t, t === "5:00 PM"]; })) + lb("Locations", "Hall B, Room 329 +1", L.map(function (r) { return [r[1], r[2] && r[0] !== "Virtual", r[0] + (r[2] ? " · Department default" : "")]; }), 1) + lb("Meeting types", "Change of major +3", [["Change of major", 1], ["Degree planning", 1], ["Registration help", 1], ["Transfer credit", 1], ["Probation review", 0]], 1) + '<div class="field"><label for="mx' + ++n + '">Max appointments</label><div class="stepin"><button type="button" aria-label="Fewer">−</button><input id="mx' + n + '" type="text" inputmode="numeric" placeholder="Unlimited" /><button type="button" aria-label="More">+</button></div></div>' + (rm ? '<div class="field" style="justify-content:flex-end;align-items:flex-end"><button class="btn btn--sm btn--ghost" type="button" data-slotrm>' + SM.icon("trash") + "Remove slot</button></div>" : "") + "</div>"; }
+  function day() { days(); var o = on[cur]; $("#day").innerHTML = '<div class="dayh"><h3>' + D[cur] + '</h3><span style="display:flex;flex-wrap:wrap"><button class="btn btn--sm btn--ghost" type="button" data-cpy ' + (o ? "" : 'aria-disabled="true" disabled') + ">" + SM.icon("copy") + 'Copy to weekdays</button><button class="btn btn--sm btn--ghost" type="button" data-flip>' + SM.icon(o ? "stop" : "plus") + (o ? "Mark unavailable" : "Mark available") + "</button></span></div>" + (o ? slot() + '<button class="btn btn--sm" type="button" data-slot style="align-self:flex-start">' + SM.icon("plus") + "Add another slot</button>" : '<div class="empty"><span>Unavailable</span></div>'); }
+  function can(v) { var b = $("#sch-save"); b.disabled = !v; b.classList.toggle("btn--primary", v); if (v) b.removeAttribute("aria-disabled"); else b.setAttribute("aria-disabled", "true"); }
+  var mode, today = "Dec 24, 2026";
+  function ferr(f, m) { var w = $('#f-sch [data-f="' + f + '"]'), p = $(".err", w), x = $(".tf, .select", w); x.classList.toggle("is-invalid", !!m); p.hidden = !m; p.innerHTML = m ? SM.icon("err") + "<span>" + m + "</span>" : ""; return !!m; }
+  function sch(m) { mode = m; ["cpd", "sn", "sd", "ed"].forEach(function (f) { ferr(f, ""); }); $("#fs-t").textContent = { edit: "Edit schedule", copy: "Copy schedule to another department" }[m] || "Add schedule"; $("#cp").hidden = m !== "copy"; $("#cp-w").hidden = true; var cs = $("#cp .select > span"); cs.textContent = "Choose a department"; cs.classList.add("ph"); $$("#cpd-lb .opt").forEach(function (o) { o.setAttribute("aria-selected", "false"); }); var n = m === "add"; $("#sn").value = n ? "" : "Advising 2026"; $("#sd").value = n ? today : "Aug 1, 2026"; $("#ed").value = n ? "" : "Dec 31, 2026"; $("#sch-save").textContent = m === "copy" ? "Copy schedule" : "Save schedule"; on = [0, 1, 1, 1, 1, 1, 0]; cur = 1; day(); can(m !== "edit"); SM.open("f-sch"); }
+  function schCheck() { var v = function (i) { return $("#" + i).value.trim(); }, d = $("#cp .select > span"), bad = [mode === "copy" && ferr("cpd", d.classList.contains("ph") ? "Choose a department." : ""), ferr("sn", v("sn") ? "" : "Enter a name."), ferr("sd", v("sd") ? "" : "Choose a date."), ferr("ed", !v("ed") ? "Choose a date." : new Date(v("ed")) < new Date(v("sd")) ? "Choose a date on or after the start date." : "")]; return !bad.some(Boolean); }
+  $("#cpd-lb").addEventListener("pick", function (ev) { $("#cp-n").textContent = ev.detail.textContent; $("#cp-w").hidden = false; ["Hall B, Room 329", "Transfer credit"].forEach(function (n) { var o = $('#day .opt[data-label="' + n + '"]'); if (!o) return; var lb = o.parentNode; o.parentNode.removeChild(o); var x = $$('[aria-selected="true"]', lb); $('[aria-controls="' + lb.id + '"] > span').textContent = x.length ? x[0].getAttribute("data-label") + (x.length > 1 ? " +" + (x.length - 1) : "") : "Choose"; }); });
+  $("#sch-save").addEventListener("click", function () { if (schCheck()) done("f-sch", mode === "copy" ? "Schedule copied to " + $("#cp .select > span").textContent : "Schedule saved"); });
+  $("#f-sch").addEventListener("input", function () { can(true); });
+  $("#f-sch").addEventListener("pick", function (ev) { can(true); if (!ev.target.hasAttribute("aria-multiselectable")) return; var s = $$('[aria-selected="true"]', ev.target); $('[aria-controls="' + ev.target.id + '"] > span').textContent = s.length ? s[0].getAttribute("data-label") + (s.length > 1 ? " +" + (s.length - 1) : "") : "Choose"; });
+  $("#ss").addEventListener("pick", function (ev) { var b = $(".badge", ev.detail), t = $("#ss-b"); t.textContent = b.textContent; t.className = b.className; });
+  function showloc(v) { $("#used").hidden = !v; $("#showloc").textContent = v ? "Hide locations" : "Show locations"; $("#showloc").setAttribute("aria-expanded", String(v)); }
+  $("#showloc").addEventListener("click", function () { showloc($("#used").hidden); });
+
+  document.addEventListener("click", function (ev) {
+    var b, t = ev.target;
+    if ((b = t.closest("[data-loc]"))) loc(b.getAttribute("data-loc"));
+    if ((b = t.closest("[data-locdel]"))) { $("#dl-t").textContent = "Delete " + locs.list[+b.getAttribute("data-locdel")][1] + "?"; SM.open("d-loc"); }
+    if ((b = t.closest("[data-sch]"))) sch(b.getAttribute("data-sch"));
+    if ((b = t.closest("[data-day]"))) { cur = +b.getAttribute("data-day"); day(); }
+    if (t.closest("[data-flip]")) { on[cur] = on[cur] ? 0 : 1; day(); can(true); }
+    if (t.closest("[data-cpy]")) { on = [on[0], 1, 1, 1, 1, 1, on[6]]; day(); can(true); }
+    if ((b = t.closest("[data-slot]"))) { b.insertAdjacentHTML("beforebegin", slot(1)); can(true); }
+    if ((b = t.closest("[data-slotrm]"))) { b.closest(".slot").remove(); can(true); }
+    if ((b = t.closest("[data-do]"))) done(b.closest(".dlg"), b.getAttribute("data-do"), b.getAttribute("data-bad"));
+  });
+  SM.onState(function (k) {
+    if (!/^old/.test(k)) return; window.scrollTo(0, 0); showloc(false); $("#sch-acts").style.display = k === "old-empty" ? "none" : "contents";
+    locs(k === "old-empty" ? [] : L);
+    if (k === "old-location") loc(""); if (k === "old-delete") SM.open("d-sch"); if (k === "old-new-link") SM.open("d-link");
+    if (k === "old-schedule") sch("edit"); if (k === "old-copy") { sch("copy"); $("#cpd-lb .opt:nth-child(2)").click(); }
+    if (k === "old-schedule-errors") { sch("add"); schCheck(); }
   });
 })();
 </script>

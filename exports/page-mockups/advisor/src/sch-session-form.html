@@ -1,0 +1,153 @@
+@@meta
+{ "title": "Add session", "back": ["sch-workshop", "Back to Choosing a major"], "tab": "sch-workshops", "narrow": true, "states": [["default","Default"],["filled","Filled in"],["errors","Errors"],["end-before","Ends before it starts"],["leave","Leaving"],["loading","Loading"],["error-loading","Error loading"],["not-found","Series not found"],["error-saving","Error saving"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — Add session
+FOR: advisors and department staff who manage workshops
+PURPOSE: Adds one more session to an existing series, outside its usual pattern.
+LOOKS LIKE: the current live form "New Session" (same five fields), with the series it belongs to named at the top. People, places and dates are invented.
+URL: /arm/ui/scheduling/staff/workshops/<id>/series/<series id>/sessions/create. Entries are not kept in the address.
+KNOWN BEFORE LOAD: the workshop's id, the series' id, the signed-in user, the institution.
+DATA (paths seen on the live forms of the same workshop):
+  - The workshop and its series: /scheduling/workshops/api/workshops/<id>.
+  - Organizers /scheduling/lookups/organizers and locations /scheduling/lookups/locations.
+ACTIONS: fill in the form; add the session; cancel.
+ITEMS:
+  - Location choice: the name and the way to meet: "SSC 215 (in person)", "Advising meeting room (online)", "555-010-0142 (phone)". "No location" is the first and the default.
+OPEN QUESTIONS:
+  1. The seats start at 20 on the live form, whatever the series has. Should they start with the series' own number? And can one session have more or fewer seats than the series?
+  2. Are registered students told about the added session, and are they registered for it at once?
+  3. The live form does not check the organizer's calendar, though New series does. Should it?
+  4. May the session be in the past, or last longer than a day? Assumed: both are allowed, only the end must be after the start.
+  5. "No limit" exists for a series but not here. Is that meant for a drop-in series?
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Popover | trigger Button variant="outline", bell icon, "Alerts"; title "When a student arrives", two CheckboxRow: "Play a sound", "Desktop notifications while this tab is in the background" -->
+  <!-- action: each checkbox works at once, there is no Save. The second one makes the browser ask for permission first -->
+  <!-- rule: when the browser blocks notifications, the second checkbox is off and disabled, with InlineAlert tone="error" under it: "Your browser blocks notifications from this site. Allow them in the browser's site settings." -->
+  <!-- phone: icon only; the popover keeps 8px from the screen edge -->
+  <span class="pos"><button class="btn" type="button" id="al-b" aria-label="Alerts" aria-expanded="false" aria-controls="al"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button><div class="popover alerts" id="al" role="dialog" aria-label="Alerts" hidden><b>When a student arrives</b><label class="crow"><input type="checkbox" id="al-1" checked /><span>Play a sound</span></label><label class="crow"><input type="checkbox" id="al-2" /><span>Desktop notifications while this tab is in the background</span></label><p class="err" id="al-e" hidden><i data-ic="err"></i><span>Your browser blocks notifications from this site. Allow them in the browser's site settings.</span></p></div></span>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", plus icon, "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@style
+.alerts { top: calc(100% + 4px); right: 0; } .alerts .crow { padding: 8px 0; } .alerts .crow:last-of-type { padding-bottom: 0; } .alerts .crow span { font-weight: 400; } .alerts .err { padding-left: 24px; margin-top: 4px; } .alerts .crow:has(input:disabled) { color: var(--text-disabled); cursor: default; }
+.addg { display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 24px; align-items: start; width: 100%; max-width: 1120px; margin: 0 auto; } .only { width: 100%; max-width: 1120px; margin: 0 auto; }
+.fs { padding: 24px; display: flex; flex-direction: column; gap: 20px; } .fs + .fs { border-top: 1px solid var(--border); } .fs h2, .sum h2 { font-size: 16px; line-height: 24px; font-weight: 600; } .fs .field { width: 100%; } .fs h2 + .t2 { margin-top: -16px; }
+.rrow { display: flex; flex-wrap: wrap; gap: 12px 24px; } .rrow--h { min-height: 40px; align-items: center; } .crow .t2 { font-weight: 400; } .optl { font-weight: 400; font-size: 12px; color: var(--text-2); }
+.dt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: start; } .dtf { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; } .dt .select, .dtf .select, .ends .select { min-width: 0; } .select[aria-expanded="true"] > svg:not(:last-child) { transform: none; } .select:disabled > span.ph, .select:disabled > svg { color: var(--text-disabled); }
+.num-u { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 40px; } .stepin button:disabled { color: var(--text-disabled); cursor: default; } .stepin.is-off { background: #f5f6f7; } .stepin.is-off input { color: var(--text-disabled); background: #f5f6f7; }
+/* DS Calendar, bare month grid */
+.cal { display: inline-block; vertical-align: top; } .cal__h { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 32px; margin-bottom: 8px; font-weight: 600; } .cal__sp { width: 32px; } .cal__h .iconbtn svg { width: 20px; height: 20px; } .cal__h .iconbtn { color: var(--icon); } .cal__h .iconbtn:disabled { background: none; color: var(--text-disabled); }
+.cal__g { display: grid; grid-template-columns: repeat(7, 36px); gap: 4px 0; } .cal__w { display: flex; align-items: center; justify-content: center; height: 28px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.cal__d { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; cursor: pointer; } .cal__d:hover { background: var(--neutral-hover); } .cal__d:disabled { color: var(--text-disabled); background: none; cursor: default; } .cal__d.is-today { border-color: var(--border-strong); } .cal__d.is-on, .cal__d.is-on:hover { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+.calpop { width: 278px; padding: 12px; top: calc(100% + 4px); left: 0; }
+.sum { position: sticky; top: calc(var(--mkh, 0px) + 88px); padding: 24px; display: flex; flex-direction: column; gap: 16px; } .sum dl { display: flex; flex-direction: column; gap: 12px; margin: 0; } .sum dt { font-size: 12px; color: var(--text-2); } .sum dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; } .sum dd.none { font-weight: 400; color: var(--text-muted); } .sum > .btn { width: 100%; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
+@media (min-width: 1024px) and (max-width: 1199px) { .dt--t { grid-template-columns: minmax(0, 1fr); } }
+.crow:has(input:disabled) { color: var(--text-disabled); cursor: default; } .crow:has(input:disabled) .t2 { color: inherit; } .crow input[type="radio"]:disabled:checked { border-color: var(--border-strong); } .stepin input:disabled { background: #f5f6f7; color: var(--text-disabled); }
+@media (max-width: 1023px) { .addg { grid-template-columns: minmax(0, 1fr); gap: 16px; } .sum { position: static; } }
+@media (max-width: 767px) { .only { width: auto; margin: 0 -16px; } .addg { gap: 16px; } .fs, .sum { padding: 16px; } .dt { grid-template-columns: minmax(0, 1fr); } .dlg__foot .btn { flex: 1; } }
+.to { color: var(--text-2); } .to b { color: var(--text); font-weight: 600; } .ff { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); }
+@media (max-width: 767px) { .ff { padding: 16px; } .ff .btn { flex: 1; } }
+
+@@body
+  <!-- state: "Loading" --><!-- ui-next: SkeletonLine | the shape of the form; no spinner -->
+  <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading the form"><span class="sk" style="width:20%"></span><span class="sk" style="width:100%;height:40px"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:100%;height:40px"></span></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load the form", message "Nothing has been added. Check your connection and try again.", onRetry: fetches the series and the choices again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load the form</p><p class="errst__m">Nothing has been added. Check your connection and try again.</p><button class="btn" type="button" data-go="default">Try again</button></div></section>
+  <!-- state: "Series not found": it was removed, or you may not see it --><!-- ui-next: EmptyState | "This series no longer exists" -->
+  <section class="card" data-show="not-found"><div class="empty"><span>This series no longer exists</span></div></section>
+
+  <!-- ui-next: Card | Text as="h2" "Session details", under it one line with the series: "For <series>, <workshop>. It meets <pattern>." -->
+  <!-- phone: the fields stack; the card runs edge to edge -->
+  <section class="card" id="form" data-hide="loading error-loading not-found" aria-labelledby="h-s">
+    <div class="fs"><div><h2 id="h-s">Session details</h2><p class="to" style="margin-top:4px">For <b>Series 1</b>, Choosing a major. It meets every Friday at 3:00 PM.</p></div>
+      <!-- ui-next: Alert | tone="danger", title "Couldn't add the session", detail "Nothing was added and your entries are still here. Try again." --><!-- state: "Error saving" -->
+      <div class="alert alert--danger" id="s-err" role="alert" hidden><i data-ic="err"></i><div><p><b>Couldn't add the session</b></p><p>Nothing was added and your entries are still here. Try again.</p></div></div>
+      <!-- ui-next: Field + DateTimeField | "Starts" and "Ends", both required: "Choose a date and time." End not after the start: "Choose a time after the session starts." -->
+      <!-- action: choosing the start sets the end one hour later, as long as the end was not chosen by hand -->
+      <!-- ui-next: Field + SelectField | "Organizer", required, starts with the signed-in user; "Location", starts with "No location" -->
+      <!-- ui-next: Field + NumberField | "Seats", required, starts at 20: "Enter a whole number, 1 or more." -->
+      <div id="fields" style="display:contents"></div></div>
+    <div class="ff">
+      <!-- ui-next: AnchorButton | variant="outline", "Cancel" --><!-- action: a link to the workshop; asks first when something was entered -->
+      <a class="btn" href="sch-workshop.html">Cancel</a>
+      <!-- ui-next: Button | variant="primary", "Add session"; while saving disabled, "Adding…" -->
+      <!-- action: checks the form; if something is wrong, shows the errors and moves to the first one. Worked: opens the workshop, toast variant="success" "Session added". Failed: the Alert above -->
+      <!-- rule: always active --><!-- phone: the two buttons share the width -->
+      <button class="btn btn--primary" type="button" id="save">Add session</button></div>
+  </section>
+  <!-- ui-next: ConfirmDialog | title "Leave without saving?", text "What you entered here will be lost.", buttons "Keep editing" and "Leave" -->
+  <!-- state: "Leaving": a link, a tab or Back was pressed after something was changed. Closing the browser tab shows the browser's own question, as live -->
+  <!-- phone: the two buttons share the width -->
+  <div class="dlg" id="leave" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="lv-t" aria-describedby="lv-d"><h2 id="lv-t">Leave without saving?</h2><p id="lv-d">What you entered here will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--primary" type="button" id="lv-go">Leave</button></div></div></div>
+
+@@script
+(function () {
+  // ---- small form kit: dates, times, selects, steppers, radios. get() is the form, changed(key) redraws it
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, TODAY = "2026-12-09", views = {}, lists = {};
+  var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function D(s) { var p = s.split("-"); return new Date(+p[0], p[1] - 1, +p[2]); }
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function plus(s, n) { var d = D(s); d.setDate(d.getDate() + n); return iso(d); }
+  function long(s) { var d = D(s); return DAY[d.getDay()] + ", " + MON[d.getMonth()] + " " + d.getDate(); }
+  function md(s) { var d = D(s); return MON[d.getMonth()].slice(0, 3) + " " + d.getDate() + ", " + d.getFullYear(); }
+  function short(s) { return DAY[D(s).getDay()].slice(0, 3) + ", " + md(s); }
+  function hm(m) { var h = Math.floor(m / 60); return (h % 12 || 12) + ":" + ("0" + m % 60).slice(-2) + (h < 12 ? " AM" : " PM"); }
+  function err(on, m) { return on ? '<p class="err">' + ic("err") + "<span>" + m + "</span></p>" : ""; }
+  function lab(id, t, req, opt) { return '<span class="lbl" id="' + id + '">' + t + (req ? '<span class="req" aria-hidden="true">*</span>' : "") + (opt ? ' <span class="optl">(optional)</span>' : "") + "</span>"; }
+  // a select; opts = [[value, words]]
+  function sel(k, l, opts, o) { o = o || {}; lists[k] = opts; var v = get()[k], cur = opts.filter(function (x) { return x[0] === v; })[0];
+    return '<div class="pos"><button class="select' + (o.bad ? " is-invalid" : "") + '" type="button" id="' + k + '-b" aria-labelledby="' + l + " " + k + '-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + k + '-l"' + (o.off ? " disabled" : "") + '><span class="' + (cur ? "" : "ph") + '">' + esc(cur ? cur[1] : o.ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" aria-labelledby="' + l + '" id="' + k + '-l" data-sel="' + k + '" hidden>' + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x[0] === v) + '"><span>' + esc(x[1]) + "</span>" + ic("check").replace("<svg", '<svg class="tick"') + "</button>"; }).join("") + "</div></div>"; }
+  function month(first, o) { var d = D(first), y = d.getFullYear(), m = d.getMonth(), n = new Date(y, m + 1, 0).getDate(), h = ""; for (var i = 0; i < d.getDay(); i++) h += "<i></i>"; for (i = 1; i <= n; i++) h += o.day(iso(new Date(y, m, i)), i);
+    return '<div class="cal"><div class="cal__h">' + (o.prev ? '<button class="iconbtn" type="button" aria-label="Previous month" data-nav="' + o.nav + ',-1"' + (o.noPrev ? " disabled" : "") + ">" + ic("chevL") + "</button>" : '<span class="cal__sp"></span>') + "<span>" + MON[m] + " " + y + "</span>" + (o.next ? '<button class="iconbtn" type="button" aria-label="Next month" data-nav="' + o.nav + ',1"' + (o.noNext ? " disabled" : "") + ">" + ic("chev") + "</button>" : '<span class="cal__sp"></span>') + '</div><div class="cal__g">' + ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map(function (x) { return '<span class="cal__w">' + x + "</span>"; }).join("") + h + "</div></div>"; }
+  function pop(k) { var v = get()[k]; if (!views[k]) views[k] = (v || TODAY).slice(0, 8) + "01"; return month(views[k], { nav: k, prev: 1, next: 1, day: function (s, i) { return '<button class="cal__d' + (s === v ? " is-on" : "") + (s === TODAY ? " is-today" : "") + '" type="button" data-date="' + k + "," + s + '" aria-label="' + long(s) + '" aria-pressed="' + (s === v) + '">' + i + "</button>"; } }); }
+  function date(k, l, o) { o = o || {}; var v = get()[k]; return '<div class="pos"><button class="select' + (o.bad ? " is-invalid" : "") + '" type="button" id="' + k + '-b" aria-labelledby="' + l + " " + k + '-b" aria-expanded="false" aria-controls="' + k + '-p"' + (o.off ? " disabled" : "") + ">" + ic("cal") + '<span class="' + (v ? "" : "ph") + '">' + (v ? md(v) : "Date") + "</span>" + ic("chevD") + '</button><div class="popover calpop" id="' + k + '-p" hidden>' + pop(k) + "</div></div>"; }
+  var TIMES = []; for (var q = 0; q < 1440; q += 15) TIMES.push([q, hm(q)]); TIMES = TIMES.slice(28).concat(TIMES.slice(0, 28)); TIMES.splice(68, 0, [1439, "11:59 PM"]);
+  // date and time together: keys <k> and <k>T
+  function dtf(k, l, o) { o = o || {}; var F = get(); return '<div class="dtf" role="group" aria-labelledby="' + l + '">' + date(k, l, { bad: o.bad && !F[k] || o.wrong, off: o.off }) + sel(k + "T", l, TIMES, { ph: "Time", bad: o.bad && F[k + "T"] === null || o.wrong, off: o.off }) + "</div>"; }
+  function okn(k) { return /^\d+$/.test(String(get()[k])) && +get()[k] >= 1; }
+  function step(k, l, off, bad) { return '<span class="stepin' + (off ? " is-off" : "") + (bad ? " is-invalid" : "") + '"><button type="button" data-step="' + k + ',-1" aria-label="Less"' + (off ? " disabled" : "") + '>−</button><input type="number" inputmode="numeric" min="1" data-n="' + k + '" aria-label="' + l + '" value="' + get()[k] + '"' + (off ? " disabled" : "") + ' /><button type="button" data-step="' + k + ',1" aria-label="More"' + (off ? " disabled" : "") + ">+</button></span>"; }
+  function rad(k, opts) { return opts.map(function (o) { return '<label class="crow"><input type="radio" name="' + k + '" value="' + o[0] + '"' + (get()[k] === o[0] ? " checked" : "") + " /><span>" + o[1] + (o[2] ? '<span class="t2">' + o[2] + "</span>" : "") + "</span></label>"; }).join(""); }
+  function sw(k, l) { return '<label class="swbtn"><button class="sw" type="button" role="switch" data-sw="' + k + '" aria-checked="' + !!get()[k] + '" aria-label="' + l + '"></button>' + l + "</label>"; }
+  function put(k, v, focus) { get()[k] = v; changed(k); var e = focus && $(focus); if (e) e.focus({ preventScroll: true }); }
+  document.addEventListener("pick", function (e) { var k = e.target.getAttribute("data-sel"); if (k) put(k, lists[k][$$(".opt", e.target).indexOf(e.detail)][0], "#" + k + "-b"); });
+  document.addEventListener("sw", function (e) { var k = e.target.getAttribute("data-sw"); if (k) put(k, e.target.getAttribute("aria-checked") === "true", '[data-sw="' + k + '"]'); });
+  document.addEventListener("change", function (e) { var t = e.target; if (t.type === "radio" && t.name in get()) put(t.name, t.value, '[name="' + t.name + '"]:checked'); });
+  document.addEventListener("input", function (e) { var t = e.target, k = t.getAttribute("data-n") || t.getAttribute("data-t"); if (!k) return; get()[k] = t.value; var w = t.closest(".is-invalid"), p = t.closest(".field"); if (w) w.classList.remove("is-invalid"); if (p && (p = $(".err", p))) p.remove(); typed(k); });
+  document.addEventListener("click", function (e) {
+    var t = e.target, b, v;
+    if ((b = t.closest("[data-date]"))) { v = b.getAttribute("data-date").split(","); put(v[0], v[1], "#" + v[0] + "-b"); }
+    else if ((b = t.closest("[data-nav]"))) { v = b.getAttribute("data-nav").split(","); var d = D(views[v[0]]); views[v[0]] = iso(new Date(d.getFullYear(), d.getMonth() + +v[1], 1)); var p = document.getElementById(v[0] + "-p"); if (p) p.innerHTML = pop(v[0]); else changed("view"); if ((b = $('[data-nav="' + v + '"]:not(:disabled)'))) b.focus({ preventScroll: true }); }
+    else if ((b = t.closest("[data-step]"))) { v = b.getAttribute("data-step").split(","); var by = v[0] === "dur" ? 5 : 1; put(v[0], Math.max(by, (parseInt(get()[v[0]], 10) || 0) + by * v[1]), '[data-step="' + v + '"]'); }
+  });
+  SM.onState(function () { $("#al-1").checked = true; $("#al-2").checked = false; $("#al-2").disabled = false; $("#al-e").hidden = true; });
+  var BACK = "sch-workshop.html", F = {}, base = "", bad = false, own = false;
+  function get() { return F; } function dirty() { return base && JSON.stringify(F) !== base; }
+  // a link while something is changed asks first
+  var goTo = ""; document.addEventListener("click", function (e) { var a = e.target.closest("a[href]"); if (e.target.closest("#lv-go")) { location.href = goTo || BACK; return; } if (!a || !dirty() || a.closest(".mk, .dlg")) return; e.preventDefault(); goTo = a.getAttribute("href"); SM.open("leave"); }, true);
+  var ORG = ["Dana Whitfield", "Leah Novak", "Marcus Bell", "Imani Brooks", "Tomas Vega"].map(function (x) { return [x, x]; }), LOC = [["", "No location"]].concat(["SSC 215 (in person)", "Library, Room 214 (in person)", "Front desk (in person)", "Advising meeting room (online)", "555-010-0142 (phone)"].map(function (x) { return [x, x]; }));
+  function full(k) { return F[k] && F[k + "T"] !== null; }
+  function late() { return full("a") && full("b") && (F.b < F.a || (F.b === F.a && F.bT <= F.aT)); }
+  function draw() { var na = bad && !full("a"), nb = bad && !full("b"), nc = bad && !okn("cap");
+    $("#fields").innerHTML = '<div class="dt"><div class="field">' + lab("l-a", "Starts", 1) + dtf("a", "l-a", { bad: na }) + err(na, "Choose a date and time.") + '</div><div class="field">' + lab("l-b", "Ends", 1) + dtf("b", "l-b", { bad: nb, wrong: late() }) + err(nb, "Choose a date and time.") + err(late(), "Choose a time after the session starts.") + '</div><div class="field">' + lab("l-o", "Organizer", 1) + sel("org", "l-o", ORG, { ph: "Choose an organizer" }) + '</div><div class="field">' + lab("l-l", "Location") + sel("loc", "l-l", LOC, {}) + '</div><div class="field">' + lab("l-c", "Seats", 1) + '<div class="num-u">' + step("cap", "Seats", 0, nc) + "</div>" + err(nc, "Enter a whole number, 1 or more.") + "</div></div>"; }
+  function changed(k) { if (/^b/.test(k)) own = true; if (/^a/.test(k) && !own && full("a")) { F.b = F.aT + 60 > 1439 ? plus(F.a, 1) : F.a; F.bT = (F.aT + 60) % 1440; views.b = ""; } draw(); }
+  function typed() {}
+  document.addEventListener("click", function (e) { if (!e.target.closest("#save")) return; bad = true; $("#s-err").hidden = true; draw(); var x = $("#form .is-invalid"); if (x) { ($("input", x) || x).focus(); return; } if (SM.state === "error-saving") { $("#s-err").hidden = false; return; } base = ""; SM.toast("Session added"); setTimeout(function () { location.href = BACK; }, 1200); });
+  SM.onState(function (k) {
+    views = {}; own = false; bad = k === "errors"; $("#s-err").hidden = k !== "error-saving"; F = { org: "Dana Whitfield", a: "", aT: null, b: "", bT: null, cap: 20, loc: "" }; base = JSON.stringify(F);
+    if (/filled|end-before|leave|saving/.test(k)) { F.a = F.b = "2026-12-15"; F.aT = 780; F.bT = k === "end-before" ? 720 : 840; F.loc = "Library, Room 214 (in person)"; } if (k === "errors") F.cap = "";
+    draw(); if (k === "leave") SM.open("leave");
+  });
+})();

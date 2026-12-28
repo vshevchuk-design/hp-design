@@ -1,0 +1,448 @@
+@@meta
+{ "title": "New campaign", "back": ["sch-campaigns","Back to Campaigns"], "tab": "sch-campaigns", "states": [["default","1. Basics"],["basics-filled","Basics, filled"],["basics-warning","Basics, warnings"],["basics-errors","Basics, errors"],["students","2. Students"],["students-everyone","Everyone, with conditions"],["students-condition","Add a condition"],["students-errors","Students, error"],["add","Add specific students"],["exclude","Exclude students"],["no-results","Find a student, no results"],["message","3. Message"],["reminders","Reminders on"],["message-errors","Message, errors"],["review","4. Review"],["error-saving","Error saving"],["leave","Leave without saving"],["edit","Edit campaign"],["edit-students","Edit, students"],["edit-message","Edit, message"],["edit-error","Edit, error saving"],["loading","Loading"],["error-loading","Error loading"]] }
+
+@@note
+<!--
+PAGE: Scheduling (staff) — New campaign, and Edit campaign
+FOR: advisors and department staff who invite students to book an appointment
+PURPOSE: Sets up one invitation: what it promotes, who gets it, what it says and when it runs.
+LOOKS LIKE: the steps of the New progress report campaign page. The live page is one long form with the same fields; its bar of missing fields is replaced by checks on each step. Names and texts are invented.
+URL: new: /arm/ui/scheduling/staff/campaigns/create; edit: /arm/ui/scheduling/staff/campaigns/<id>/edit. Keep the open step or tab in the address (?step=basics | students | message | review). Nothing typed is kept there.
+KNOWN BEFORE LOAD: the signed-in user, the institution, today's date in the institution's time zone; for Edit the campaign's id.
+DATA (paths seen on the live page):
+  - Services and the departments that offer them: /scheduling/campaigns/services. Advisor roles: /scheduling/lookups/advisor-role.
+  - Open times for the chosen service and advisor: /scheduling/campaigns/availability. Regarding values: /scheduling/campaigns/regardings. Variables: /scheduling/campaigns/message-variables.
+  - Edit also loads the campaign: /scheduling/campaigns/<id>. Which call fills the student preview and its count, the advisors and the condition choices was not identified.
+ACTIONS: move between steps; fill in the fields; add or exclude students by ID; add or remove conditions; find a student in the preview; write the message and the reminder; save the message as the service's default or go back to that default; create or save the campaign; cancel.
+ITEMS:
+  - New: four steps in order, Basics, Students, Message, Review. "Next" checks the step it leaves. A finished step can be opened again from the row of steps.
+  - Edit: the same Basics, Students and Message as SegmentedTabs, in any order, with one "Save changes". No Review. Single students are added or excluded on the campaign's own page, as live.
+  - Service in the list: name, then the department, or "<n> departments".
+  - Students meet with, and the sentence under it:
+    Me: "Every student books with you. They're messaged once you have open times for this service."
+    A specific advisor: "Every student books with the advisor you choose. They're messaged once that advisor has open times." Adds a required Advisor field.
+    Their assigned advisor (default): "Each student books with their own advisor in this department. They're messaged once they have one with open times."
+    Their advisor for a role: "Each student books with their advisor in the role you choose. They're messaged once they have one with open times." Adds a required Advisor role field.
+    Any department member: "Each student can book with anyone in this department who offers the service. They're messaged once someone has open times."
+  - Conditions: 13 kinds. Each has one line that explains it and its own fields: Academic level (career, levels, use the end-of-term level); Admit term; Advisor role; Assigned advisor (advisors, or committee members, with a search); Career (career, term); Course section enrollment (career, term, subject, course, class numbers; each waits for the one before; a waitlisted student counts too); Cumulative GPA (minimum, maximum, both included); Enrolled units (term, comparison, units); Enrollment history (subject, catalog number, grade comparison, grade points, term comparison, term; all optional); Expected graduation term; Program status (status, career, program, plan, sub-plan; blank status means Active); Service indicator (codes, reasons, leave out or invite only); Student group (groups, leave out or invite only).
+  - Comparisons, everywhere: Exactly, At least, At most, More than, Fewer than, Not. For a term they read In, In or after, In or before, After, Before, Not in. The live page prints "≥ (at least)" and so on for both.
+  - Text styles in the editor: Normal, Large heading, Medium heading, Small heading, Quote, Bulleted list, Numbered list. Align: Left, Center, Right, Justify.
+  - Variables: Student first name, last name, full name, Department name, Appointment type, Start date, End date. The editor shows them as small blue labels, not as {{student.firstName}}.
+OPEN QUESTIONS:
+  1. When do the first invitations go out: on creating, on the start date, or when someone starts a send? The page should say so next to "Create campaign".
+  2. Choosing "Assigned advisor" on the live page showed an error ("Something went wrong"), so its list of advisors was not seen. Is it every advisor, or only this department's?
+  3. How added conditions are listed was not seen. Must a student match all of them? "All" is assumed.
+  4. What may still be changed once invitations have gone out (service, start date, message)? The live edit form leaves everything open, even for an ended campaign.
+  5. "Save as service default": who may do it, and does it change the message for everyone at once?
+  6. "Insert as a conditional section": the live menu offers it for Department name, Start date and End date. Assumed: that part of the message is left out when the value is empty.
+  7. Grade comparison and Grade points belong together, and so do Term comparison and Term. The live page lets you fill in only one of a pair. Here the missing one is asked for: is that right?
+  8. Longest name, subject and message, and the latest end date.
+-->
+
+@@end
+  <!-- ui-next: AnchorButton | variant="ghost", "Admin", accessible name "Open the admin tools" -->
+  <!-- action: a link to the Scheduling admin pages (/arm/ui/scheduling/admin) -->
+  <!-- rule: only for people who may open the admin tools; the same on every staff Scheduling page -->
+  <!-- phone: icon only -->
+  <a class="btn btn--ghost" href="../arm-admin/sched-appointments.html" aria-label="Open the admin tools"><i data-ic="tune"></i><span class="hide-sm">Admin</span></a>
+  <!-- ui-next: Button | variant="outline", size="base", "Alerts" -->
+  <!-- action: the same Alerts as on every staff Scheduling page; what it opens is described on the Today page and was not opened from here -->
+  <!-- phone: icon only -->
+  <button class="btn" type="button" aria-label="Alerts" data-toast="Alerts are part of the shared Scheduling header"><i data-ic="bell"></i><span class="hide-sm">Alerts</span></button>
+  <!-- ui-next: AnchorButton | variant="outline", size="base", "Add appointment" -->
+  <!-- action: a link to Add appointment (/arm/ui/scheduling/staff/add) -->
+  <!-- phone: icon only -->
+  <a class="btn" href="sch-add.html" aria-label="Add appointment"><i data-ic="plus"></i><span class="hide-sm">Add appointment</span></a>
+
+@@body
+  <h2 class="vh" id="vh2">New campaign</h2>
+  <!-- state: "Loading": Edit, until the campaign is there. A new campaign shows its form at once; only the service list waits -->
+  <!-- ui-next: SkeletonLine | the shape of the form -->
+  <section class="card card__pad" data-show="loading" aria-busy="true" aria-label="Loading campaign"><span class="sk" style="width:20%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:20%"></span><span class="sk" style="width:60%"></span></section>
+  <!-- state: "Error loading" -->
+  <!-- ui-next: ErrorState | title "Couldn't load this campaign", message "Nothing has changed. Check your connection and try again.", onRetry: fetches it again -->
+  <section class="card" data-show="error-loading"><div class="errst"><p class="errst__t">Couldn't load this campaign</p><p class="errst__m">Nothing has changed. Check your connection and try again.</p><button class="btn" type="button" data-go="edit">Try again</button></div></section>
+
+  <div class="wiz" id="wiz" data-hide="loading error-loading">
+    <!-- ui-next: Stepper | New only: Basics, Students, Message, Review; done steps have a check mark -->
+    <!-- action: a done step is a Button that opens it; what was entered stays --><!-- phone: only the current step shows its name -->
+    <ol class="stepper" id="steps" aria-label="Steps"></ol>
+    <!-- ui-next: SegmentedTabs | Edit only: Basics, Students, Message; accessible name "Campaign settings" -->
+    <!-- rule: after a failed check, a tab with an error in it is opened -->
+    <div class="seg" id="tabs" role="tablist" aria-label="Campaign settings"></div>
+    <!-- ui-next: Alert | tone="danger", title "Couldn't create the campaign" ("Couldn't save the changes" for Edit), detail "Your entries are still here. Try again." -->
+    <!-- state: "Error saving" and "Edit, error saving" -->
+    <div class="alert alert--danger" id="save-al" role="alert" hidden><i data-ic="err"></i><div><p><b id="save-t"></b> Your entries are still here. Try again.</p></div></div>
+
+    <!-- ===== 1. Basics ===== -->
+    <div class="grid2" data-step="1">
+      <!-- ui-next: Card | title Text as="h3" "Basics" -->
+      <section class="card card__pad"><div class="card__head"><h3>What you're inviting students to</h3></div>
+        <!-- ui-next: Field + TextInput | label "Name", required, placeholder "Fall midterm check-in", hint "Helps staff find this campaign." -->
+        <!-- rule: empty: "Enter a name." -->
+        <div class="field" id="f-name"><label for="i-name">Name<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="i-name" type="text" aria-required="true" placeholder="Fall midterm check-in" /></div><p class="hint">Helps staff find this campaign.</p><p class="err" hidden></p></div>
+        <!-- ui-next: Field + SelectField | label "Service", required, placeholder "Choose a service"; the department in grey after the name -->
+        <!-- action: choosing one fills the message with that service's default, unless you already changed it, and loads its departments, advisors and Regarding values -->
+        <!-- rule: empty: "Choose a service." With one department the hint is "Offered by <department>." -->
+        <div class="field" id="f-svc"></div>
+        <!-- ui-next: Field + SelectField | label "Department", required, hint "This service is offered by several departments. Choose the one this campaign promotes." -->
+        <!-- state: only when the service has more than one department --><!-- rule: empty: "Choose a department." -->
+        <div class="field" id="f-dep"></div>
+        <!-- ui-next: Alert | tone="warning"; one Alert per warning -->
+        <!-- state: "Basics, warnings" --><!-- rule: neither stops you from going on. No open times: "No open times for this service yet", detail "Students will see an empty schedule until times are added." (for one advisor: "<advisor> has no open times for this service yet"). Not linked: "<department> can't send messages yet", detail "It isn't linked to a Message Center department. Ask an administrator to link it." -->
+        <div id="warn" class="warns"></div>
+        <!-- ui-next: RadioGroupField | label "Students meet with", required; choices, sentences and extra fields in ITEMS -->
+        <!-- rule: "Choose an advisor." / "Choose a role." when the extra field is empty; those fields wait for the service and department -->
+        <div class="field" role="radiogroup" aria-labelledby="who-l"><span class="lbl" id="who-l">Students meet with<span class="req" aria-hidden="true">*</span></span><div class="rgroup" id="who"></div><p class="hint" id="who-h" role="status"></p></div>
+        <div class="field" id="f-adv"></div>
+      </section>
+      <!-- ui-next: Card | title Text as="h3" "When it runs" -->
+      <section class="card card__pad"><div class="card__head"><h3>When it runs</h3></div>
+        <!-- ui-next: Field + DateField | two: "Start date" (starts as today) and "End date", both required -->
+        <!-- rule: empty: "Choose a start date." / "Choose an end date." End before start: "The end date must be on or after the start date." -->
+        <!-- phone: side by side; one under the other below 360px -->
+        <div class="fgrid dates"><div class="field" id="f-start"></div><div class="field" id="f-end"></div></div>
+        <!-- ui-next: SwitchRow | label "Let invited students book past a usage limit", detail below; on by default for a new campaign -->
+        <!-- rule: only for usage limits set to Overridable, one appointment per student; after that the limits apply again -->
+        <div class="swrow"><div><b id="lim-l">Let invited students book past a usage limit</b><p class="t2">One appointment each, only for limits that can be overridden. After that the limits apply again.</p></div><button class="sw" type="button" role="switch" id="lim" aria-labelledby="lim-l" aria-checked="true"></button></div>
+      </section>
+    </div>
+
+    <!-- ===== 2. Students ===== -->
+    <div class="grid2" data-step="2">
+      <!-- ui-next: Card | title Text as="h3" "Who to invite"; a line with the service's name -->
+      <section class="card card__pad"><div class="card__head"><h3>Who to invite</h3><p class="muted2" id="who-i"></p></div>
+        <!-- ui-next: InlineAlert | tone="error", "Add students or invite everyone who can book this service." --><!-- state: "Students, error" -->
+        <p class="err" id="aud-e" role="alert" hidden><i data-ic="err"></i><span>Add students or invite everyone who can book this service.</span></p>
+        <!-- ui-next: none | needs a new component: settings row — title, one line, one Button at the right -->
+        <!-- ui-next: Button | variant="outline", size="sm", "Add students"; "Edit list" once there are some --><!-- action: opens the panel. The line then says "<n> students" -->
+        <!-- rule: New only; Edit shows instead "To add or exclude single students, use the campaign's page." with a link to it -->
+        <div class="swrow" id="r-add"><div><b>Specific students</b><p class="t2" id="add-s"></p></div><button class="btn btn--sm" type="button" id="b-add" data-open="p-add"></button></div>
+        <!-- ui-next: CheckboxRow | label "Everyone who can book this service", detail "New students are invited automatically as they become eligible." -->
+        <!-- action: shows the conditions and loads the preview -->
+        <div class="every"><label class="crow"><input type="checkbox" id="every" /><span><b>Everyone who can book this service</b><span class="t2">New students are invited automatically as they become eligible.</span></span></label>
+          <!-- state: "Everyone, with conditions" -->
+          <div class="sub" id="sub">
+            <!-- ui-next: CheckboxRow | "Only my advisees" --><!-- action: narrows the preview and its count to students you advise -->
+            <label class="crow"><input type="checkbox" id="mine" /><span>Only my advisees</span></label>
+            <!-- ui-next: none | needs a new component: condition row — its name, what was chosen, remove IconButton (aria-label "Remove <condition>") -->
+            <!-- action: remove takes it away at once and refreshes the preview --><!-- rule: a student must match all conditions (OPEN QUESTIONS 3) -->
+            <div id="conds"></div>
+            <!-- ui-next: Field + SelectField | label "Add a condition", placeholder "Choose a condition", the 13 kinds in ITEMS -->
+            <!-- action: choosing one opens its fields under the list --><!-- state: "Add a condition" -->
+            <!-- ui-next: SelectField, MultiSelectCombobox, TextInput, NumberField, CheckboxRow, RadioGroupField | the fields of that condition; required ones marked -->
+            <!-- ui-next: Button | variant="outline", size="sm", "Add condition"; and variant="ghost", size="sm", "Cancel" -->
+            <!-- action: checks the fields, adds the condition to the list, closes the fields, refreshes the preview. Cancel drops them -->
+            <!-- rule: a required field left empty: "Choose a <field>." or "Enter <field>."; GPA with both empty: "Enter a minimum or a maximum."; Enrollment history with half of a pair: "Choose a grade comparison.", "Enter grade points.", "Choose a term comparison." or "Choose a term."; changing a field clears those that wait for it; a field that waits for another is disabled and says "Choose a career first" -->
+            <div class="cadd"><div class="field" id="f-cond"></div><div id="cform"></div></div>
+          </div></div>
+        <!-- ui-next: Button | variant="outline", size="sm", "Exclude students" or "Edit list" --><!-- state: New, only while everyone is invited -->
+        <!-- action: opens the panel. These students are never invited, also if they match; it applies before the first send -->
+        <div class="swrow" id="r-ex"><div><b>Never invite</b><p class="t2" id="ex-s"></p></div><button class="btn btn--sm" type="button" id="b-ex" data-open="p-ex"></button></div>
+        <p class="t2" id="r-edit">To add or exclude single students, use <a href="sch-campaign.html">the campaign's page</a>.</p>
+      </section>
+      <!-- ui-next: Card | title Text as="h3" "Who gets it"; stays in view on a wide screen while the left side scrolls -->
+      <!-- phone: under the choices -->
+      <section class="card card__pad side"><div class="card__head"><h3>Who gets it</h3></div>
+        <!-- ui-next: Stat | "≈ 7,040", with "students can book this service today" --><!-- data: the server's estimate for the conditions; "Counting…" while it refreshes. Only specific students: their number and "students you added" -->
+        <p class="big" id="cnt" role="status"></p>
+        <div id="prev">
+          <!-- ui-next: SearchField | placeholder "Find a student" --><!-- rule: no visible label on purpose; searches name and ID -->
+          <label class="search"><i data-ic="search"></i><span class="vh">Find a student by name or ID</span><input id="fq" type="search" data-nodirty placeholder="Find a student" /></label>
+          <!-- ui-next: Table | Student, ID; not selectable, only to check who is in --><!-- ui-next: EmptyState | "No students match" -->
+          <div class="plist"><div id="aud"></div></div>
+          <!-- ui-next: TablePaginationControl | rows per page 10, 25 or 50 --><!-- phone: centred, on two lines -->
+          <div id="aud-f"></div>
+        </div>
+        <!-- ui-next: EmptyState | "No one chosen yet" -->
+        <div class="empty" id="aud-0"><span>No one chosen yet</span></div>
+      </section>
+    </div>
+
+    <!-- ===== 3. Message ===== -->
+    <div class="grid2" data-step="3">
+      <div class="stack">
+        <!-- ui-next: Card | title Text as="h3" "Invitation" -->
+        <section class="card card__pad"><div class="card__head chead"><h3>Invitation</h3>
+          <!-- ui-next: DropdownMenu | trigger Button variant="ghost", size="sm", "Service default": Save as service default, Reset to service default -->
+          <!-- action: Save opens a ConfirmDialog; worked: toast variant="success" "Saved as the default for <service>"; failed: toast variant="destructive" "Couldn't save the default. Try again." Reset puts the service's default subject and message back: toast variant="default" "Message reset" -->
+          <!-- rule: disabled until a service is chosen -->
+          <span class="pos"><button class="btn btn--sm btn--ghost" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="dm">Service default<i data-ic="chevD"></i></button><div class="menu" id="dm" role="menu" hidden><button class="mi" role="menuitem" type="button" data-open="def-dlg">Save as service default</button><button class="mi" role="menuitem" type="button" id="reset">Reset to service default</button></div></span></div>
+          <!-- ui-next: Field + TextInput | label "Subject", required --><!-- rule: empty: "Enter a subject." Starts with the default's subject -->
+          <div class="field" id="f-subj"><label for="i-subj">Subject<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="i-subj" type="text" aria-required="true" /></div><p class="err" hidden></p></div>
+          <!-- ui-next: Field + SelectField | label "Regarding", optional, "None" first --><!-- rule: disabled with "No values for this department" when the department has none -->
+          <div class="field" id="f-reg"></div>
+          <!-- ui-next: none | needs a new component: rich text editor — label "Message", required; toolbar: Insert variable, Insert schedule link, undo, redo, text style, bold, italic, underline, strikethrough, code, align, link, email link -->
+          <!-- ui-next: DropdownMenu | "Insert variable": the variables in ITEMS, then under "Only when it has a value" the three that can wrap a part of the message -->
+          <!-- action: a variable, or the link "Schedule an appointment", goes in where the cursor is -->
+          <!-- rule: empty: "Write the message." Without the schedule link: "Add the schedule link, so students can book." Starts with the service's default, or the institution's; until you change it the hint ends with "This is the institution's default message." ("This is the service's default message.") -->
+          <!-- phone: the tools wrap onto more rows -->
+          <div class="field" id="f-msg"></div>
+        </section>
+        <!-- ui-next: Card | title Text as="h3" "Reminders"; Switch at the right, off by default -->
+        <section class="card card__pad"><div class="swrow"><div><h3 id="rem-l">Remind students who haven't scheduled</h3><p class="t2">Counted from each student's own invitation, until they schedule, reach the limit, or the campaign ends. One due on a weekend or an excluded date goes out the next open weekday.</p></div><button class="sw" type="button" role="switch" id="rem" aria-labelledby="rem-l" aria-checked="false"></button></div>
+          <!-- state: "Reminders on" -->
+          <div id="rem-f" class="rem">
+            <!-- ui-next: Field + SelectField | three: "Frequency" (Daily, Weekly, Monthly), "Time" (every full hour), "Up to" (1 to 10 reminders). Start as Weekly, 9 AM, 3 reminders; hint "Times are in the institution's time zone. Reminders come from its mailbox." -->
+            <!-- phone: Frequency and Time side by side, Up to under them -->
+            <div class="three"><div class="field" id="f-freq"></div><div class="field" id="f-time"></div><div class="field" id="f-upto"></div></div><p class="hint">Times are in the institution's time zone. Reminders come from its mailbox.</p>
+            <!-- ui-next: Field + TextInput | label "Reminder subject", required, hint "Can use the same variables, for example {{meetingType.name}}." --><!-- rule: empty: "Enter a subject for the reminder." -->
+            <div class="field" id="f-rsubj"><label for="i-rsubj">Reminder subject<span class="req" aria-hidden="true">*</span></label><div class="tf"><input id="i-rsubj" type="text" aria-required="true" /></div><p class="hint">Can use the same variables, for example {{meetingType.name}}.</p><p class="err" hidden></p></div>
+            <!-- ui-next: none | the same rich text editor, label "Reminder message", required --><!-- rule: empty: "Write the reminder." Without the link: "Add the schedule link, so students can book." -->
+            <div class="field" id="f-rmsg"></div>
+          </div>
+        </section>
+      </div>
+      <!-- ui-next: Card | title Text as="h3" "What students see"; stays in view on a wide screen -->
+      <!-- ui-next: SegmentedTabs | Invitation, Reminder; only while reminders are on -->
+      <!-- ui-next: HtmlContent | the subject and message with sample values, updated while typing. The live page opens the same preview with a button -->
+      <!-- phone: under the form -->
+      <section class="card card__pad side"><div class="card__head"><h3>What students see</h3><p class="t2">With sample values.</p></div><div class="seg" id="pv-t" role="tablist" aria-label="Preview"></div><div class="mailbox"><p class="mailbox__s" id="pv-s"></p><div class="mail" id="pv-b"></div></div></section>
+    </div>
+
+    <!-- ===== 4. Review ===== -->
+    <div class="grid2" data-step="4">
+      <div class="stack">
+        <!-- ui-next: Card | one sentence in larger text: who is invited, what for, with whom, when -->
+        <section class="card card__pad"><p class="sentence" id="rv-s"></p></section>
+        <!-- ui-next: Card + DefinitionList | three groups with Text as="h3": Basics, Students, Message; each with a Button variant="link" "Edit", accessible name "Edit <group>" -->
+        <!-- action: opens that step; Next then goes on from there -->
+        <section class="card" id="rv"></section>
+      </div>
+      <section class="card card__pad side"><div class="card__head"><h3>What students see</h3><p class="t2">With sample values.</p></div><div class="mailbox"><p class="mailbox__s" id="rv-ms"></p><div class="mail" id="rv-mb"></div></div></section>
+    </div>
+
+    <!-- ui-next: Toolbar | "Step 2 of 4" on the left, two Buttons on the right -->
+    <!-- ui-next: Button | variant="ghost", "Cancel" on the first step and in Edit, "Back" on the others -->
+    <!-- action: Cancel leaves for Campaigns (Edit: the campaign); with something entered it asks first. Back keeps everything -->
+    <!-- ui-next: Button | variant="primary", "Next"; "Create campaign" on Review; "Save changes" in Edit. While saving it is disabled: "Creating…" / "Saving…" -->
+    <!-- action: Next checks the step; errors show under the fields and the first one gets the focus. Create: worked: opens the new campaign, toast variant="success" "Campaign created". Save: opens the campaign, toast "Changes saved". Failed: the Alert at the top -->
+    <!-- rule: always active --><!-- phone: below 1024px a bar that stays at the bottom of the screen; below 600px the step text is on its own line and the buttons share the width -->
+    <div class="actionbar wizbar"><span class="actionbar__info" id="info"></span><button class="btn btn--ghost" type="button" id="back"></button><button class="btn btn--primary" type="button" id="next"></button></div>
+  </div>
+
+  <!-- ui-next: Sheet | title "Add students" (or "Exclude students"), Done and Cancel at the bottom --><!-- state: "Add specific students" and "Exclude students" -->
+  <!-- ui-next: Field + TextArea | label "Student IDs", hint "Separate them with spaces, commas or new lines." and the count "<n> students" at the right -->
+  <!-- action: Done keeps the list in the form; nothing is saved until the campaign is. Cancel, X, Esc or a click outside keeps the list as it was -->
+  <!-- rule: the same ID twice counts once. An empty list is allowed and removes everyone from it --><!-- phone: full screen width -->
+  <div class="sheet" id="p-add" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="pa-t"><div class="sheet__head"><div class="grow"><h2 id="pa-t">Add students</h2><p class="t2">They're invited as long as they can book this service.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body"><div class="field"><label for="i-ids">Student IDs</label><div class="tf"><textarea id="i-ids" data-ids placeholder="STU0001, STU0002"></textarea></div><p class="hint hrow"><span>Separate them with spaces, commas or new lines.</span><b data-n></b></p></div></div><div class="sheet__foot"><button class="btn btn--primary" type="button" data-done="ids">Done</button><button class="btn" type="button" data-close>Cancel</button></div></div></div>
+  <div class="sheet" id="p-ex" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="pe-t"><div class="sheet__head"><div class="grow"><h2 id="pe-t">Exclude students</h2><p class="t2">They're never invited, even if they match.</p></div><button class="iconbtn" type="button" data-close aria-label="Close"><i data-ic="x"></i></button></div>
+    <div class="sheet__body"><div class="field"><label for="i-ex">Student IDs</label><div class="tf"><textarea id="i-ex" data-ids placeholder="STU0001, STU0002"></textarea></div><p class="hint hrow"><span>Separate them with spaces, commas or new lines.</span><b data-n></b></p></div></div><div class="sheet__foot"><button class="btn btn--primary" type="button" data-done="ex">Done</button><button class="btn" type="button" data-close>Cancel</button></div></div></div>
+
+  <!-- ui-next: DialogWindow | "Insert link" or "Insert email link": one Field, Cancel and Insert -->
+  <!-- rule: link: "Enter a web address that starts with https://."; email: "Enter an email address." -->
+  <div class="dlg" id="ln-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="dialog" aria-modal="true" aria-labelledby="ln-t"><h2 id="ln-t"></h2><div class="field" id="f-ln"><label for="i-ln" id="ln-l"></label><div class="tf"><input id="i-ln" type="text" data-nodirty /></div><p class="err" hidden></p></div><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--primary" type="button" id="ln-go">Insert</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Use this message for every <service> campaign?" --><!-- state: after "Save as service default" -->
+  <div class="dlg" id="def-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="def-t" aria-describedby="def-d"><h2 id="def-t">Save as the service default?</h2><p class="muted2" id="def-d">New campaigns for this service will start with this subject and message. Campaigns that already exist don't change.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Not now</button><button class="btn btn--primary" type="button" id="def-go" data-close>Save as default</button></div></div></div>
+  <!-- ui-next: ConfirmDialog | title "Leave without saving?", red confirm button --><!-- state: Cancel, Back to Campaigns or any link while something was entered; the browser asks the same when the tab is closed -->
+  <div class="dlg" id="lv-dlg" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="lv-t" aria-describedby="lv-d"><h2 id="lv-t">Leave without saving?</h2><p class="muted2" id="lv-d"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><a class="btn btn--danger" id="lv-go" href="sch-campaigns.html">Leave</a></div></div></div>
+
+@@style
+.amain { max-width: 1184px; }
+.btn--danger { border: 0; background: var(--danger-fill); color: #fff; } a.btn--danger:hover { background: var(--danger-text); text-decoration: none; }
+.wiz, .wiz .stack { display: flex; flex-direction: column; gap: 24px; } .muted2 { color: var(--text-2); } .grow { flex: 1; min-width: 0; } .grow p { margin-top: 4px; }
+.card h3 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; } .chead { flex-direction: row; align-items: center; justify-content: space-between; }
+.stepper { display: flex; align-items: center; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.step, .step button { display: flex; align-items: center; gap: 8px; color: var(--text-2); white-space: nowrap; } .step button { padding: 0; border: 0; background: none; cursor: pointer; } .step button:hover .step__label { color: var(--text); text-decoration: underline; }
+.step__n { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 12px; font-weight: 700; } .step__n svg { width: 16px; height: 16px; }
+.step.is-current { color: var(--text); font-weight: 600; } .step.is-current .step__n { background: var(--primary); border-color: var(--primary); color: #fff; } .step.is-done .step__n { background: var(--primary-tint); border-color: var(--primary-tint); color: var(--primary-text); }
+.step__line { flex: 1; height: 2px; min-width: 16px; background: var(--border); border-radius: 2px; } .step__line.is-done { background: var(--primary); }
+#tabs { align-self: flex-start; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; } .side { position: sticky; top: calc(var(--mkh, 0px) + 80px); }
+.select { min-width: 0; } .select .dim { color: var(--text-2); } .warns { display: flex; flex-direction: column; gap: 8px; } .warns:empty, .field:empty, #conds:empty, #cform:empty { display: none; }
+.dates { gap: 16px; } .dates .select[aria-expanded="true"] > svg { transform: none; }
+.swrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; } .swrow b, .every b { font-weight: 600; } .swrow p { margin-top: 4px; } .swrow > .btn { flex: none; }
+.every, #r-ex { padding-top: 20px; border-top: 1px solid var(--border); } .sub { display: flex; flex-direction: column; gap: 16px; margin: 16px 0 0 24px; }
+#conds { display: flex; flex-direction: column; gap: 8px; } .cond { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); } .cond .two { flex: 1; } .cond .two > * { white-space: normal; }
+.cadd { display: flex; flex-direction: column; gap: 16px; } .cform { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: var(--radius); background: var(--page); border: 1px solid var(--border); } .cform .rgroup { flex-direction: row; flex-wrap: wrap; gap: 8px 16px; } .cform__a { display: flex; gap: 8px; }
+.multi .opt[aria-selected="true"] .cbx { background: var(--primary); border-color: var(--primary); } .multi .opt[aria-selected="true"] .cbx svg { display: block; }
+.big { color: var(--text-2); } .big b { display: block; color: var(--text); font-size: 28px; line-height: 36px; font-weight: 600; } #prev { display: flex; flex-direction: column; gap: 12px; } #prev .search { width: 100%; } .plist { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .plist th, .plist td { padding: 8px 12px; } #prev .foot { justify-content: center; }
+.rte { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; } .rte:focus-within { border-color: var(--focus); } .rte.is-invalid { border-color: var(--danger-text); }
+.rte__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border-bottom: 1px solid var(--border); } .rte__bar .select { width: 120px; height: 32px; border: 0; background: none; } .rte__bar .iconbtn svg { width: 16px; height: 16px; } .rte__bar .menu { min-width: 160px; right: auto; left: 0; } .rte__ins { display: flex; flex-wrap: wrap; gap: 8px; } .rte__ins .menu { right: auto; left: 0; max-height: 320px; overflow-y: auto; } .mh { padding: 8px 8px 4px; font-size: 12px; color: var(--text-2); }
+.rte__body { min-height: 168px; padding: 12px; outline: none; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; } .rte__body p + p, .mail p + p { margin-top: 8px; } :is(.rte__body, .mail) :is(h4, h5, h6) { margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 600; } :is(.rte__body, .mail) h5 { font-size: 18px; } :is(.rte__body, .mail) h6 { font-size: 16px; line-height: 24px; } :is(.rte__body, .mail) :is(ul, ol) { margin: 8px 0; padding-left: 24px; } :is(.rte__body, .mail) blockquote { margin: 8px 0; padding-left: 12px; border-left: 2px solid var(--border-strong); color: var(--text-2); }
+.var { padding: 2px 8px; border-radius: 6px; background: var(--primary-tint); color: var(--primary-text); font-size: 12px; font-weight: 600; white-space: nowrap; } .flink { color: var(--primary-text); font-weight: 600; } .csec { padding-left: 12px; border-left: 2px solid var(--primary); } .csec > .ct { display: block; font-size: 12px; color: var(--text-2); }
+.rem { display: flex; flex-direction: column; gap: 20px; padding-top: 20px; border-top: 1px solid var(--border); } .rem > .hint { margin-top: -12px; } .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .rem .listbox { min-width: 100%; }
+.mailbox { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .mailbox__s { padding: 12px 16px; background: var(--surface-dim); border-bottom: 1px solid var(--border); font-weight: 600; overflow-wrap: anywhere; } .mail { padding: 16px; min-height: 120px; line-height: 1.6; overflow-wrap: anywhere; } #pv-t { align-self: flex-start; }
+.sentence { font-size: 18px; line-height: 28px; } .sentence b { font-weight: 600; } .rvg { padding: 20px 24px; } .rvg + .rvg { border-top: 1px solid var(--border); } .rvg__h { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.facts { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 8px 16px; margin: 0; line-height: 20px; } .facts dt { color: var(--text-2); } .facts dd { margin: 0; overflow-wrap: anywhere; }
+.calpop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 280px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); } #f-end .calpop { left: auto; right: 0; }
+.cal__h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-weight: 600; } .cal__g { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 12px; } .cal__g span { padding: 8px 0; color: var(--text-2); } .cal__g button { height: 36px; border: 0; border-radius: var(--radius); background: none; font-size: 14px; cursor: pointer; } .cal__g button:hover { background: var(--neutral-hover); } .cal__g button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.side > .empty { border: 0; padding: 8px 0 16px; }
+.hrow { display: flex; justify-content: space-between; gap: 16px; } .hrow b { white-space: nowrap; color: var(--text); font-weight: 600; } .tf textarea[data-ids] { min-height: 200px; }
+.wizbar { position: static; height: auto; padding: 0; border: 0; background: none; }
+@media (max-width: 1023px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .side { position: static; } .wiz > .wizbar { position: sticky; bottom: 0; z-index: 35; margin: 0 -32px -64px; padding: 12px 32px; background: var(--surface); border-top: 1px solid var(--border); } }
+@media (max-width: 767px) {
+  .wiz, .wiz .stack, .grid2 { gap: 16px; } .card__pad, .rvg { padding: 16px; } .step__label { display: none; } .step.is-current .step__label { display: inline; } #tabs { width: 100%; } #tabs .tab { flex: 1; justify-content: center; }
+  .fgrid.dates { grid-template-columns: 1fr 1fr; gap: 12px; } .dates .select { padding: 0 8px; } .sub { margin-left: 0; } .three { grid-template-columns: 1fr 1fr; gap: 12px; } .three > :last-child { grid-column: 1 / -1; } .facts { grid-template-columns: 120px minmax(0, 1fr); } .dlg__foot .btn { flex: 1; }
+  .wiz > .wizbar { margin: 0 -16px -48px; padding: 12px 16px; }
+}
+@media (max-width: 1023px) { .plist .mcards tr { padding: 8px 12px; } .plist .mcards td { padding: 0; } }
+@media (max-width: 599px) { .wiz > .wizbar { flex-wrap: wrap; row-gap: 8px; } .wizbar .actionbar__info { flex: 1 0 100%; } .wizbar .actionbar__info:empty { display: none; } .wizbar .btn { flex: 1; } }
+@media (max-width: 359px) { .fgrid.dates { grid-template-columns: 1fr; } }
+
+@@script
+(function () {
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, W, step = 1, edit = false, dirty = false, errs = {}, ed = {}, last = {}, pv = 0, cd = null, cm = {}, lnk;
+  Object.assign(SM_ICONS, { undo: "M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z", redo: "M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z", bold: "M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42zM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5z", italic: "M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4z", under: "M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6zm-7 2v2h14v-2H5z", strike: "M10 19h4v-3h-4v3zM5 4v3h5v3h4V7h5V4H5zM3 14h18v-2H3v2z", code: "M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z", align: "M15 15H3v2h12v-2zm0-8H3v2h12V7zM3 13h18v-2H3v2zm0 8h18v-2H3v2zM3 3v2h18V3H3z", link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" });
+  var AA = "Academic Advising", CO = "Counseling", CW = "CalWORKs", SV = { "Academic probation": [CW, CO], "Career counseling": [AA, "Career Center", CO], "Degree planning": [AA], "Education plan": [AA], "New student orientation": [CO], "Transfer counseling": [CO, "Transfer Center"], "Veterans services": [CO] };
+  var ADV = ["Imani Brooks", "Ruth Calloway", "Tomas Vega"], ROLE = ["Faculty advisor", "Major advisor", "Success coach"], TODAY = new Date(2026, 11, 28);
+  var WHO = { me: ["Me", "Every student books with you. They're messaged once you have open times for this service."], one: ["A specific advisor", "Every student books with the advisor you choose. They're messaged once that advisor has open times."], assigned: ["Their assigned advisor", "Each student books with their own advisor in this department. They're messaged once they have one with open times."], role: ["Their advisor for a role", "Each student books with their advisor in the role you choose. They're messaged once they have one with open times."], any: ["Any department member", "Each student can book with anyone in this department who offers the service. They're messaged once someone has open times."] };
+  var CAR = ["Undergraduate", "Graduate", "Extended Education"], TM = ["2027 Spring", "2026 Fall", "2026 Summer", "2026 Spring"], CMP = ["Exactly", "At least", "At most", "More than", "Fewer than", "Not"], TCMP = ["In", "In or after", "In or before", "After", "Before", "Not in"], SUB = ["Biology", "English", "History", "Mathematics"];
+  // conditions: explanation, fields [key, label, kind (s one, m many, t text, n number, c checkbox, r leave out or invite only), choices, required, hint, waits for]
+  var CN = { "Academic level": ["The student is at one of these levels in the term.", [["ca", "Career", "s", CAR, 1], ["lv", "Levels", "m", ["Freshman", "Sophomore", "Junior", "Senior"], 1, "", "ca"], ["eot", "Use the end-of-term level", "c", 0, 0, "For example, to reach rising seniors before registration."]]], "Admit term": ["The student's active program was admitted in one of these terms.", [["t", "Admit terms", "m", TM, 1]]], "Advisor role": ["The student has an advisor, or a committee member, in one of these roles.", [["r", "Advisor roles", "m", ROLE, 1]]], "Assigned advisor": ["One of these people is the student's advisor or on their committee.", [["a", "Advisors", "m", ADV, 1]]], "Career": ["The student is active in this career for the term. Checked again each term.", [["ca", "Career", "s", CAR, 1], ["t", "Term", "s", TM, 1, "", "ca"]]], "Course section enrollment": ["The student is enrolled or waitlisted in one of these class sections.", [["ca", "Career", "s", CAR, 1], ["t", "Term", "s", TM, 1, "", "ca"], ["su", "Subject", "s", SUB, 1, "", "t"], ["cr", "Course", "s", ["101 Introduction", "120 Methods", "210 Seminar"], 1, "", "su"], ["cl", "Class numbers", "m", ["1204", "1205", "1388"], 1, "", "cr"]]], "Cumulative GPA": ["The GPA of the latest graded term is in this range.", [["lo", "Minimum GPA", "n", 0, 0, "Included. Leave blank for no minimum."], ["hi", "Maximum GPA", "n", 0, 0, "Included. Leave blank for no maximum."]]], "Enrolled units": ["The units the student is enrolled in for a term.", [["t", "Term", "s", TM, 1], ["c", "Comparison", "s", CMP, 1], ["u", "Units", "n", 0, 1, "For example, 12 for full-time."]]], "Enrollment history": ["The student took a course that matches.", [["su", "Subject", "s", SUB], ["no", "Catalog number", "t", 0, 0, "For example 101. Leave blank for any course in the subject."], ["gc", "Grade comparison", "s", CMP], ["gp", "Grade points", "n", 0, 0, "Per unit, for example 2.0 for a C."], ["tc", "Term comparison", "s", TCMP], ["t", "Term", "s", TM]]], "Expected graduation term": ["The student's active program is expected to end in one of these terms.", [["t", "Graduation terms", "m", TM, 1]]], "Program status": ["One program of the student matches everything chosen here. Blank matches any value.", [["st", "Status", "s", ["Active", "Leave of absence", "Completed"], 0, "Blank means Active."], ["ca", "Career", "s", CAR], ["pr", "Program", "s", ["Liberal Arts Undergraduate", "Science Undergraduate"]], ["pl", "Plan", "s", ["Biology BS", "History BA"]], ["sp", "Sub-plan", "s", ["Marine Biology", "Public History"]]]], "Service indicator": ["By the holds and other indicators on the student's record.", [["co", "Indicator codes", "m", ["Academic hold", "Advising hold", "Financial hold"]], ["re", "Reasons", "m", ["Missing transcript", "Probation"], 0, "Optional, to narrow the match."], ["md", "Students with it", "r"]]], "Student group": ["By the groups the student belongs to now.", [["g", "Student groups", "m", ["Athlete", "First-year Experience", "Honors", "Veteran"], 1], ["md", "Students in them", "r"]]] };
+  var VAR = [["student.firstName", "Student first name", "Alex"], ["student.lastName", "Student last name", "Rivera"], ["student.fullName", "Student full name", "Alex Rivera"], ["department.name", "Department name"], ["meetingType.name", "Appointment type"], ["campaign.startDate", "Start date"], ["campaign.endDate", "End date"]];
+  var LINK = '<span class="flink" contenteditable="false" data-link>Schedule an appointment</span>';
+  function V(k) { var v = VAR.filter(function (x) { return x[0] === k; })[0]; return '<span class="var" contenteditable="false" data-v="' + k + '">' + v[1] + "</span>"; }
+  function defMsg() { return "<p>Hi " + V("student.firstName") + ",</p><p>You're invited to schedule an appointment. Choose a time that works for you:</p><p>" + LINK + "</p>"; }
+  var DEFR = "<p>Hi " + V("student.firstName") + ",</p><p>This is a reminder that you haven't scheduled your " + V("meetingType.name") + " appointment yet. Choose a time that works for you:</p><p>" + LINK + "</p>";
+  function fd(d) { return d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""; }
+  function n1(n, w) { return n.toLocaleString("en-US") + " " + w + (n === 1 ? "" : "s"); }
+  function dep() { return W.dep || (W.svc && SV[W.svc].length === 1 ? SV[W.svc][0] : ""); }
+  function ev(m) { return m ? '<p class="err">' + ic("err") + "<span>" + m + "</span></p>" : ""; }
+  // one SelectField; o: value, choices ([value, grey text]), placeholder, hint, error, off, req, many
+  function sel(id, label, o) { var vs = o.many ? o.v || [] : [], t = o.many ? vs.join(", ") : o.v; return '<span class="lbl" id="' + id + '-l">' + label + (o.req ? '<span class="req" aria-hidden="true">*</span>' : "") + '</span><div class="pos' + (o.many ? " multi" : "") + '"><button class="select' + (o.err ? " is-invalid" : "") + '" type="button" id="' + id + '-b" aria-labelledby="' + id + "-l " + id + '-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '"' + (o.off ? " disabled" : "") + '><span class="' + (t ? "" : "ph") + '">' + (t ? esc(t) + (o.dim ? ' <span class="dim">· ' + o.dim + "</span>" : "") : o.ph) + "</span>" + ic("chevD") + '</button><div class="listbox" role="listbox" id="' + id + '" aria-labelledby="' + id + '-l"' + (o.many ? ' aria-multiselectable="true"' : "") + " hidden>" + (o.a || []).map(function (x) { var y = Array.isArray(x) ? x : [x]; return '<button class="opt" type="button" role="option" data-val="' + esc(y[0]) + '" data-label="' + esc(y[0]) + '" aria-selected="' + (o.many ? vs.indexOf(y[0]) > -1 : o.v === y[0]) + '">' + (o.many ? '<span class="cbx">' + ic("check") + "</span>" : "") + "<span>" + esc(y[0]) + (y[1] ? ' <span class="dim muted2">· ' + y[1] + "</span>" : "") + "</span></button>"; }).join("") + "</div></div>" + (o.hint ? '<p class="hint">' + o.hint + "</p>" : "") + ev(o.err); }
+  function dfield(k, label) { return '<span class="lbl" id="' + k + '-l">' + label + '<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select' + (errs[k] ? " is-invalid" : "") + '" type="button" id="' + k + '-b" data-cal="' + k + '" aria-labelledby="' + k + "-l " + k + '-b" aria-haspopup="dialog" aria-expanded="false">' + ic("cal") + '<span class="' + (W[k] ? "" : "ph") + '">' + (fd(W[k]) || "Choose a date") + '</span></button><div class="calpop" id="' + k + '-p" role="dialog" aria-label="' + label + '" hidden></div></div>' + ev(errs[k]); }
+  function text(k) { var f = $("#f-" + k), p = $(".err", f); $(".tf", f).classList.toggle("is-invalid", !!errs[k]); p.hidden = !errs[k]; p.innerHTML = errs[k] ? ic("err") + "<span>" + errs[k] + "</span>" : ""; }
+  function basics() {
+    var d = dep(), many = W.svc && SV[W.svc].length > 1; text("name");
+    $("#f-svc").innerHTML = sel("svc", "Service", { v: W.svc, dim: W.svc && (many ? SV[W.svc].length + " departments" : ""), ph: "Choose a service", req: 1, err: errs.svc, a: Object.keys(SV).map(function (s) { return [s, SV[s].length > 1 ? SV[s].length + " departments" : SV[s][0]]; }), hint: W.svc && !many ? "Offered by " + d + "." : "" });
+    $("#f-dep").innerHTML = many ? sel("dep", "Department", { v: W.dep, ph: "Choose a department", req: 1, err: errs.dep, a: SV[W.svc], hint: "This service is offered by several departments. Choose the one this campaign promotes." }) : "";
+    var no = d === CW, who = W.who === "me" ? "You have no" : W.who === "one" && W.adv ? W.adv + " has no" : "No";
+    $("#warn").innerHTML = no ? [[who + " open times for this service yet", "Students will see an empty schedule until times are added. You can still create the campaign."], [d + " can't send messages yet", "It isn't linked to a Message Center department. Ask an administrator to link it."]].map(function (w) { return '<div class="alert alert--warn">' + ic("warn") + "<div><p><b>" + w[0] + "</b></p><p>" + w[1] + "</p></div></div>"; }).join("") : "";
+    $("#who").innerHTML = Object.keys(WHO).map(function (k) { return '<label class="crow"><input type="radio" name="who" value="' + k + '"' + (W.who === k ? " checked" : "") + "><span>" + WHO[k][0] + "</span></label>"; }).join(""); $("#who-h").textContent = WHO[W.who][1];
+    $("#f-adv").innerHTML = W.who === "one" ? sel("adv", "Advisor", { v: W.adv, ph: d ? "Choose an advisor" : "Choose a service first", off: !d, req: 1, err: errs.adv, a: ADV }) : W.who === "role" ? sel("role", "Advisor role", { v: W.role, ph: "Choose a role", req: 1, err: errs.role, a: ROLE }) : "";
+    $("#f-start").innerHTML = dfield("start", "Start date"); $("#f-end").innerHTML = dfield("end", "End date"); $("#lim").setAttribute("aria-checked", String(W.limit));
+  }
+  function est() { var n = 7040; if (W.mine) n = 164; W.conds.forEach(function (c, i) { n = Math.round(n * (i ? .4 : .18)); }); return Math.max(n - W.ex.length, 0); }
+  var FN = "Aisha,Ben,Carla,Diego,Elena,Felix,Grace,Hana,Ivan,Jade,Kofi,Lena,Maya,Nora,Omar,Priya".split(","), LN = "Karim,Ortega,Mendes,Silva,Petrova,Grant,Okafor,Sato,Kovac,Thompson,Mensah,Fischer,Lindqvist".split(","), ALL = [];
+  for (var i = 0; i < 7040; i++) ALL.push([FN[i % 16] + " " + LN[(i * 5 + 2) % 13], "STU" + (10214 + i * 7)]);
+  var list = SM.list({ el: "#aud", foot: "#aud-f", search: "#fq", size: 10, empty: "No students match", none: "No students match", rows: function () { return W.every ? ALL.slice(0, est()) : W.ids.map(function (x, i) { return [ALL[(i * 7) % 160][0], x]; }); }, match: function (r, q) { return (r[0] + " " + r[1]).toLowerCase().indexOf(q) > -1; }, cols: [{ h: "Student", cell: function (r) { return esc(r[0]); } }, { h: "ID", w: "40%", top: true, cell: function (r) { return '<span class="t2 num">' + esc(r[1]) + "</span>"; } }] });
+  var ld = list.draw; list.draw = function () { ld(); $$("#aud-f .opt").forEach(function (o, i) { o.textContent = [10, 25, 50][i]; o.setAttribute("aria-selected", String(list.size === [10, 25, 50][i])); }); };
+  function students() {
+    $("#who-i").textContent = "Only students who can book " + (W.svc || "the service") + " are invited."; $("#aud-e").hidden = !errs.aud;
+    $("#r-add").hidden = edit; $("#r-edit").hidden = !edit; $("#r-ex").hidden = edit || !W.every;
+    $("#add-s").textContent = W.ids.length ? n1(W.ids.length, "student") : "Paste a list of student IDs."; $("#b-add").textContent = W.ids.length ? "Edit list" : "Add students";
+    $("#ex-s").textContent = W.ex.length ? n1(W.ex.length, "student") : "Students who shouldn't get this, even if they match."; $("#b-ex").textContent = W.ex.length ? "Edit list" : "Exclude students";
+    $("#every").checked = W.every; $("#mine").checked = W.mine; $("#sub").hidden = !W.every;
+    $("#conds").innerHTML = W.conds.map(function (c, i) { return '<div class="cond"><span class="two"><span class="t1">' + c[0] + '</span><span class="t2">' + esc(c[1]) + '</span></span><button class="iconbtn" type="button" data-rmc="' + i + '" aria-label="Remove ' + c[0].toLowerCase() + '">' + ic("x") + "</button></div>"; }).join("");
+    condForm(); audience();
+  }
+  function audience() { var n = W.every ? est() : W.ids.length; $("#cnt").innerHTML = W.every ? "<b>≈ " + n.toLocaleString("en-US") + "</b>students can book this service today" + (W.ids.length ? ", and " + n1(W.ids.length, "student") + " you added" : "") : n ? "<b>" + n + "</b>" + (n === 1 ? "student" : "students") + " you added" : ""; $("#cnt").hidden = $("#prev").hidden = !n; $("#aud-0").hidden = !!n; list.page = 1; if (n) list.draw(); }
+  function condForm() {
+    $("#f-cond").innerHTML = sel("cond", "Add a condition", { v: cd, ph: "Choose a condition", a: Object.keys(CN) });
+    $("#cform").innerHTML = !cd ? "" : '<div class="cform"><p class="muted2">' + CN[cd][0] + "</p>" + CN[cd][1].map(function (f) { var id = "c-" + f[0], v = cm[f[0]], e = errs[id];
+      if (f[2] === "s" || f[2] === "m") { var w = f[6] && !cm[f[6]], src = f[6] && CN[cd][1].filter(function (x) { return x[0] === f[6]; })[0][1].toLowerCase(); return '<div class="field">' + sel(id, f[1], { v: v, many: f[2] === "m", a: f[3], req: f[4], hint: f[5], err: e, off: w, ph: w ? "Choose a " + src + " first" : f[2] === "m" ? "Choose one or more" : "Choose" }) + "</div>"; }
+      if (f[2] === "c") return '<label class="crow"><input type="checkbox" data-cf="' + f[0] + '"' + (v ? " checked" : "") + "><span>" + f[1] + '<span class="t2">' + f[5] + "</span></span></label>";
+      if (f[2] === "r") return '<div class="field" role="radiogroup" aria-labelledby="' + id + '-l"><span class="lbl" id="' + id + '-l">' + f[1] + '</span><div class="rgroup">' + ["Leave out", "Invite only them"].map(function (x, i) { return '<label class="crow"><input type="radio" name="' + id + '" data-cf="' + f[0] + '" value="' + x + '"' + ((v || "Leave out") === x ? " checked" : "") + "><span>" + x + "</span></label>"; }).join("") + "</div></div>";
+      return '<div class="field"><label for="' + id + '">' + f[1] + (f[4] ? '<span class="req" aria-hidden="true">*</span>' : "") + '</label><div class="tf' + (e ? " is-invalid" : "") + '"><input id="' + id + '" type="text"' + (f[2] === "n" ? ' inputmode="decimal"' : "") + ' data-cf="' + f[0] + '" value="' + esc(v || "") + '"></div>' + (f[5] ? '<p class="hint">' + f[5] + "</p>" : "") + ev(e) + "</div>"; }).join("") + '<div class="cform__a"><button class="btn btn--sm" type="button" id="c-add">Add condition</button><button class="btn btn--sm btn--ghost" type="button" id="c-no">Cancel</button></div></div>';
+  }
+  function addCond() { errs = {}; CN[cd][1].forEach(function (f) { var v = cm[f[0]]; if (f[4] && (!v || !v.length)) errs["c-" + f[0]] = (/[sm]/.test(f[2]) ? "Choose " + (f[2] === "m" ? "at least one." : "a " + f[1].toLowerCase() + ".") : "Enter " + f[1].toLowerCase() + "."); }); if (cd === "Enrollment history") { if (cm.gp && !cm.gc) errs["c-gc"] = "Choose a grade comparison."; if (cm.gc && !cm.gp) errs["c-gp"] = "Enter grade points."; if (cm.t && !cm.tc) errs["c-tc"] = "Choose a term comparison."; if (cm.tc && !cm.t) errs["c-t"] = "Choose a term."; }
+    if (cd === "Cumulative GPA" && !cm.lo && !cm.hi) errs["c-lo"] = "Enter a minimum or a maximum.";
+    if (Object.keys(errs).length) { condForm(); focusErr(); return; }
+    var s = CN[cd][1].map(function (f) { var v = cm[f[0]]; if (f[2] === "r") return v || "Leave out"; if (!v || !v.length) return ""; return f[2] === "c" ? f[1] : Array.isArray(v) ? v.join(", ") : f[2] === "n" || f[2] === "t" ? f[1] + " " + v : v; }).filter(Boolean).join(" · ") || "Any active student"; W.conds.push([cd, s]); cd = null; cm = {}; dirty = true; students(); }
+  // the editor
+  var STY = { "Normal": "p", "Large heading": "h4", "Medium heading": "h5", "Small heading": "h6", "Quote": "blockquote", "Bulleted list": "insertUnorderedList", "Numbered list": "insertOrderedList" };
+  function style(k, n) { caret(k); var c = STY[n], L = ["insertUnorderedList", "insertOrderedList"]; if (L.indexOf(c) > -1) { if (!document.queryCommandState(c)) document.execCommand(c); } else { L.forEach(function (x) { if (document.queryCommandState(x)) document.execCommand(x); }); document.execCommand("formatBlock", false, c); } touched(k); }
+  function rte(k, label) { var id = "ed-" + k, B = [["undo", "Undo"], ["redo", "Redo"], 0, ["bold", "Bold"], ["italic", "Italic"], ["under", "Underline", "underline"], ["strike", "Strikethrough", "strikeThrough"], ["code", "Code"], 1, ["link", "Insert link"], ["mail", "Insert email link"]];
+    return '<span class="lbl" id="' + id + '-l">' + label + '<span class="req" aria-hidden="true">*</span></span><div class="rte__ins"><span class="pos"><button class="btn btn--sm" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '-v">Insert variable' + ic("chevD") + '</button><span class="menu" role="menu" id="' + id + '-v" hidden>' + VAR.map(function (v) { return '<button class="mi" role="menuitem" type="button" data-ins="' + v[0] + '" data-k="' + k + '">' + v[1] + "</button>"; }).join("") + '<span class="mi-sep" style="display:block"></span><span class="mh" style="display:block">Only when it has a value</span>' + [3, 5, 6].map(function (i) { return '<button class="mi" role="menuitem" type="button" data-sec="' + VAR[i][0] + '" data-k="' + k + '">' + VAR[i][1] + "</button>"; }).join("") + '</span></span><button class="btn btn--sm" type="button" data-ins="link" data-k="' + k + '">Insert schedule link</button></div>' +
+      '<div class="rte"><div class="rte__bar" role="toolbar" aria-label="Formatting">' + B.map(function (b) { return b === 0 ? '<span class="pos"><button class="select" type="button" aria-label="Text style" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + id + '-s"><span>Normal</span>' + ic("chevD") + '</button><span class="listbox" role="listbox" id="' + id + '-s" data-style="' + k + '" style="min-width:160px" hidden>' + Object.keys(STY).map(function (o, i) { return '<button class="opt" type="button" role="option" aria-selected="' + !i + '">' + o + "</button>"; }).join("") + "</span></span>" : b === 1 ? '<span class="pos"><button class="iconbtn" type="button" aria-label="Align" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '-a">' + ic("align") + '</button><span class="menu" role="menu" id="' + id + '-a" hidden>' + ["Left", "Center", "Right", "Justify"].map(function (o) { return '<button class="mi" role="menuitem" type="button" data-cmd="justify' + (o === "Justify" ? "Full" : o) + '" data-k="' + k + '">' + o + "</button>"; }).join("") + "</span></span>" : '<button class="iconbtn" type="button" aria-label="' + b[1] + '" data-cmd="' + (b[2] || b[0]) + '" data-k="' + k + '">' + ic(b[0]) + "</button>"; }).join("") + '</div><div class="rte__body" id="' + id + '" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="' + id + '-l"></div></div><p class="hint">The schedule link has to be in the message, so students can book.' + (k === "msg" ? '<span id="pre" hidden> This is the institution\'s default message.</span>' : "") + '</p><p class="err" hidden></p>'; }
+  $("#f-msg").innerHTML = rte("msg", "Message"); $("#f-rmsg").innerHTML = rte("rmsg", "Reminder message"); ed = { msg: $("#ed-msg"), rmsg: $("#ed-rmsg") };
+  function edErr(k) { var f = $("#f-" + k), p = $(".err", f); $(".rte", f).classList.toggle("is-invalid", !!errs[k]); p.hidden = !errs[k]; p.innerHTML = errs[k] ? ic("err") + "<span>" + errs[k] + "</span>" : ""; }
+  function caret(k) { var e = ed[k], s = getSelection(); e.focus(); if (last[k] && e.contains(last[k].startContainer)) { s.removeAllRanges(); s.addRange(last[k]); } else { var l = e.lastElementChild || e, r = document.createRange(); r.selectNodeContents(l); r.collapse(false); s.removeAllRanges(); s.addRange(r); } }
+  function insert(k, h) { caret(k); document.execCommand("insertHTML", false, h); touched(k); }
+  function touched(k) { dirty = true; W.own = true; if (errs[k]) { delete errs[k]; edErr(k); } preview(); }
+  document.addEventListener("selectionchange", function () { var s = getSelection(); if (s.rangeCount) Object.keys(ed).forEach(function (k) { if (ed[k].contains(s.anchorNode)) last[k] = s.getRangeAt(0).cloneRange(); }); });
+  document.addEventListener("mousedown", function (e) { if (e.target.closest("[data-cmd], [data-ins], [data-sec]")) e.preventDefault(); });
+  function val(k) { return { "department.name": dep() || "Academic Advising", "meetingType.name": W.svc || "Degree planning", "campaign.startDate": fd(W.start), "campaign.endDate": fd(W.end) || "the last day" }[k] || VAR.filter(function (v) { return v[0] === k; })[0][2]; }
+  function sample(k) { var d = document.createElement("div"); d.innerHTML = ed[k].innerHTML; $$("[data-v]", d).forEach(function (x) { x.outerHTML = esc(val(x.getAttribute("data-v"))); }); $$(".ct", d).forEach(function (x) { x.remove(); }); $$(".csec", d).forEach(function (x) { x.className = ""; }); $$("[contenteditable]", d).forEach(function (x) { x.removeAttribute("contenteditable"); }); return d.innerHTML; }
+  function subj(s) { return s.replace(/\{\{([\w.]+)\}\}/g, function (m, k) { return VAR.some(function (v) { return v[0] === k; }) ? val(k) : m; }) || "No subject yet"; }
+  function preview() { $("#pre").hidden = !!W.own || !W.svc || !dep(); var r = W.rem && pv; $("#pv-t").hidden = !W.rem; $("#pv-t").innerHTML = ["Invitation", "Reminder"].map(function (t, i) { return '<button class="tab" role="tab" type="button" data-tab="pv' + i + '" aria-selected="' + (pv === i) + '">' + t + "</button>"; }).join(""); $("#pv-s").textContent = subj(r ? W.rsubj : W.subj); $("#pv-b").innerHTML = sample(r ? "rmsg" : "msg"); }
+  function message() {
+    text("subj"); text("rsubj"); edErr("msg"); edErr("rmsg"); $("#i-subj").value = W.subj; $("#i-rsubj").value = W.rsubj; $("#rem").setAttribute("aria-checked", String(W.rem)); $("#rem-f").hidden = !W.rem;
+    var none = dep() !== AA; $("#f-reg").innerHTML = sel("reg", "Regarding", { v: none ? "" : W.reg, ph: dep() ? "No values for this department" : "Choose a service first", off: none, a: ["None", "Education plan", "Registration"] });
+    var H = []; for (var h = 0; h < 24; h++) H.push((h % 12 || 12) + (h < 12 ? " AM" : " PM"));
+    $("#f-freq").innerHTML = sel("freq", "Frequency", { v: W.freq, a: ["Daily", "Weekly", "Monthly"] }); $("#f-time").innerHTML = sel("time", "Time", { v: W.time, a: H }); $("#f-upto").innerHTML = sel("upto", "Up to", { v: W.upto, a: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return n1(n, "reminder"); }) }); preview();
+  }
+  function review() {
+    var who = W.who === "one" ? W.adv : W.who === "role" ? "their " + W.role.toLowerCase() : W.who === "me" ? "you" : W.who === "any" ? "any " + dep() + " member" : "their assigned advisor", inv = [W.every ? "About " + n1(est(), "student") : "", W.ids.length ? n1(W.ids.length, "student") + (W.every ? " you added" : "") : ""].filter(Boolean).join(" and ");
+    $("#rv-s").innerHTML = "<b>" + inv + "</b> will be invited to book <b>" + W.svc + "</b> with <b>" + who + "</b>, from <b>" + fd(W.start) + "</b> to <b>" + fd(W.end) + "</b>.";
+    var g = [["Basics", 1, [["Name", W.name], ["Service", W.svc], ["Department", dep()], ["Students meet with", W.who === "one" ? W.adv : W.who === "role" ? "Their " + W.role.toLowerCase() : WHO[W.who][0]], ["Runs", fd(W.start) + " – " + fd(W.end)], ["Usage limits", W.limit ? "Invited students may book one appointment past them" : "Apply to invited students"]]], ["Students", 2, [["Everyone who can book", W.every ? "Yes" + (W.mine ? ", only my advisees" : "") : "No"]].concat(W.conds, [["Specific students", W.ids.length || "None"]], W.every ? [["Never invited", W.ex.length || "None"]] : [])], ["Message", 3, [["Subject", W.subj], ["Regarding", W.reg || "None"], ["Reminders", W.rem ? W.freq + " at " + W.time + ", up to " + W.upto : "Off"]].concat(W.rem ? [["Reminder subject", subj(W.rsubj)]] : [])]];
+    $("#rv").innerHTML = g.map(function (x) { return '<div class="rvg"><div class="rvg__h"><h3>' + x[0] + '</h3><button class="linkbtn" type="button" data-to="' + x[1] + '" aria-label="Edit ' + x[0].toLowerCase() + '">Edit</button></div><dl class="facts">' + x[2].map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") + "</dl></div>"; }).join("");
+    $("#rv-ms").textContent = subj(W.subj); $("#rv-mb").innerHTML = sample("msg");
+  }
+  function render() {
+    var L = ["Basics", "Students", "Message", "Review"]; $(".topbar h1").textContent = $("#vh2").textContent = edit ? "Edit campaign" : "New campaign"; var bk = $(".topbar > .iconbtn"); bk.href = edit ? "sch-campaign.html" : "sch-campaigns.html"; bk.setAttribute("aria-label", edit ? "Back to the campaign" : "Back to Campaigns");
+    $("#steps").hidden = edit; $("#tabs").hidden = !edit; $("#tabs").innerHTML = L.slice(0, 3).map(function (l, i) { return '<button class="tab" role="tab" type="button" data-tab="s' + (i + 1) + '" aria-selected="' + (step === i + 1) + '">' + l + "</button>"; }).join("");
+    $("#steps").innerHTML = L.map(function (l, i) { var n = i + 1, done = n < step, in_ = '<span class="step__n">' + (done ? ic("check") : n) + '</span><span class="step__label">' + l + "</span>"; return (i ? '<li class="step__line' + (n <= step ? " is-done" : "") + '" aria-hidden="true"></li>' : "") + '<li class="step' + (n === step ? ' is-current" aria-current="step"' : done ? ' is-done"' : '"') + ">" + (done ? '<button type="button" data-to="' + n + '" aria-label="' + l + ', done">' + in_ + "</button>" : in_) + "</li>"; }).join("");
+    $$("[data-step]").forEach(function (x) { x.hidden = +x.getAttribute("data-step") !== step; });
+    $("#info").textContent = edit ? "" : "Step " + step + " of 4"; $("#back").textContent = edit || step === 1 ? "Cancel" : "Back"; $("#next").textContent = edit ? "Save changes" : step === 4 ? "Create campaign" : "Next";
+    $("#i-name").value = W.name; [0, basics, students, message, review][step]();
+  }
+  function check(s) { var e = {};
+    if (s === 1) { if (!W.name.trim()) e.name = "Enter a name."; if (!W.svc) e.svc = "Choose a service."; else if (!dep()) e.dep = "Choose a department."; if (W.who === "one" && !W.adv) e.adv = "Choose an advisor."; if (W.who === "role" && !W.role) e.role = "Choose a role."; if (!W.start) e.start = "Choose a start date."; if (!W.end) e.end = "Choose an end date."; else if (W.start && W.end < W.start) e.end = "The end date must be on or after the start date."; }
+    if (s === 2 && !edit && !W.every && !W.ids.length) e.aud = 1;
+    if (s === 3) [["subj", "msg", "Enter a subject.", "Write the message."], ["rsubj", "rmsg", "Enter a subject for the reminder.", "Write the reminder."]].forEach(function (f, i) { if (i && !W.rem) return; if (!W[f[0]].trim()) e[f[0]] = f[2]; if (!ed[f[1]].textContent.trim()) e[f[1]] = f[3]; else if (!$("[data-link]", ed[f[1]])) e[f[1]] = "Add the schedule link, so students can book."; });
+    return e; }
+  function focusErr() { var x = $$(".is-invalid").filter(function (y) { return y.offsetParent; })[0]; if (x) (x.matches("button") ? x : $("input, [contenteditable=true]", x) || x).focus(); else if (errs.aud) $("#b-add").focus(); }
+  function go(n) { step = n; errs = {}; $("#save-al").hidden = true; render(); window.scrollTo(0, 0); }
+  function next() {
+    for (var s = edit ? 1 : step; s <= (edit ? 3 : step); s++) { errs = check(s); if (Object.keys(errs).length) { step = s; render(); focusErr(); return; } }
+    if (!edit && step < 4) { go(step + 1); return; }
+    if (/error/.test(SM.state)) { $("#save-t").textContent = edit ? "Couldn't save the changes." : "Couldn't create the campaign."; $("#save-al").hidden = false; window.scrollTo(0, 0); return; }
+    dirty = false; var b = $("#next"); b.disabled = true; b.textContent = edit ? "Saving…" : "Creating…"; SM.toast(edit ? "Changes saved" : "Campaign created"); setTimeout(function () { b.disabled = false; location.href = "sch-campaign.html" + (edit ? "" : "#state=nobody"); }, 900);
+  }
+  function leave(h) { if (!dirty) { location.href = h; return; } $("#lv-go").href = h; $("#lv-d").textContent = edit ? "Your changes to this campaign will be lost." : "What you entered for this campaign will be lost."; SM.open("lv-dlg"); }
+  function ids(t) { var o = {}; t.value.split(/[\s,;]+/).forEach(function (x) { if (x) o[x.toUpperCase()] = 1; }); return Object.keys(o); }
+  function defaults() { if (!W.svc || !dep() || W.own) return; W.subj = "Schedule an appointment"; ed.msg.innerHTML = defMsg(); }
+  // calendar
+  function cal(k, y, m) { var p = $("#" + k + "-p"), h = "", f = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(), i; for (i = 0; i < f; i++) h += "<i></i>"; for (i = 1; i <= n; i++) h += '<button type="button" data-day="' + [k, y, m, i] + '" aria-pressed="' + (!!W[k] && +W[k] === +new Date(y, m, i)) + '">' + i + "</button>"; p.innerHTML = '<div class="cal__h"><button class="iconbtn" type="button" aria-label="Previous month" data-mon="' + [k, y, m - 1] + '">' + ic("chevL") + "</button>" + new Date(y, m, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }) + '<button class="iconbtn" type="button" aria-label="Next month" data-mon="' + [k, y, m + 1] + '">' + ic("chev") + '</button></div><div class="cal__g">' + "SMTWTFS".split("").map(function (x) { return "<span>" + x + "</span>"; }).join("") + h + "</div>"; }
+  function shut() { $$(".calpop").forEach(function (p) { p.hidden = true; p.previousElementSibling.setAttribute("aria-expanded", "false"); }); }
+  document.addEventListener("click", function (e) {
+    var t = e.target, b, a; if (t.closest(".mk")) return;
+    if ((b = t.closest("[data-mon]"))) { a = b.getAttribute("data-mon").split(","); var d = new Date(+a[1], +a[2], 1); cal(a[0], d.getFullYear(), d.getMonth()); return; }
+    if ((b = t.closest("[data-day]"))) { a = b.getAttribute("data-day").split(","); W[a[0]] = new Date(+a[1], +a[2], +a[3]); delete errs[a[0]]; dirty = true; basics(); $("#" + a[0] + "-b").focus(); return; }
+    if ((b = t.closest("[data-cal]"))) { var k = b.getAttribute("data-cal"), p = $("#" + k + "-p"), was = p.hidden, o = W[k] || W.start || TODAY; shut(); if (was) { cal(k, o.getFullYear(), o.getMonth()); p.hidden = false; b.setAttribute("aria-expanded", "true"); SM.fit(p); } return; }
+    if (!t.closest(".calpop")) shut();
+    if ((b = t.closest("[data-to]"))) go(+b.getAttribute("data-to"));
+    else if ((b = t.closest("[data-rmc]"))) { W.conds.splice(+b.getAttribute("data-rmc"), 1); dirty = true; students(); $("#cond-b").focus(); }
+    else if (t.closest("#c-add")) addCond(); else if (t.closest("#c-no")) { cd = null; cm = {}; errs = {}; condForm(); $("#cond-b").focus(); }
+    else if ((b = t.closest("[data-ins]"))) insert(b.getAttribute("data-k"), (b.getAttribute("data-ins") === "link" ? LINK : V(b.getAttribute("data-ins"))) + "&nbsp;");
+    else if ((b = t.closest("[data-sec]"))) { var k2 = b.getAttribute("data-k"), v = b.getAttribute("data-sec"); ed[k2].insertAdjacentHTML("beforeend", '<p class="csec"><span class="ct" contenteditable="false">Only when ' + b.textContent.toLowerCase() + " has a value</span>" + b.textContent + ": " + V(v) + "</p>"); touched(k2); }
+    else if ((b = t.closest("[data-cmd]"))) { var c = b.getAttribute("data-cmd"), q = b.getAttribute("data-k"); if (c === "link" || c === "mail") { lnk = [q, c]; $("#ln-t").textContent = c === "link" ? "Insert link" : "Insert email link"; $("#ln-l").textContent = c === "link" ? "Web address" : "Email address"; $("#i-ln").value = c === "link" ? "https://" : ""; errs.ln = ""; text("ln"); SM.open("ln-dlg"); } else if (c === "code") insert(q, "<code>" + esc(String(getSelection()) || "code") + "</code>"); else { caret(q); document.execCommand(c); touched(q); } }
+    else if ((b = t.closest("[data-done]"))) { var w = b.getAttribute("data-done"); W[w] = ids($(w === "ids" ? "#i-ids" : "#i-ex")); dirty = true; delete errs.aud; SM.close(b.closest(".sheet")); students(); }
+  });
+  document.addEventListener("click", function (e) { var a = e.target.closest("a[href]"); if (a && dirty && !a.closest(".mk, #lv-dlg, .mail, .rte") && !a.target) { e.preventDefault(); leave(a.getAttribute("href")); } if (e.target.closest('[data-open="p-add"]')) fill("#i-ids", W.ids); if (e.target.closest('[data-open="p-ex"]')) fill("#i-ex", W.ex); }, true);
+  function fill(s, v) { var t = $(s); t.value = v.join(", "); $("[data-n]", t.closest(".field")).textContent = n1(v.length, "student"); }
+  $("#ln-go").addEventListener("click", function () { var v = $("#i-ln").value.trim(), m = lnk[1] === "mail", ok = m ? /^\S+@\S+\.\S+$/.test(v) : /^https:\/\/\S+\.\S+/.test(v); errs.ln = ok ? "" : m ? "Enter an email address." : "Enter a web address that starts with https://."; text("ln"); if (!ok) { $("#i-ln").focus(); return; } SM.close("ln-dlg"); insert(lnk[0], '<a href="' + (m ? "mailto:" : "") + esc(v) + '">' + esc(v.replace(/^https:\/\//, "")) + "</a>&nbsp;"); });
+  $("#def-go").addEventListener("click", function () { SM.toast("Saved as the default for " + (W.svc || "this service")); });
+  $("#reset").addEventListener("click", function () { W.own = false; defaults(); if (!W.svc) return; errs = {}; message(); SM.toast("Message reset"); });
+  $("#next").addEventListener("click", next); $("#back").addEventListener("click", function () { if (edit || step === 1) leave(edit ? "sch-campaign.html" : "sch-campaigns.html"); else go(step - 1); });
+  document.addEventListener("tab", function (e) { var d = e.detail; if (d[0] === "s") go(+d[1]); else if (/^pv/.test(d)) { pv = +d[2]; preview(); } });
+  document.addEventListener("sw", function (e) { var on = e.target.getAttribute("aria-checked") === "true"; dirty = true; if (e.target.id === "lim") W.limit = on; if (e.target.id === "rem") { W.rem = on; pv = on ? 1 : 0; message(); } });
+  document.addEventListener("pick", function (e) { var id = e.target.id, v = e.detail.getAttribute("data-val"); if (e.target.hasAttribute("data-style")) { var k = e.target.getAttribute("data-style"); style(k, e.detail.textContent); return; } if (!v) return; dirty = true; delete errs[id];
+    if (id === "svc") { W.svc = v; W.dep = ""; W.adv = ""; defaults(); basics(); } else if (/^(dep|adv|role)$/.test(id)) { W[id] = v; defaults(); basics(); } else if (/^(reg|freq|time|upto)$/.test(id)) { W[id] = v; message(); }
+    else if (id === "cond") { cd = v; cm = {}; errs = {}; condForm(); } else if (/^c-/.test(id)) { var f = id.slice(2); if (e.target.hasAttribute("aria-multiselectable")) { var a = cm[f] = cm[f] || [], i = a.indexOf(v); if (i < 0) a.push(v); else a.splice(i, 1); var s = $("#" + id + "-b > span"); s.textContent = a.join(", ") || "Choose one or more"; s.className = a.length ? "" : "ph"; return; } cm[f] = v; (function clr(p) { CN[cd][1].forEach(function (x) { if (x[6] === p) { delete cm[x[0]]; clr(x[0]); } }); })(f); condForm(); }
+    var btn = $("#" + id + "-b"); if (btn) btn.focus(); });
+  document.addEventListener("change", function (e) { var t = e.target; if (t.name === "who") { W.who = t.value; dirty = true; delete errs.adv; delete errs.role; basics(); $('[name="who"]:checked').focus(); } if (t.id === "every") { W.every = t.checked; dirty = true; delete errs.aud; students(); } if (t.id === "mine") { W.mine = t.checked; dirty = true; audience(); } if (t.hasAttribute("data-cf")) cm[t.getAttribute("data-cf")] = t.type === "checkbox" ? t.checked : t.value; });
+  document.addEventListener("input", function (e) { var t = e.target, k = { "i-name": "name", "i-subj": "subj", "i-rsubj": "rsubj" }[t.id]; if (k) { W[k] = t.value; dirty = true; if (k === "subj") W.own = true; if (errs[k] && t.value.trim()) { delete errs[k]; text(k); } if (k !== "name") preview(); } if (t.hasAttribute && t.hasAttribute("data-ids")) $("[data-n]", t.closest(".field")).textContent = n1(ids(t).length, "student"); if (t.classList.contains("rte__body")) touched(t.id.slice(3)); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") shut(); });
+  SM.onState(function (k) {
+    edit = /^edit/.test(k); errs = {}; cd = null; cm = {}; pv = 0; last = {}; dirty = false; $("#save-al").hidden = true; $("#next").disabled = false; $("#fq").value = ""; list.q = ""; list.size = 10;
+    W = { name: "", svc: "", dep: "", who: "assigned", adv: "", role: "", start: TODAY, end: null, limit: true, subj: "", reg: "None", ids: [], every: false, conds: [], mine: false, ex: [], rem: false, freq: "Weekly", time: "9 AM", upto: "3 reminders", rsubj: "Reminder: schedule your {{meetingType.name}} appointment" }; ed.msg.innerHTML = ""; ed.rmsg.innerHTML = DEFR;
+    if (!/^(default|loading|error-loading|basics-errors)$/.test(k)) { W.name = "Spring 2027 registration check-in"; W.svc = "Degree planning"; W.end = new Date(2027, 0, 15); defaults(); }
+    if (k === "basics-warning") { W.svc = "Academic probation"; W.dep = CW; W.who = "one"; W.adv = "Tomas Vega"; }
+    if (/^(students-everyone|students-condition|exclude|no-results|message|reminders|review|error-saving|leave|edit)/.test(k)) { W.every = true; W.conds = [["Student group", "First-year Experience · Invite only them"], ["Cumulative GPA", "Maximum GPA 2.5"]]; W.ex = ["STU10388", "STU10733"]; }
+    if (/^(add|review|error-saving|message|reminders|exclude)/.test(k)) W.ids = ["STU10451", "STU10902", "STU11207"];
+    if (/^(reminders|review|error-saving)/.test(k)) W.rem = true;
+    if (edit) { W.start = new Date(2026, 10, 30); W.own = true; W.subj = "Time to plan your spring classes"; ed.msg.innerHTML = "<p>Hi " + V("student.firstName") + ",</p><p>Spring registration opens soon. Let's look at your classes together and make sure they fit your education plan.</p><p>" + LINK + "</p><p>Please book before " + V("campaign.endDate") + ".</p>"; }
+    if (k === "message-errors") { W.subj = ""; W.own = true; ed.msg.innerHTML = "<p>Hi " + V("student.firstName") + ",</p><p>Let's plan your spring classes together.</p>"; }
+    if (k === "students-condition") { cd = "Academic level"; cm = { ca: "Undergraduate", lv: ["Freshman", "Sophomore"] }; }
+    step = /^(students|add|exclude|no-results|edit-students)/.test(k) ? 2 : /^(message|reminders|edit-message)/.test(k) ? 3 : /^(review|error-saving|leave)/.test(k) ? 4 : 1; if (k === "reminders") pv = 1;
+    if (/loading/.test(k)) { edit = true; render(); return; }
+    render();
+    if (/-errors$/.test(k)) next(); if (k === "error-saving" || k === "edit-error") next();
+    if (k === "add") { fill("#i-ids", W.ids); SM.open("p-add"); } if (k === "exclude") { fill("#i-ex", W.ex); SM.open("p-ex"); }
+    if (k === "no-results") { $("#fq").value = "zz"; list.q = "zz"; list.draw(); } if (k === "leave") { dirty = true; leave("sch-campaigns.html"); }
+  });
+})();
