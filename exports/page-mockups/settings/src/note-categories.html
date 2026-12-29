@@ -17,7 +17,7 @@ ACTIONS (paths from the live page's code; none was called while studying it):
   - Add a category (POST …/categories), edit one (PUT …/categories/{id}), deactivate or reactivate one (POST …/categories/{id}/deactivate, /activate). Categories can't be deleted.
   - Nothing saves by itself.
 ITEMS:
-  - Category row: name (Badge "Deactivated" when off), its topics in the order saved, separated by dots ("–" on a wide screen when there are none; the line is left out on a card), Badge "All departments" when shared, a menu.
+  - Category row: name (Badge "Deactivated" when off), its topics in the order saved, each one a Chip that only shows the name (no remove button, not clickable; "–" on a wide screen when there are none; the line is left out on a card), Badge "All departments" when shared, a menu.
   - Topic (in the form): a chip with an X; written by the user, not chosen from a fixed list.
 OPEN QUESTIONS:
   1. Closing a form with changes throws them away without asking, as on the live page. Should it ask first?
@@ -235,7 +235,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     match: function (r, q) { return (r.name + " " + r.topics.join(" ")).toLowerCase().indexOf(q) >= 0; },
     menu: function (r) { return [{ k: "edit", l: "Edit", i: "edit" }, r.off ? { k: "on", l: "Reactivate", i: "ok" } : { k: "off", l: "Deactivate", i: "stop", d: 1 }]; },
     act: function (k, r) { if (k === "edit") openCat(r); if (k === "on") { if (busy()) return SM.toast(FAILROW, true); r.off = false; draw(LISTS.cats); SM.toast(r.name + " reactivated"); } if (k === "off") confirm("Deactivate " + r.name + "?", (r.all ? "Staff in every department" : "Staff") + " can no longer choose it for new notes. You can reactivate it later.", "Deactivate", function () { r.off = true; draw(LISTS.cats); SM.toast(r.name + " deactivated"); }); },
-    cols: [{ h: "Name", w: "30%", cell: nm }, { h: "Topics", cls: "wide", cell: function (r) { return r.topics.length ? esc(r.topics.join(" · ")) : ""; } }, { h: "Shared", w: "172px", cell: function (r) { return r.all ? '<span class="badge">All departments</span>' : ""; } }] });
+    cols: [{ h: "Name", w: "30%", cell: nm }, { h: "Topics", cls: "wide", cell: function (r) { return r.topics.length ? '<ul class="chiplist">' + r.topics.map(function (o) { return '<li class="chip">' + esc(o) + "</li>"; }).join("") + "</ul>" : ""; } }, { h: "Shared", w: "172px", cell: function (r) { return r.all ? '<span class="badge">All departments</span>' : ""; } }] });
   function chips() { $$("#c-chips .chip").forEach(function (c) { c.remove(); }); topics.forEach(function (t, i) { var s = document.createElement("span"); s.className = "chip"; s.innerHTML = esc(t) + '<button type="button" data-rmtopic="' + i + '" aria-label="Remove ' + esc(t) + '">' + ic("x") + "</button>"; $("#c-chips").insertBefore(s, $("#c-top")); }); $("#c-top").placeholder = topics.length ? "" : "Add topics"; }
   function openCat(r) { editing = r; clearErrs("cat-sheet"); $("#cat-sheet-t").textContent = r ? "Edit " + r.name : "Add note category"; $("#c-name").value = r ? r.name : ""; sw("c-all", r && r.all); topics = r ? r.topics.slice() : []; $("#c-top").value = ""; chips(); $("#c-tpl").innerHTML = EDITOR("c-tpl-l", r && r.tpl || "", "Starts every note in this category."); $("#c-new").hidden = !!r; SM.open("cat-sheet"); }
   function check() { var n = $("#c-name").value.trim(); if (!err("c-name", !n ? "Enter a name." : n.length > 50 ? "Use 50 characters or fewer." : "")) return true; $("#c-name").focus(); }

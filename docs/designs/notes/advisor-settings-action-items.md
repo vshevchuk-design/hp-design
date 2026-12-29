@@ -75,7 +75,7 @@ the signed-in user and the institution chosen in Preferences — never from the 
 
 ## Items
 
-- Type row: name (Badge "Deactivated" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved; a menu.
+- Type row: name (Badge "Deactivated" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved, each one a Chip that only shows the name (no remove button, not clickable); a menu.
 - Outcome row: name (Badge "Deactivated" when off); a menu.
 - Outreach step: its channel (Email or Text), when it is sent, the message; a subject for an email only. Rules and messages in the step's note.
 

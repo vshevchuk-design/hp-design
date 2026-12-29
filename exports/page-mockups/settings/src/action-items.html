@@ -20,7 +20,7 @@ ACTIONS (paths from the live page's code; none was called while studying it):
   - Routing: turn the advisor picker on or off, then save or cancel the card.
   - Nothing saves by itself.
 ITEMS:
-  - Type row: name (Badge "Deactivated" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved; a menu.
+  - Type row: name (Badge "Deactivated" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved, each one a Chip that only shows the name (no remove button, not clickable); a menu.
   - Outcome row: name (Badge "Deactivated" when off); a menu.
   - Outreach step: its channel (Email or Text), when it is sent, the message; a subject for an email only. Rules and messages in the step's note.
 OPEN QUESTIONS:
@@ -364,7 +364,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
   }; }
   List({ id: "types", rows: function () { return types.slice(); }, can: can, status: true, none: "No types match these filters", empty: function () { return can() ? "There are no types yet. Add the kinds of action items staff create." : "There are no types yet."; },
     match: function (r, q) { return (r.name + " " + goes(r).join(" ")).toLowerCase().indexOf(q) >= 0; }, menu: menu("Edit"), act: acts("types", 1, openType),
-    cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="nm" style="display:block"><span class="wrap-any" style="display:block">' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2" style="display:block">' + esc(g[1]) + "</span>" : "") + "</span>"; } }, { h: "Outcomes", cls: "wide", cell: function (r) { return esc(r.outs.join(" · ")); } }] });
+    cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="nm" style="display:block"><span class="wrap-any" style="display:block">' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2" style="display:block">' + esc(g[1]) + "</span>" : "") + "</span>"; } }, { h: "Outcomes", cls: "wide", cell: function (r) { return '<ul class="chiplist">' + r.outs.map(function (o) { return '<li class="chip">' + esc(o) + "</li>"; }).join("") + "</ul>"; } }] });
   List({ id: "outs", rows: function () { return outs.slice(); }, can: can, status: true, none: "No outcomes match these filters", empty: function () { return can() ? "There are no outcomes yet. Add the ways an action item can close." : "There are no outcomes yet."; },
     match: function (r, q) { return r.name.toLowerCase().indexOf(q) >= 0; }, menu: menu("Rename"), act: acts("outs", 0, openOut), cols: [{ h: "Name", cell: nm }] });
 

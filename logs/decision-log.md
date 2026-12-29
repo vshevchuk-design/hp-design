@@ -2238,3 +2238,7 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - On a phone a setting's name in a card takes the width it needs (up to 64%), so it doesn't wrap next to a short value.
 
 - User: the page is called "ARM Page Inventory" now (title, heading, menu). The address stays `designs/all-pages.html`, so old links work.
+
+## 2026-12-29 (cont.) — Settings: outcomes and topics as chips
+
+- User: in Action Items → Types the outcomes ran together as text with dots; make them chips with 12px text. Done with the DS Chip without a remove button; a long name wraps inside its chip. Topics in Note Categories looked the same way, so they got the same chips (`.chiplist` in `base.css`).

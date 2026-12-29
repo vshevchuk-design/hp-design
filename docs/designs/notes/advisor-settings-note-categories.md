@@ -66,7 +66,7 @@ the signed-in user and the institution chosen in Preferences — never from the 
 
 ## Items
 
-- Category row: name (Badge "Deactivated" when off), its topics in the order saved, separated by dots ("–" on a wide screen when there are none; the line is left out on a card), Badge "All departments" when shared, a menu.
+- Category row: name (Badge "Deactivated" when off), its topics in the order saved, each one a Chip that only shows the name (no remove button, not clickable; "–" on a wide screen when there are none; the line is left out on a card), Badge "All departments" when shared, a menu.
 - Topic (in the form): a chip with an X; written by the user, not chosen from a fixed list.
 
 ## Open questions
