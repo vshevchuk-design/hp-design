@@ -71,7 +71,7 @@ const findDialog = `<!-- ui-next: Command | in a Dialog 640px wide, at the top o
   <div class="cmd__in">${ic("search")}<input id="find-q" type="text" role="combobox" aria-expanded="true" aria-controls="find-l" aria-autocomplete="list" autocomplete="off" spellcheck="false" aria-label="Search settings, lists and guides" placeholder="Search settings, lists and guides" data-nodirty /><button class="iconbtn" type="button" data-close aria-label="Close search">${ic("x")}</button></div>
   <div class="cmd__q" id="find-c" hidden></div>
   <div class="cmd__l" id="find-l" role="listbox" aria-label="Results"></div>
-  <div class="cmd__f"><span class="cmd__k"><i class="kbd">↑</i><i class="kbd">↓</i>Move</span><span class="cmd__k"><i class="kbd">Enter</i>Open</span><span class="cmd__k"><i class="kbd">Esc</i>Close</span><span class="cmd__k">Narrow with in: is: type:</span><span data-n role="status"></span></div>
+  <div class="cmd__f"><span class="cmd__k"><i class="kbd">↑</i><i class="kbd">↓</i>Move</span><span class="cmd__k"><i class="kbd">Enter</i>Open</span><span class="cmd__k"><i class="kbd">Esc</i>Close</span><span class="cmd__k">Operators: in: is: type:</span><span data-n role="status"></span></div>
 </div></div>`;
 
 function build(slug, label) {
