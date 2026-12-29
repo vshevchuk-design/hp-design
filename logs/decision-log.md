@@ -2228,3 +2228,11 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: on a phone the guide button lay over the Section select. Now label and button share a line, 8px above the select.
 - User: more space between cards, so a note belongs to the card above it: 40px, 32px on a phone, 8px from card to note.
 - User: lines inside a card look like the edge of the next card, above all on a phone. Removed everywhere except between the rows of tables and lists; groups inside a card have a 16px title and more space.
+
+## 2026-12-29 (cont.) — All pages: new names, two ticks, downloads, ARM only
+
+- User: today's page names and ours got mixed up. Every drawn row now shows where the page is in the new design and what it is called there (`NAMES` in `tools/lib/page-list-data.mjs`, read off the prototypes; the builder fails when one is missing).
+- User: two checkboxes, Design ready and Reviewed. Reviewed keeps the old ticks. Design ready starts ticked for pages already with developers. Both stay in the browser.
+- User: developers need to download each page as HTML and MD. HTML is packed in the browser into one file that opens on its own. MD is generated from the notes inside the prototype (`tools/lib/page-notes.mjs` → `docs/designs/notes/`), so it can't drift from it.
+- User: this page is ARM only. Other products left the list; they stay in the Designs menu.
+- On a phone a setting's name in a card takes the width it needs (up to 64%), so it doesn't wrap next to a short value.

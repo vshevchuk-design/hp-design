@@ -1,33 +1,41 @@
 // Designs → Start here → All pages (docs/designs/all-pages.html).
 // Every page in one list, grouped the way people meet them (Admin, Advisor, Student), each with a link to its prototype.
 // Data: tools/lib/page-list-data.mjs. Pages that are drawn but missing there are listed automatically at the end of
-// their role; designs of other products come from DESIGN_PRODUCTS in nav.mjs.
+// their role. ARM only: designs of other products are in the Designs menu (user, 2026-12-29).
+// Each drawn page also gets a Markdown file with its notes, docs/designs/notes/<page>.md (tools/lib/page-notes.mjs).
 // Run after the prototypes are built: node tools/build-design-all-pages.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderNav, DESIGN_PRODUCTS } from "./lib/nav.mjs";
 import { cssVarName, renderRootVars } from "./lib/css-vars.mjs";
-import { CURRENT, RETIRED, HANDED } from "./lib/page-list-data.mjs";
+import { CURRENT, RETIRED, HANDED, NAMES } from "./lib/page-list-data.mjs";
+import { pageNotes } from "./lib/page-notes.mjs";
 import { DOCS_CHROME_CSS, viewerCss, load, resolve, resolveToken, px, typoCss, iconOf, esc } from "./lib/design-viewer.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const out = path.join(root, "docs/designs");
 const comp = (n) => load(`tokens/components/${n}.tokens.json`).component[n];
-const badge = comp("badge"), checkbox = comp("checkbox"), search = comp("search");
+const badge = comp("badge"), checkbox = comp("checkbox"), search = comp("search"), button = comp("button").outline;
 
 // ---- colours: every role is read from the component's own token file ----
 const paths = new Set();
 const c = (node) => { const p = node.$value.replace(/[{}]/g, ""); paths.add(p); return `var(${cssVarName(p)})`; };
 const d = (node) => px(resolve(node.$value));
 const sb = search.size.base, ss = search.state, cs = checkbox.state;
-const TONES = { Admin: "violet", Advisor: "blue", Student: "green", Other: "teal", draft: "amber", handed: "green" };
+const TONES = { Admin: "violet", Advisor: "blue", Student: "green", draft: "amber", handed: "green" };
 const bsize = badge.size.base;
 const badgeCss = `.badge { display: inline-flex; align-items: center; height: ${d(bsize.height)}; padding: 0 ${d(bsize.paddingX)}; border-radius: ${d(badge.radius)}; ${typoCss(resolveToken(bsize.label))} white-space: nowrap; background: ${c(badge.role.neutral.tint.bg)}; color: ${c(badge.role.neutral.tint.text)}; }
 .badge--regular { font-weight: ${resolve(badge.regular.fontWeight.$value)}; }
 ${[...new Set(Object.values(TONES))].map((t) => `.badge--${t} { background: ${c(badge.color[t].tint.bg)}; color: ${c(badge.color[t].tint.text)}; }`).join("\n")}`;
 
+const bs = button.size.sm, bst = button.state;
 const css = `
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; height: ${d(bs.height)}; padding: 0 ${d(bs.paddingX)}; border: 1px solid ${c(bst.default.border)}; border-radius: ${d(button.radius)}; background: var(--bg-card); color: ${c(bst.default.label)}; font-family: inherit; ${typoCss(resolveToken(bs.label))} text-decoration: none; white-space: nowrap; cursor: pointer; }
+.btn svg { width: ${d(bs.iconSize)}; height: ${d(bs.iconSize)}; flex: none; color: ${c(bst.default.icon)}; }
+.btn:hover { background: ${c(bst.hover.fill)}; } .btn:active { background: ${c(bst.pressed.fill)}; }
+.btn:focus-visible { outline: ${d(bst.focused.ringWidth)} solid ${c(bst.focused.ringColor)}; outline-offset: ${d(bst.focused.ringOffset)}; }
+.btn[aria-disabled="true"] { border-color: ${c(bst.disabled.border)}; color: ${c(bst.disabled.label)}; cursor: default; }
 main { font-family: var(--tok-family-sans); }
 main { min-width: 0; }
 .sub { display: block; -webkit-line-clamp: unset; }
@@ -63,23 +71,30 @@ ${badgeCss}
 .paths b { display: inline-block; margin-right: 8px; font-weight: 600; color: var(--text-primary); }
 .paths a, .open { color: var(--accent); font-weight: 600; text-decoration: none; }
 .paths a:hover, .row:hover .open { text-decoration: underline; }
-.row { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1.3fr) 120px minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--border); font-size: 14px; line-height: 20px; }
+.row, .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 88px 152px 88px 72px; gap: 4px 16px; align-items: center; padding: 12px 20px; border-top: 1px solid var(--border); font-size: 14px; line-height: 20px; }
+.row { position: relative; }
+.cols { padding-top: 8px; padding-bottom: 8px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-secondary); }
+.dl, .cks { position: relative; z-index: 1; display: flex; gap: 8px; }
+.cks { display: contents; } .cks .ck { position: relative; z-index: 1; justify-self: start; }
+.cks .ck span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .row:has(.open):hover { background: var(--bg-card-hover); }
-.row .ck { position: relative; z-index: 1; }
-.row .ck::before { content: ""; position: absolute; inset: -12px -12px -12px -20px; }
+.row .cks .ck::before { content: ""; position: absolute; inset: -8px; }
 .name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; }
 .row.done .name span:first-child { font-weight: 400; color: var(--text-secondary); text-decoration: line-through; }
 .open::after { content: ""; position: absolute; inset: 0; }
-.where { color: var(--text-secondary); overflow-wrap: anywhere; }
-@container (max-width: 720px) { .row .where:empty { display: none; } }
+.now { overflow-wrap: anywhere; } .now small { display: block; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
+.now:empty { color: var(--text-secondary); }
 .none { color: var(--text-secondary); }
 .retired { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--border); }
 .retired > h2 { margin: 0 0 8px; font-size: 24px; line-height: 32px; }
 .retired > p { margin: 0; max-width: 78ch; font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
 .nothing { margin: 48px 0; text-align: center; font-size: 14px; color: var(--text-secondary); }
-@container (max-width: 720px) {
-  .row { grid-template-columns: 24px minmax(0, 1fr) auto; }
-  .row .where { grid-column: 2 / -1; }
+@container (max-width: 860px) {
+  .cols { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding-top: 16px; padding-bottom: 16px; }
+  .name, .now { grid-column: 1 / -1; } .now { margin-top: -4px; } .now:empty { display: none; }
+  .now::before { content: "New: "; color: var(--text-secondary); }
+  .cks { grid-column: 1 / -1; display: flex; gap: 24px; } .cks .ck span { position: static; width: auto; height: auto; clip-path: none; }
 }
 @media (max-width: 767px) {
   .bar { margin: 16px -16px 0; padding: 8px 16px; gap: 8px; }
@@ -87,7 +102,6 @@ ${badgeCss}
   .search input { font-size: 16px; }
   .sec { margin: 0 -16px 16px; border-left: 0; border-right: 0; border-radius: 0; }
   .sec__head, .row { padding-left: 16px; padding-right: 16px; }
-  .row { align-items: start; }
 }`;
 
 // ---- targets ----
@@ -118,32 +132,36 @@ const flat = (list) => list.flatMap((r) => r.sections.flatMap((s) => [...s.rows.
 [...flat(CURRENT), ...flat(RETIRED)].forEach(link);
 const extra = (sets) => titles.filter((t) => sets.includes(t.set) && !used.has(SETS[t.set] + t.slug)).map((t) => [t.title, "p", `${t.set}/${t.slug}`, t.group]);
 const adminExtra = extra(["settings", "arm-admin", "analytics"]), advisorExtra = extra(["advisor"]);
-const listed = new Set(["all-pages", "advisor-pages", "analytics", "arm-admin-pages", "advisor-settings"]); // overview pages, not designs
-const products = Object.entries(DESIGN_PRODUCTS).map(([, p]) => ({ name: p.label, rows: Object.entries(p.items).filter(([k]) => !listed.has(k) && !used.has(k) && !used.has(k + "-app") && !used.has(k + "-v7-app")).map(([k, i]) => [i.label, "p", k]) })).filter((p) => p.rows.length);
-const older = products.find((p) => p.name === "Advisor");
-if (older) advisorExtra.push(...older.rows.map(([n, k, t]) => [n + ", first version", k, t, "Kept until the new pages are reviewed"]));
+// the Advisor designs that are not in the list: kept until the new pages are reviewed
+const overview = new Set(["all-pages", "advisor-pages", "analytics", "arm-admin-pages", "advisor-settings"]);
+const older = Object.values(DESIGN_PRODUCTS).find((p) => p.label === "Advisor");
+for (const [k, i] of Object.entries(older ? older.items : {})) if (!overview.has(k) && !used.has(k) && !used.has(k + "-app") && !used.has(k + "-v7-app")) advisorExtra.push([i.label + ", first version", "p", k, "Kept until the new pages are reviewed"]);
 
 const EXTRA = "Drawn, not in the inventory";
 const roles = CURRENT.map((r) => ({ ...r, sections: [...r.sections] }));
 if (adminExtra.length) roles[0].sections.push({ name: EXTRA, extra: true, rows: adminExtra });
 if (advisorExtra.length) roles[1].sections.push({ name: EXTRA, extra: true, rows: advisorExtra });
-roles.push({ role: "Other", title: "Other products", sections: products.filter((p) => p !== older).map((p) => ({ ...p, extra: true })) });
 
 // ---- html ----
-let total = 0;
+const files = new Map(); // prototype file -> the rows that lead to it
+const fileOf = (l) => fs.existsSync(path.join(out, l.file + "-app.html")) ? l.file + "-app" : l.file; // a viewer page downloads the prototype inside it
 function section(role, s, old) {
   const H = old ? "h4" : "h3";
-  const files = s.rows.filter((r) => r[2]).map((r) => link(r[2]).file), dev = files.filter(handed).length;
-  const status = !files.length ? "" : dev === files.length ? `<span class="badge badge--${TONES.handed}">With developers</span>` : dev ? `<span class="badge badge--${TONES.draft}">Draft, ${dev} with developers</span>` : role === "Other" ? "" : `<span class="badge badge--${TONES.draft}">Draft</span>`;
+  const drawn = s.rows.filter((r) => r[2]).map((r) => link(r[2]).file), dev = drawn.filter(handed).length;
+  const status = !drawn.length ? "" : dev === drawn.length ? `<span class="badge badge--${TONES.handed}">With developers</span>` : dev ? `<span class="badge badge--${TONES.draft}">Draft, ${dev} with developers</span>` : `<span class="badge badge--${TONES.draft}">Draft</span>`;
   const menu = s.extra ? "" : s.menu ? "CX + PIA menus" : s.pia ? "PIA only" : "No menu entry";
   const lines = [s.menu && `<div><b>CX</b>${esc(s.menu)}</div>`, s.pia && `<div><b>PIA</b>${esc(s.pia)}</div>`, s.ours && `<div><b>In our design</b>${esc(s.ours)}</div>`,
     s.by && `<div><b>Replaced by</b><a href="${esc(link(s.by[1]).href)}" target="_blank" rel="noopener">${esc(s.by[0])}</a></div>`].filter(Boolean).join("");
-  return `<section class="sec"><div class="sec__head"><div class="sec__title"><${H}>${esc(s.name)}</${H}><span class="badge badge--${TONES[role]}">${role === "Other" ? "Other" : role}</span>${menu && `<span class="badge">${menu}</span>`}${status}</div>${lines && `<div class="paths">${lines}</div>`}</div>
+  return `<section class="sec"><div class="sec__head"><div class="sec__title"><${H}>${esc(s.name)}</${H}><span class="badge badge--${TONES[role]}">${role}</span>${menu && `<span class="badge">${menu}</span>`}${status}</div>${lines && `<div class="paths">${lines}</div>`}</div>
+<div class="cols" aria-hidden="true"><span>Page today</span><span>In the new design</span><span>Design</span><span>Download</span><span>Design ready</span><span>Reviewed</span></div>
 ${s.rows.map(([name, kind, target, note]) => {
-    total++;
-    const l = target && link(target);
-    const key = [old ? "old" : "", role, s.name, name].join("|");
-    return `<div class="row" data-q="${esc([name, s.name, s.menu || s.pia || "", note || "", l ? l.file : ""].join(" ").toLowerCase())}"><label class="ck"><input type="checkbox" data-k="${esc(key)}" aria-label="${esc(name)}: reviewed"></label><div class="name"><span>${esc(name)}</span><span class="badge badge--regular">${KIND[kind]}</span></div>${l ? `<a class="open" href="${esc(l.href)}" target="_blank" rel="noopener" aria-label="Open ${esc(name)}">Open design</a>` : `<span class="none">Not drawn</span>`}<div class="where">${esc(note || "")}</div></div>`;
+    const l = target && link(target), key = [old ? "old" : "", role, s.name, name].join("|");
+    const now = l ? (s.extra ? name : (NAMES[s.name] || {})[name]) : "";
+    if (l && !now) bad.push(`${s.name} > ${name}: no name in NAMES`);
+    const f = l && fileOf(l);
+    if (f) files.set(f, [...(files.get(f) || []), { old: s.extra ? "New, or not in the list of pages" : name, now, menu: s.menu || s.pia || "" }]);
+    const ck = (kindOf, label, on) => `<label class="ck"><input type="checkbox" data-${kindOf}="${esc(key)}"${on ? " data-on" : ""} aria-label="${esc(name)}: ${label.toLowerCase()}"><span aria-hidden="true">${label}</span></label>`;
+    return `<div class="row" data-q="${esc([name, now, s.name, s.menu || s.pia || "", note || "", l ? l.file : ""].join(" ").toLowerCase())}"><div class="name"><span>${esc(name)}</span><span class="badge badge--regular">${KIND[kind]}</span></div><div class="now">${esc(now)}${note ? `<small>${esc(note)}</small>` : ""}</div>${l ? `<a class="open" href="${esc(l.href)}" target="_blank" rel="noopener" aria-label="Open ${esc(name)}">Open design</a><div class="dl"><a class="btn" href="${f}.html" download="${f}.html" data-html aria-label="Download HTML: ${esc(name)}">${iconOf("download", "")}HTML</a><a class="btn" href="notes/${f}.md" download="${f}.md" aria-label="Download MD: ${esc(name)}">${iconOf("download", "")}MD</a></div>` : `<span class="none">Not drawn</span><span></span>`}<div class="cks">${l ? ck("r", "Design ready", handed(l.file)) : "<span></span>"}${ck("k", "Reviewed")}</div></div>`;
   }).join("\n")}</section>`;
 }
 const count = (r) => r.sections.reduce((n, s) => n + s.rows.length, 0);
@@ -152,15 +170,15 @@ const current = roles.map((r) => block(r, false)).join("\n"), retired = RETIRED.
 if (bad.length) { console.error("broken targets:\n" + [...new Set(bad)].join("\n")); process.exit(1); }
 
 const js = `(function () {
-  var KEY = "hp-all-pages-reviewed", done = {}, role = "all";
-  try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  var KEY = "hp-all-pages-reviewed", READY = "hp-all-pages-ready", done = {}, ready = {}, role = "all";
+  try { done = JSON.parse(localStorage.getItem(KEY) || "{}"); ready = JSON.parse(localStorage.getItem(READY) || "{}"); } catch (e) {}
   var $ = function (s, r) { return [].slice.call((r || document).querySelectorAll(s)); };
   var q = document.getElementById("q"), clear = document.getElementById("q-clear"), hide = document.getElementById("hide"), rows = $(".row");
   function draw() {
     var words = q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean), shown = 0;
     rows.forEach(function (r) {
-      var box = r.querySelector("input"), on = !!done[box.dataset.k];
-      box.checked = on; r.classList.toggle("done", on);
+      var box = r.querySelector("[data-k]"), rb = r.querySelector("[data-r]"), on = !!done[box.dataset.k];
+      box.checked = on; if (rb) rb.checked = rb.dataset.r in ready ? !!ready[rb.dataset.r] : rb.hasAttribute("data-on"); r.classList.toggle("done", on);
       var ok = (role === "all" || r.closest(".role").dataset.role === role) && !(hide.checked && on) && words.every(function (w) { return r.dataset.q.indexOf(w) >= 0; });
       r.hidden = !ok; if (ok) shown++;
     });
@@ -169,7 +187,7 @@ const js = `(function () {
     $(".retired").forEach(function (r) { r.hidden = !r.querySelector(".row:not([hidden])"); });
     document.getElementById("nothing").hidden = shown > 0;
     clear.hidden = !q.value;
-    document.getElementById("progress").textContent = rows.filter(function (r) { return r.classList.contains("done"); }).length + " of " + rows.length + " reviewed" + (shown < rows.length ? ", showing " + shown : "");
+    document.getElementById("progress").textContent = $("[data-r]").filter(function (b) { return b.checked; }).length + " design ready, " + rows.filter(function (r) { return r.classList.contains("done"); }).length + " of " + rows.length + " reviewed" + (shown < rows.length ? ", showing " + shown : "");
   }
   $(".bar .tab").forEach(function (t) { t.addEventListener("click", function () {
     role = t.dataset.role;
@@ -179,11 +197,32 @@ const js = `(function () {
   q.addEventListener("input", draw); hide.addEventListener("change", draw);
   clear.addEventListener("click", function () { q.value = ""; draw(); q.focus(); });
   document.getElementById("list").addEventListener("change", function (e) {
-    var k = e.target.dataset.k; if (!k) return;
+    var k = e.target.dataset.k, rk = e.target.dataset.r;
+    if (rk) { ready[rk] = e.target.checked ? 1 : 0; try { localStorage.setItem(READY, JSON.stringify(ready)); } catch (x) {} draw(); return; }
+    if (!k) return;
     if (e.target.checked) done[k] = 1; else delete done[k];
     try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (x) {}
     draw();
   });
+  // HTML download: one file that opens on its own. Styles, scripts, fonts and pictures go inside it, links to other pages lead to the site
+  function get(u, as) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r[as](); }); }
+  function data(u) { return get(u, "blob").then(function (b) { return new Promise(function (ok, no) { var f = new FileReader(); f.onload = function () { ok(f.result); }; f.onerror = no; f.readAsDataURL(b); }); }); }
+  function swap(s, re, fn) { var found = []; s.replace(re, function () { found.push([].slice.call(arguments)); return ""; }); return Promise.all(found.map(fn)).then(function (out) { var i = 0; return s.replace(re, function () { return out[i++]; }); }); }
+  function pack(url) {
+    var abs = function (u, base) { return new URL(u, base || url).href; };
+    return get(url, "text").then(function (s) {
+      return swap(s, /<link rel="stylesheet" href="(\\.\\.\\/[^"]+)"\\s*\\/?>/g, function (m) { var css = abs(m[1]); return get(css, "text").then(function (t) { return swap(t, /url\\(["']?([^"')]+)["']?\\)/g, function (n) { return /^data:/.test(n[1]) ? n[0] : data(abs(n[1], css)).then(function (d) { return 'url("' + d + '")'; }); }); }).then(function (t) { return "<style>" + t + "</style>"; }); });
+    }).then(function (s) { return swap(s, /<script src="(?!https?:)([^"]+)"><\\/script>/g, function (m) { return get(abs(m[1]), "text").then(function (t) { return "<script>" + t.replace(/<\\/script/g, "<\\\\/script") + "<\\/script>"; }); });
+    }).then(function (s) { return swap(s, /(["'(])(\\.\\.\\/\\.\\.\\/assets\\/[^"')]+\\.(?:png|jpe?g|svg|webp))(?=["')])/g, function (m) { return data(abs(m[2])).then(function (d) { return m[1] + d; }); });
+    }).then(function (s) { return s.replace(/href="([\\w-]+\\.html[^"]*)"/g, function (m, h) { return 'href="' + abs(h) + '"'; }); });
+  }
+  $("[data-html]").forEach(function (a) { a.addEventListener("click", function (e) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); if (a.getAttribute("aria-disabled")) return;
+    a.setAttribute("aria-disabled", "true");
+    var save = function (href) { var x = document.createElement("a"); x.href = href; x.download = a.getAttribute("download"); document.body.appendChild(x); x.click(); x.remove(); };
+    pack(a.href).then(function (s) { var u = URL.createObjectURL(new Blob([s], { type: "text/html" })); save(u); setTimeout(function () { URL.revokeObjectURL(u); }, 10000); }, function () { save(a.href); }).then(function () { a.removeAttribute("aria-disabled"); });
+  }); });
   draw();
 })();`;
 
@@ -208,10 +247,10 @@ ${css}
   </nav>
   <main>
     <h1>All pages</h1>
-    <p class="sub">Every page we design, grouped by who uses it and by the menu entry that leads to it. Open design shows our prototype in a new tab. Tick a page when you have looked at it: the ticks stay in this browser.</p>
+    <p class="sub">Every ARM page, grouped by who uses it and by the menu entry that leads to it today. Next to today's name is the name in the new design. HTML is the prototype as one file, MD is its notes for developers; pages drawn in the same prototype share the files. The ticks stay in this browser.</p>
     <div class="bar">
-      <div class="tabs tabs--segmented" role="group" aria-label="Who uses the page">${[["all", "All"], ["Admin", "Admin"], ["Advisor", "Advisor"], ["Student", "Student"], ["Other", "Other"]].map(([k, l], i) => `<button class="tab tab--base${i ? "" : " tab--active"}" type="button" data-role="${k}" aria-pressed="${!i}">${l}</button>`).join("")}</div>
-      <div class="search">${iconOf("search", "")}<input id="q" type="search" placeholder="Search pages or menus" aria-label="Search pages or menus"><button id="q-clear" type="button" aria-label="Clear search" hidden>${iconOf("close", "")}</button></div>
+      <div class="tabs tabs--segmented" role="group" aria-label="Who uses the page">${[["all", "All"], ["Admin", "Admin"], ["Advisor", "Advisor"], ["Student", "Student"]].map(([k, l], i) => `<button class="tab tab--base${i ? "" : " tab--active"}" type="button" data-role="${k}" aria-pressed="${!i}">${l}</button>`).join("")}</div>
+      <div class="search">${iconOf("search", "")}<input id="q" type="search" placeholder="Search by old or new name" aria-label="Search by old or new name"><button id="q-clear" type="button" aria-label="Clear search" hidden>${iconOf("close", "")}</button></div>
     </div>
     <div class="under"><label class="ck"><input type="checkbox" id="hide">Hide reviewed</label><span id="progress" role="status"></span></div>
     <div id="list">
@@ -229,6 +268,15 @@ ${js}
 </body>
 </html>
 `;
+const notesDir = path.join(out, "notes");
+fs.mkdirSync(notesDir, { recursive: true });
+const written = new Set(); let plain = [];
+for (const [f, rows] of files) {
+  const src = fs.readFileSync(path.join(out, f + ".html"), "utf8"), { md, notes } = pageNotes({ file: f, html: src, rows, title: (src.match(/<title>([^<]*)/) || [, f])[1].replace(/&amp;/g, "&") });
+  fs.writeFileSync(path.join(notesDir, f + ".md"), md); written.add(f + ".md"); if (!notes) plain.push(f);
+}
+for (const f of fs.readdirSync(notesDir)) if (f.endsWith(".md") && !written.has(f)) fs.unlinkSync(path.join(notesDir, f));
+console.log(`notes: ${written.size} files${plain.length ? "; no written notes in " + plain.join(", ") : ""}`);
 fs.writeFileSync(path.join(out, "all-pages.html"), html);
 const n = CURRENT.map((r) => `${r.role} ${count(r)}`).join(", ");
-console.log(`wrote docs/designs/all-pages.html: ${n}, retired ${RETIRED.reduce((a, r) => a + count(r), 0)}, not in the inventory ${adminExtra.length + advisorExtra.length}, other ${count(roles[3])}, rows ${total}`);
+console.log(`wrote docs/designs/all-pages.html: ${n}, retired ${RETIRED.reduce((a, r) => a + count(r), 0)}, not in the inventory ${adminExtra.length + advisorExtra.length}, prototypes ${files.size}`);
