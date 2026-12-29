@@ -15,7 +15,7 @@ DATA (seen on the live page):
   - Scopes: GET /scheduling/eligibility-rules/scopes.
   - Rule types with their description and their own fields: GET /scheduling/eligibility-rules/strategy-schemas. The form's "Rule settings" are drawn from it, so a new rule type needs no new screen.
   - Departments, services, offerings, cohorts and the service's access facts: which call fills them is not confirmed (OPEN QUESTIONS 2).
-ACTIONS: choose what the rules apply to; show inactive rules; add, edit, deactivate and reactivate a rule; check a student; count the students who qualify; open the service's settings; read more in About this section and the info button.
+ACTIONS: choose what the rules apply to; show inactive rules; add, edit, deactivate and reactivate a rule; check a student; count the students who qualify; open the service's settings; read more in the Page guide and the info button.
 ITEMS:
   - Rule row: the rule type, its details in words, where it is set, status, row menu. Badges next to the details: "Term-specific" (amber) when the rule holds for one term only; "Invalid: blocks everyone until fixed" (red, warning icon) when its settings can't be read.
   - Rule type (form): its name in the list and one or two sentences about it under the field.
@@ -72,15 +72,12 @@ OPEN QUESTIONS:
 @media (min-width: 560px) and (max-width: 1023px) { .det .badge { height: auto; min-height: 20px; padding: 3px 8px; white-space: normal; border-radius: 10px; line-height: 14px; } }
 
 @@body
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Eligibility</h1><p>Which students can schedule which services, and how often.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed; pressing it again hides it -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>A rule can cover every service, one department, one service, or one department's offering of a service. The narrower rule wins.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
 
     <div class="stack">
       <!-- ui-next: Card -->
@@ -333,7 +330,6 @@ OPEN QUESTIONS:
 @@script
 (function () {
   var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, uid = 0;
-  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
   // row "more" menu: items = [[action, label, danger?]]
   function rowMenu(name, key, items) { var id = "row-menu-" + (++uid); return '<span class="pos rowmenu"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden>' + items.map(function (i) { return '<button class="mi' + (i[2] ? " mi--danger" : "") + '" type="button" role="menuitem" data-act="' + i[0] + '" data-key="' + key + '">' + i[1] + "</button>"; }).join("") + "</span></span>"; }
   // pagination under a list: only when it has more than 10 rows

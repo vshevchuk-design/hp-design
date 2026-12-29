@@ -15,7 +15,7 @@ DATA (paths seen on the live page; which field fills what is read from the names
   - Campuses: GET /scheduling/lookups/campus. Buildings and rooms (from PeopleSoft): the call was not seen; it runs only after a campus is chosen (OPEN QUESTIONS 3).
   - Whether an online meeting provider is connected, and which: GET /scheduling/online-meeting/integration-status.
   - Closure dates: GET /scheduling/excluded-dates.
-ACTIONS: choose a department; filter by status and mode; search; sort by mode or label; change page or rows per page; add, edit, deactivate or reactivate a location; make a location the default for its mode; add or remove a closure date; open About this section.
+ACTIONS: choose a department; filter by status and mode; search; sort by mode or label; change page or rows per page; add, edit, deactivate or reactivate a location; make a location the default for its mode; add or remove a closure date; open the Page guide.
 ITEMS:
   - Location row: Table row. Mode (icon and word), label (what students see), Badge "Default" on the one default of each mode, campus, detail, row menu. Detail is the address (in-person), the phone number (phone) or the meeting link (virtual); "New link for each booking" for a virtual location that makes its own links, where the live page shows a dash. A missing campus or detail is a dash on desktop.
   - Inactive location: the same row in grey text with Badge "Inactive". Menu: Edit, Reactivate.
@@ -61,15 +61,12 @@ th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; bord
 @media (min-width: 768px) and (max-width: 1279px) { .filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; } .filters > .toolbar { display: contents; } .filters .toolbar__end { grid-column: 1 / -1; flex-wrap: nowrap; } .filters .toolbar__end .search { flex: 1; width: auto; max-width: none; } }
 
 @@body
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Locations and Closures</h1><p>Where meetings happen, and when the institution is closed.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Each location belongs to one department. A department can pick one default location for each way of meeting: in person, by phone and virtual.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
     <!-- ui-next: Text | small label "On this page" with links to the two cards -->
     <!-- phone: hidden -->
     <nav class="jump" aria-label="On this page"><span>On this page</span><a href="#locations">Locations</a><a href="#closures">Closure dates</a></nav>
@@ -320,7 +317,6 @@ th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; bord
     if (id === "pr") { var bl = $('[aria-controls="pb"] > span').textContent, rm = o.textContent.trim(); $("#lbl").value = bl + " " + rm; $("#adr").value = bl + ", Room " + rm; lblErr(false); }
   });
   // ---- page
-  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
   document.addEventListener("tab", function (ev) { F.tab = ev.detail; F.page = 1; draw(); });
   $("#q").addEventListener("input", function () { F.q = this.value; F.page = 1; draw(); });
   function dateForm(on) { $("#date-form").hidden = !on; $("#add-date").hidden = on; $("#date-form").reset(); dErr(""); if (on) $("#cd").focus({ preventScroll: true }); }

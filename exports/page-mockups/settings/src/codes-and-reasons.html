@@ -14,7 +14,7 @@ DATA (each list loads on its own, so one can fail while the others work; all see
   - Outcome codes: GET /scheduling/outcome-codes
   - Student and staff cancellation reasons: GET /scheduling/cancel-reasons
   - Removal reasons: GET /scheduling/removal-reasons
-ACTIONS: search and filter each list; add, edit, deactivate and reactivate an item; read more about a list; open About this section; jump to a list.
+ACTIONS: search and filter each list; add, edit, deactivate and reactivate an item; read more about a list; open the Page guide; jump to a list.
 ITEMS:
   - Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, status, row menu.
   - Outcome code: code, name, how many services use it, status, row menu.
@@ -52,15 +52,12 @@ OPEN QUESTIONS:
 @media (max-width: 767px) { [id^="list-"] > .foot { padding: 12px 16px; } }
 
 @@body
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Codes and Reasons</h1><p>Reason and outcome codes, and cancellation and removal reasons.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed; pressing it again hides it -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Short lists staff and students pick from. Each service chooses which reason and outcome codes it uses.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
 
     <!-- ui-next: none | needs a new component: "On this page" links — a small grey label and one text link per card -->
     <!-- action: scrolls to that card -->
@@ -208,7 +205,6 @@ OPEN QUESTIONS:
 @@script
 (function () {
   var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon, uid = 0;
-  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
   // row "more" menu: items = [[action, label, danger?]]
   function rowMenu(name, key, items) { var id = "row-menu-" + (++uid); return '<span class="pos rowmenu"><button class="iconbtn" type="button" aria-label="Actions for ' + esc(name) + '" aria-haspopup="menu" aria-expanded="false" aria-controls="' + id + '">' + ic("more") + '</button><span class="menu" id="' + id + '" role="menu" hidden>' + items.map(function (i) { return '<button class="mi' + (i[2] ? " mi--danger" : "") + '" type="button" role="menuitem" data-act="' + i[0] + '" data-key="' + key + '">' + i[1] + "</button>"; }).join("") + "</span></span>"; }
   // pagination under a list: only when it has more than 10 rows

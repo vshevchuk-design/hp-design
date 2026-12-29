@@ -2220,3 +2220,11 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: the Help button did nothing. Help is now built on all 28 Settings pages with the live pages' content: about this page, step-by-step guides, terms, search tips. From 1360px it is a full-height column beside the page and stays open from page to page; below that a slide-over, full width on a phone. "Show" in a step scrolls to the setting and outlines it.
 - User: search too. The search window (Command) opens with the button, ⌘K or "/". It finds settings with their current value, lists, guides and terms, understands "quotes", in:, is:, type:, shows what it understood as chips, and opens the page at the setting. The index is built from the mockups themselves. Left out from the live window: the "notes advising center" example and dept:, because that example finds nothing on the live page. The window stays at the top, so it doesn't move while results change.
 - User: the menu groups close on the live page. Now here as well: a closed group shows its number of pages, stays closed on the next page, and opens when its page is opened.
+
+## 2026-12-29 (cont.) — Settings: page guide, spacing, no lines inside cards
+
+- User: Help in the header reads as general help, but it is about one settings page. It left the header; "About this section" beside the page title became "Page guide" and opens the same content in a slide-over (about, how to, terms). The inline blue box is gone, and so are the search tips, since the search window shows its own examples. This replaces the wide-screen Help column built earlier the same day.
+- User: the search button was grey beside a white one. Grey is the field look; when it shrinks to an icon (below 1024px) it is white like the settings button.
+- User: on a phone the guide button lay over the Section select. Now label and button share a line, 8px above the select.
+- User: more space between cards, so a note belongs to the card above it: 40px, 32px on a phone, 8px from card to note.
+- User: lines inside a card look like the edge of the next card, above all on a phone. Removed everywhere except between the rows of tables and lists; groups inside a card have a 16px title and more space.

@@ -1,17 +1,15 @@
-// Settings shell: menu groups, Help, search. SM_PAGE = this page, SM_FIND = the search index (built from the pages by build-advisor-settings.mjs)
+// Settings shell: menu groups, Page guide, search. SM_PAGE = this page, SM_FIND = the search index (built from the pages by build-advisor-settings.mjs)
 (function () {
-  var $ = SM.$, $$ = SM.$$, esc = SM.esc, H = $("#help"), hb = $("#help-btn"), shell = $(".shell"), WIDE = matchMedia("(min-width: 1360px)");
+  var $ = SM.$, $$ = SM.$$, esc = SM.esc, H = $("#help"), hb = $("#help-btn");
   var start = location.hash, mem = { get: function (k) { try { return sessionStorage.getItem("sm-" + k); } catch (e) { return null; } }, set: function (k, v) { try { sessionStorage.setItem("sm-" + k, v); } catch (e) {} } };
   // menu groups: closed ones stay closed from page to page; the group of the open page starts open
   var shut = (mem.get("shut") || "").split("|").filter(Boolean);
   function group(b, on) { b.setAttribute("aria-expanded", String(on)); document.getElementById(b.getAttribute("aria-controls")).hidden = !on; }
   $$("button.snav__h").forEach(function (b) { var n = b.getAttribute("data-g"), cur = b.classList.contains("has-cur"); if (cur) shut = shut.filter(function (x) { return x !== n; }); else if (shut.indexOf(n) >= 0) group(b, false);
     b.addEventListener("click", function () { var on = b.getAttribute("aria-expanded") !== "true"; group(b, on); shut = shut.filter(function (x) { return x !== n; }); if (!on) shut.push(n); mem.set("shut", shut.join("|")); }); });
-  // Help
-  function help(on, quiet) { H.hidden = !on; shell.classList.toggle("is-help", on); hb.setAttribute("aria-expanded", String(on)); mem.set("help", on && WIDE.matches ? "1" : ""); lock(); if (!quiet) (on ? $("[data-help-x]", H) : hb).focus({ preventScroll: true }); }
-  function lock() { document.documentElement.style.overflow = !H.hidden && !WIDE.matches ? "hidden" : ""; }
-  hb.addEventListener("click", function () { help(H.hidden); }); H.addEventListener("click", function (e) { if (e.target.closest("[data-help-x]")) help(false); });
-  WIDE.addEventListener("change", function () { if (!H.hidden) { mem.set("help", WIDE.matches ? "1" : ""); lock(); } });
+  // Page guide
+  function help(on, quiet) { H.hidden = !on; hb.setAttribute("aria-expanded", String(on)); document.documentElement.style.overflow = on ? "hidden" : ""; if (!quiet) (on ? $("[data-help-x].iconbtn", H) : hb).focus({ preventScroll: true }); }
+  hb.addEventListener("click", function () { help(true); }); H.addEventListener("click", function (e) { if (e.target.closest("[data-help-x]")) help(false); });
   // "Show" and search results: find the setting on the page, scroll to it, outline it for a moment
   var seen = function (e) { return e.getClientRects().length > 0 && !e.closest(".sheet, .dlg, .menu, .listbox"); }, tf;
   function find(at) {
@@ -23,8 +21,8 @@
   SM.find = find;
   function openHelp(what) { help(true, true); var d = $$(".help__acc details", H)[+what.slice(1)]; if (/^g\d/.test(what) && d) { d.open = true; d.scrollIntoView({ block: "nearest" }); $("summary", d).focus({ preventScroll: true }); } else { var t = $$("dt", H).filter(function (x) { return x.textContent === what; })[0]; if (t) t.scrollIntoView({ block: "center" }); } }
   function hash(h) { var m = h.match(/^#(find|help)=(.*)$/); if (!m) return false; var v = decodeURIComponent(m[2]); if (m[1] === "find") find(v); else openHelp(v); return true; }
-  H.addEventListener("click", function (e) { var a = e.target.closest("[data-at]"); if (!a) return; if (!WIDE.matches) help(false, true); find(a.getAttribute("data-at")); });
-  window.addEventListener("load", function () { if (mem.get("help") && WIDE.matches) help(true, true); hash(start); });
+  H.addEventListener("click", function (e) { var a = e.target.closest("[data-at]"); if (!a) return; help(false, true); find(a.getAttribute("data-at")); });
+  window.addEventListener("load", function () { hash(start); });
   // search
   var W = $("#find"), I = $("#find-q"), L = $("#find-l"), Q = $("#find-c"), N = $("[data-n]", W), rows = [], at = 0, T = [];
   var SECT = {}, TYPES = { setting: "Setting", section: "Section", list: "List", guide: "Guide", term: "Term" }, STOP = /^(a|an|and|the|of|for|to|in|on|at|is|are|do|does|i|my|me|how|what|when|where|can|with|settings?|please|change|stop)$/;
@@ -61,7 +59,7 @@
     L.scrollTop = 0; pick(0);
   }
   function run(i) { var x = rows[i]; if (!x) return; if (!T.length) { I.value = x[0]; draw(); I.focus(); return; } var h = x.h.indexOf("#") < 0 ? "" : x.h.slice(x.h.indexOf("#")); if (x.s === SM_PAGE) { SM.close(W); if (!hash(h)) window.scrollTo(0, 0); } else location.href = x.h; }
-  function open() { if (!W.hidden) return; if (!H.hidden && !WIDE.matches) help(false, true); SM.closeFloat(); I.value = ""; draw(); SM.open("find"); }
+  function open() { if (!W.hidden) return; if (!H.hidden) help(false, true); SM.closeFloat(); I.value = ""; draw(); SM.open("find"); }
   $("#find-btn").addEventListener("click", open); I.addEventListener("input", draw);
   I.addEventListener("keydown", function (e) { var n = rows.length; if (!n) return; if (e.key === "ArrowDown") { e.preventDefault(); pick((at + 1) % n, true); } else if (e.key === "ArrowUp") { e.preventDefault(); pick((at + n - 1) % n, true); } else if (e.key === "Enter") { e.preventDefault(); run(at); } });
   L.addEventListener("pointermove", function (e) { var r = e.target.closest(".cmd__i"); if (r && +r.getAttribute("data-i") !== at) pick(+r.getAttribute("data-i")); });
@@ -70,7 +68,7 @@
   document.addEventListener("keydown", function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open(); return; }
     if (e.key === "/" && !e.target.closest("input, textarea, [contenteditable]") && !$$(".sheet, .dlg").some(function (x) { return !x.hidden; })) { e.preventDefault(); open(); return; }
-    if (e.key === "Escape" && !H.hidden && !WIDE.matches && W.hidden) help(false);
+    if (e.key === "Escape" && !H.hidden && W.hidden) help(false);
   });
   if (!/Mac|iP(hone|ad)/.test(navigator.platform)) $$("[data-mod]").forEach(function (k) { k.textContent = "Ctrl K"; });
 })();

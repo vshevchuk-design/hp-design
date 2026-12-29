@@ -15,7 +15,7 @@ DATA (all three seen on the live page; they load separately, so one can fail whi
   - Institutions, whether ARM is on for each, and whether each is in the user's institution security: GET /arm/api/settings/institutions.
   - Whether this user may open the page: GET /arm/api/settings/access.
 SCOPE: the allowed file types and the time limits are one set for every institution; the live page says so. The institution list covers every institution. Names and the student settings belong to the institution chosen in Preferences ("for this institution" on the live page). The scope of the largest attachment size: OPEN QUESTIONS 5.
-ACTIONS: jump to a card; edit names; edit what students see; change the attachment size, its unit and the file types; change the three time limits; save or cancel each card on its own; filter the institutions; switch ARM on or off for one institution; open About this section.
+ACTIONS: jump to a card; edit names; edit what students see; change the attachment size, its unit and the file types; change the three time limits; save or cancel each card on its own; filter the institutions; switch ARM on or off for one institution; open the Page guide.
 ITEMS:
   - Summary line (Names, Students and advisors when not being edited): the setting's name and its value. A name left blank shows the standard word followed by "(standard)". A switch shows "On" or "Off".
   - File type: a short extension without the dot, shown as a removable chip in the field and as a checkbox row in its list.
@@ -54,15 +54,12 @@ OPEN QUESTIONS:
 @media (max-width: 767px) { .fbody { padding: 16px; } .pair { grid-template-columns: minmax(0, 1fr) 112px; } .scard__tools .seg { display: flex; } .scard__tools .seg .tab { flex: 1; justify-content: center; } .card > .foot { padding: 12px 16px; } }
 
 @@body
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>General Advising</h1><p>What advisors and advisees are called, advisor search, attachments and Student Lookup time limits.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Basic behavior of ARM's advising tools for this institution: the words used for advisors and advisees, what students see when they look for an advisor, what files can be attached, how long Student Lookup searches may run, and which of your institutions have ARM switched on.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
     <!-- ui-next: none | needs a new component: "On this page" links — a small grey label and one text link per card -->
     <!-- action: scrolls to that card and puts it in the address; nothing is saved -->
     <!-- rule: lists every card on the page, in order. Not shown while loading or when the page couldn't load -->
@@ -268,7 +265,7 @@ OPEN QUESTIONS:
     if ((b = t.closest("[data-inst]"))) { var x = S.list[+b.dataset.inst]; if (x.on) askOff(x); else flip(x, true); return; }
     if (t.closest("#off-yes")) { SM.close("off-dlg"); flip(S.off, false); return; }
     if ((b = t.closest("[data-pg]"))) { S.page = +b.dataset.pg; render(); return; }
-    if (t.closest("#about-btn")) { var a = $("#about"); a.hidden = !a.hidden; $("#about-btn").setAttribute("aria-expanded", String(!a.hidden)); }
+
   });
   document.addEventListener("pick", function (ev) { if (ev.target.id === "ft-lb") chips(); if (ev.target.id === "rpp-lb") { S.rpp = +ev.detail.textContent; S.page = 1; render(); } });
   document.addEventListener("tab", function (ev) { S.f = ev.detail; S.page = 1; render(); });

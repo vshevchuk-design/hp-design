@@ -10,7 +10,7 @@ LOOKS LIKE: the current live page (one card, one switch), with a clear warning b
 URL: /arm/ui/settings/troubleshooting; nothing else is kept in the address
 KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences — never from the address.
 DATA: whether advisor ID encryption is on: GET /arm/api/settings/troubleshooting (seen on the live page).
-ACTIONS: turn advisor ID encryption on or off; save or cancel; open About this section.
+ACTIONS: turn advisor ID encryption on or off; save or cancel; open the Page guide.
 ITEMS:
   - Protection switch: SwitchRow with the protection's name and what it does. On is the safe value. Turning it off shows a warning under the row before saving, and a Banner on every settings page after saving.
 OPEN QUESTIONS:
@@ -26,15 +26,12 @@ OPEN QUESTIONS:
     <!-- rule: can't be dismissed; it goes away when encryption is saved as on. On other settings pages it ends with a link "Open Troubleshooting" -->
     <div class="alert alert--warn" id="banner" role="status" hidden><i data-ic="warn"></i><div><p><b>Advisor ID encryption is off.</b> Students can see advisors' real ID numbers. Turn it back on as soon as you finish troubleshooting.</p></div></div>
 
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Troubleshooting</h1><p>Protections to turn off only for a short troubleshooting session.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>These settings make problems easier to investigate, but weaken a protection while they are off. Turn one off only while you troubleshoot, and turn it back on as soon as you are done. Settings shows a banner until you do.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
 
     <!-- state: "Loading", while the setting is being fetched -->
     <!-- ui-next: SkeletonLine | grey lines in the shape of the card; no spinner -->
@@ -77,7 +74,6 @@ OPEN QUESTIONS:
 @@script
 (function () {
   var $ = SM.$, saved = true;
-  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
   function isOn() { return $("#enc").getAttribute("aria-checked") === "true"; }
   function draw() { $("#banner").hidden = saved || /loading/.test(SM.state); $("#w-off").hidden = !(saved && !isOn()); $("#w-on").hidden = !(!saved && isOn()); }
   document.addEventListener("sw", draw);

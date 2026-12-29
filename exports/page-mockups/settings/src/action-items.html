@@ -78,18 +78,15 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
 @media (max-width: 559px) { .step__t { grid-template-columns: 1fr 1fr; } .step__t > :first-child { grid-column: 1 / -1; } }
 
 @@body
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Action Items</h1><p>Action item types, the outcomes recorded when one is closed, and who an item goes to.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
     <!-- links to the three cards; plain links, each moves the page to its card -->
     <!-- phone: hidden -->
     <nav class="jump" aria-label="On this page" data-hide="loading error-loading"><span>On this page</span><a href="#types">Types</a><a href="#outcomes">Outcomes</a><a href="#routing">Routing</a></nav>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>The types of action items staff can assign to students and the outcomes recorded when one is closed. Automatic action items are set up in Action Item Automation.</p></div></div>
 
     <!-- state: "Loading", while the lists are being fetched -->
     <!-- ui-next: SkeletonLine | grey lines in the shape of the cards; no spinner -->
@@ -294,7 +291,6 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
 @@script
 (function () {
   var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
-  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
   // a list: search, status, sorting, rows per page
   var LISTS = {};
   function List(o) { o.reset = function () { o.q = ""; o.st = "active"; o.sort = o.sort0 ? o.sort0.slice() : null; o.page = 1; o.size = 25; var i = $("#" + o.id + "-q"); if (i) i.value = ""; $$("#" + o.id + "-st [data-tab]").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === "active")); }); }; LISTS[o.id] = o; o.reset(); return o; }
@@ -341,7 +337,6 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
   function confirm(title, text, btn, yes) { $("#cf-t").textContent = title; $("#cf-p").textContent = text; $("#cf-y").textContent = btn; confirm.yes = yes; SM.open("confirm"); }
   $("#cf-y").addEventListener("click", function () { SM.close("confirm"); if (busy()) return SM.toast("Couldn't save. Nothing has changed. Try again.", true); confirm.yes(); });
   function menuOpen(l, i) { var b = $$("#" + l + "-list td.act .iconbtn")[i || 0]; if (b) b.click(); }
-  SM.onState(function () { $("#about").hidden = true; $("#about-btn").setAttribute("aria-expanded", "false"); });
   var AP = "Appointment scheduled", NI = "Student not interested", NR = "Student did not respond", OT = "One-time session. No further action.", CS = "Continuing sessions", PL = "Action Plan Provided", WS = "Student attended workshop/event", NX = "Next session scheduled", AC = "Appointment cancelled", NP = "Student did not participate in workshop/event";
   var DEPTS = ["Academic Advising", "Admissions & Records", "CalWORKs", "Career and Talent Development", "Counseling", "Disability Resource Center", "Grad - Admissions", "Health Careers", "Office of the Registrar", "Student Mentoring", "Transfer Center", "Tutoring Center", "Veterans Resource Center"];
   var PEOPLE = { "Academic Advising": ["Dana Whitfield", "Marisol Quintero", "Theo Lindqvist"], "Career and Talent Development": ["Marcus Bell", "Ingrid Sol"], "Student Mentoring": ["Priya Raman", "Jonah Ekstrom"], "Tutoring Center": ["Owen Castillo", "Fern Adeyemi"], "Admissions & Records": ["Lucia Hartmann", "Reggie Osei"] };

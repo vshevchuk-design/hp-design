@@ -15,10 +15,9 @@ const all = nav.flatMap(([, items]) => items);
 const help = JSON.parse(read("help.json"));
 const part = (t, n) => { const m = t.match(new RegExp(`^@@${n}[^\\n]*\\n([\\s\\S]*?)(?=^@@\\w+|(?![\\s\\S]))`, "m")); return m ? m[1].trim() : ""; };
 
-// Help and search: help.json holds the guides and terms; the search index is read from the pages themselves
+// Page guide and search: help.json holds the guides and terms; the search index is read from the pages themselves
 const text = (s) => s.replace(/<!--[\s\S]*?-->/g, "").replace(/<span class="(pos|req|opt-t|muted)[\s\S]*$/, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-const about = (t) => (t.match(/id="about"[\s\S]*?<p>([\s\S]*?)<\/p>/) || [])[1];
 const findIndex = (() => {
   const items = [], S = help.search, seen = new Set();
   const add = (x) => { const id = x.s + x.y + x.p + x.t; if (seen.has(id)) return; seen.add(id); if (S.words[x.t] || (x.y === "section" && S.words[x.s])) x.k = S.words[x.t] || S.words[x.s]; if (S.values[x.t] && x.y === "setting") x.v = S.values[x.t]; if (S.changed.includes(x.t) && x.y === "setting") x.c = 1; items.push(x); };
@@ -44,26 +43,25 @@ const findIndex = (() => {
 })();
 // href and name in double quotes, so the site build can rename the links
 const findJs = JSON.stringify(findIndex).replace(/</g, "\\u003c");
-const helpPanel = (slug, label, t) => {
+const helpPanel = (slug, label) => {
   const h = help.pages[slug] || {}, step = (x) => { if (typeof x === "string") return `<li>${esc(x)}</li>`; const m = x[1].match(/^([a-z-]+)#(.*)$/); return `<li>${esc(x[0])} ${m ? `<a class="linkbtn" href="${m[1]}.html#find=${encodeURIComponent(m[2])}">Show</a>` : `<button class="linkbtn" type="button" data-at="${esc(x[1])}">Show</button>`}</li>`; };
-  return `<!-- ui-next: from 1360px wide a sticky column beside the page (none | needs a new component: help column, 360px); below that SlideOverPanel | right, 480px, title "Help", with an overlay -->
+  return `<!-- ui-next: SlideOverPanel | right, 480px, title "Page guide", with an overlay -->
   <!-- data: the text for this page: about, guides ("How to"), terms. A page without guides or terms leaves those parts out -->
-  <!-- action: Help in the top bar opens and closes it; X, Escape or a click outside (slide-over only) close it. As a column it stays open when another settings page is opened and shows that page's help -->
-  <!-- phone: the panel covers the whole width -->
-  <div class="help" id="help" hidden><div class="scrim" data-help-x></div><aside class="help__p" aria-label="Help">
-    <div class="help__h"><h2>Help</h2><button class="iconbtn" type="button" data-help-x aria-label="Close help">${ic("x")}</button></div>
+  <!-- action: "Page guide" beside the page title opens it; X, Escape or a click outside closes it -->
+  <!-- phone: the panel covers the whole width; the button moves to the right of the "Section" label -->
+  <div class="help" id="help" hidden><div class="scrim" data-help-x></div><aside class="help__p" role="dialog" aria-modal="true" aria-labelledby="help-t">
+    <div class="help__h"><h2 id="help-t">Page guide</h2><button class="iconbtn" type="button" data-help-x aria-label="Close page guide">${ic("x")}</button></div>
     <div class="help__b">
-      <section><h3>About ${esc(label)}</h3><p>${about(t) || ""}</p></section>${h.guides ? `
+      <section><h3>About ${esc(label)}</h3><p>${h.about}</p></section>${h.guides ? `
       <!-- ui-next: Accordion | one guide open at a time, the first one open; steps are a numbered list -->
-      <!-- action: "Show" scrolls to that setting and outlines it for 2.4 seconds; the slide-over closes first. A step about another page opens that page at the setting -->
+      <!-- action: "Show" scrolls to that setting and outlines it for 2.4 seconds; the panel closes first. A step about another page opens that page at the setting -->
       <section><h3>How to</h3><div class="help__acc">${h.guides.map(([n, st], i) => `<details name="guide"${i ? "" : " open"}><summary><span>${esc(n)}</span>${ic("chevD")}</summary><ol>${st.map(step).join("")}</ol></details>`).join("")}</div></section>` : ""}${h.terms ? `
       <section><h3>Terms</h3><dl>${h.terms.map((x) => `<dt>${esc(x)}</dt><dd>${esc(help.terms[x])}</dd>`).join("")}</dl></section>` : ""}
-      <section><h3>Search tips</h3><p>Press <i class="kbd" data-mod>⌘K</i> or <i class="kbd">/</i> to search. Every word must match. A section name narrows the search, for example <i class="kbd">scheduling cancel</i>. Use <i class="kbd">is:changed</i> to see what differs from the defaults.</p></section>
     </div></aside></div>`;
 };
 const findDialog = `<!-- ui-next: Command | in a Dialog 640px wide, at the top of the window so it doesn't move as results change; placeholder "Search settings, lists and guides" -->
 <!-- data: every setting, list, guide and term on the pages this user may open, with the setting's current value -->
-<!-- action: opens with a click on the search button, ⌘K (Ctrl K) or "/". Results appear while typing. Up and Down move, Enter or a click opens the page at that setting and outlines it; a guide or a term opens Help at it. Escape, X or a click outside closes it. An example fills the field -->
+<!-- action: opens with a click on the search button, ⌘K (Ctrl K) or "/". Results appear while typing. Up and Down move, Enter or a click opens the page at that setting and outlines it; a guide or a term opens the Page guide at it. Escape, X or a click outside closes it. An example fills the field -->
 <!-- rule: every word must match; "quotes" match a phrase; in: is a page or group, is: is on, off or changed, type: is setting, section, list, guide or term. A group name beside other words narrows too. What was understood shows as chips under the field; removing a chip takes that word out -->
 <!-- state: empty field: eight examples. Nothing found: "No settings match …" with a hint -->
 <!-- phone: the window covers the whole screen; the keyboard hints are hidden -->
@@ -103,17 +101,14 @@ ${meta.states.map(([k, l]) => `  <button type="button" data-go="${k}">${l}</butt
 </div>
 
 <!-- SETTINGS SHELL: the same on every settings page; build it once as the settings layout -->
-<!-- ui-next: TopBar | title "Settings" with the institution name under it; search, Help and the global Settings button on the right -->
+<!-- ui-next: TopBar | title "Settings" with the institution name under it; search and the global Settings button on the right -->
 <!-- data: the institution chosen in Preferences -->
-<!-- phone: search and Help show only their icons (40×40, with aria-labels); side padding 16px. Tablet: search shows only its icon -->
+<!-- phone: side padding 16px. Phone and tablet: search shows only its icon (40×40, with an aria-label), white like the button beside it -->
 <header class="topbar">
   <div class="topbar__t"><b>Settings</b><span>PeopleSoft University · switch institutions in Preferences</span></div>
   <!-- ui-next: Button | variant="outline", size="base", search icon, "Search settings, lists and guides", shortcut ⌘K -->
   <!-- action: opens the settings search window (Command, at the end of this file) -->
   <button class="topsearch" type="button" id="find-btn" aria-haspopup="dialog" aria-label="Search settings, lists and guides">${ic("search")}<span>Search settings, lists and guides</span><i class="kbd" data-mod>⌘K</i></button>
-  <!-- ui-next: Button | variant="outline", size="base", info icon, "Help" -->
-  <!-- action: opens or closes Help for this page (the last part of the layout below) -->
-  <button class="btn" type="button" id="help-btn" aria-label="Help" aria-expanded="false" aria-controls="help">${ic("info")}<span class="hide-sm">Help</span></button>
   <!-- ui-next: IconButton | variant="outline", size="base", icon settings, aria-label "Settings and preferences" — the app's global header button, with DropdownMenu "Preferences": Institutions, About -->
   <span class="pos"><button class="iconbtn iconbtn--outline" type="button" aria-label="Settings and preferences" aria-haspopup="menu" aria-expanded="false" aria-controls="prefs-menu">${ic("settings")}</button><div class="menu" id="prefs-menu" role="menu" aria-label="Preferences" hidden><button class="mi" role="menuitem" type="button">Institutions</button><button class="mi" role="menuitem" type="button">About</button></div></span>
 </header>
@@ -134,7 +129,7 @@ ${nav.map(([g, items], i) => `    <div class="snav__g">${g ? `<button class="sna
     <!-- /SETTINGS SHELL -->
 ${body}
   </main>
-  ${helpPanel(slug, label, t)}
+  ${helpPanel(slug, label)}
 </div>
 ${findDialog}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

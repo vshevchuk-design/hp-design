@@ -14,7 +14,7 @@ DATA (paths seen on the live page; which field fills what is read from the names
   - How many services use these defaults: most likely GET /scheduling/lookups/service-defaults (OPEN QUESTIONS 2).
   - Which services or departments use their own value: most likely GET /scheduling/services/setting-differences (OPEN QUESTIONS 2).
   - Whether this user may open the page: GET /arm/api/settings/access.
-ACTIONS: change a time; turn a rule on or off; save or cancel each card on its own; read more about a setting; see which services use their own value; open About this section.
+ACTIONS: change a time; turn a rule on or off; save or cancel each card on its own; read more about a setting; see which services use their own value; open the Page guide.
 ITEMS:
   - Time setting: NumberField with the setting's name, one line of help and "minutes" after the number. Required, a whole number from 0 to 1440 (24 hours). Message for any of them: "Enter a whole number from 0 to 1440." An InfoButton only where there is more to say.
   - Rule: SwitchRow with its name, one line of help and an InfoButton. No validation.
@@ -39,15 +39,12 @@ OPEN QUESTIONS:
 @media (max-width: 767px) { .differ { position: relative; } .differ .pos { position: static; } .differ .popover { width: 100%; } .srow > .tf--unit { width: 100%; } .srow .err { justify-self: start; } .lblrow .popover { left: auto; right: -40px; width: 280px; } }
 
 @@body
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Drop-Ins</h1><p>When students can join a drop-in queue, and when waiting students are taken out of it.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>These rules decide how drop-in queues behave across services. A service or department can set its own values, which are used instead.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
 
     <!-- state: "Loading", while the settings are being fetched -->
     <!-- ui-next: SkeletonLine | grey lines in the shape of the two cards; no spinner -->
@@ -118,7 +115,6 @@ OPEN QUESTIONS:
 @@script
 (function () {
   var $ = SM.$, $$ = SM.$$;
-  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
   function check(i) {
     var bad = !/^\d+$/.test(i.value) || +i.value > 1440, row = i.closest(".srow"), e = $(".err", row);
     i.closest(".tf").classList.toggle("is-invalid", bad); i.setAttribute("aria-invalid", String(bad));

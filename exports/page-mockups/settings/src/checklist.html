@@ -12,7 +12,7 @@ KNOWN BEFORE LOAD: the signed-in user and the institution chosen in Preferences 
 DATA:
   - Items, whether each is done, and whether it is optional: GET /arm/api/settings/checklist (seen on the live page; every settings page calls it for the menu badge too).
   - The live detail under "Schedule the background jobs": the same background job status as System Status (GET /scheduling/reminders/heartbeat, /scheduling/dropin-sweep/heartbeat, /scheduling/surveys/heartbeat, /scheduling/campaign-send/heartbeat). Which call produces the sentence itself: OPEN QUESTIONS 2.
-ACTIONS: open the setting behind an item ("Set up" or "Review"); open About this section. Nothing on this page is saved, so there is no Save, Unsaved or Error saving state.
+ACTIONS: open the setting behind an item ("Set up" or "Review"); open the Page guide. Nothing on this page is saved, so there is no Save, Unsaved or Error saving state.
 ITEMS:
   - Item to do: checklist row with an empty circle, title, one line saying why it matters, an optional live detail, and "Set up".
   - Item done: checklist row with a green check, title and "Review". No help line.
@@ -43,15 +43,12 @@ OPEN QUESTIONS:
 @media (max-width: 767px) { .prog { padding: 16px; } .ck { padding: 12px 16px; } .ck.is-todo { padding: 16px; } .ck.is-todo > .btn { grid-column: 2 / -1; justify-self: stretch; margin-top: 8px; } }
 
 @@body
-    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "About this section" on the right -->
+    <!-- ui-next: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon) -->
     <!-- phone: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label -->
     <div class="phead"><div><h1>Setup Checklist</h1><p>What's set up and what's left, checked against your real settings.</p></div>
-      <!-- ui-next: Button | variant="ghost", size="sm", info icon -->
-      <!-- action: shows or hides the info Alert below. Nothing is saved -->
-      <button class="btn btn--sm btn--ghost" type="button" id="about-btn" aria-expanded="false"><i data-ic="info"></i>About this section</button></div>
-    <!-- ui-next: Alert | tone="info" -->
-    <!-- state: after "About this section" is pressed -->
-    <div class="alert" id="about" hidden><i data-ic="info"></i><div><p>Each item turns done on its own once the settings behind it are in place, so this list stays useful after go-live.</p></div></div>
+      <!-- ui-next: Button | variant="outline", size="sm", info icon -->
+      <!-- action: opens the Page guide, a SlideOverPanel. Nothing is saved. -->
+      <button class="btn btn--sm" type="button" id="help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="help"><i data-ic="info"></i>Page guide</button></div>
 
     <!-- state: "Loading", while the checklist is being fetched -->
     <!-- ui-next: SkeletonLine | grey lines in the shape of the progress card and the list; no spinner -->
@@ -151,7 +148,6 @@ OPEN QUESTIONS:
 @@script
 (function () {
   var $ = SM.$, $$ = SM.$$, all = $$(".ck");
-  $("#about-btn").addEventListener("click", function () { var a = $("#about"); a.hidden = !a.hidden; this.setAttribute("aria-expanded", String(!a.hidden)); });
   document.addEventListener("click", function (e) { var a = e.target.closest("[data-off]"); if (a) { e.preventDefault(); SM.toast(a.getAttribute("data-off")); } });
   var TODO = { "all-done": [], starting: ["jobs", "email", "calendars", "notecats", "service", "sender", "location", "texting"] };
   SM.onState(function (k) {

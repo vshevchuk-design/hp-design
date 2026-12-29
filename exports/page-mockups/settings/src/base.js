@@ -41,7 +41,7 @@
     }
     var body = $(".mf__b", box._mf.el); box._mf.items.forEach(function (i) { move(i, body); });
   };
-  if ($(".snavsel") && $("#about-btn")) $("#about-btn").setAttribute("data-ph-to", ".snavsel");
+  if ($(".snavsel") && $("#help-btn")) $("#help-btn").setAttribute("data-ph-to", ".snavsel");
   function phone() { $$("[data-mf]").forEach(SM.mf); $$("[data-ph-to]").forEach(function (n) { var to = $(n.getAttribute("data-ph-to")); if (to) move(n, to, true); }); if (!PH.matches) $$(".mf.is-open").forEach(function (x) { x.classList.remove("is-open"); }); SM.mfCount(); }
   PH.addEventListener("change", phone);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") $$("[data-mf]").forEach(function (x) { if (x._mf && x._mf.el.classList.contains("is-open")) x._mf.show(false); }); });
