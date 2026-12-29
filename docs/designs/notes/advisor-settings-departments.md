@@ -141,7 +141,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Filter departments
 
 - **ui-next**: Toolbar | search and status on one row
-- **phone**: the two stack, each full width
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Filter departments
 

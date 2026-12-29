@@ -165,7 +165,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SearchField | placeholder "Search code or label", clear button once something is typed; next to it SegmentedTabs "Active", "Inactive", "All", starting on "Active"
 - **action**: both filter this card's list at once (by code or label, and by status). Nothing is saved or kept in the address
 - **rule**: the search has no visible label on purpose; keep a screen-reader label. Search and tabs are hidden while the list has nothing at all
-- **phone**: the search takes the full width, the tabs go under it
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Code
 
@@ -203,7 +203,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SearchField | placeholder "Search code or name", clear button once something is typed; next to it SegmentedTabs "Active", "Inactive", "All", starting on "Active"
 - **action**: both filter this card's list at once (by code or name, and by status). Nothing is saved or kept in the address
 - **rule**: the search has no visible label on purpose; keep a screen-reader label. Search and tabs are hidden while the list has nothing at all
-- **phone**: the search takes the full width, the tabs go under it
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Code
 
@@ -235,7 +235,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SearchField | placeholder "Search group, tag or description", clear button once something is typed; next to it SegmentedTabs "Active", "Inactive", "All", starting on "Active"
 - **action**: both filter this card's list at once (by group, tag or description, and by status). Nothing is saved or kept in the address
 - **rule**: the search has no visible label on purpose; keep a screen-reader label. Search and tabs are hidden while the list has nothing at all
-- **phone**: the search takes the full width, the tabs go under it
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Student group
 

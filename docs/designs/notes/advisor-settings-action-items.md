@@ -158,7 +158,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Filter types
 
 - **ui-next**: Toolbar | search and status on one row
-- **phone**: the two stack, each full width
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Filter types
 
@@ -180,7 +180,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: Edit opens the Sheet with this type. Deactivate and Delete ask first (ConfirmDialog note). Reactivate works at once: toast variant="success" "&lt;Type name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again."
 - **ui-next**: EmptyState | no types at all: "There are no types yet. Add the kinds of action items staff create." (without the second sentence for a user who can't add). Search or status finds nothing: "No types match these filters"
 - **ui-next**: TablePaginationControl | only when there are more than 25 rows: "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and the page buttons on the right
-- **phone**: below 1024px every row is a card. Tablet: the name, then Goes to and Outcomes side by side, label above value. Phone: the name, then Goes to as label and value on one line, Outcomes under its label, full width. The menu button stays top right
+- **phone**: below 1024px every row is a card, the same on tablet and phone: the name; under it who items go to on one line, without the "Goes to" label ("Academic Advising · Dana Whitfield"; it wraps when long); then the label "Outcomes" with the chips under it, full width. The menu button stays top right; screen readers still hear "Goes to"
 
 ### Outcomes
 
@@ -197,7 +197,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: Toolbar | SearchField "Filter outcomes" (by name) and SegmentedTabs Active, Inactive, All; they work as in Types
 - **rule**: the search field has no visible label on purpose
-- **phone**: the two stack, each full width
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Action item routing
 

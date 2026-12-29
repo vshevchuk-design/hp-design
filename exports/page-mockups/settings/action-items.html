@@ -325,6 +325,7 @@ body { min-height: 100vh; }
 .crow input:checked { border-color: var(--primary); background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/14px no-repeat; } .crow input[type="radio"]:checked { background: var(--surface); border: 5px solid var(--primary); } .crow span { display: flex; flex-direction: column; gap: 2px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font-size: 12px; white-space: nowrap; } .chip button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin: 0 -8px 0 -4px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; } /* × = 24px to click, but the hover square is 16px: 4px clear of the text and of the chip's edges */ .chip svg { width: 14px; height: 14px; color: var(--icon-2); } .chip button svg { box-sizing: border-box; width: 16px; height: 16px; padding: 2px; border-radius: 4px; } .chip button:hover svg { background: var(--counter-bg); color: var(--text); }
 .chiplist { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; } .chiplist .chip { height: auto; min-height: 24px; padding: 4px 8px; line-height: 16px; white-space: normal; overflow-wrap: anywhere; } /* values in a table cell: names only, a long one wraps inside its chip */
+@media (max-width: 1023px) { .mcards td .chiplist .chip.chip, .mcards td[data-label] .badge.badge { font-size: 12px; } .mcards td .chiplist .chip.chip { line-height: 16px; } } @media (max-width: 767px) { .mcards td:has(> .chiplist) + td[data-label] { margin-top: 12px; } }
 .sheet__panel .field, .dlg__win .field { width: 100%; } .dlg__win--lg { width: min(640px, 100%); max-height: 100%; overflow: auto; }
 .alert > div { flex: 1; min-width: 0; } .alert--success { border-color: #a5e2b3; background: #eaf9ed; } .alert--success > svg { color: var(--success-text); }
 .popover { position: absolute; z-index: 50; width: 320px; max-width: calc(100vw - 32px); padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); } .popover b { display: block; margin-bottom: 4px; font-weight: 600; } .popover p { color: var(--text-2); }
@@ -434,6 +435,17 @@ main .stack:not(.sheet .stack, .dlg .stack, :has(> .phead)) { gap: 40px; } .unde
 main .card :is(.srow, .fbody, .cgroup, .sub, .prov, .step, .cred, .emptyline, .cardnote, .fields--top, .blk, .scard__foot), main .card > .errst { border-top: 0; }
 main .card :is(.grp h3, h3.grp) { font-size: 16px; line-height: 24px; } main .card h3.grp:not(.scard__head + .grp) { padding-top: 32px; } main .card .scard__head + .grp, main .card .scard__head + * > .grp:first-child { padding-top: 4px; }
 main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .scard__foot { padding-top: 4px; padding-bottom: 20px; } @media (max-width: 767px) { main .card .scard__foot { padding-bottom: 16px; } }
+/* phone: search over a list is a button right of the tabs; it opens the field under them (user, 2026-12-29) */
+.sf__b { display: none; }
+.sf .seg .tab { height: 32px; } /* 40px in all, like the field and button beside it */
+@media (max-width: 767px) {
+  .sf.sf { display: flex !important; flex-flow: row wrap !important; align-items: center !important; justify-content: flex-start !important; gap: 12px 8px !important; } .sf.sf :is(.toolbar__end, .mf-flat) { display: contents !important; }
+  .sf.sf .scope { order: 0; flex: 1 1 100%; } .sf.sf .toolbar__end > .pos:not(.stsel):not(:has(> .mf-own)):not([data-mf-i]) { order: 0; flex: 1 1 100%; }
+  .sf.sf .seg, .sf.sf .stsel { order: 1; display: flex; flex: 1 1 0 !important; width: auto !important; min-width: 0; max-width: none !important; } .sf.sf .seg .tab { flex: 1 1 auto; justify-content: center; } .sf.sf .stsel .select { width: 100%; max-width: none; }
+  .sf__b { order: 2; display: inline-flex; flex: none; background: var(--surface); } .sf.sf .mf-btn { order: 3; } .sf__b .sf__x { display: none; }
+  .sf.sf .search { order: 4; display: none; flex: 1 1 100% !important; width: 100% !important; max-width: none; } .sf.sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .search { display: flex; } .sf .search .clr { display: none; } .sf .search input::-webkit-search-cancel-button { display: none; }
+  .sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .sf__b { background: var(--row-selected); border-color: var(--primary); } .sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .sf__b svg { display: none; } .sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .sf__b .sf__x { display: block; color: var(--primary); }
+}
 
 /* small things base.css doesn't have */
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
@@ -445,6 +457,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .nm b { font-weight: 600; overflow-wrap: anywhere; } .is-off td, .is-off b { color: var(--text-2); }
 td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu { min-width: 200px; } .menu a.mi { color: inherit; } .menu a.mi:hover { text-decoration: none; }
 .wrap-any { overflow-wrap: anywhere; }
+.goes > span:not(.vh) { display: block; } @media (min-width: 1024px) { .goes__l { display: none; } }
 .err[hidden] { display: none; } .sheet__foot { justify-content: flex-end; } .sheet__head > div { flex: 1; min-width: 0; } .sheet__head p { margin-top: 4px; }
 .sheet__body h3 { font-size: 14px; font-weight: 600; } .sheet__body .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
 .field .opt-t { font-weight: 400; color: var(--text-2); } fieldset.field { margin: 0; padding: 0; border: 0; } fieldset.field legend { padding: 0; margin-bottom: 8px; font-weight: 600; } .field .crow + .crow { margin-top: 4px; }
@@ -459,6 +472,9 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
 @media (max-width: 1023px) {
   .mcards td.act { display: block; } .mcards td.wide[data-label] { display: block; text-align: left; } .mcards td.wide[data-label]::before { display: block; margin: 0 0 4px; }
   .mcards td.mc-none { display: none; }
+  .mcards tr td.is-goes.is-goes { flex: 0 0 100%; grid-column: 1 / -1; display: block; min-height: 0; margin: 4px 0 0; padding: 0; border: 0; text-align: left; } .mcards td.is-goes.is-goes::before { display: none; }
+  .mcards td.is-goes .goes > span:not(.vh) { display: inline; font-size: 14px !important; line-height: 20px !important; color: var(--text-2); } .mcards td.is-goes .t2::before { content: " · "; }
+  .mcards tr td.is-goes + td.wide.wide { flex: 0 0 100%; margin-top: 12px; padding: 0; border: 0; }
 }
 @media (min-width: 560px) and (max-width: 1023px) { .mcards td.wide[data-label] { flex: 2 1 280px; } }
 @media (max-width: 767px) {
@@ -568,7 +584,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
           <!-- rule: only for users who may create types (State "Can't edit" is without it) -->
           <button class="btn btn--sm" type="button" id="add-type" data-hide="read-only"><i data-ic="plus"></i>Add type</button></div>
         <!-- ui-next: Toolbar | search and status on one row -->
-        <!-- phone: the two stack, each full width -->
+        <!-- phone: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged -->
         <div class="scard__tools"><div class="toolbar">
           <!-- ui-next: SearchField | placeholder "Filter types" -->
           <!-- action: filters the rows as you type, by type name and by who items go to; the X clears it -->
@@ -585,7 +601,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
         <!-- action: Edit opens the Sheet with this type. Deactivate and Delete ask first (ConfirmDialog note). Reactivate works at once: toast variant="success" "<Type name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
         <!-- ui-next: EmptyState | no types at all: "There are no types yet. Add the kinds of action items staff create." (without the second sentence for a user who can't add). Search or status finds nothing: "No types match these filters" -->
         <!-- ui-next: TablePaginationControl | only when there are more than 25 rows: "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and the page buttons on the right -->
-        <!-- phone: below 1024px every row is a card. Tablet: the name, then Goes to and Outcomes side by side, label above value. Phone: the name, then Goes to as label and value on one line, Outcomes under its label, full width. The menu button stays top right -->
+        <!-- phone: below 1024px every row is a card, the same on tablet and phone: the name; under it who items go to on one line, without the "Goes to" label ("Academic Advising · Dana Whitfield"; it wraps when long); then the label "Outcomes" with the chips under it, full width. The menu button stays top right; screen readers still hear "Goes to" -->
         <div id="types-list"></div>
       </section>
 
@@ -599,7 +615,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
           <button class="btn btn--sm" type="button" id="add-outcome" data-hide="read-only"><i data-ic="plus"></i>Add outcome</button></div>
         <!-- ui-next: Toolbar | SearchField "Filter outcomes" (by name) and SegmentedTabs Active, Inactive, All; they work as in Types -->
         <!-- rule: the search field has no visible label on purpose -->
-        <!-- phone: the two stack, each full width -->
+        <!-- phone: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged -->
         <div class="scard__tools"><div class="toolbar"><div class="search"><i data-ic="search"></i><label class="vh" for="outs-q">Filter outcomes</label><input type="search" id="outs-q" data-q="outs" placeholder="Filter outcomes" autocomplete="off" /></div>
           <div class="seg seg--sm" id="outs-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="outs" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="outs" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="outs" aria-selected="false">All</button></div></div></div>
         <!-- ui-next: Table | columns Name and the actions column. Badge, menu, rules, pagination and messages as in Types, except: the first menu item is "Rename"; no outcomes at all: "There are no outcomes yet. Add the ways an action item can close."; nothing found: "No outcomes match these filters" -->
@@ -940,7 +956,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   }; }
   List({ id: "types", rows: function () { return types.slice(); }, can: can, status: true, none: "No types match these filters", empty: function () { return can() ? "There are no types yet. Add the kinds of action items staff create." : "There are no types yet."; },
     match: function (r, q) { return (r.name + " " + goes(r).join(" ")).toLowerCase().indexOf(q) >= 0; }, menu: menu("Edit"), act: acts("types", 1, openType),
-    cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="nm" style="display:block"><span class="wrap-any" style="display:block">' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2" style="display:block">' + esc(g[1]) + "</span>" : "") + "</span>"; } }, { h: "Outcomes", cls: "wide", cell: function (r) { return '<ul class="chiplist">' + r.outs.map(function (o) { return '<li class="chip">' + esc(o) + "</li>"; }).join("") + "</ul>"; } }] });
+    cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="goes wrap-any"><span class="vh goes__l">Goes to: </span><span>' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2">' + esc(g[1]) + "</span>" : "") + "</span>"; }, cls: "is-goes" }, { h: "Outcomes", cls: "wide", cell: function (r) { return '<ul class="chiplist">' + r.outs.map(function (o) { return '<li class="chip">' + esc(o) + "</li>"; }).join("") + "</ul>"; } }] });
   List({ id: "outs", rows: function () { return outs.slice(); }, can: can, status: true, none: "No outcomes match these filters", empty: function () { return can() ? "There are no outcomes yet. Add the ways an action item can close." : "There are no outcomes yet."; },
     match: function (r, q) { return r.name.toLowerCase().indexOf(q) >= 0; }, menu: menu("Rename"), act: acts("outs", 0, openOut), cols: [{ h: "Name", cell: nm }] });
 
@@ -1097,6 +1113,21 @@ var SM_PAGE = "action-items", SM_FIND = {"groups":["System Setup","Scheduling","
     if (e.key === "Escape" && !H.hidden && W.hidden) help(false);
   });
   if (!/Mac|iP(hone|ad)/.test(navigator.platform)) $$("[data-mod]").forEach(function (k) { k.textContent = "Ctrl K"; });
+})();
+/* phone: search over a list is a button right of the tabs (or the status select); styles in shell.css */
+(function () {
+  Array.prototype.forEach.call(document.querySelectorAll(".search"), function (s) {
+    var box = s.closest(".toolbar") || s.closest(".scard__tools"), I = s.querySelector("input"); if (!box || !box.querySelector(".seg, .stsel")) return;
+    var name = I.getAttribute("aria-label") || (s.querySelector(".vh") || {}).textContent || I.placeholder, b = document.createElement("button");
+    b.type = "button"; b.className = "iconbtn iconbtn--outline sf__b"; b.innerHTML = SM.icon("search") + SM.icon("x"); b.lastElementChild.classList.add("sf__x");
+    function sync() { var on = box.classList.contains("is-find") || !!I.value; b.setAttribute("aria-expanded", String(on)); b.setAttribute("aria-label", on ? "Clear and close search" : name); b.disabled = I.disabled; }
+    b.addEventListener("click", function () {
+      if (box.classList.contains("is-find") || I.value) { if (I.value) { I.value = ""; I.dispatchEvent(new Event("input", { bubbles: true })); } box.classList.remove("is-find"); } else { box.classList.add("is-find"); I.focus(); }
+      sync();
+    });
+    I.addEventListener("input", function () { if (I.value) box.classList.add("is-find"); sync(); }); document.addEventListener("click", function () { setTimeout(sync, 0); }); window.addEventListener("hashchange", function () { setTimeout(sync, 0); });
+    box.classList.add("sf"); box.appendChild(b); sync();
+  });
 })();
 
 </script>

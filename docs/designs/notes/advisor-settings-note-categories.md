@@ -143,7 +143,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Department
 
 - **ui-next**: Toolbar | department, search and status on one row
-- **phone**: two rows at most, 768px and up unchanged: Department, then the search with a Button "Filters" beside it. Status goes into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0
+- **phone**: Department takes the first row; in the second one the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Department
 

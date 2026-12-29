@@ -145,7 +145,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: SearchField | placeholder "Search advisors", a clear button once there is text
 - **rule**: no visible label on purpose; it has a screen-reader label. Filters this list by name as you type and goes back to page 1
-- **phone**: full width, above the status filter
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Active
 
@@ -195,7 +195,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: SelectField | options Everyone, Below required, Met, No contract; Everyone is chosen at first
 - **rule**: no visible label, as other filters in a toolbar; it has the accessible label "Status". The live page shows the label
-- **phone**: full width, under the search
+- **phone**: the Status select fills the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to its right. It opens the SearchField on its own row under it and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
 
 ### Committed hours come from availability as it is now, so a past week changes when
 

@@ -315,6 +315,7 @@ body { min-height: 100vh; }
 .crow input:checked { border-color: var(--primary); background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/14px no-repeat; } .crow input[type="radio"]:checked { background: var(--surface); border: 5px solid var(--primary); } .crow span { display: flex; flex-direction: column; gap: 2px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: var(--sunken); color: var(--text); font-size: 12px; white-space: nowrap; } .chip button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin: 0 -8px 0 -4px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; } /* × = 24px to click, but the hover square is 16px: 4px clear of the text and of the chip's edges */ .chip svg { width: 14px; height: 14px; color: var(--icon-2); } .chip button svg { box-sizing: border-box; width: 16px; height: 16px; padding: 2px; border-radius: 4px; } .chip button:hover svg { background: var(--counter-bg); color: var(--text); }
 .chiplist { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; } .chiplist .chip { height: auto; min-height: 24px; padding: 4px 8px; line-height: 16px; white-space: normal; overflow-wrap: anywhere; } /* values in a table cell: names only, a long one wraps inside its chip */
+@media (max-width: 1023px) { .mcards td .chiplist .chip.chip, .mcards td[data-label] .badge.badge { font-size: 12px; } .mcards td .chiplist .chip.chip { line-height: 16px; } } @media (max-width: 767px) { .mcards td:has(> .chiplist) + td[data-label] { margin-top: 12px; } }
 .sheet__panel .field, .dlg__win .field { width: 100%; } .dlg__win--lg { width: min(640px, 100%); max-height: 100%; overflow: auto; }
 .alert > div { flex: 1; min-width: 0; } .alert--success { border-color: #a5e2b3; background: #eaf9ed; } .alert--success > svg { color: var(--success-text); }
 .popover { position: absolute; z-index: 50; width: 320px; max-width: calc(100vw - 32px); padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(21, 25, 30, .1); } .popover b { display: block; margin-bottom: 4px; font-weight: 600; } .popover p { color: var(--text-2); }
@@ -424,6 +425,17 @@ main .stack:not(.sheet .stack, .dlg .stack, :has(> .phead)) { gap: 40px; } .unde
 main .card :is(.srow, .fbody, .cgroup, .sub, .prov, .step, .cred, .emptyline, .cardnote, .fields--top, .blk, .scard__foot), main .card > .errst { border-top: 0; }
 main .card :is(.grp h3, h3.grp) { font-size: 16px; line-height: 24px; } main .card h3.grp:not(.scard__head + .grp) { padding-top: 32px; } main .card .scard__head + .grp, main .card .scard__head + * > .grp:first-child { padding-top: 4px; }
 main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .scard__foot { padding-top: 4px; padding-bottom: 20px; } @media (max-width: 767px) { main .card .scard__foot { padding-bottom: 16px; } }
+/* phone: search over a list is a button right of the tabs; it opens the field under them (user, 2026-12-29) */
+.sf__b { display: none; }
+.sf .seg .tab { height: 32px; } /* 40px in all, like the field and button beside it */
+@media (max-width: 767px) {
+  .sf.sf { display: flex !important; flex-flow: row wrap !important; align-items: center !important; justify-content: flex-start !important; gap: 12px 8px !important; } .sf.sf :is(.toolbar__end, .mf-flat) { display: contents !important; }
+  .sf.sf .scope { order: 0; flex: 1 1 100%; } .sf.sf .toolbar__end > .pos:not(.stsel):not(:has(> .mf-own)):not([data-mf-i]) { order: 0; flex: 1 1 100%; }
+  .sf.sf .seg, .sf.sf .stsel { order: 1; display: flex; flex: 1 1 0 !important; width: auto !important; min-width: 0; max-width: none !important; } .sf.sf .seg .tab { flex: 1 1 auto; justify-content: center; } .sf.sf .stsel .select { width: 100%; max-width: none; }
+  .sf__b { order: 2; display: inline-flex; flex: none; background: var(--surface); } .sf.sf .mf-btn { order: 3; } .sf__b .sf__x { display: none; }
+  .sf.sf .search { order: 4; display: none; flex: 1 1 100% !important; width: 100% !important; max-width: none; } .sf.sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .search { display: flex; } .sf .search .clr { display: none; } .sf .search input::-webkit-search-cancel-button { display: none; }
+  .sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .sf__b { background: var(--row-selected); border-color: var(--primary); } .sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .sf__b svg { display: none; } .sf:is(.is-find, :has(.search input:not(:placeholder-shown))) .sf__b .sf__x { display: block; color: var(--primary); }
+}
 
 .form { padding: 0 24px 24px; max-width: 760px; }
 .dt { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 8px; } .dt .select { min-width: 0; padding: 0 10px; } .field > .lbl { display: block; } .dt .select[aria-expanded="true"] > svg:not(:last-child) { transform: none; }
@@ -779,6 +791,21 @@ var SM_PAGE = "out-of-office", SM_FIND = {"groups":["System Setup","Scheduling",
     if (e.key === "Escape" && !H.hidden && W.hidden) help(false);
   });
   if (!/Mac|iP(hone|ad)/.test(navigator.platform)) $$("[data-mod]").forEach(function (k) { k.textContent = "Ctrl K"; });
+})();
+/* phone: search over a list is a button right of the tabs (or the status select); styles in shell.css */
+(function () {
+  Array.prototype.forEach.call(document.querySelectorAll(".search"), function (s) {
+    var box = s.closest(".toolbar") || s.closest(".scard__tools"), I = s.querySelector("input"); if (!box || !box.querySelector(".seg, .stsel")) return;
+    var name = I.getAttribute("aria-label") || (s.querySelector(".vh") || {}).textContent || I.placeholder, b = document.createElement("button");
+    b.type = "button"; b.className = "iconbtn iconbtn--outline sf__b"; b.innerHTML = SM.icon("search") + SM.icon("x"); b.lastElementChild.classList.add("sf__x");
+    function sync() { var on = box.classList.contains("is-find") || !!I.value; b.setAttribute("aria-expanded", String(on)); b.setAttribute("aria-label", on ? "Clear and close search" : name); b.disabled = I.disabled; }
+    b.addEventListener("click", function () {
+      if (box.classList.contains("is-find") || I.value) { if (I.value) { I.value = ""; I.dispatchEvent(new Event("input", { bubbles: true })); } box.classList.remove("is-find"); } else { box.classList.add("is-find"); I.focus(); }
+      sync();
+    });
+    I.addEventListener("input", function () { if (I.value) box.classList.add("is-find"); sync(); }); document.addEventListener("click", function () { setTimeout(sync, 0); }); window.addEventListener("hashchange", function () { setTimeout(sync, 0); });
+    box.classList.add("sf"); box.appendChild(b); sync();
+  });
 })();
 
 </script>

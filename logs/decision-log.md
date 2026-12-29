@@ -2242,3 +2242,9 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 ## 2026-12-29 (cont.) — Settings: outcomes and topics as chips
 
 - User: in Action Items → Types the outcomes ran together as text with dots; make them chips with 12px text. Done with the DS Chip without a remove button; a long name wraps inside its chip. Topics in Note Categories looked the same way, so they got the same chips (`.chiplist` in `base.css`).
+
+## 2026-12-29 (cont.) — Settings on a phone: search button, action item type card
+
+- User: search over a list is a button right of the tabs, everywhere in Settings. Done in `shell.js`/`shell.css` for all lists with tabs or a status select: the button opens the field under the tabs and turns into an X that clears and closes it. Members and Student Tabs keep the field: they have no tabs, search is the only control. In Note Categories status came back from the Filters sheet to the tabs, so that button is gone; in Services Filters is an icon beside the search.
+- User: in the type card "Goes to" on the right with "Outcomes" under it read as if the person were the outcome. The card now shows the name, then "Department · Person" without a label, then Outcomes with the chips. Same on a tablet. The desktop table keeps the "Goes to" column.
+- Tabs beside a search field are 40px high everywhere in Settings (some were 48). Badges and chips in tablet cards are 12px again (they became 14).

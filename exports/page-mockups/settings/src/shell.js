@@ -72,3 +72,18 @@
   });
   if (!/Mac|iP(hone|ad)/.test(navigator.platform)) $$("[data-mod]").forEach(function (k) { k.textContent = "Ctrl K"; });
 })();
+/* phone: search over a list is a button right of the tabs (or the status select); styles in shell.css */
+(function () {
+  Array.prototype.forEach.call(document.querySelectorAll(".search"), function (s) {
+    var box = s.closest(".toolbar") || s.closest(".scard__tools"), I = s.querySelector("input"); if (!box || !box.querySelector(".seg, .stsel")) return;
+    var name = I.getAttribute("aria-label") || (s.querySelector(".vh") || {}).textContent || I.placeholder, b = document.createElement("button");
+    b.type = "button"; b.className = "iconbtn iconbtn--outline sf__b"; b.innerHTML = SM.icon("search") + SM.icon("x"); b.lastElementChild.classList.add("sf__x");
+    function sync() { var on = box.classList.contains("is-find") || !!I.value; b.setAttribute("aria-expanded", String(on)); b.setAttribute("aria-label", on ? "Clear and close search" : name); b.disabled = I.disabled; }
+    b.addEventListener("click", function () {
+      if (box.classList.contains("is-find") || I.value) { if (I.value) { I.value = ""; I.dispatchEvent(new Event("input", { bubbles: true })); } box.classList.remove("is-find"); } else { box.classList.add("is-find"); I.focus(); }
+      sync();
+    });
+    I.addEventListener("input", function () { if (I.value) box.classList.add("is-find"); sync(); }); document.addEventListener("click", function () { setTimeout(sync, 0); }); window.addEventListener("hashchange", function () { setTimeout(sync, 0); });
+    box.classList.add("sf"); box.appendChild(b); sync();
+  });
+})();

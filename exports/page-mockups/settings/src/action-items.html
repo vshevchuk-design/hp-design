@@ -44,6 +44,7 @@ OPEN QUESTIONS:
 .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; } .nm b { font-weight: 600; overflow-wrap: anywhere; } .is-off td, .is-off b { color: var(--text-2); }
 td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu { min-width: 200px; } .menu a.mi { color: inherit; } .menu a.mi:hover { text-decoration: none; }
 .wrap-any { overflow-wrap: anywhere; }
+.goes > span:not(.vh) { display: block; } @media (min-width: 1024px) { .goes__l { display: none; } }
 .err[hidden] { display: none; } .sheet__foot { justify-content: flex-end; } .sheet__head > div { flex: 1; min-width: 0; } .sheet__head p { margin-top: 4px; }
 .sheet__body h3 { font-size: 14px; font-weight: 600; } .sheet__body .sect { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; border-top: 1px solid var(--border); }
 .field .opt-t { font-weight: 400; color: var(--text-2); } fieldset.field { margin: 0; padding: 0; border: 0; } fieldset.field legend { padding: 0; margin-bottom: 8px; font-weight: 600; } .field .crow + .crow { margin-top: 4px; }
@@ -58,6 +59,9 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
 @media (max-width: 1023px) {
   .mcards td.act { display: block; } .mcards td.wide[data-label] { display: block; text-align: left; } .mcards td.wide[data-label]::before { display: block; margin: 0 0 4px; }
   .mcards td.mc-none { display: none; }
+  .mcards tr td.is-goes.is-goes { flex: 0 0 100%; grid-column: 1 / -1; display: block; min-height: 0; margin: 4px 0 0; padding: 0; border: 0; text-align: left; } .mcards td.is-goes.is-goes::before { display: none; }
+  .mcards td.is-goes .goes > span:not(.vh) { display: inline; font-size: 14px !important; line-height: 20px !important; color: var(--text-2); } .mcards td.is-goes .t2::before { content: " · "; }
+  .mcards tr td.is-goes + td.wide.wide { flex: 0 0 100%; margin-top: 12px; padding: 0; border: 0; }
 }
 @media (min-width: 560px) and (max-width: 1023px) { .mcards td.wide[data-label] { flex: 2 1 280px; } }
 @media (max-width: 767px) {
@@ -105,7 +109,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
           <!-- rule: only for users who may create types (State "Can't edit" is without it) -->
           <button class="btn btn--sm" type="button" id="add-type" data-hide="read-only"><i data-ic="plus"></i>Add type</button></div>
         <!-- ui-next: Toolbar | search and status on one row -->
-        <!-- phone: the two stack, each full width -->
+        <!-- phone: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged -->
         <div class="scard__tools"><div class="toolbar">
           <!-- ui-next: SearchField | placeholder "Filter types" -->
           <!-- action: filters the rows as you type, by type name and by who items go to; the X clears it -->
@@ -122,7 +126,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
         <!-- action: Edit opens the Sheet with this type. Deactivate and Delete ask first (ConfirmDialog note). Reactivate works at once: toast variant="success" "<Type name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
         <!-- ui-next: EmptyState | no types at all: "There are no types yet. Add the kinds of action items staff create." (without the second sentence for a user who can't add). Search or status finds nothing: "No types match these filters" -->
         <!-- ui-next: TablePaginationControl | only when there are more than 25 rows: "Rows per page" 25, 50 or 100 on the left, "1–25 of 63" and the page buttons on the right -->
-        <!-- phone: below 1024px every row is a card. Tablet: the name, then Goes to and Outcomes side by side, label above value. Phone: the name, then Goes to as label and value on one line, Outcomes under its label, full width. The menu button stays top right -->
+        <!-- phone: below 1024px every row is a card, the same on tablet and phone: the name; under it who items go to on one line, without the "Goes to" label ("Academic Advising · Dana Whitfield"; it wraps when long); then the label "Outcomes" with the chips under it, full width. The menu button stays top right; screen readers still hear "Goes to" -->
         <div id="types-list"></div>
       </section>
 
@@ -136,7 +140,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
           <button class="btn btn--sm" type="button" id="add-outcome" data-hide="read-only"><i data-ic="plus"></i>Add outcome</button></div>
         <!-- ui-next: Toolbar | SearchField "Filter outcomes" (by name) and SegmentedTabs Active, Inactive, All; they work as in Types -->
         <!-- rule: the search field has no visible label on purpose -->
-        <!-- phone: the two stack, each full width -->
+        <!-- phone: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged -->
         <div class="scard__tools"><div class="toolbar"><div class="search"><i data-ic="search"></i><label class="vh" for="outs-q">Filter outcomes</label><input type="search" id="outs-q" data-q="outs" placeholder="Filter outcomes" autocomplete="off" /></div>
           <div class="seg seg--sm" id="outs-st" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" data-l="outs" aria-selected="true">Active</button><button class="tab" role="tab" type="button" data-tab="inactive" data-l="outs" aria-selected="false">Inactive</button><button class="tab" role="tab" type="button" data-tab="all" data-l="outs" aria-selected="false">All</button></div></div></div>
         <!-- ui-next: Table | columns Name and the actions column. Badge, menu, rules, pagination and messages as in Types, except: the first menu item is "Rename"; no outcomes at all: "There are no outcomes yet. Add the ways an action item can close."; nothing found: "No outcomes match these filters" -->
@@ -364,7 +368,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
   }; }
   List({ id: "types", rows: function () { return types.slice(); }, can: can, status: true, none: "No types match these filters", empty: function () { return can() ? "There are no types yet. Add the kinds of action items staff create." : "There are no types yet."; },
     match: function (r, q) { return (r.name + " " + goes(r).join(" ")).toLowerCase().indexOf(q) >= 0; }, menu: menu("Edit"), act: acts("types", 1, openType),
-    cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="nm" style="display:block"><span class="wrap-any" style="display:block">' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2" style="display:block">' + esc(g[1]) + "</span>" : "") + "</span>"; } }, { h: "Outcomes", cls: "wide", cell: function (r) { return '<ul class="chiplist">' + r.outs.map(function (o) { return '<li class="chip">' + esc(o) + "</li>"; }).join("") + "</ul>"; } }] });
+    cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="goes wrap-any"><span class="vh goes__l">Goes to: </span><span>' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2">' + esc(g[1]) + "</span>" : "") + "</span>"; }, cls: "is-goes" }, { h: "Outcomes", cls: "wide", cell: function (r) { return '<ul class="chiplist">' + r.outs.map(function (o) { return '<li class="chip">' + esc(o) + "</li>"; }).join("") + "</ul>"; } }] });
   List({ id: "outs", rows: function () { return outs.slice(); }, can: can, status: true, none: "No outcomes match these filters", empty: function () { return can() ? "There are no outcomes yet. Add the ways an action item can close." : "There are no outcomes yet."; },
     match: function (r, q) { return r.name.toLowerCase().indexOf(q) >= 0; }, menu: menu("Rename"), act: acts("outs", 0, openOut), cols: [{ h: "Name", cell: nm }] });
 
