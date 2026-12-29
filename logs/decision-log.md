@@ -2236,3 +2236,5 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: developers need to download each page as HTML and MD. HTML is packed in the browser into one file that opens on its own. MD is generated from the notes inside the prototype (`tools/lib/page-notes.mjs` → `docs/designs/notes/`), so it can't drift from it.
 - User: this page is ARM only. Other products left the list; they stay in the Designs menu.
 - On a phone a setting's name in a card takes the width it needs (up to 64%), so it doesn't wrap next to a short value.
+
+- User: the page is called "ARM Page Inventory" now (title, heading, menu). The address stays `designs/all-pages.html`, so old links work.

@@ -1,4 +1,4 @@
-// Designs → Start here → All pages (docs/designs/all-pages.html).
+// Designs → Start here → ARM Page Inventory (docs/designs/all-pages.html).
 // Every page in one list, grouped the way people meet them (Admin, Advisor, Student), each with a link to its prototype.
 // Data: tools/lib/page-list-data.mjs. Pages that are drawn but missing there are listed automatically at the end of
 // their role. ARM only: designs of other products are in the Designs menu (user, 2026-12-29).
@@ -231,7 +231,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>hp-design — All pages</title>
+<title>hp-design — ARM Page Inventory</title>
 <link rel="stylesheet" href="../../assets/fonts/plus-jakarta-sans/plus-jakarta-sans.css" />
 <style>
 ${DOCS_CHROME_CSS}
@@ -246,7 +246,7 @@ ${css}
     ${renderNav("all-pages", { basePath: "../" })}
   </nav>
   <main>
-    <h1>All pages</h1>
+    <h1>ARM Page Inventory</h1>
     <p class="sub">Every ARM page, grouped by who uses it and by the menu entry that leads to it today. Next to today's name is the name in the new design. HTML is the prototype as one file, MD is its notes for developers; pages drawn in the same prototype share the files. The ticks stay in this browser.</p>
     <div class="bar">
       <div class="tabs tabs--segmented" role="group" aria-label="Who uses the page">${[["all", "All"], ["Admin", "Admin"], ["Advisor", "Advisor"], ["Student", "Student"]].map(([k, l], i) => `<button class="tab tab--base${i ? "" : " tab--active"}" type="button" data-role="${k}" aria-pressed="${!i}">${l}</button>`).join("")}</div>

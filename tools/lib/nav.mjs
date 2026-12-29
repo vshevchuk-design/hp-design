@@ -97,7 +97,7 @@ export const NAV_ITEMS = {
 export const DESIGN_PRODUCTS = {
   index: {
     label: "Start here",
-    items: { "all-pages": { label: "All pages", href: "designs/all-pages.html" } },
+    items: { "all-pages": { label: "ARM Page Inventory", href: "designs/all-pages.html" } },
   },
   assistant: {
     label: "Assistant (concept)",

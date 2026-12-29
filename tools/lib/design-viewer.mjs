@@ -381,5 +381,5 @@ ${viewerJs}
 `;
 }
 
-// For pages in the Designs pane that are not a viewer (All pages): the same chrome, token helpers and Tabs styles.
+// For pages in the Designs pane that are not a viewer (ARM Page Inventory): the same chrome, token helpers and Tabs styles.
 export { viewerCss, load, resolve, resolveToken, px, cv, typoCss, iconOf, esc };

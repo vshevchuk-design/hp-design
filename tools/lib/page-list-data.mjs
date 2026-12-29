@@ -1,4 +1,4 @@
-// Data of Designs → All pages (docs/designs/all-pages.html).
+// Data of Designs → ARM Page Inventory (docs/designs/all-pages.html).
 // Sections and page names follow the ARM Page Inventory: the menu entry that leads to a page.
 // Row: [page name today, kind, target, note (optional)]. The name in our design is in NAMES at the end of this file.
 //   kind    p = Page, t = Tab, f = Form, r = Record

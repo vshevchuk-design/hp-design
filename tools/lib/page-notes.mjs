@@ -1,5 +1,5 @@
 // Turns the notes a prototype carries in its HTML comments into a Markdown file for developers
-// (docs/designs/notes/<page>.md, linked from Designs → All pages). Nothing is written by hand here:
+// (docs/designs/notes/<page>.md, linked from Designs → ARM Page Inventory). Nothing is written by hand here:
 // change the note in the prototype and rebuild.
 const LIVE = "https://hp-design-brown.vercel.app/designs/";
 const text = (h) => h.replace(/<script[\s\S]*?<\/script>|<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]*>/g, "\n").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/&[a-z]+;|&#\d+;/g, " ");
