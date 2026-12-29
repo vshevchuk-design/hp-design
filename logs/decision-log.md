@@ -2214,3 +2214,9 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 ## 2026-12-28 (cont.) — Institutions: a switch in the row
 
 - User: the "Switch on" and "Switch off" buttons in the Institutions list look too much alike. They differed by one last word, and the On / Off badge beside them said the same thing again. Now each row has one Switch in place of the badge and the button; it is disabled where the institution is outside the user's security. Turning it off still asks first. The same on the ARM admin Institutions page.
+
+## 2026-12-29 — Settings: Help, search and menu groups
+
+- User: the Help button did nothing. Help is now built on all 28 Settings pages with the live pages' content: about this page, step-by-step guides, terms, search tips. From 1360px it is a full-height column beside the page and stays open from page to page; below that a slide-over, full width on a phone. "Show" in a step scrolls to the setting and outlines it.
+- User: search too. The search window (Command) opens with the button, ⌘K or "/". It finds settings with their current value, lists, guides and terms, understands "quotes", in:, is:, type:, shows what it understood as chips, and opens the page at the setting. The index is built from the mockups themselves. Left out from the live window: the "notes advising center" example and dept:, because that example finds nothing on the live page. The window stays at the top, so it doesn't move while results change.
+- User: the menu groups close on the live page. Now here as well: a closed group shows its number of pages, stays closed on the next page, and opens when its page is opened.

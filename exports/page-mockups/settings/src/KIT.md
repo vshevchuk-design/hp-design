@@ -41,3 +41,7 @@ Base URL: `https://hpdvo.ps.highpoint.io/psc/ps/EMPLOYEE/SA/s/WEBLIB_H_SERVER.IS
 
 ## Report back (short, in English)
 Per page: what it is and who it's for (1–2 sentences); cards; API paths; states made; open questions that need the user's decision (only the real ones); live-page problems you noticed; anything you couldn't see and why; whether you pressed anything that might have changed data. Say plainly what you did not check.
+
+## Shell: menu groups, Help, search
+
+Every Settings page gets them from `shell.css` and `shell.js`; `tools/build-advisor-settings.mjs` writes the markup. Guides, terms and search examples live in `help.json` (a step is a text, or `["text", "cardId|Label"]` for a "Show" link). The search index is read from the pages at build time: card titles, setting rows and fields of any `<section class="card" id="…">`. Give a new card an `id` and it is found; rename a setting and its "Show" link in `help.json` needs the same name.
