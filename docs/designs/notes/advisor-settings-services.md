@@ -204,7 +204,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SearchField, SelectField filters, SegmentedTabs Active / Inactive / All
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
-- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 - **phone**: right of the search button, an IconButton "Filters" (variant="outline", filter icon). Department and Type go into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0
 
 ### Name
@@ -238,7 +238,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SearchField, SelectField filters, SegmentedTabs Active / Inactive / All
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
-- **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
+- **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Name
 
@@ -269,7 +269,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SearchField, SelectField filters, SegmentedTabs Active / Inactive / All
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
-- **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
+- **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Name
 
@@ -611,7 +611,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SearchField "Student ID or name"; Button "Meeting dates" that opens a Popover with two DateFields, From and To; SelectField "Advisor"; SegmentedTabs All / Submitted / Drafts
 - **action**: each one filters both the responses and the summary; nothing is saved
 - **rule**: no visible labels on the search field and the "Advisor" filter, on purpose. All / Submitted / Drafts is there only on Responses
-- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 - **phone**: right of the search button, an IconButton "Filters" (variant="outline", filter icon). The rest goes into a Sheet (from the bottom of the screen) with title "Filters", each under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0
 
 ### Download CSV
@@ -646,7 +646,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SearchField "Student ID or name"; Button "Meeting dates" that opens a Popover with two DateFields, From and To; SelectField "Completed by"
 - **action**: each one filters both the responses and the summary; nothing is saved
 - **rule**: no visible labels on the search field and the "Completed by" filter, on purpose
-- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField on its own row under them and puts the cursor in it; the icon turns into an X, which clears the search and closes the field. The field stays open while it has text. 768px and up unchanged
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 - **phone**: right of the search button, an IconButton "Filters" (variant="outline", filter icon). The rest goes into a Sheet (from the bottom of the screen) with title "Filters", each under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0
 
 ### Download CSV
