@@ -67,9 +67,9 @@ search and filter each list; add, edit, deactivate and reactivate an item; read 
 
 ## Items
 
-- Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, status, row menu.
-- Outcome code: code, name, how many services use it, status, row menu.
-- Cancellation or removal reason: the reason text, status, row menu.
+- Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, row menu.
+- Outcome code: code, name, how many services use it, row menu.
+- Cancellation or removal reason: the reason text, row menu.
 - An inactive item has a red Badge "Inactive" right after its name; active items have no badge and there is no Status column.
 
 ## Open questions
@@ -164,7 +164,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **data**: one row per code; "Used by" is the number of services that offer it, "1 service" / "13 services"; "—" when none do
 - **ui-next**: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the name. Active item: Edit, Deactivate (red). Inactive item: Edit, Reactivate
 - **action**: Edit opens the item's Sheet filled in; Deactivate opens the ConfirmDialog; Reactivate saves at once: toast variant="success" "[Name] is active again"
-- **phone**: below 1024px each row is a card: name and menu on top; tablet: the other facts in columns, label above value; phone: label left, value right
+- **phone**: below 1024px each row is a card: name and menu on top; tablet: the other facts in columns, label above value; phone: one fact per line, the values in one column right after the labels, not at the right edge
 - **state**: "Loading": SkeletonLine rows in the list only; the title, help and add button are already there
 - **state**: "Error loading": ErrorState in place of this list; the other lists still work. Title "Couldn't load reason codes" (the list's own name), message "Nothing has changed. Check your connection and try again.", onRetry: fetches this list again
 - **state**: "Empty": EmptyState "No reason codes yet"; "No search results" and an empty filter: EmptyState "No reason codes match" (the list's own name)
@@ -263,9 +263,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: Deactivate saves at once: the row leaves the Active list, toast variant="success" "[Name] deactivated". Failed: the window stays open, toast variant="destructive" "Couldn't deactivate [name]. Try again."
 - **phone**: the two buttons share the full width
 
-### Discard changes?
+### Discard your changes?
 
-- **ui-next**: ConfirmDialog | title "Discard changes?", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger")
+- **ui-next**: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger")
 - **state**: Cancel, the X, Escape or a click outside a side panel in which something was changed. With no changes the panel just closes
 - **action**: "Discard changes" closes the panel, nothing is saved; "Keep editing" goes back to it
 - **phone**: the two buttons share the full width

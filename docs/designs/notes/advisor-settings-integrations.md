@@ -334,7 +334,18 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Test the connection
 
-- **rule**: the button is disabled while Microsoft Teams isn't connected
+- **ui-next**: TextInput | label "Test organizer EMPLID", optional, hint "Leave empty to use your own mailbox." An EMPLID that doesn't exist: OPEN QUESTIONS 4
+- **ui-next**: Button | variant="primary", "Run connection test"; reads "Testing…" and is disabled while the test runs. Under the row then: InlineAlert tone="status" "Creating a test meeting. This can take a moment."
+- **action**: runs the test for the organizer entered. Passed: "Not verified" in step 1 becomes "Verified" and step 4 shows every permission as "Allowed". Found missing permissions: step 4 lists them. The test itself couldn't run: toast variant="destructive" "Couldn't run the test. Try again."
+- **rule**: the button is disabled while Microsoft Teams isn't connected or while step 1 has unsaved changes
+- **phone**: the button takes the full width, under the field
+
+### Permissions
+
+- **ui-next**: DefinitionList | one row per permission: what it allows, the scope to grant (the scopes of step 2), StatusBadge "Allowed" (green) or "Missing" (red)
+- **data**: read from Microsoft Teams by the test in step 3; the details are kept only until the page is left, only the result is saved
+- **state**: after a test, drawn as in the Google Meet States "Test passed" and "Test found problems"; with something missing, a line under the rows: "Grant the missing scopes as described in step 2, then run the test again." Before a test: the line of text shown here. While it runs: "Waiting for the test to finish." If the provider returns no permissions: "Microsoft Teams did not return its permissions. Fix step 3 first, then run the test again."
+- **phone**: the Badge goes under the text
 
 ### Zoom isn't connected, so ARM can't create Zoom meetings. It is optional.
 
@@ -358,7 +369,18 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Test the connection
 
-- **rule**: the button is disabled while Zoom isn't connected
+- **ui-next**: TextInput | label "Test organizer EMPLID", optional, hint "Leave empty to use your own mailbox." An EMPLID that doesn't exist: OPEN QUESTIONS 4
+- **ui-next**: Button | variant="primary", "Run connection test"; reads "Testing…" and is disabled while the test runs. Under the row then: InlineAlert tone="status" "Creating a test meeting. This can take a moment."
+- **action**: runs the test for the organizer entered. Passed: "Not verified" in step 1 becomes "Verified" and step 4 shows every permission as "Allowed". Found missing permissions: step 4 lists them. The test itself couldn't run: toast variant="destructive" "Couldn't run the test. Try again."
+- **rule**: the button is disabled while Zoom isn't connected or while step 1 has unsaved changes
+- **phone**: the button takes the full width, under the field
+
+### Permissions
+
+- **ui-next**: DefinitionList | one row per permission: what it allows, the scope to grant (the scopes of step 2), StatusBadge "Allowed" (green) or "Missing" (red)
+- **data**: read from Zoom by the test in step 3; the details are kept only until the page is left, only the result is saved
+- **state**: after a test, drawn as in the Google Meet States "Test passed" and "Test found problems"; with something missing, a line under the rows: "Grant the missing scopes as described in step 2, then run the test again." Before a test: the line of text shown here. While it runs: "Waiting for the test to finish." If the provider returns no permissions: "Zoom did not return its permissions. Fix step 3 first, then run the test again."
+- **phone**: the Badge goes under the text
 
 ### Connection status
 
@@ -475,7 +497,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Discard your changes?
 
-- **ui-next**: ConfirmDialog | title "Discard your changes?", danger confirm "Discard changes", cancel "Keep editing"
+- **ui-next**: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", danger confirm "Discard changes", cancel "Keep editing"
 - **state**: closing any side panel on this page (Cancel, X, Escape or a click outside) after something in it was changed; a panel with no changes closes at once
 - **action**: "Discard changes" closes the panel and saves nothing. "Keep editing" goes back to the panel as it was
 

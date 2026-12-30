@@ -487,6 +487,10 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 /* "Inactive" after a row's name: 8px away, on the name's own line, the name itself doesn't move */
 td > .badge.b-danger { margin-left: 4px; vertical-align: top; }
 tr[data-off] td:not(:last-child) { color: var(--text-2); }
+/* the search inside an open list: 16px as in the DS Select, so Safari on iPhone doesn't zoom the page */
+.listbox.listbox input:is([type="text"], [type="search"], :not([type])) { font-size: 16px; }
+/* phone: a long badge inside a card's fact wraps instead of pushing the page wider */
+@media (max-width: 559px) { .mcards td[data-label] .badge { height: auto; min-height: 20px; max-width: 100%; white-space: normal; } }
 
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .rowact { width: 32px; height: 32px; background: var(--surface); } .rowmenu { display: inline-flex; vertical-align: middle; } .rowmenu .menu { min-width: 180px; text-align: left; } td.right .rowmenu { text-align: left; }
@@ -770,13 +774,19 @@ New-CsApplicationAccessPolicy -Identity ARM-Scheduling-Policy -AppIds "&lt;clien
 Grant-CsApplicationAccessPolicy -PolicyName ARM-Scheduling-Policy -Global</pre></div>
             <ul class="nlist t2"><li>For named advisors only, replace the last line with one line per advisor, ending in <span class="mono c1">-Identity advisor@psu.example</span> instead of <span class="mono">-Global</span>.</li><li>People who already have another policy keep it. Add ARM to that policy: <span class="mono c1">Set-CsApplicationAccessPolicy -Identity &lt;their-policy&gt; -AppIds @{Add="&lt;client-id&gt;"}</span></li><li>Microsoft can take 30 minutes or more to apply the change; then run step 3.</li><li>Students are recognized in attendance by the email address they were invited with, set in <a href="advisor-settings-email-and-texting.html">Email and Texting</a>. Advisors identify anyone else themselves.</li></ul></div>
 
-          <!-- the same as step 3 of Google Meet -->
-          <!-- rule: the button is disabled while Microsoft Teams isn't connected -->
+          <!-- ui-next: TextInput | label "Test organizer EMPLID", optional, hint "Leave empty to use your own mailbox." An EMPLID that doesn't exist: OPEN QUESTIONS 4 -->
+          <!-- ui-next: Button | variant="primary", "Run connection test"; reads "Testing…" and is disabled while the test runs. Under the row then: InlineAlert tone="status" "Creating a test meeting. This can take a moment." -->
+          <!-- action: runs the test for the organizer entered. Passed: "Not verified" in step 1 becomes "Verified" and step 4 shows every permission as "Allowed". Found missing permissions: step 4 lists them. The test itself couldn't run: toast variant="destructive" "Couldn't run the test. Try again." -->
+          <!-- rule: the button is disabled while Microsoft Teams isn't connected or while step 1 has unsaved changes -->
+          <!-- phone: the button takes the full width, under the field -->
           <div class="step"><h3><span class="step__n">3</span>Test the connection</h3>
             <p>Creates a meeting in a test mailbox and deletes it right away.</p>
             <div class="testrow"><div class="field"><label for="t-emplid">Test organizer EMPLID <span class="muted opt-t">(optional)</span></label><div class="tf"><input id="t-emplid" type="text" inputmode="numeric" /></div><p class="hint">Leave empty to use your own mailbox.</p></div>
               <button class="btn btn--primary" type="button" id="t-run" data-toast="Works like the test on the Google Meet tab" disabled>Run connection test</button></div></div>
-          <!-- the same as step 4 of Google Meet, with Microsoft Teams's own permissions. If the provider returns none: "Microsoft Teams did not return its permissions. Fix step 3 first, then run the test again." -->
+          <!-- ui-next: DefinitionList | one row per permission: what it allows, the scope to grant (the scopes of step 2), StatusBadge "Allowed" (green) or "Missing" (red) -->
+          <!-- data: read from Microsoft Teams by the test in step 3; the details are kept only until the page is left, only the result is saved -->
+          <!-- state: after a test, drawn as in the Google Meet States "Test passed" and "Test found problems"; with something missing, a line under the rows: "Grant the missing scopes as described in step 2, then run the test again." Before a test: the line of text shown here. While it runs: "Waiting for the test to finish." If the provider returns no permissions: "Microsoft Teams did not return its permissions. Fix step 3 first, then run the test again." -->
+          <!-- phone: the Badge goes under the text -->
           <div class="step"><h3><span class="step__n">4</span>Permissions</h3>
             <p class="muted2" data-hide="student-sync student-removing forget">Connect Microsoft Teams, then run the test in step 3.</p><p class="muted2" data-show="student-sync student-removing forget">Run the test in step 3 to see which permissions are granted.</p></div>
         </div>
@@ -801,13 +811,19 @@ Grant-CsApplicationAccessPolicy -PolicyName ARM-Scheduling-Policy -Global</pre><
             <ul class="scopes"><li><div><span class="mono wrap">meeting:write:admin</span><span class="t2">Creates Zoom links</span></div><span class="badge b-neutral">Required</span></li></ul>
             <p class="t2">Advisors must be users of this Zoom account; single sign-on usually adds them. Without a Zoom user the appointment is still booked, but no link is created. Give the location a fixed meeting link for those advisors.</p></div>
 
-          <!-- the same as step 3 of Google Meet -->
-          <!-- rule: the button is disabled while Zoom isn't connected -->
+          <!-- ui-next: TextInput | label "Test organizer EMPLID", optional, hint "Leave empty to use your own mailbox." An EMPLID that doesn't exist: OPEN QUESTIONS 4 -->
+          <!-- ui-next: Button | variant="primary", "Run connection test"; reads "Testing…" and is disabled while the test runs. Under the row then: InlineAlert tone="status" "Creating a test meeting. This can take a moment." -->
+          <!-- action: runs the test for the organizer entered. Passed: "Not verified" in step 1 becomes "Verified" and step 4 shows every permission as "Allowed". Found missing permissions: step 4 lists them. The test itself couldn't run: toast variant="destructive" "Couldn't run the test. Try again." -->
+          <!-- rule: the button is disabled while Zoom isn't connected or while step 1 has unsaved changes -->
+          <!-- phone: the button takes the full width, under the field -->
           <div class="step"><h3><span class="step__n">3</span>Test the connection</h3>
             <p>Creates a meeting in a test mailbox and deletes it right away.</p>
             <div class="testrow"><div class="field"><label for="z-emplid">Test organizer EMPLID <span class="muted opt-t">(optional)</span></label><div class="tf"><input id="z-emplid" type="text" inputmode="numeric" /></div><p class="hint">Leave empty to use your own mailbox.</p></div>
               <button class="btn btn--primary" type="button" id="z-run" data-toast="Works like the test on the Google Meet tab" disabled>Run connection test</button></div></div>
-          <!-- the same as step 4 of Google Meet, with Zoom's own permissions. If the provider returns none: "Zoom did not return its permissions. Fix step 3 first, then run the test again." -->
+          <!-- ui-next: DefinitionList | one row per permission: what it allows, the scope to grant (the scopes of step 2), StatusBadge "Allowed" (green) or "Missing" (red) -->
+          <!-- data: read from Zoom by the test in step 3; the details are kept only until the page is left, only the result is saved -->
+          <!-- state: after a test, drawn as in the Google Meet States "Test passed" and "Test found problems"; with something missing, a line under the rows: "Grant the missing scopes as described in step 2, then run the test again." Before a test: the line of text shown here. While it runs: "Waiting for the test to finish." If the provider returns no permissions: "Zoom did not return its permissions. Fix step 3 first, then run the test again." -->
+          <!-- phone: the Badge goes under the text -->
           <div class="step"><h3><span class="step__n">4</span>Permissions</h3>
             <p class="muted2" data-zoff>Connect Zoom, then run the test in step 3.</p><p class="muted2" hidden data-zon>Run the test in step 3 to see which permissions are granted.</p></div>
         </div>
@@ -908,7 +924,7 @@ Grant-CsApplicationAccessPolicy -PolicyName ARM-Scheduling-Policy -Global</pre><
     <!-- phone: 16px from the screen edges -->
     <div class="dlg" id="stu-forget" role="alertdialog" aria-modal="true" aria-labelledby="stu-forget-t" aria-describedby="stu-forget-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="stu-forget-t">Forget the remaining events?</h2><p id="stu-forget-d">Use this only when they can't be removed, for example because the Microsoft app registration was deleted. The events stay in students' calendars, and ARM can never remove them later.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Remaining events forgotten">Forget events</button></div></div></div>
 
-    <!-- ui-next: ConfirmDialog | title "Discard your changes?", danger confirm "Discard changes", cancel "Keep editing" -->
+    <!-- ui-next: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", danger confirm "Discard changes", cancel "Keep editing" -->
     <!-- state: closing any side panel on this page (Cancel, X, Escape or a click outside) after something in it was changed; a panel with no changes closes at once -->
     <!-- action: "Discard changes" closes the panel and saves nothing. "Keep editing" goes back to the panel as it was -->
     <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="discard-t" aria-describedby="discard-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="discard-t">Discard your changes?</h2><p id="discard-d">You have changes that aren't saved. If you close this form, they will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" data-yes="" data-act="discard">Discard changes</button></div></div></div>
@@ -1035,7 +1051,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   function check(root) { var bad = null; $$("[data-req]", root).forEach(function (f) { if (f.closest("[hidden]") && f.closest("[hidden]") !== root) return; var i = $("input:not(.lbsearch input), textarea", f), s = $(".select", f), empty = s ? $("span", s).classList.contains("ph") : !i.value.trim(); var x = $(".err", f); if (x) x.hidden = !empty; (s || i.closest(".tf")).classList.toggle("is-invalid", empty); if (empty && !bad) bad = s || i; }); if (bad) { bad.scrollIntoView({ block: "center" }); bad.focus({ preventScroll: true }); } return !bad; }
   function setSel(id, v) { var b = document.getElementById(id), sp = $("span", b); sp.textContent = v || sp.dataset.ph; sp.classList.toggle("ph", !v); $$("[role=option]", document.getElementById(id + "-lb")).forEach(function (o) { o.setAttribute("aria-selected", String(o.dataset.label === v)); }); }
   function openSheet(id) { var s = document.getElementById(id); $$(".err", s).forEach(function (x) { x.hidden = true; }); $$(".is-invalid", s).forEach(function (x) { x.classList.remove("is-invalid"); }); SM.open(id); $(".sheet__body", s).scrollTop = 0; s._dirty = false; }
-  document.addEventListener("input", function (ev) { var q = ev.target.closest(".lbsearch"); if (q) { var lb = q.closest(".listbox"), v = ev.target.value.toLowerCase(), n = 0, x = $(".lbnone", lb); $$("[role=option]", lb).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(v) < 0; if (!o.hidden) n++; }); if (!x) { x = document.createElement("div"); x.className = "lbnone"; x.textContent = "No matches"; lb.appendChild(x); } x.hidden = n > 0; return; } dirty(ev.target); clearErr(ev.target); });
+  document.addEventListener("input", function (ev) { var q = ev.target.closest(".lbsearch"); if (q) { var lb = q.closest(".listbox"), v = ev.target.value.toLowerCase(), n = 0, x = $(".lbnone", lb); $$("[role=option]", lb).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(v) < 0; if (!o.hidden) n++; }); if (!x) { x = document.createElement("div"); x.className = "lbnone"; x.textContent = "No results"; lb.appendChild(x); } x.hidden = n > 0; return; } dirty(ev.target); clearErr(ev.target); });
   document.addEventListener("pick", function (ev) { dirty(ev.target); clearErr(ev.target); });
   document.addEventListener("keydown", function (ev) { if (ev.key !== "Escape" || !$("#discard")) return; var s = $$(".sheet").filter(function (x) { return !x.hidden; })[0]; if (s && s._dirty && $("#discard").hidden && !$$(".sheet .listbox").some(function (l) { return !l.hidden; })) { ev.stopImmediatePropagation(); $("#discard").hidden = false; } }, true);
   document.addEventListener("click", function (ev) {

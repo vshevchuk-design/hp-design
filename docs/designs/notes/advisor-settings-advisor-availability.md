@@ -353,9 +353,9 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Discard your changes?
 
-- **ui-next**: ConfirmDialog | title "Discard your changes?", buttons "Keep editing" and "Discard" (variant="danger")
+- **ui-next**: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", buttons "Keep editing" and "Discard changes" (variant="danger")
 - **state**: closing the availability Sheet with changes (State "Unsaved")
-- **action**: "Discard" closes the Sheet and saves nothing
+- **action**: "Discard changes" closes the Sheet and saves nothing
 
 ### Page guide
 

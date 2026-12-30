@@ -13,6 +13,9 @@ Prototype: https://hp-design-brown.vercel.app/designs/advisor-settings-student-t
 - [Default](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=default)
 - [Add tab](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=add)
 - [Edit tab](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=edit)
+- [Query list loading](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=list-loading)
+- [Query list, no results](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=list-none)
+- [Query list failed](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=list-error)
 - [Form errors](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=form-errors)
 - [Discard changes](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=discard)
 - [Delete tab](https://hp-design-brown.vercel.app/designs/advisor-settings-student-tabs.html#state=delete)
@@ -66,7 +69,7 @@ search the tabs; add, edit or delete a tab; add or remove queries inside a tab; 
 ## Open questions
 
 1. Which roles can change these tabs, and does anyone see them read-only?
-2. Which call fills the Query and Permission list choices, and whether it searches on the server (the live list is long). Loading and failure inside those lists are not designed here.
+2. Which call fills the Query and Permission list choices, and whether it searches on the server (the live list is long).
 3. If no query is marked "Shown first", does the first in the list open, or is one required? Whether marking a second one clears the first was not tried on the live page.
 4. The longest tab name, whether two tabs may share a name, and whether the same query may be in a tab twice.
 5. Whether the search looks at query names as well as tab names.
@@ -191,12 +194,14 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: SelectField | label "Query", required, placeholder "Search public queries", a search box at the top of its list; each option is the query's name and description
 - **data**: public PeopleSoft queries
+- **state**: the last row of the open list says what is going on, as in the DS Select. While options load (State "Query list loading"): a small spinner and "Loading…". Nothing fits the search (State "Query list, no results"): "No results". It failed (State "Query list failed"): "Couldn't load" and a "Retry" link, which loads the options again. The search box stays on top and keeps what was typed
 - **rule**: required; error "Choose a query."
 
 ### Permission list
 
 - **ui-next**: SelectField | label "Permission list", required, placeholder "Search permission lists", a search box at the top of its list
 - **data**: PeopleSoft permission lists, name and description
+- **state**: loading, no results and a failed load work as in the Query list
 - **rule**: required; error "Choose a permission list."
 
 ### Shown first when the tab opens
@@ -230,7 +235,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Discard your changes?
 
-- **ui-next**: ConfirmDialog | title "Discard your changes?", danger confirm "Discard changes", cancel "Keep editing"
+- **ui-next**: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", danger confirm "Discard changes", cancel "Keep editing"
 - **state**: closing any side panel on this page (Cancel, X, Escape or a click outside) after something in it was changed; a panel with no changes closes at once
 - **action**: "Discard changes" closes the panel and saves nothing. "Keep editing" goes back to the panel as it was
 

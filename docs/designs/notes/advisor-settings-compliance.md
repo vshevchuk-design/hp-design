@@ -320,7 +320,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: "Cancel" puts back the last saved values
 - **rule**: leaving the page with unsaved changes in any card asks first: ConfirmDialog "Leave without saving?", "Keep editing" and "Leave"
 - **phone**: the buttons share the row's full width
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### About Vision-Aligned Reporting
 
@@ -380,7 +380,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Add activity code
 
@@ -546,7 +546,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Discard your changes?
 
-- **ui-next**: ConfirmDialog | title "Discard your changes?", danger confirm "Discard changes", cancel "Keep editing"
+- **ui-next**: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", danger confirm "Discard changes", cancel "Keep editing"
 - **state**: closing any side panel on this page (Cancel, X, Escape or a click outside) after something in it was changed; a panel with no changes closes at once
 - **action**: "Discard changes" closes the panel and saves nothing. "Keep editing" goes back to the panel as it was
 

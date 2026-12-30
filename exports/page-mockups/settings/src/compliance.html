@@ -265,7 +265,7 @@ OPEN QUESTIONS:
         <!-- card save row, as on every settings page: amber "Unsaved changes" Badge, Cancel, Save -->
         <div class="scard__foot" data-savefoot hidden><span class="t2" data-hide="profile-saved">Not set up yet.</span><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="MIS-SS saved">Save MIS-SS</button></div>
       </section>
-      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <!-- ui-next: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
       <p class="undernote"><span data-savehint>Changes save when you press Save.</span></p>
 
       <!-- ui-next: Card | with an Accordion inside; the first part starts open, the others closed -->
@@ -341,7 +341,7 @@ OPEN QUESTIONS:
         <!-- card save row, as on every settings page: amber "Unsaved changes" Badge, Cancel, Save -->
         <div class="scard__foot" data-savefoot hidden><span class="badge b-amber">Unsaved changes</span><button class="btn" type="button" data-cancel>Cancel</button><button class="btn btn--primary" type="button" data-dosave="VAR saved">Save VAR</button></div>
       </section>
-      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <!-- ui-next: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
       <p class="undernote"><span data-savehint>Changes save when you press Save.</span></p>
     </div>
 
@@ -467,7 +467,7 @@ OPEN QUESTIONS:
     <!-- phone: 16px from the screen edges -->
     <div class="dlg" id="delmap" role="alertdialog" aria-modal="true" aria-labelledby="delmap-t" aria-describedby="delmap-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="delmap-t">Delete the mapping?</h2><p id="delmap-d"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" data-yes="Mapping deleted">Delete mapping</button></div></div></div>
 
-    <!-- ui-next: ConfirmDialog | title "Discard your changes?", danger confirm "Discard changes", cancel "Keep editing" -->
+    <!-- ui-next: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", danger confirm "Discard changes", cancel "Keep editing" -->
     <!-- state: closing any side panel on this page (Cancel, X, Escape or a click outside) after something in it was changed; a panel with no changes closes at once -->
     <!-- action: "Discard changes" closes the panel and saves nothing. "Keep editing" goes back to the panel as it was -->
     <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="discard-t" aria-describedby="discard-d" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="discard-t">Discard your changes?</h2><p id="discard-d">You have changes that aren't saved. If you close this form, they will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" data-yes="" data-act="discard">Discard changes</button></div></div></div>
@@ -482,7 +482,7 @@ OPEN QUESTIONS:
   function check(root) { var bad = null; $$("[data-req]", root).forEach(function (f) { if (f.closest("[hidden]") && f.closest("[hidden]") !== root) return; var i = $("input:not(.lbsearch input), textarea", f), s = $(".select", f), empty = s ? $("span", s).classList.contains("ph") : !i.value.trim(); var x = $(".err", f); if (x) x.hidden = !empty; (s || i.closest(".tf")).classList.toggle("is-invalid", empty); if (empty && !bad) bad = s || i; }); if (bad) { bad.scrollIntoView({ block: "center" }); bad.focus({ preventScroll: true }); } return !bad; }
   function setSel(id, v) { var b = document.getElementById(id), sp = $("span", b); sp.textContent = v || sp.dataset.ph; sp.classList.toggle("ph", !v); $$("[role=option]", document.getElementById(id + "-lb")).forEach(function (o) { o.setAttribute("aria-selected", String(o.dataset.label === v)); }); }
   function openSheet(id) { var s = document.getElementById(id); $$(".err", s).forEach(function (x) { x.hidden = true; }); $$(".is-invalid", s).forEach(function (x) { x.classList.remove("is-invalid"); }); SM.open(id); $(".sheet__body", s).scrollTop = 0; s._dirty = false; }
-  document.addEventListener("input", function (ev) { var q = ev.target.closest(".lbsearch"); if (q) { var lb = q.closest(".listbox"), v = ev.target.value.toLowerCase(), n = 0, x = $(".lbnone", lb); $$("[role=option]", lb).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(v) < 0; if (!o.hidden) n++; }); if (!x) { x = document.createElement("div"); x.className = "lbnone"; x.textContent = "No matches"; lb.appendChild(x); } x.hidden = n > 0; return; } dirty(ev.target); clearErr(ev.target); });
+  document.addEventListener("input", function (ev) { var q = ev.target.closest(".lbsearch"); if (q) { var lb = q.closest(".listbox"), v = ev.target.value.toLowerCase(), n = 0, x = $(".lbnone", lb); $$("[role=option]", lb).forEach(function (o) { o.hidden = o.textContent.toLowerCase().indexOf(v) < 0; if (!o.hidden) n++; }); if (!x) { x = document.createElement("div"); x.className = "lbnone"; x.textContent = "No results"; lb.appendChild(x); } x.hidden = n > 0; return; } dirty(ev.target); clearErr(ev.target); });
   document.addEventListener("pick", function (ev) { dirty(ev.target); clearErr(ev.target); });
   document.addEventListener("keydown", function (ev) { if (ev.key !== "Escape" || !$("#discard")) return; var s = $$(".sheet").filter(function (x) { return !x.hidden; })[0]; if (s && s._dirty && $("#discard").hidden && !$$(".sheet .listbox").some(function (l) { return !l.hidden; })) { ev.stopImmediatePropagation(); $("#discard").hidden = false; } }, true);
   document.addEventListener("click", function (ev) {

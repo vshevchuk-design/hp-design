@@ -200,7 +200,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Usually set once at go-live.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border
 
 ### Email replies and quiet hours
 
@@ -237,7 +237,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Phone numbers
 
@@ -262,7 +262,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Usually set once at go-live.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border
 
 ### Texting
 
@@ -315,7 +315,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Usually set once at go-live.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border
 
 ### Appointment texts
 
@@ -338,7 +338,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Contact details shown
 
@@ -363,7 +363,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Usually set once at go-live.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border
 
 ### Send a test email
 

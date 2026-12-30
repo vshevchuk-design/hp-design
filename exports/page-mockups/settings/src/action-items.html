@@ -1,5 +1,5 @@
 @@meta
-{ "states": [["default","Default"],["menu","Row menu"],["inactive","Inactive"],["no-results","No results"],["many","Many rows"],["add-type","Add type"],["add-type-errors","Add type, errors"],["edit-type","Edit type"],["edit-type-student","Edit type, students see it"],["deactivate","Deactivate"],["delete","Delete"],["add-outcome","Add outcome"],["rename-outcome","Rename outcome"],["unsaved","Routing unsaved"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"],["conflict","Changed by someone else"],["read-only","Can't edit"]] }
+{ "states": [["default","Default"],["menu","Row menu"],["inactive","Inactive"],["no-results","No results"],["many","Many rows"],["add-type","Add type"],["add-type-errors","Add type, errors"],["edit-type","Edit type"],["edit-type-student","Edit type, students see it"],["deactivate","Deactivate"],["delete","Delete"],["add-outcome","Add outcome"],["rename-outcome","Rename outcome"],["discard","Discard changes"],["unsaved","Routing unsaved"],["loading","Loading"],["empty","Empty"],["error-loading","Error loading"],["error-saving","Error saving"],["conflict","Changed by someone else"],["read-only","Can't edit"]] }
 
 @@note
 <!--
@@ -20,14 +20,14 @@ ACTIONS (paths from the live page's code; none was called while studying it):
   - Routing: turn the advisor picker on or off, then save or cancel the card.
   - Nothing saves by itself.
 ITEMS:
-  - Type row: name (Badge "Deactivated" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved, each one a Chip that only shows the name (no remove button, not clickable); a menu.
-  - Outcome row: name (Badge "Deactivated" when off); a menu.
+  - Type row: name (Badge "Inactive" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved, each one a Chip that only shows the name (no remove button, not clickable); a menu.
+  - Outcome row: name (Badge "Inactive" when off); a menu.
   - Outreach step: its channel (Email or Text), when it is sent, the message; a subject for an email only. Rules and messages in the step's note.
 OPEN QUESTIONS:
   1. Which call loads the routing switch: the general settings are on another path and no separate call was seen.
   2. What happens to action items already created when their type or outcome is deactivated or deleted, and whether one in use can be deleted at all. The confirm windows here say only what is certain.
   3. The live page confirms Deactivate, Delete with a second click in the menu ("Confirm: Delete?"). The mockup uses a ConfirmDialog that names the item. Confirm the change.
-  4. Closing a form with changes throws them away without asking, as on the live page. Should it ask first?
+  4. The live page closes a form with changes without asking. The design asks first (ConfirmDialog "Discard your changes?"), as on the other settings pages. Decided, nothing to answer.
   5. The variables offered in outreach messages, the default messages and the opt-out line come from the server; only "Booking link" is certain. The names and texts in the sample are invented.
   6. What the envelope button in the message toolbar does (it wasn't tried).
   7. More than 25 rows: the live lists here have no pages. The mockup adds the same pagination as Members.
@@ -121,7 +121,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
           <div class="search"><i data-ic="search"></i><label class="vh" for="types-q">Filter types</label><input type="search" id="types-q" data-q="types" placeholder="Filter types" autocomplete="off" /></div>
         </div></div>
         <!-- ui-next: Table | columns Name, Goes to, Outcomes, and a last column with only a screen-reader heading "Actions". A type row is described in ITEMS. Not sortable; in the server's order (A to Z) -->
-        <!-- ui-next: Badge | tone="danger", appearance="tint", "Deactivated", after the name of a type that is off; that row's text is grey -->
+        <!-- ui-next: Badge | tone="danger", appearance="tint", "Inactive", after the name of a type that is off; that row's text is grey -->
         <!-- ui-next: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for <type name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a type that is off; "Delete" (red) -->
         <!-- rule: each menu item shows only if this user may do it; a row with none has no menu button -->
         <!-- action: Edit opens the Sheet with this type. Deactivate and Delete ask first (ConfirmDialog note). Reactivate works at once: toast variant="success" "<Type name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again." -->
@@ -173,13 +173,13 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
           <!-- action: saves only this card. Worked: toast variant="success" "Action item routing saved". Failed: the change stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." If someone else changed it meanwhile, an InlineAlert tone="error" above the row says "Someone else changed these settings while you were editing. Review them and save again." -->
           <button class="btn btn--primary" type="button" data-dosave="Action item routing saved">Save routing</button></div>
       </section>
-      <!-- ui-next: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
+      <!-- ui-next: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open -->
       <p class="undernote"><span data-savehint>Changes save when you press Save.</span></p>
     </div>
 
     <!-- ui-next: Sheet | side panel from the right; title Text as="h2": "Add type" or "Edit <type name>"; Cancel and Save at the bottom -->
     <!-- state: after "Add type" (empty) or Edit in a row's menu (filled) -->
-    <!-- action: X, Cancel, Esc or a click outside closes it and drops the changes (OPEN QUESTIONS 4) -->
+    <!-- action: X, Cancel, Esc or a click outside closes it. If something in it was changed, it asks first (ConfirmDialog "Discard your changes?") -->
     <!-- phone: the panel covers the whole width; the two buttons share the row -->
     <div class="sheet" id="type-sheet" hidden><div class="scrim" data-close></div><div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="ts-t">
       <div class="sheet__head"><div><h2 id="ts-t">Add type</h2><!-- phone: this line stands at the top of the form and scrolls with it, so the bar holds only the title --><p class="t2 sheet__lead">The direction staff follow, where items go and how they can close.</p></div>
@@ -213,7 +213,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
         <!-- state: only when "A department" is chosen -->
         <div class="field" data-f="t-who" id="w-who"><span class="lbl" id="t-who-l">Assignee <span class="opt-t">(optional)</span></span><div class="pos"><button class="select" type="button" id="t-who-b" aria-labelledby="t-who-l t-who-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-who-lb"><span></span><i data-ic="chevD"></i></button><div class="listbox" id="t-who-lb" role="listbox" aria-labelledby="t-who-l" hidden></div></div><p class="hint">One member who gets every item. Otherwise anyone in the department can take it.</p><p class="err" hidden></p></div>
         <!-- ui-next: Field + MultiSelectCombobox | label "Outcomes", required, placeholder "Select outcomes"; the closed field shows the first chosen outcome and a CountBadge "+<n>" for the rest; search inside the list from 8 outcomes up -->
-        <!-- data: active outcomes from the Outcomes card. A deactivated outcome the type already uses stays as "<name> (deactivated)" -->
+        <!-- data: active outcomes from the Outcomes card. A deactivated outcome the type already uses stays as "<name> (inactive)" -->
         <!-- rule: nothing chosen: "Select at least one outcome." -->
         <div class="field" data-f="t-outs"><span class="lbl" id="t-outs-l">Outcomes<span class="req" aria-hidden="true">*</span></span><div class="pos"><button class="select" type="button" id="t-outs-b" aria-labelledby="t-outs-l t-outs-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="t-outs-lb"><span></span><em class="count2" id="t-outs-n" style="font-style:normal" hidden></em><i data-ic="chevD"></i></button><div class="listbox" id="t-outs-lb" role="listbox" aria-multiselectable="true" aria-labelledby="t-outs-l" hidden></div></div><p class="hint">The ways an item of this type can close.</p><p class="err" hidden></p></div>
         <!-- ui-next: CheckboxRow | "Students can see items of this type" -->
@@ -294,6 +294,12 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     <!-- phone: 16px from the screen edges -->
     <div class="dlg" id="confirm" hidden><div class="scrim" data-close></div><div class="dlg__win" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-p"><h2 id="cf-t"></h2><p id="cf-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="cf-y"></button></div></div></div>
 
+    <!-- ui-next: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger") -->
+    <!-- state: Cancel, the X, Escape or a click outside the type or outcome Sheet after something in it was changed. With no changes the Sheet just closes -->
+    <!-- action: "Discard changes" closes the Sheet, nothing is saved; "Keep editing" goes back to it as it was -->
+    <!-- phone: the two buttons share the full width -->
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="dc-h" aria-describedby="dc-p" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="dc-h">Discard your changes?</h2><p id="dc-p">You have changes that aren't saved. If you close this form, they will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard changes</button></div></div></div>
+
 @@script
 (function () {
   var $ = SM.$, $$ = SM.$$, esc = SM.esc, ic = SM.icon;
@@ -330,11 +336,11 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
   function alertIn(id, m) { var a = $("#" + id + " [data-alert]"); a.hidden = !m; a.innerHTML = m ? ic("err") + "<div><p>" + esc(m) + "</p></div>" : ""; if (m) $("#" + id + " .sheet__body").scrollTop = 0; }
   function pick(id, opts, val, o) { // fill a SelectField
     o = o || {}; var lb = $("#" + id + "-lb"), tr = $('[aria-controls="' + id + '-lb"] > span'), cur = opts.filter(function (x) { return x === val; })[0];
-    lb.innerHTML = (o.search ? '<input class="lb-q" type="text" placeholder="' + (o.ph2 || "Search") + '" aria-label="Search" data-lbq>' : "") + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '"' + (o.ask ? " hidden" : "") + "><span>" + esc(x) + "</span>" + '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SM_ICONS.check + '"/></svg></button>'; }).join("") + '<p class="lb-none"' + (o.ask ? "" : " hidden") + ">" + (o.ask || "No matches") + "</p>";
+    lb.innerHTML = (o.search ? '<input class="lb-q" type="text" placeholder="' + (o.ph2 || "Search") + '" aria-label="Search" data-lbq>' : "") + opts.map(function (x) { return '<button class="opt" type="button" role="option" aria-selected="' + (x === val) + '"' + (o.ask ? " hidden" : "") + "><span>" + esc(x) + "</span>" + '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SM_ICONS.check + '"/></svg></button>'; }).join("") + '<p class="lb-none"' + (o.ask ? "" : " hidden") + ">" + (o.ask || "No results") + "</p>";
     lb._ask = o.ask; tr.textContent = cur || o.ph || ""; tr.classList.toggle("ph", !cur);
   }
   function picked(id) { var s = $("#" + id + '-lb [aria-selected="true"]'); return s ? s.textContent.trim() : ""; }
-  document.addEventListener("input", function (e) { if (!e.target.hasAttribute("data-lbq")) return; var lb = e.target.parentNode, q = e.target.value.trim().toLowerCase(), n = 0; $$(".opt", lb).forEach(function (x) { var on = x.textContent.toLowerCase().indexOf(q) >= 0 && !(lb._ask && !q); x.hidden = !on; n += on; }); var p = $(".lb-none", lb); p.hidden = n > 0; p.textContent = lb._ask && !q ? lb._ask : "No matches"; });
+  document.addEventListener("input", function (e) { if (!e.target.hasAttribute("data-lbq")) return; var lb = e.target.parentNode, q = e.target.value.trim().toLowerCase(), n = 0; $$(".opt", lb).forEach(function (x) { var on = x.textContent.toLowerCase().indexOf(q) >= 0 && !(lb._ask && !q); x.hidden = !on; n += on; }); var p = $(".lb-none", lb); p.hidden = n > 0; p.textContent = lb._ask && !q ? lb._ask : "No results"; });
   function sw(id, on) { $("#" + id).setAttribute("aria-checked", String(!!on)); }
   function isOn(id) { return $("#" + id).getAttribute("aria-checked") === "true"; }
   function busy() { return /error-saving/.test(SM.state); }
@@ -359,7 +365,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     if (k === "many") for (i = 1; i <= 50; i++) outs.push({ id: 100 + i, name: "Student referred to partner program " + i });
   }
   function can() { return SM.state !== "read-only"; }
-  function nm(r) { return '<span class="nm"><b>' + esc(r.name) + "</b>" + (r.off ? '<span class="badge b-danger">Deactivated</span>' : "") + "</span>"; }
+  function nm(r) { return '<span class="nm"><b>' + esc(r.name) + "</b>" + (r.off ? '<span class="badge b-danger">Inactive</span>' : "") + "</span>"; }
   function menu(first, i) { return function (r) { return [{ k: "edit", l: first, i: "edit" }, r.off ? { k: "on", l: "Reactivate", i: "ok" } : { k: "off", l: "Deactivate", i: "stop", d: 1 }, { k: "del", l: "Delete", i: "trash", d: 1 }]; }; }
   function goes(r) { return r.dept ? [r.dept, r.who] : r.who ? ["The student's advisor", r.who] : ["Every advisor the student has", ""]; }
   function acts(list, one, openF) { return function (k, r) {
@@ -373,6 +379,15 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     cols: [{ h: "Name", w: "24%", cell: nm }, { h: "Goes to", w: "26%", cell: function (r) { var g = goes(r); return '<span class="goes wrap-any"><span class="vh goes__l">Goes to: </span><span>' + esc(g[0]) + "</span>" + (g[1] ? '<span class="t2">' + esc(g[1]) + "</span>" : "") + "</span>"; }, cls: "is-goes" }, { h: "Outcomes", cls: "wide", cell: function (r) { return '<ul class="chiplist">' + r.outs.map(function (o) { return '<li class="chip">' + esc(o) + "</li>"; }).join("") + "</ul>"; } }] });
   List({ id: "outs", rows: function () { return outs.slice(); }, can: can, status: true, none: "No outcomes match these filters", empty: function () { return can() ? "There are no outcomes yet. Add the ways an action item can close." : "There are no outcomes yet."; },
     match: function (r, q) { return r.name.toLowerCase().indexOf(q) >= 0; }, menu: menu("Rename"), act: acts("outs", 0, openOut), cols: [{ h: "Name", cell: nm }] });
+
+  // ---- closing a form with changes asks first
+  function openForm() { return $$(".sheet").filter(function (x) { return !x.hidden && x.id !== "mf-sheet"; })[0]; }
+  function touch(e) { var s = e.target.closest(".sheet"); if (s && !e.target.closest("[data-lbq]")) s._dirty = true; }
+  ["input", "change", "pick", "sw"].forEach(function (n) { document.addEventListener(n, touch, true); });
+  document.addEventListener("click", function (e) { var s = e.target.closest(".sheet"); if (s && e.target.closest("[data-addstep], [data-rmstep], [data-var]")) s._dirty = true; if (s && s._dirty && e.target.closest("[data-close]")) { e.stopPropagation(); SM.open("discard"); } }, true);
+  window.addEventListener("keydown", function (e) { var s = openForm(); if (e.key === "Escape" && s && s._dirty && $("#discard").hidden && !$$(".listbox, .popover, .menu").some(function (m) { return !m.hidden; })) { e.stopPropagation(); SM.open("discard"); } }, true);
+  $("#discard-yes").addEventListener("click", function () { var s = openForm(); SM.close("discard"); if (s) { s._dirty = false; SM.close(s); } });
+  function openClean(id) { SM.open(id); document.getElementById(id)._dirty = false; }
 
   // ---- type form
   var steps = [], EM = { ch: "Email", sub: "A reminder about your action item", msg: "Hello,\n\nYou have an open action item with us. Book a time to go through it: {{bookingLink}}" }, TX = { ch: "Text", msg: "You have an open action item. Book a time: {{bookingLink}}" };
@@ -406,9 +421,9 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     editing = r; clearErrs("type-sheet"); $("#ts-t").textContent = r ? "Edit " + r.name : "Add type"; $("#t-name").value = r ? r.name : ""; $("#t-dir").value = r ? r.dir : "";
     $("#t-to-d").checked = !!(r && r.dept); $("#t-to-r").checked = !(r && r.dept);
     pick("t-role", ROLES, r && !r.dept && r.who ? r.who : ROLES[0], { search: 1 }); pick("t-dept", DEPTS, r ? r.dept : "", { search: 1, ph: "Select a department" }); people(r ? r.dept : "", r && r.dept ? r.who : "");
-    var os = outs.filter(function (o) { return !o.off || (r && r.outs.indexOf(o.name) >= 0); }); pick("t-outs", os.map(function (o) { return o.name + (o.off ? " (deactivated)" : ""); }), "", { search: os.length >= 8 }); $$("#t-outs-lb .opt").forEach(function (b) { b.setAttribute("aria-selected", String(!!r && r.outs.indexOf(b.textContent.trim()) >= 0)); }); outsText();
+    var os = outs.filter(function (o) { return !o.off || (r && r.outs.indexOf(o.name) >= 0); }); pick("t-outs", os.map(function (o) { return o.name + (o.off ? " (inactive)" : ""); }), "", { search: os.length >= 8 }); $$("#t-outs-lb .opt").forEach(function (b) { b.setAttribute("aria-selected", String(!!r && r.outs.indexOf(b.textContent.trim()) >= 0)); }); outsText();
     var full = r && r.name === "Submit Official Transcripts"; if (full) r.steps = 1; $("#t-vis").checked = !!full; $("#t-fac").checked = false; $("#t-due").value = full ? "5" : ""; pick("t-unit", ["Hours", "Days"], full ? "Days" : "Hours"); $("#t-lead").value = full ? "24" : ""; pick("t-lunit", ["Hours", "Days"], "Hours"); sw("t-rem", full); $("#w-lead").hidden = true;
-    pick("t-svc", ["No booking service", "Transcript Review", "Admissions Question"], "No booking service"); steps = full ? [{ ch: "Email", n: "0", u: "Hours", sub: EM.sub, msg: EM.msg }, { ch: "Text", n: "2", u: "Days", msg: TX.msg }] : []; drawSteps(); SM.open("type-sheet"); $("#type-sheet .sheet__body").scrollTop = 0;
+    pick("t-svc", ["No booking service", "Transcript Review", "Admissions Question"], "No booking service"); steps = full ? [{ ch: "Email", n: "0", u: "Hours", sub: EM.sub, msg: EM.msg }, { ch: "Text", n: "2", u: "Days", msg: TX.msg }] : []; drawSteps(); openClean("type-sheet"); $("#type-sheet .sheet__body").scrollTop = 0;
   }
   function checkType() {
     readSteps(); var bad = [], n = $("#t-name").value.trim(), h = hours($("#t-due").value, picked("t-unit")), l = hours($("#t-lead").value, picked("t-lunit"));
@@ -434,7 +449,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
   });
 
   // ---- outcome form
-  function openOut(r) { editing = r; clearErrs("out-sheet"); $("#os-t").textContent = r ? "Rename " + r.name : "Add outcome"; $("#o-name").value = r ? r.name : ""; SM.open("out-sheet"); }
+  function openOut(r) { editing = r; clearErrs("out-sheet"); $("#os-t").textContent = r ? "Rename " + r.name : "Add outcome"; $("#o-name").value = r ? r.name : ""; openClean("out-sheet"); }
   $("#out-save").addEventListener("click", function () { var n = $("#o-name").value.trim(); if (err("o-name", !n ? "Enter a name." : n.length > 50 ? "Use 50 characters or fewer." : "")) return; if (busy()) return alertIn("out-sheet", FAIL); if (editing) { types.forEach(function (t) { t.outs = t.outs.map(function (o) { return o === editing.name ? n : o; }); }); editing.name = n; } else outs.push({ id: Date.now(), name: n }); outs.sort(function (a, b) { return a.name.localeCompare(b.name); }); draw(LISTS.outs); draw(LISTS.types); saved("out-sheet", n + (editing ? " saved" : " added")); });
   $("#add-type").addEventListener("click", function () { openType(null); }); $("#add-outcome").addEventListener("click", function () { openOut(null); });
 
@@ -444,6 +459,7 @@ td.act { text-align: right; } td.act .pos { display: inline-flex; } td.act .menu
     if (k === "inactive") $$('[data-tab="inactive"]').forEach(function (b) { b.click(); });
     draw(L); draw(O); $("#pk").disabled = k === "read-only"; var by = function (n) { return types.filter(function (t) { return t.name === n; })[0]; };
     if (k === "menu") setTimeout(function () { menuOpen("types", 0); });
+    if (k === "discard") { openType(by("Advising Referral")); $("#t-name").value = "Advising and Planning Referral"; $("#type-sheet")._dirty = true; SM.open("discard"); }
     if (k === "unsaved") $("#pk").click();
     if (/^add-type/.test(k)) openType(null); if (k === "add-type-errors") { $("#t-to-d").checked = true; sync(); $("#t-due").value = "120"; pick("t-unit", ["Hours", "Days"], "Days"); sync(); checkType(); $("#type-sheet .sheet__body").scrollTop = 0; }
     if (k === "edit-type") openType(by("Advising Referral")); if (k === "edit-type-student") { openType(by("Submit Official Transcripts")); $("#t-vis").scrollIntoView(); }

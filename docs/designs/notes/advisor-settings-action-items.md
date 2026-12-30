@@ -26,6 +26,7 @@ Prototype: https://hp-design-brown.vercel.app/designs/advisor-settings-action-it
 - [Delete](https://hp-design-brown.vercel.app/designs/advisor-settings-action-items.html#state=delete)
 - [Add outcome](https://hp-design-brown.vercel.app/designs/advisor-settings-action-items.html#state=add-outcome)
 - [Rename outcome](https://hp-design-brown.vercel.app/designs/advisor-settings-action-items.html#state=rename-outcome)
+- [Discard changes](https://hp-design-brown.vercel.app/designs/advisor-settings-action-items.html#state=discard)
 - [Routing unsaved](https://hp-design-brown.vercel.app/designs/advisor-settings-action-items.html#state=unsaved)
 - [Loading](https://hp-design-brown.vercel.app/designs/advisor-settings-action-items.html#state=loading)
 - [Empty](https://hp-design-brown.vercel.app/designs/advisor-settings-action-items.html#state=empty)
@@ -75,8 +76,8 @@ the signed-in user and the institution chosen in Preferences — never from the 
 
 ## Items
 
-- Type row: name (Badge "Deactivated" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved, each one a Chip that only shows the name (no remove button, not clickable); a menu.
-- Outcome row: name (Badge "Deactivated" when off); a menu.
+- Type row: name (Badge "Inactive" when off); who items go to — a department, with the assignee under it if there is one, or "The student's advisor" with the advisor role under it, or "Every advisor the student has" when no role is set; its outcomes in the order saved, each one a Chip that only shows the name (no remove button, not clickable); a menu.
+- Outcome row: name (Badge "Inactive" when off); a menu.
 - Outreach step: its channel (Email or Text), when it is sent, the message; a subject for an email only. Rules and messages in the step's note.
 
 ## Open questions
@@ -84,7 +85,7 @@ the signed-in user and the institution chosen in Preferences — never from the 
 1. Which call loads the routing switch: the general settings are on another path and no separate call was seen.
 2. What happens to action items already created when their type or outcome is deactivated or deleted, and whether one in use can be deleted at all. The confirm windows here say only what is certain.
 3. The live page confirms Deactivate, Delete with a second click in the menu ("Confirm: Delete?"). The mockup uses a ConfirmDialog that names the item. Confirm the change.
-4. Closing a form with changes throws them away without asking, as on the live page. Should it ask first?
+4. The live page closes a form with changes without asking. The design asks first (ConfirmDialog "Discard your changes?"), as on the other settings pages. Decided, nothing to answer.
 5. The variables offered in outreach messages, the default messages and the opt-out line come from the server; only "Booking link" is certain. The names and texts in the sample are invented.
 6. What the envelope button in the message toolbar does (it wasn't tried).
 7. More than 25 rows: the live lists here have no pages. The mockup adds the same pagination as Members.
@@ -177,7 +178,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Outcomes
 
 - **ui-next**: Table | columns Name, Goes to, Outcomes, and a last column with only a screen-reader heading "Actions". A type row is described in ITEMS. Not sortable; in the server's order (A to Z)
-- **ui-next**: Badge | tone="danger", appearance="tint", "Deactivated", after the name of a type that is off; that row's text is grey
+- **ui-next**: Badge | tone="danger", appearance="tint", "Inactive", after the name of a type that is off; that row's text is grey
 - **ui-next**: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for &lt;type name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a type that is off; "Delete" (red)
 - **rule**: each menu item shows only if this user may do it; a row with none has no menu button
 - **action**: Edit opens the Sheet with this type. Deactivate and Delete ask first (ConfirmDialog note). Reactivate works at once: toast variant="success" "&lt;Type name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again."
@@ -243,13 +244,13 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Add type
 
 - **ui-next**: Sheet | side panel from the right; title Text as="h2": "Add type" or "Edit &lt;type name>"; Cancel and Save at the bottom
 - **state**: after "Add type" (empty) or Edit in a row's menu (filled)
-- **action**: X, Cancel, Esc or a click outside closes it and drops the changes (OPEN QUESTIONS 4)
+- **action**: X, Cancel, Esc or a click outside closes it. If something in it was changed, it asks first (ConfirmDialog "Discard your changes?")
 - **phone**: the panel covers the whole width; the two buttons share the row
 
 ### The direction staff follow, where items go and how they can close.
@@ -303,7 +304,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Outcomes
 
 - **ui-next**: Field + MultiSelectCombobox | label "Outcomes", required, placeholder "Select outcomes"; the closed field shows the first chosen outcome and a CountBadge "+&lt;n>" for the rest; search inside the list from 8 outcomes up
-- **data**: active outcomes from the Outcomes card. A deactivated outcome the type already uses stays as "&lt;name> (deactivated)"
+- **data**: active outcomes from the Outcomes card. A deactivated outcome the type already uses stays as "&lt;name> (inactive)"
 - **rule**: nothing chosen: "Select at least one outcome."
 
 ### Students can see items of this type
@@ -409,6 +410,13 @@ In the order of the page. The title of a group is the first text of the part it 
 - **data**: texts. Deactivate a type: title "Deactivate &lt;name>?", text "Staff can no longer choose it for new action items. You can reactivate it later.", button "Deactivate". Delete a type: "Delete &lt;name>?", "Staff can no longer choose it. This can't be undone; to be able to bring it back, deactivate it instead.", "Delete". Outcomes: the same, with "Types can no longer use it when an item closes." as the first sentence
 - **action**: Cancel changes nothing. The red button does it: the row leaves the list (a deactivated one is under Inactive), toast variant="success" "&lt;Name> deactivated" or "&lt;Name> deleted". Failed: the window closes, nothing changes, toast variant="destructive" "Couldn't save. Nothing has changed. Try again."
 - **phone**: 16px from the screen edges
+
+### Discard your changes?
+
+- **ui-next**: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger")
+- **state**: Cancel, the X, Escape or a click outside the type or outcome Sheet after something in it was changed. With no changes the Sheet just closes
+- **action**: "Discard changes" closes the Sheet, nothing is saved; "Keep editing" goes back to it as it was
+- **phone**: the two buttons share the full width
 
 ### Page guide
 

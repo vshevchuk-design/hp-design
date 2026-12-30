@@ -318,7 +318,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Person
 
 - **ui-next**: Field + SelectField | label "Person", required, placeholder "Search by ID or name", with search inside the list
-- **data**: the server searches as the user types; each result is "&lt;name> (&lt;ID>)". Before typing: "Type a name or ID"; nothing found: "No matches"
+- **data**: the server searches as the user types; each result is "&lt;name> (&lt;ID>)". Before typing: "Type a name or ID"; nothing found: "No results"
 - **rule**: nobody chosen: "Select the person to add." Already a member, or another message from the server: shown under this field
 - **state**: only in "Add member"; the person can't be changed later
 

@@ -181,7 +181,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Calendar credentials
 
@@ -370,7 +370,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Edit Google Calendar credentials
 

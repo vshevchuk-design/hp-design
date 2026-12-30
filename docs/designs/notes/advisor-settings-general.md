@@ -192,7 +192,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Usually set once at go-live.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border
 
 ### Students and advisors
 
@@ -225,7 +225,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Usually set once at go-live.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border
 
 ### Attachments
 
@@ -258,7 +258,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Student Lookup time limits
 
@@ -274,7 +274,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Changes save when you press Save.
 
-- **ui-next**: Text | variant="caption", muted; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
+- **ui-next**: Text | as="p", small muted grey text; one quiet line under the Card, outside its border; the Save sentence hides while the Save row is open
 
 ### Student Lookup time limits
 

@@ -56,3 +56,5 @@ Each page's guide also has its "about" text in `help.json`; the button is `#help
 - Card header below 768px: title and button on the first line, description under both across the full width (`shell.css`).
 - Tablet cards: no line between the name and the facts, only 12px of space.
 - Inactive rows: a red Badge "Inactive" right after the name, on every tab. No Status column and no "Active" badge in any list.
+- Closing a side panel with changes asks first, one text everywhere: "Discard your changes?" / "You have changes that aren't saved. If you close this form, they will be lost." / Keep editing, Discard changes.
+- Status of a long list in a Select: "Loading…" with a small spinner, "No results", "Couldn't load" with Retry (DS Select).

@@ -263,9 +263,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: Deactivate saves at once: the row leaves the Active list, weekly coverage loads again, toast variant="success" "Contract deactivated". Failed: the window stays open, toast variant="destructive" "Couldn't deactivate the contract. Try again."
 - **phone**: the two buttons share the full width
 
-### Discard changes?
+### Discard your changes?
 
-- **ui-next**: ConfirmDialog | title "Discard changes?", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger")
+- **ui-next**: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger")
 - **state**: Cancel, the X, Escape or a click outside a side panel in which something was changed. With no changes the panel just closes
 - **action**: "Discard changes" closes the panel, nothing is saved; "Keep editing" goes back to it
 - **phone**: the two buttons share the full width

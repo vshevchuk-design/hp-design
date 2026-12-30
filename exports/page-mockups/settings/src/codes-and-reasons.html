@@ -16,9 +16,9 @@ DATA (each list loads on its own, so one can fail while the others work; all see
   - Removal reasons: GET /scheduling/removal-reasons
 ACTIONS: search and filter each list; add, edit, deactivate and reactivate an item; read more about a list; open the Page guide; jump to a list.
 ITEMS:
-  - Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, status, row menu.
-  - Outcome code: code, name, how many services use it, status, row menu.
-  - Cancellation or removal reason: the reason text, status, row menu.
+  - Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, row menu.
+  - Outcome code: code, name, how many services use it, row menu.
+  - Cancellation or removal reason: the reason text, row menu.
   - An inactive item has a red Badge "Inactive" right after its name; active items have no badge and there is no Status column.
 OPEN QUESTIONS:
   1. Which roles can change these lists, and does anyone see them read-only?
@@ -89,7 +89,7 @@ OPEN QUESTIONS:
         <!-- data: one row per code; "Used by" is the number of services that offer it, "1 service" / "13 services"; "—" when none do -->
         <!-- ui-next: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the name. Active item: Edit, Deactivate (red). Inactive item: Edit, Reactivate -->
         <!-- action: Edit opens the item's Sheet filled in; Deactivate opens the ConfirmDialog; Reactivate saves at once: toast variant="success" "[Name] is active again" -->
-        <!-- phone: below 1024px each row is a card: name and menu on top; tablet: the other facts in columns, label above value; phone: label left, value right -->
+        <!-- phone: below 1024px each row is a card: name and menu on top; tablet: the other facts in columns, label above value; phone: one fact per line, the values in one column right after the labels, not at the right edge -->
         <!-- state: "Loading": SkeletonLine rows in the list only; the title, help and add button are already there -->
         <!-- state: "Error loading": ErrorState in place of this list; the other lists still work. Title "Couldn't load reason codes" (the list's own name), message "Nothing has changed. Check your connection and try again.", onRetry: fetches this list again -->
         <!-- state: "Empty": EmptyState "No reason codes yet"; "No search results" and an empty filter: EmptyState "No reason codes match" (the list's own name) -->
@@ -197,11 +197,11 @@ OPEN QUESTIONS:
     <!-- phone: the two buttons share the full width -->
     <div class="dlg" id="off-dlg" role="alertdialog" aria-modal="true" aria-labelledby="od-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="od-h"></h2><p id="od-p"></p><div class="dlg__foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn btn--danger" type="button" id="od-yes">Deactivate</button></div></div></div>
 
-    <!-- ui-next: ConfirmDialog | title "Discard changes?", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger") -->
+    <!-- ui-next: ConfirmDialog | title "Discard your changes?", text "You have changes that aren't saved. If you close this form, they will be lost.", buttons "Keep editing" (variant="outline") and "Discard changes" (variant="danger") -->
     <!-- state: Cancel, the X, Escape or a click outside a side panel in which something was changed. With no changes the panel just closes -->
     <!-- action: "Discard changes" closes the panel, nothing is saved; "Keep editing" goes back to it -->
     <!-- phone: the two buttons share the full width -->
-    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="dc-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="dc-h">Discard changes?</h2><p>What you entered here won't be saved.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard changes</button></div></div></div>
+    <div class="dlg" id="discard" role="alertdialog" aria-modal="true" aria-labelledby="dc-h" hidden><div class="scrim" data-close></div><div class="dlg__win"><h2 id="dc-h">Discard your changes?</h2><p>You have changes that aren't saved. If you close this form, they will be lost.</p><div class="dlg__foot"><button class="btn" type="button" data-close>Keep editing</button><button class="btn btn--danger" type="button" id="discard-yes">Discard changes</button></div></div></div>
 
 @@script
 (function () {
