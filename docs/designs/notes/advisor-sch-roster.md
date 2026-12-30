@@ -191,17 +191,17 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: a click adds the student to the list below, empties the field and keeps it ready for the next one
 - **rule**: nobody chosen: "Choose at least one student."
 
-### Register students
+### Cancel
 
 - **ui-next**: LabelValue | one row per chosen student with Avatar, name, ID and IconButton variant="ghost", aria-label "Remove &lt;name>"; after a partial result the reason in red under the name
 
-### Register students
+### Cancel
 
 - **ui-next**: CheckboxRow | "Register past the limit", hint with the seats left
 - **rule**: not shown for a series with no limit. Off every time the panel opens
 - **rule**: more students than seats left and this is off: error under it "Only &lt;n> seats are left. Remove some students or register past the limit."
 
-### Register students
+### Cancel
 
 - **ui-next**: Button | variant="primary"; "Register" and the number: "Register 3 students"; while saving disabled, "Registering…"
 - **action**: Worked: the panel closes, roster and seats refresh, toast variant="success" "Student registered" / "3 students registered". Some failed: the panel stays, see the Alert. All failed: the other Alert

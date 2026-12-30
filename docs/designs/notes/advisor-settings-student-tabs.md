@@ -215,9 +215,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Button | variant="outline", size="base", plus icon
 - **action**: adds an empty query block at the end and moves the focus to its Query field
 
-### Save tab
+### Cancel
 
-- **ui-next**: Button | variant="primary", "Save tab"; next to it variant="outline", "Cancel"
+- **ui-next**: Button | variant="outline", "Cancel"; to the right of it variant="primary", "Save tab"
 - **action**: "Save tab" checks every field, then saves the tab with all its queries. Worked: the panel closes, the list shows the tab, toast variant="success" "Tab saved". Something missing: the panel stays, each field shows its own error, focus goes to the first one. Failed: the panel stays open with the changes, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." (State "Error saving")
 - **action**: "Cancel" closes the panel; with changes it asks first
 

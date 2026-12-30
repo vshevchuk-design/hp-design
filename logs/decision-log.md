@@ -2267,3 +2267,5 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: in the Custom Student Tabs form "Shown first when the tab opens" is a Switch, not a Checkbox. Turning it on for one query turns it off for the others.
 - User: Custom Student Tabs on phones and tablets folds each tab's queries under a line "6 queries" with a chevron, closed at first. Desktop keeps them in the table.
 - The "Query 1" heading in the tab form stood on the top edge of its grey block on iPhone: Safari draws a fieldset's legend there. The block is now a plain group with a heading. Rule: no fieldset + legend for blocks with a fill.
+- User: the Custom Student Tabs form had its buttons at the left with "Save tab" first, unlike every other panel. All Settings panels and dialogs now share one footer: Cancel, then the main button, at the right; on phones both across the full width. Fixed in Custom Student Tabs, Compliance and Integrations; 16px panel sides on phones everywhere.
+- The same footer in Scheduling: campaign, campaign form and roster panels had the main button first at the left.

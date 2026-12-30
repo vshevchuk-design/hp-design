@@ -416,9 +416,9 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: none | the calendar block as advisors see it: code and label on the chosen colour; changes while typing. Text is white or dark, whichever reads better on the colour
 
-### Add code
+### Cancel
 
-- **ui-next**: Button | variant="primary", "Add code" or "Save"; variant="outline", "Cancel"
+- **ui-next**: Button | variant="outline", "Cancel"; to the right of it variant="primary", "Add code" or "Save"
 - **action**: checks the fields, then saves. Worked: the panel closes, the list updates, toast variant="success" "Activity code added" or "Activity code saved". Something missing: each field shows its error, focus goes to the first. Failed: the panel stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again." All panels on this page behave the same
 
 ### Add service purpose
@@ -440,7 +440,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: TextInput | label "Name", required; error "Enter a name."
 
-### Add purpose
+### Cancel
 
 - **action**: as in the activity code panel. Toast "Service purpose added" or "Service purpose saved"
 
@@ -491,7 +491,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: TextInput | label "Description", optional
 
-### Add requirement
+### Cancel
 
 - **action**: as in the activity code panel. Toast "Contact requirement added" or "Contact requirement saved"
 
@@ -525,7 +525,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: TextInput | label "Value", optional; the hint changes with the element
 - **rule**: SS07 and SS11: a number from 1 to 4, else "Enter a number from 1 to 4." Other elements: one letter, A or C, else "Enter A or C." Empty means the element only records that the contact happened
 
-### Add mapping
+### Cancel
 
 - **action**: as in the activity code panel. Toast "Mapping added" or "Mapping saved"
 

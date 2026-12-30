@@ -404,9 +404,9 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: TextInput | required. Brightspace: label "Brightspace host name", hint "The host name only, such as school.brightspace.com.", error "Enter the host name." Canvas: label "Canvas address", hint "The full address, such as https://school.instructure.com.", error "Enter the address."
 
-### Save
+### Cancel
 
-- **ui-next**: Button | variant="primary", "Save"; variant="outline", "Cancel"
+- **ui-next**: Button | variant="outline", "Cancel"; to the right of it variant="primary", "Save"
 - **action**: "Save" saves the credentials. Worked: the panel closes, the system's block appears as "Not authorized" with its "Authorize" button (State "LMS not authorized"), toast variant="success" with the system's name and "saved. Authorize it to finish." Failed: the panel stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again."
 
 ### Edit Canvas credentials
@@ -435,9 +435,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: TextInput | password type, label "Client secret"
 - **rule**: a saved secret is never sent back to the page or shown; left empty, the saved one is kept. Canvas only: with a new address the secret is required, "Enter the client secret for the new address." For Brightspace the first field is "Brightspace host name" and the hint is "A secret is saved. Leave this empty to keep it."
 
-### Save credentials
+### Cancel
 
-- **ui-next**: Button | variant="primary", "Save credentials"; variant="outline", "Cancel"
+- **ui-next**: Button | variant="outline", "Cancel"; to the right of it variant="primary", "Save credentials"
 - **action**: saves the credentials. Worked: the panel closes, toast variant="success" "Canvas credentials saved" (with the system's name). Failed: the panel stays, toast variant="destructive" "Couldn't save. Your changes are still here. Try again."
 
 ### Disconnect Canvas?

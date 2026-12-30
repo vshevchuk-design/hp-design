@@ -274,7 +274,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Field + TextArea | label "Student IDs", required, placeholder "STU0001, STU0002", hint "Separate them with spaces, commas or new lines." and the count "&lt;n> students" at the right
 - **rule**: the count follows the typing; the same ID twice counts once. Nothing entered: "Enter at least one student ID."
 
-### Add students
+### Cancel
 
 - **ui-next**: Button | variant="primary"; "Add &lt;n> students" once there are IDs; while saving disabled, "Adding…"
 - **action**: adds them as Pending. Worked: the panel closes, figures and list refresh, toast variant="success" "&lt;n> students added". Failed: the panel stays with the Alert
@@ -290,7 +290,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Alert | tone="danger", title "Couldn't exclude the students", detail "Your list is still here. Try again."
 - **state**: excluding failed
 
-### Exclude students
+### Cancel
 
 - **action**: Worked: the panel closes, figures and list refresh, toast variant="success" "&lt;n> students excluded". Failed: the panel stays with the Alert
 
