@@ -140,12 +140,8 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: TopBar | title "Settings" with the institution name under it; search and the global Settings button on the right
 - **data**: the institution chosen in Preferences
+- **rule**: the menu button of the app's general navigation will stand at the left end of this bar; it is not part of this page and is not drawn here. The settings sections open from the page title, never from that button
 - **phone**: side padding 16px; the line under "Settings" is cut with "…"; a tap on it shows all of it. Phone and tablet: search shows only its icon (40×40, with an aria-label), white like the button beside it
-
-### Settings
-
-- **ui-next**: IconButton | variant="outline", size="base", icon menu, aria-label "Settings sections", aria-expanded; only below 1024px
-- **action**: opens the settings side menu as a SlideOverPanel on the left
 
 ### PeopleSoft University · switch institutions in Preferences
 
@@ -160,18 +156,20 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: IconButton | variant="outline", size="base", icon settings, aria-label "Settings and preferences" — the app's global header button, with DropdownMenu "Preferences": Institutions, About
 
-### Settings sections
+### Setup Checklist
 
 - **ui-next**: none | needs a new component: settings side menu — grouped links, one group title per group, the current page highlighted (light blue fill, blue semibold text)
 - **data**: the settings pages this user may open; Setup Checklist shows "done/required"; System Status shows "Jobs stopped" while a background job hasn't run on schedule
 - **rule**: pages the user can't open are not listed; a page with changes not saved yet shows an amber "Unsaved" Badge
 - **action**: a group title closes or opens its group; a closed group shows how many pages it holds. Closed groups stay closed on the next page; the group of the open page starts open
-- **phone**: below 1024px the same menu opens over the page from the left, 320px wide at most, with the title "Settings sections" and a Close button; X, Escape or a click outside closes it, choosing a page opens that page. It opens scrolled to the current page
+- **phone**: below 1024px the same menu drops down from the page title, 8px under it. Phone: as wide as the screen less 16px on each side. Tablet: 320px. It scrolls inside when long and opens at the current page. A tap outside or Escape closes it, choosing a page opens that page
 
 ### Services
 
 - **ui-next**: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon)
 - **phone**: below 768px the line under the title is not shown (the Page guide says it); the title and the button stand on one line, a long title wraps
+- **ui-next**: Button in the Text as="h1" | below 1024px the title is a button with a chevron after the text, aria-expanded, accessible name "&lt;page>, change section". From 1024px up it is plain text, because the side menu is there
+- **action**: opens the settings sections (the side menu above)
 
 ### Page guide
 

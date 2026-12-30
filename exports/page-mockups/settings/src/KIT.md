@@ -49,5 +49,5 @@ Every Settings page gets them from `shell.css` and `shell.js`; `tools/build-advi
 Each page's guide also has its "about" text in `help.json`; the button is `#help-btn` in the page head. Cards are 40px apart (32px on a phone), a note under a card 8px from it. No lines inside a card, only between the rows of a table or a list; parts of a card are told apart by space and a 16px `.grp` title.
 - Phone: search over a list is made into a button by `shell.js` when its toolbar has `.seg` or `.stsel` (nothing to add in the page); the tabs fill the row, the field opens in their place. A toolbar without tabs keeps its field.
 - Toolbar order on every screen: Department scope if there is one, tabs, search, other filters.
-- Below 1024px the side menu opens from the menu button in the top bar (`#nav-btn`, `.snav.is-open`); there is no Section select. The title is always visible.
+- Below 1024px the side menu opens from the page title (`#nav-btn`, added to the first `h1` by the builder; `.snav.is-open`); the menu button in the top bar is kept for the app's general navigation; there is no Section select. The title is always visible.
 - Form line that explains: `<p class="t2 sheet__lead">` in `.sheet__head`; on a phone `shell.js` moves it to the top of the form. A line that names the place (department, person) stays in the head without the class.

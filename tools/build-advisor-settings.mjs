@@ -75,6 +75,10 @@ const findDialog = `<!-- ui-next: Command | in a Dialog 640px wide, at the top o
 function build(slug, label) {
   const t = read(slug + ".html"), meta = JSON.parse(part(t, "meta")), note = part(t, "note"), css = part(t, "style"), body = part(t, "body"), js = part(t, "script");
   if (!note.startsWith("<!--") || !note.endsWith("-->")) throw new Error(slug + ": @@note must be one HTML comment");
+  // the title doubles as the section switcher below 1024px
+  let hits = 0;
+  const titled = body.replace(/( *)(<div class="phead"[^>]*>(?:<div>)?)<h1>([^<]*)<\/h1>/, (m, sp, open, h) => { hits++; return `${sp}<!-- ui-next: Button in the Text as="h1" | below 1024px the title is a button with a chevron after the text, aria-expanded, accessible name "<page>, change section". From 1024px up it is plain text, because the side menu is there -->\n${sp}<!-- action: opens the settings sections (the side menu above) -->\n${sp}${open}<h1><button class="ptitle" type="button" id="nav-btn" aria-expanded="false" aria-controls="snav">${h}<span class="vh">, change section</span><span class="ptitle__i">&#8288;${ic("chevD")}</span></button></h1>`; });
+  if (!hits) throw new Error(slug + ": no page title to make the section switcher from");
   const badge = (s) => (s === "checklist" ? `<span class="badge b-amber" aria-label="8 of 9 done">8/9</span>` : s === "system-status" ? `<span class="badge b-danger">Jobs stopped</span>` : "") + (s === slug ? `<span class="badge b-amber" data-unsaved hidden>Unsaved</span>` : "");
   const link = ([s, l]) => `<a href="${s}.html"${s === slug ? ' aria-current="page"' : ""}><span>${l}</span>${badge(s)}</a>`;
   const html = `<!DOCTYPE html>
@@ -103,11 +107,9 @@ ${meta.states.map(([k, l]) => `  <button type="button" data-go="${k}">${l}</butt
 <!-- SETTINGS SHELL: the same on every settings page; build it once as the settings layout -->
 <!-- ui-next: TopBar | title "Settings" with the institution name under it; search and the global Settings button on the right -->
 <!-- data: the institution chosen in Preferences -->
+<!-- rule: the menu button of the app's general navigation will stand at the left end of this bar; it is not part of this page and is not drawn here. The settings sections open from the page title, never from that button -->
 <!-- phone: side padding 16px; the line under "Settings" is cut with "…"; a tap on it shows all of it. Phone and tablet: search shows only its icon (40×40, with an aria-label), white like the button beside it -->
 <header class="topbar">
-  <!-- ui-next: IconButton | variant="outline", size="base", icon menu, aria-label "Settings sections", aria-expanded; only below 1024px -->
-  <!-- action: opens the settings side menu as a SlideOverPanel on the left -->
-  <button class="iconbtn iconbtn--outline navbtn" type="button" id="nav-btn" aria-label="Settings sections" aria-expanded="false" aria-controls="snav">${ic("menu")}</button>
   <div class="topbar__t"><b>Settings</b>
     <!-- ui-next: Popover | the institution line, one line, cut with "…" when it doesn't fit; a tap or click on a cut line opens the whole text under it. When it fits, it is plain text and not a button -->
     <div class="pos topbar__s"><button class="topbar__sub" type="button" id="sub-btn" aria-expanded="false" aria-controls="sub-pop" disabled>PeopleSoft University · switch institutions in Preferences</button><span class="popover" id="sub-pop" hidden>PeopleSoft University · switch institutions in Preferences</span></div></div>
@@ -123,15 +125,14 @@ ${meta.states.map(([k, l]) => `  <button type="button" data-go="${k}">${l}</butt
   <!-- data: the settings pages this user may open; Setup Checklist shows "done/required"; System Status shows "Jobs stopped" while a background job hasn't run on schedule -->
   <!-- rule: pages the user can't open are not listed; a page with changes not saved yet shows an amber "Unsaved" Badge -->
   <!-- action: a group title closes or opens its group; a closed group shows how many pages it holds. Closed groups stay closed on the next page; the group of the open page starts open -->
-  <!-- phone: below 1024px the same menu opens over the page from the left, 320px wide at most, with the title "Settings sections" and a Close button; X, Escape or a click outside closes it, choosing a page opens that page. It opens scrolled to the current page -->
+  <!-- phone: below 1024px the same menu drops down from the page title, 8px under it. Phone: as wide as the screen less 16px on each side. Tablet: 320px. It scrolls inside when long and opens at the current page. A tap outside or Escape closes it, choosing a page opens that page -->
   <div class="snav__scrim" data-nav-x hidden></div>
   <nav class="snav" id="snav" aria-label="Settings sections">
-    <div class="snav__top"><b>Settings sections</b><button class="iconbtn" type="button" data-nav-x aria-label="Close settings sections">${ic("x")}</button></div>
 ${nav.map(([g, items], i) => `    <div class="snav__g">${g ? `<button class="snav__h${items.some(([s]) => s === slug) ? " has-cur" : ""}" type="button" data-g="${g}" aria-expanded="true" aria-controls="nav-${i}"><span>${g}</span><span class="count snav__n">${items.length}</span>${ic("chevD")}</button>` : ""}<div class="snav__l" id="nav-${i}">${items.map(link).join("")}</div></div>`).join("\n")}
   </nav>
   <main class="smain">
     <!-- /SETTINGS SHELL -->
-${body}
+${titled}
   </main>
   ${helpPanel(slug, label)}
 </div>
