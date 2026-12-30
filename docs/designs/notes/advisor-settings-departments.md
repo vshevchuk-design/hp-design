@@ -159,7 +159,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Add department
 
 - **ui-next**: Table | columns Name, Description, and a last column with only a screen-reader heading "Actions". Not sortable; in the server's order (A to Z)
-- **ui-next**: Badge | tone="neutral", appearance="tint", "Deactivated", after the name of a department that is off; that row's text is grey
+- **ui-next**: Badge | tone="danger", appearance="tint", "Deactivated", after the name of a department that is off; that row's text is grey
 - **ui-next**: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for &lt;department name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a department that is off
 - **rule**: no menu button on departments this user may not edit
 - **action**: Edit opens the Sheet with this department. Deactivate asks first (ConfirmDialog note). Reactivate works at once: toast variant="success" "&lt;Department name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again."

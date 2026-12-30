@@ -168,7 +168,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### There are no departments you can open yet
 
 - **ui-next**: Table | columns Name, Topics, Shared, and a last column with only a screen-reader heading "Actions". Not sortable; in the server's order (A to Z)
-- **ui-next**: Badge | tone="neutral", appearance="tint", "Deactivated", after the name of a category that is off; that row's text is grey. Badge tone="primary", appearance="tint", "All departments" in Shared; "–" for a category of one department
+- **ui-next**: Badge | tone="danger", appearance="tint", "Deactivated", after the name of a category that is off; that row's text is grey. Badge tone="primary", appearance="tint", "All departments" in Shared; "–" for a category of one department
 - **ui-next**: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for &lt;category name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a category that is off
 - **rule**: no menu button for users who may not edit this department's categories
 - **action**: Edit opens the Sheet with this category. Deactivate asks first (ConfirmDialog note). Reactivate works at once: toast variant="success" "&lt;Category name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again."

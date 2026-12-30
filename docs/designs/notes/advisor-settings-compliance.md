@@ -210,7 +210,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Code
 
 - **ui-next**: Table | columns Code, Name, Status, and an unnamed one for the row menu; in code order, no sorting
-- **ui-next**: StatusBadge | "Active" green, "Inactive" grey
+- **ui-next**: StatusBadge | "Active" green, "Inactive" red
 - **ui-next**: DropdownMenu | "Edit", "Deactivate" (red)
 - **phone**: below 1024px (tablet and phone) each row becomes a card: the first column as its title, row menu top right, the other columns as label and value
 

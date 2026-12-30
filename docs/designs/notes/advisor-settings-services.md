@@ -275,7 +275,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Name
 
-- **ui-next**: Table | Badge tone="neutral" for the purpose; "Inactive" Badge tone="neutral" next to the name of an inactive form; an AnchorButton variant="tint", size="sm" "Edit questions"; IconButton "Actions for (name)" with a DropdownMenu
+- **ui-next**: Table | Badge tone="neutral" for the purpose; "Inactive" Badge tone="danger" next to the name of an inactive form; an AnchorButton variant="tint", size="sm" "Edit questions"; IconButton "Actions for (name)" with a DropdownMenu
 - **action**: "Edit questions" goes to the question editor, a page of its own. Rename opens a Sheet (State "Rename form"). Duplicate adds "(Name) copy" with the same questions: toast variant="success" "(Name) copy added"; whether it starts active is to be confirmed. Deactivate asks first
 - **phone**: below 1024px each row is a card. Tablet: the facts in columns under the name. Phone: label | value rows
 

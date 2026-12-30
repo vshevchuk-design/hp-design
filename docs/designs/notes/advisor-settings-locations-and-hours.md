@@ -67,7 +67,7 @@ choose a department; filter by status and mode; search; sort by mode or label; c
 ## Items
 
 - Location row: Table row. Mode (icon and word), label (what students see), Badge "Default" on the one default of each mode, campus, detail, row menu. Detail is the address (in-person), the phone number (phone) or the meeting link (virtual); "New link for each booking" for a virtual location that makes its own links, where the live page shows a dash. A missing campus or detail is a dash on desktop.
-- Inactive location: the same row in grey text with Badge "Inactive". Menu: Edit, Reactivate.
+- Inactive location: the same row in grey text with Badge "Inactive" (tone="danger"). Menu: Edit, Reactivate.
 - Closure row: date, reason, and how many appointments were already scheduled on that day ("None" when there are none).
 - Required text or choice in a form: InlineAlert under the field, "Enter a label." / "Choose a date."
 

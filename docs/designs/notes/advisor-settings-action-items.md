@@ -176,7 +176,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Outcomes
 
 - **ui-next**: Table | columns Name, Goes to, Outcomes, and a last column with only a screen-reader heading "Actions". A type row is described in ITEMS. Not sortable; in the server's order (A to Z)
-- **ui-next**: Badge | tone="neutral", appearance="tint", "Deactivated", after the name of a type that is off; that row's text is grey
+- **ui-next**: Badge | tone="danger", appearance="tint", "Deactivated", after the name of a type that is off; that row's text is grey
 - **ui-next**: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for &lt;type name>", with a DropdownMenu: "Edit"; "Deactivate" (red), or "Reactivate" for a type that is off; "Delete" (red)
 - **rule**: each menu item shows only if this user may do it; a row with none has no menu button
 - **action**: Edit opens the Sheet with this type. Deactivate and Delete ask first (ConfirmDialog note). Reactivate works at once: toast variant="success" "&lt;Type name> reactivated"; failed: toast variant="destructive" "Couldn't save. Nothing has changed. Try again."

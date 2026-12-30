@@ -2259,3 +2259,5 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: the line under "Settings" is cut in one place while a form's line takes two. Rule: a line that names a place stays on one line and is cut, and a tap on a cut line shows all of it (user's idea); a line that explains is never cut. In a form on a phone it moves from the fixed bar to the top of the form and scrolls away.
 - Removing the old rule that hid titles also brought back the date and the day's summary on the advisor's Today page on a phone. They were hidden by accident.
 - User: no burger there, that place is for the app's general navigation; sections should be a dropdown. The page title is the dropdown now: "Action Items" with a chevron opens the side menu's list right under it. The first card stays at the same height as with the burger, and nothing is said twice.
+
+- User: the "Deactivated" badge is red. Done for the same badge on every Settings list, also where it says "Inactive" (codes, contracts, compliance, eligibility, locations, original screens). A calendar connection that is "Inactive" stays grey: it is not something staff switched off.
