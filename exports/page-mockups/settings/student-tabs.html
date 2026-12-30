@@ -17,11 +17,11 @@ ACTIONS: search the tabs; add, edit or delete a tab; add or remove queries insid
 ITEMS:
   - Tab row: name, all its queries, row menu. Long names wrap; nothing is cut off.
   - Query in a row: "name: description", its permission list under it, "Shown first" Badge on one of them.
-  - Query block in the form: Query, Permission list, "Shown first" Checkbox, "Remove query". Each required field has its own message, in the note on that field.
+  - Query block in the form: Query, Permission list, "Shown first" Switch, "Remove query". Each required field has its own message, in the note on that field.
 OPEN QUESTIONS:
   1. Which roles can change these tabs, and does anyone see them read-only?
   2. Which call fills the Query and Permission list choices, and whether it searches on the server (the live list is long). Loading and failure inside those lists are not designed here.
-  3. If no query is marked "Shown first", does the first in the list open, or is one required? Whether ticking a second one clears the first was not tried on the live page.
+  3. If no query is marked "Shown first", does the first in the list open, or is one required? Whether marking a second one clears the first was not tried on the live page.
   4. The longest tab name, whether two tabs may share a name, and whether the same query may be in a tab twice.
   5. Whether the search looks at query names as well as tab names.
   6. Does the live list have paging when there are many tabs, and can the order of tabs or of queries in a tab be changed? The live page shows no way to do it.
@@ -454,6 +454,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 /* a tap on a touch screen leaves no hover grey behind */
 @media (hover: none) { .sf__b:hover, .topsearch:hover { background: var(--surface); } .ptitle:hover .ptitle__i svg { background: var(--sunken); } }
 
+.swl .sw:not([aria-checked="true"]) { background: var(--border-strong); } .swl { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .swl label { cursor: pointer; font-weight: 400; }
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .rowact { width: 32px; height: 32px; background: var(--surface); } .rowmenu { display: inline-flex; vertical-align: middle; } .rowmenu .menu { min-width: 180px; text-align: left; } td.right .rowmenu { text-align: left; }
 .lbsearch { display: flex; align-items: center; gap: 8px; position: sticky; top: -4px; z-index: 1; height: 40px; margin: -4px -4px 4px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); } .lbsearch input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 14px; } .lbsearch svg { color: var(--icon-2); }
@@ -598,9 +599,9 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
           <!-- rule: required; error "Choose a permission list." -->
           <div class="field" data-req><span class="lbl" id="p0-l">Permission list<span class="req">*</span></span><div class="pos "><button class="select" type="button" id="p0" aria-labelledby="p0-l p0" aria-haspopup="listbox" aria-expanded="false" aria-controls="p0-lb"><span class="ph" data-ph="Search permission lists">Search permission lists</span><i data-ic="chevD"></i></button><div class="listbox" id="p0-lb" role="listbox" aria-labelledby="p0-l" hidden><div class="lbsearch" data-nodirty><i data-ic="search"></i><input type="text" aria-label="Search" placeholder="Search" /></div><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_STDNT_DETAILS: Access Student Details app">HPT_AR_PG_STDNT_DETAILS: Access Student Details app</button><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_FIN_AID: See financial aid details">HPT_AR_PG_FIN_AID: See financial aid details</button><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_ATHLETICS: See athletics details">HPT_AR_PG_ATHLETICS: See athletics details</button><button class="opt" type="button" role="option" aria-selected="false" data-label="HPT_AR_PG_CASELOAD: Manage caseloads">HPT_AR_PG_CASELOAD: Manage caseloads</button></div></div><p class="hint">Only staff with this permission list see the query.</p><p class="err" hidden><i data-ic="err"></i><span>Choose a permission list.</span></p></div>
           <div class="qb__foot">
-            <!-- ui-next: Checkbox | label "Shown first when the tab opens" -->
-            <!-- rule: one query per tab. Ticking it here clears it on the other queries. If none is ticked: OPEN QUESTIONS 3 -->
-            <label class="crow"><input type="checkbox" data-first /><span>Shown first when the tab opens</span></label>
+            <!-- ui-next: Switch | label "Shown first when the tab opens", on the right of it; a click on the label works too -->
+            <!-- rule: one query per tab. Turning it on here turns it off on the other queries. If it is off on all of them: OPEN QUESTIONS 3 -->
+            <span class="swl"><button class="sw" type="button" role="switch" aria-checked="false" id="qb0-f" aria-labelledby="qb0-fl" data-first></button><label id="qb0-fl" for="qb0-f">Shown first when the tab opens</label></span>
             <!-- ui-next: Button | variant="ghost", size="sm", trash icon, "Remove query"; its aria-label adds the query's number -->
             <!-- action: takes this block out of the form; nothing changes in the tab until "Save tab" -->
             <!-- rule: disabled while the tab has only one query, because a tab needs at least one -->
@@ -772,7 +773,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   }
   function addBlock(q, p, first) {
     var n = $$(".qb").length, d = document.createElement("div"); d.innerHTML = blank.replace(/q0/g, "q" + n + "x").replace(/p0/g, "p" + n + "x").replace(/qb0/g, "qb" + n + "x"); var b = d.firstElementChild; $("#qbs").appendChild(b); SM.icons(b);
-    if (q) { setSel("q" + n + "x", q); setSel("p" + n + "x", p); } $("[data-first]", b).checked = !!first; number(); return b;
+    if (q) { setSel("q" + n + "x", q); setSel("p" + n + "x", p); } $("[data-first]", b).setAttribute("aria-checked", String(!!first)); number(); return b;
   }
   function number() { var bs = $$(".qb"); bs.forEach(function (b, i) { $(".qb__h", b).textContent = "Query " + (i + 1); var r = $("[data-rmq]", b); r.setAttribute("aria-label", "Remove query " + (i + 1)); r.disabled = bs.length < 2; }); }
   function form(row) {
@@ -785,7 +786,7 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
   $("#find").addEventListener("input", function () { st.q = this.value; st.page = 1; render(); });
   $("#clr").addEventListener("click", function () { $("#find").value = st.q = ""; render(); $("#find").focus(); });
   document.addEventListener("pick", function (ev) { if (ev.target.id === "rpp-lb") { st.per = +ev.detail.dataset.label; st.page = 1; render(); } });
-  document.addEventListener("change", function (ev) { if (ev.target.matches("[data-first]") && ev.target.checked) $$("[data-first]").forEach(function (c) { if (c !== ev.target) c.checked = false; }); });
+  document.addEventListener("sw", function (ev) { if (!ev.target.matches("[data-first]")) return; $("#tab-sheet")._dirty = true; if (ev.target.getAttribute("aria-checked") === "true") $$("[data-first]").forEach(function (c) { if (c !== ev.target) c.setAttribute("aria-checked", "false"); }); });
   document.addEventListener("click", function (ev) { var b;
     if ((b = ev.target.closest("[data-pg]"))) { st.page = +b.dataset.pg; render(); }
     if (ev.target.closest("#addq")) { var n = addBlock("", ""); $("#tab-sheet")._dirty = true; n.scrollIntoView({ block: "nearest" }); $(".select", n).focus({ preventScroll: true }); }

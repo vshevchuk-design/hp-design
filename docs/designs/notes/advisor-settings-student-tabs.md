@@ -61,13 +61,13 @@ search the tabs; add, edit or delete a tab; add or remove queries inside a tab; 
 
 - Tab row: name, all its queries, row menu. Long names wrap; nothing is cut off.
 - Query in a row: "name: description", its permission list under it, "Shown first" Badge on one of them.
-- Query block in the form: Query, Permission list, "Shown first" Checkbox, "Remove query". Each required field has its own message, in the note on that field.
+- Query block in the form: Query, Permission list, "Shown first" Switch, "Remove query". Each required field has its own message, in the note on that field.
 
 ## Open questions
 
 1. Which roles can change these tabs, and does anyone see them read-only?
 2. Which call fills the Query and Permission list choices, and whether it searches on the server (the live list is long). Loading and failure inside those lists are not designed here.
-3. If no query is marked "Shown first", does the first in the list open, or is one required? Whether ticking a second one clears the first was not tried on the live page.
+3. If no query is marked "Shown first", does the first in the list open, or is one required? Whether marking a second one clears the first was not tried on the live page.
 4. The longest tab name, whether two tabs may share a name, and whether the same query may be in a tab twice.
 5. Whether the search looks at query names as well as tab names.
 6. Does the live list have paging when there are many tabs, and can the order of tabs or of queries in a tab be changed? The live page shows no way to do it.
@@ -200,8 +200,8 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Shown first when the tab opens
 
-- **ui-next**: Checkbox | label "Shown first when the tab opens"
-- **rule**: one query per tab. Ticking it here clears it on the other queries. If none is ticked: OPEN QUESTIONS 3
+- **ui-next**: Switch | label "Shown first when the tab opens", on the right of it; a click on the label works too
+- **rule**: one query per tab. Turning it on here turns it off on the other queries. If it is off on all of them: OPEN QUESTIONS 3
 
 ### Remove query
 

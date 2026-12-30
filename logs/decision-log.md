@@ -2264,3 +2264,4 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: search looked only inside the open status tab; it should look through everything. In every Settings list typing moves the status to All (Everyone in the weekly coverage list) and clearing the field brings the earlier one back; a status chosen while searching stays. Services, topics and forms that are off got the red "Inactive" badge, so results of both kinds can be told apart.
 - User: in the title dropdown below 1024px the page names are black, not the side menu's grey.
 - Locations and Closures now has the same phone toolbar as the other lists: tabs, search button, Filters icon.
+- User: in the Custom Student Tabs form "Shown first when the tab opens" is a Switch, not a Checkbox. Turning it on for one query turns it off for the others.
