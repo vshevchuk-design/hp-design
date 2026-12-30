@@ -59,7 +59,7 @@ search the tabs; add, edit or delete a tab; add or remove queries inside a tab; 
 
 ## Items
 
-- Tab row: name, all its queries, row menu. Long names wrap; nothing is cut off.
+- Tab row: name, all its queries, row menu. On tablet and phone the queries are folded under "6 queries". Long names wrap; nothing is cut off.
 - Query in a row: "name: description", its permission list under it, "Shown first" Badge on one of them.
 - Query block in the form: Query, Permission list, "Shown first" Switch, "Remove query". Each required field has its own message, in the note on that field.
 
@@ -150,7 +150,8 @@ In the order of the page. The title of a group is the first text of the part it 
 - **data**: one row per tab. Queries: every query as "name: description", with "For" and its permission list under it, in the tab's order; the one that opens first has a grey Badge "Shown first"
 - **ui-next**: IconButton | variant="ghost", size="sm", more icon, aria-label "Actions for" and the tab's name; opens a DropdownMenu: "Edit", "Delete" (red)
 - **action**: "Edit" opens the "Edit tab" Sheet with the tab's values. "Delete" opens the ConfirmDialog below
-- **phone**: below 1024px (tablet and phone) each row becomes a card: tab name, row menu top right, the queries under them. The card itself isn't clickable
+- **phone**: below 1024px (tablet and phone) each row becomes a card: tab name, row menu top right, under it a quiet line "6 queries" with a chevron. The card itself isn't clickable
+- **ui-next**: CollapsiblePanel | below 1024px only: title "6 queries" ("1 query"), closed at first; a tap shows or hides that tab's queries. Several can be open at once. Desktop shows the queries in the table with nothing to open
 
 ### Rows per page
 
@@ -184,7 +185,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Query 1
 
-- **ui-next**: none | needs a new component: grouped fields on a light grey fill, with a "Query 1", "Query 2"… heading
+- **ui-next**: none | needs a new component: grouped fields on a light grey fill, with a "Query 1", "Query 2"… heading (Text as="h3"). A group named by that heading, not a fieldset with a legend: Safari draws a legend on the top edge of the fill
 
 ### Query
 

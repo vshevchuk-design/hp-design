@@ -2265,3 +2265,5 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: in the title dropdown below 1024px the page names are black, not the side menu's grey.
 - Locations and Closures now has the same phone toolbar as the other lists: tabs, search button, Filters icon.
 - User: in the Custom Student Tabs form "Shown first when the tab opens" is a Switch, not a Checkbox. Turning it on for one query turns it off for the others.
+- User: Custom Student Tabs on phones and tablets folds each tab's queries under a line "6 queries" with a chevron, closed at first. Desktop keeps them in the table.
+- The "Query 1" heading in the tab form stood on the top edge of its grey block on iPhone: Safari draws a fieldset's legend there. The block is now a plain group with a heading. Rule: no fieldset + legend for blocks with a fill.
