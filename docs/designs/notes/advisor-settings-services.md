@@ -206,6 +206,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SegmentedTabs Active / Inactive / All, SearchField, SelectField filters
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 - **phone**: right of the search button, an IconButton "Filters" (variant="outline", filter icon). Department and Type go into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0
 
@@ -214,7 +215,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Table, SortHeader | Name and Updated are SortHeaders; the arrow shows the order, the header text stays grey; PillList for the departments; IconButton variant="ghost" "Actions for (name)" with a DropdownMenu
 - **data**: the services of the chosen department (all of the user's departments at first), A to Z
 - **action**: the name or "Edit" opens the service in a Sheet. "Deactivate" asks first (State "Deactivate"). "Activate" works at once: toast variant="success" "(Name) is active". Failed: toast variant="destructive" "Couldn't activate (name). Try again."
-- **rule**: "Type" is a MultiSelectCombobox with "All types" when nothing is chosen. Rows of inactive services are grey
+- **rule**: "Type" is a MultiSelectCombobox with "All types" when nothing is chosen. Rows of inactive services are grey, with a red "Inactive" Badge (tone="danger") after the name; topics and forms the same
 - **phone**: below 1024px each row is a card. Tablet: the facts in columns under the name. Phone: label | value rows
 
 ### Appointment topics
@@ -240,6 +241,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SegmentedTabs Active / Inactive / All, SearchField, SelectField filters
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
 - **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Name
@@ -271,6 +273,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Toolbar | SegmentedTabs Active / Inactive / All, SearchField, SelectField filters
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
 - **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Name

@@ -145,6 +145,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Department
 
 - **ui-next**: Toolbar | department, status and search on one row
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
 - **phone**: Department takes the first row; in the second one the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Department

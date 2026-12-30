@@ -37,7 +37,7 @@ OPEN QUESTIONS:
 @@style
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .filters { display: flex; flex-direction: column; gap: 16px; padding: 0 24px 20px; } .filters .field--row { flex-direction: row; align-items: center; gap: 12px; } .field--row .pos { width: 320px; min-width: 0; }
-.filters .search { width: 280px; } .filters .toolbar .pos { width: 180px; } .filters .toolbar .select { min-width: 0; }
+.filters .toolbar { justify-content: flex-start; } .filters .search { width: 280px; } .filters .toolbar .pos { width: 180px; } .filters .toolbar .select { min-width: 0; }
 .md { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; } .md svg { width: 16px; height: 16px; color: var(--icon-2); }
 .lc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; overflow-wrap: anywhere; } .lc > span:first-child { min-width: 0; }
 td.wrap { overflow-wrap: anywhere; } tr.off td { color: var(--text-2); } tr.off .lc { font-weight: 500; }
@@ -79,7 +79,7 @@ th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; bord
           <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
           <!-- action: opens the "Add location" Sheet for the department chosen below. Nothing is saved yet -->
           <button class="btn btn--sm" type="button" id="add-loc"><i data-ic="plus"></i>Add location</button></div>
-        <div class="filters" data-mf>
+        <div class="filters" data-mf data-mf-icon>
           <!-- ui-next: SelectField | label "Department" to the left of the field -->
           <!-- data: the departments this user can choose -->
           <!-- action: loads that department's locations and goes back to page 1; the table shows SkeletonLine rows meanwhile. New locations are added to this department -->
@@ -88,20 +88,21 @@ th .sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; bord
           <div class="field field--row mf-row"><span class="lbl" id="dep-l">Department</span><span class="pos"><button class="select" type="button" aria-labelledby="dep-l dep-b" id="dep-b" aria-haspopup="listbox" aria-expanded="false" aria-controls="dep"><span>Academic Advising</span><i data-ic="chevD"></i></button><div class="listbox" id="dep" role="listbox" aria-labelledby="dep-l" hidden><button class="opt" role="option" type="button" aria-selected="true">Academic Advising<i data-ic="check"></i></button><button class="opt" role="option" type="button" aria-selected="false">Admissions and Records</button><button class="opt" role="option" type="button" aria-selected="false">Career and Talent Development</button><button class="opt" role="option" type="button" aria-selected="false">Center for First-Year Advising, Transfer Student Support, and Academic Recovery</button><button class="opt" role="option" type="button" aria-selected="false">Counseling</button></div></span></div>
           <div class="toolbar mf-flat">
             <!-- ui-next: SegmentedTabs | Active, Inactive, All, each with a CountBadge -->
-            <!-- data: how many locations the department has in each group. The live page shows these numbers under the table ("22 locations", "7 inactive"); here they are on the tabs -->
+            <!-- data: how many locations the department has in each group. The live page shows these numbers under the table ("22 locations", "7 inactive"); here they are on the tabs; on a phone the tabs show no numbers -->
             <!-- action: shows that group, page 1. "Active" is chosen on every visit -->
             
-            <div data-mf-i="Status"><div class="seg" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" aria-selected="true">Active <span class="count" id="c-active"></span></button><button class="tab" role="tab" type="button" data-tab="inactive" aria-selected="false">Inactive <span class="count" id="c-inactive"></span></button><button class="tab" role="tab" type="button" data-tab="all" aria-selected="false">All <span class="count" id="c-all"></span></button></div></div>
+            <div class="seg" role="tablist" aria-label="Status"><button class="tab" role="tab" type="button" data-tab="active" aria-selected="true">Active <span class="count" id="c-active"></span></button><button class="tab" role="tab" type="button" data-tab="inactive" aria-selected="false">Inactive <span class="count" id="c-inactive"></span></button><button class="tab" role="tab" type="button" data-tab="all" aria-selected="false">All <span class="count" id="c-all"></span></button></div>
             <div class="toolbar__end">
               <!-- ui-next: SearchField | placeholder "Search locations" -->
               <!-- action: filters the list a moment after typing stops, by label, address, phone, link and notes; goes back to page 1 -->
               <!-- rule: no visible label on purpose, only a screen-reader label "Search locations by label, address, phone, link or notes" -->
-              <!-- phone: full width -->
               <label class="search"><i data-ic="search"></i><span class="vh">Search locations by label, address, phone, link or notes</span><input id="q" type="search" placeholder="Search locations" /></label>
               <!-- ui-next: SelectField | "All modes", In-person, Phone, Virtual -->
               <!-- action: filters the list by mode, page 1 -->
               <!-- rule: no visible label on purpose, because "All modes" names what it filters; accessible label "Mode" -->
-              <!-- phone: Status and Mode go into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. What is left is two rows: Department, then the search with the Button "Filters" -->
+              <!-- rule: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays -->
+              <!-- phone: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged -->
+              <!-- phone: right of the search button, an IconButton "Filters" (variant="outline", filter icon). Mode goes into a Sheet (from the bottom of the screen) with title "Filters", under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. Department stands on its own row above -->
               <span class="pos" data-mf-i="Mode"><button class="select" type="button" aria-label="Mode" aria-haspopup="listbox" aria-expanded="false" aria-controls="mode"><span>All modes</span><i data-ic="chevD"></i></button><div class="listbox" id="mode" role="listbox" aria-label="Mode" style="min-width:0" hidden><button class="opt" role="option" type="button" data-v="" aria-selected="true">All modes</button><button class="opt" role="option" type="button" data-v="in" aria-selected="false">In-person</button><button class="opt" role="option" type="button" data-v="phone" aria-selected="false">Phone</button><button class="opt" role="option" type="button" data-v="virtual" aria-selected="false">Virtual</button></div></span></div></div>
         </div>
         <!-- ui-next: Table | columns Mode, Label, Campus, Detail and the row menu; SortHeader on Mode and Label -->

@@ -75,7 +75,7 @@
 /* phone: search over a list is a button right of the tabs (or the status select); styles in shell.css */
 (function () {
   Array.prototype.forEach.call(document.querySelectorAll(".search"), function (s) {
-    var box = s.closest(".toolbar") || s.closest(".scard__tools"), I = s.querySelector("input"); if (!box || !box.querySelector(".seg, .stsel")) return;
+    var box = s.closest("[data-mf]") || s.closest(".toolbar") || s.closest(".scard__tools"), I = s.querySelector("input"); if (!box || !box.querySelector(".seg, .stsel")) return;
     var name = I.getAttribute("aria-label") || (s.querySelector(".vh") || {}).textContent || I.placeholder, b = document.createElement("button");
     b.type = "button"; b.className = "iconbtn iconbtn--outline sf__b"; b.innerHTML = SM.icon("search") + SM.icon("x"); b.lastElementChild.classList.add("sf__x");
     function sync() { var on = box.classList.contains("is-find") || !!I.value; b.setAttribute("aria-expanded", String(on)); b.setAttribute("aria-label", on ? "Clear and close search" : name); b.disabled = I.disabled; }
@@ -85,6 +85,14 @@
     });
     I.addEventListener("input", function () { if (I.value) box.classList.add("is-find"); sync(); }); document.addEventListener("click", function () { setTimeout(sync, 0); }); window.addEventListener("hashchange", function () { setTimeout(sync, 0); });
     box.classList.add("sf"); box.appendChild(b); sync();
+    // search looks through every row: typing moves the status to All (or Everyone), clearing the field brings it back, unless another one was chosen meanwhile
+    var all = Array.prototype.filter.call(box.querySelectorAll(".seg .tab, .stsel [role=option]"), function (x) { return /^(All|Everyone)\b/.test(x.textContent.trim()); })[0], back = null, own = false; if (!all) return;
+    var group = all.parentNode, on = function (x) { return x && x.getAttribute("aria-selected") === "true"; }, go = function (x) { own = true; x.click(); own = false; };
+    I.addEventListener("input", function () {
+      if (I.value.trim()) { if (back === null) { back = Array.prototype.filter.call(group.children, on)[0] || false; if (back && back !== all) go(all); } }
+      else { var x = back; back = null; if (x && x !== all && on(all)) go(x); }
+    });
+    group.addEventListener("click", function () { if (!own && back !== null) back = false; });
   });
 })();
 /* the line under "Settings" opens only when it is cut */

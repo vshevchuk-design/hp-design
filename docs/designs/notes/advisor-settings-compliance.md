@@ -167,6 +167,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SegmentedTabs | "Active", "Inactive", "All", starting on "Active"; next to it SearchField, placeholder "Search code or label", clear button once something is typed
 - **action**: both filter this card's list at once (by code or label, and by status). Nothing is saved or kept in the address
 - **rule**: the search has no visible label on purpose; keep a screen-reader label. Search and tabs are hidden while the list has nothing at all
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Code
@@ -205,6 +206,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SegmentedTabs | "Active", "Inactive", "All", starting on "Active"; next to it SearchField, placeholder "Search code or name", clear button once something is typed
 - **action**: both filter this card's list at once (by code or name, and by status). Nothing is saved or kept in the address
 - **rule**: the search has no visible label on purpose; keep a screen-reader label. Search and tabs are hidden while the list has nothing at all
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Code
@@ -237,6 +239,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SegmentedTabs | "Active", "Inactive", "All", starting on "Active"; next to it SearchField, placeholder "Search group, tag or description", clear button once something is typed
 - **action**: both filter this card's list at once (by group, tag or description, and by status). Nothing is saved or kept in the address
 - **rule**: the search has no visible label on purpose; keep a screen-reader label. Search and tabs are hidden while the list has nothing at all
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Student group

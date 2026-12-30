@@ -154,7 +154,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Active
 
 - **ui-next**: SegmentedTabs | Active, Inactive, All, each with a CountBadge
-- **data**: how many locations the department has in each group. The live page shows these numbers under the table ("22 locations", "7 inactive"); here they are on the tabs
+- **data**: how many locations the department has in each group. The live page shows these numbers under the table ("22 locations", "7 inactive"); here they are on the tabs; on a phone the tabs show no numbers
 - **action**: shows that group, page 1. "Active" is chosen on every visit
 
 ### Search locations by label, address, phone, link or notes
@@ -162,14 +162,15 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SearchField | placeholder "Search locations"
 - **action**: filters the list a moment after typing stops, by label, address, phone, link and notes; goes back to page 1
 - **rule**: no visible label on purpose, only a screen-reader label "Search locations by label, address, phone, link or notes"
-- **phone**: full width
 
 ### All modes
 
 - **ui-next**: SelectField | "All modes", In-person, Phone, Virtual
 - **action**: filters the list by mode, page 1
 - **rule**: no visible label on purpose, because "All modes" names what it filters; accessible label "Mode"
-- **phone**: Status and Mode go into a Sheet (from the bottom of the screen) with title "Filters", every filter under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. What is left is two rows: Department, then the search with the Button "Filters"
+- **rule**: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
+- **phone**: right of the search button, an IconButton "Filters" (variant="outline", filter icon). Mode goes into a Sheet (from the bottom of the screen) with title "Filters", under its own visible label, and two buttons: "Clear all" (variant="outline") and "Show results" (variant="primary", closes it). A choice applies at once, as on a desktop. The Filters button has a CountBadge with the number of filters that are set and turns blue; it is not shown at 0. Department stands on its own row above
 
 ### Closure dates
 

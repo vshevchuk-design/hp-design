@@ -2261,3 +2261,6 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: no burger there, that place is for the app's general navigation; sections should be a dropdown. The page title is the dropdown now: "Action Items" with a chevron opens the side menu's list right under it. The first card stays at the same height as with the burger, and nothing is said twice.
 
 - User: the "Deactivated" badge is red. Done for the same badge on every Settings list, also where it says "Inactive" (codes, contracts, compliance, eligibility, locations, original screens). A calendar connection that is "Inactive" stays grey: it is not something staff switched off.
+- User: search looked only inside the open status tab; it should look through everything. In every Settings list typing moves the status to All (Everyone in the weekly coverage list) and clearing the field brings the earlier one back; a status chosen while searching stays. Services, topics and forms that are off got the red "Inactive" badge, so results of both kinds can be told apart.
+- User: in the title dropdown below 1024px the page names are black, not the side menu's grey.
+- Locations and Closures now has the same phone toolbar as the other lists: tabs, search button, Filters icon.
