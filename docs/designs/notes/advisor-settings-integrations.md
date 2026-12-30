@@ -264,7 +264,8 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Unsaved changes
 
-- **ui-next**: Button | variant="primary", "Update credentials" ("Connect Google Meet" while nothing is saved); before it the amber "Unsaved changes" Badge once something changed; "Disconnect" variant="outline", red text
+- **ui-next**: Button | variant="primary", "Update credentials" ("Connect Google Meet" while nothing is saved); before it the amber "Unsaved changes" Badge once something changed; "Disconnect" variant="outline", red text, replaced by "Cancel" variant="outline" while there are unsaved changes
+- **action**: "Cancel" puts back what is saved: the key field empties, Email type returns to its saved value, errors go, and "Disconnect" is back. Nothing is saved or asked. Clearing the fields by hand does the same
 - **action**: "Update credentials" saves both fields. Worked: the key field empties, toast variant="success" "Google Meet credentials updated", and step 3 has to be run again. Failed: the fields keep what was typed, toast variant="destructive" "Couldn't save the credentials. Your changes are still here. Try again." (State "Error saving")
 - **action**: "Disconnect" opens its ConfirmDialog
 - **rule**: "Update credentials" is disabled until something changes. Leaving the page with unsaved changes asks first, as on every settings page. "Disconnect" is hidden while nothing is connected
@@ -316,9 +317,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **rule**: errors under the field: "Enter the client ID.", "Enter the client secret.", "Enter the tenant ID.", "Choose an email type." A saved secret is never sent back; left empty, it is kept
 - **phone**: one field per row
 
-### Disconnect
+### Unsaved changes
 
-- **ui-next**: Button | variant="primary", "Connect Microsoft Teams" ("Update credentials" once saved); "Disconnect" variant="outline", red text, once saved
+- **ui-next**: Button | variant="primary", "Connect Microsoft Teams" ("Update credentials" once saved); "Disconnect" variant="outline", red text, once saved; "Unsaved changes" Badge and "Cancel" as for Google Meet
 - **action**: checks the fields, then saves. Worked: toast variant="success" "Microsoft Teams connected", then run step 3. Failed: toast variant="destructive" "Couldn't save the credentials. Your changes are still here. Try again."
 
 ### OnlineMeetings.Read.All
@@ -350,9 +351,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **rule**: errors: "Enter the account ID.", "Enter the client ID.", "Enter the client secret.", "Choose an email type."
 - **phone**: one field per row
 
-### Disconnect
+### Unsaved changes
 
-- **ui-next**: Button | variant="primary", "Connect Zoom" ("Update credentials" once saved); "Disconnect" as for Microsoft Teams
+- **ui-next**: Button | variant="primary", "Connect Zoom" ("Update credentials" once saved); "Disconnect", "Unsaved changes" Badge and "Cancel" as for Microsoft Teams
 - **action**: as for Microsoft Teams; toast "Zoom connected"
 
 ### Test the connection
