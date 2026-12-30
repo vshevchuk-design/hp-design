@@ -91,7 +91,16 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: TopBar | title "Settings" with the institution name under it; search and the global Settings button on the right
 - **data**: the institution chosen in Preferences
-- **phone**: side padding 16px. Phone and tablet: search shows only its icon (40×40, with an aria-label), white like the button beside it
+- **phone**: side padding 16px; the line under "Settings" is cut with "…"; a tap on it shows all of it. Phone and tablet: search shows only its icon (40×40, with an aria-label), white like the button beside it
+
+### Settings
+
+- **ui-next**: IconButton | variant="outline", size="base", icon menu, aria-label "Settings sections", aria-expanded; only below 1024px
+- **action**: opens the settings side menu as a SlideOverPanel on the left
+
+### PeopleSoft University · switch institutions in Preferences
+
+- **ui-next**: Popover | the institution line, one line, cut with "…" when it doesn't fit; a tap or click on a cut line opens the whole text under it. When it fits, it is plain text and not a button
 
 ### Search settings, lists and guides
 
@@ -102,23 +111,18 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: IconButton | variant="outline", size="base", icon settings, aria-label "Settings and preferences" — the app's global header button, with DropdownMenu "Preferences": Institutions, About
 
-### Setup Checklist
+### Settings sections
 
 - **ui-next**: none | needs a new component: settings side menu — grouped links, one group title per group, the current page highlighted (light blue fill, blue semibold text)
 - **data**: the settings pages this user may open; Setup Checklist shows "done/required"; System Status shows "Jobs stopped" while a background job hasn't run on schedule
 - **rule**: pages the user can't open are not listed; a page with changes not saved yet shows an amber "Unsaved" Badge
 - **action**: a group title closes or opens its group; a closed group shows how many pages it holds. Closed groups stay closed on the next page; the group of the open page starts open
-- **phone**: below 1024px the menu is replaced by the "Section" SelectField above the page title
-
-### Section
-
-- **ui-next**: SelectField | label "Section"; shown only below 1024px instead of the side menu
-- **action**: choosing a page opens it
+- **phone**: below 1024px the same menu opens over the page from the left, 320px wide at most, with the title "Settings sections" and a Close button; X, Escape or a click outside closes it, choosing a page opens that page. It opens scrolled to the current page
 
 ### General Advising
 
 - **ui-next**: DetailHeader | title Text as="h1", one line under it, "Page guide" on the right (Button, outline, sm, info icon)
-- **phone**: below 768px the title and the line under it are not shown, because the Section field above says the same; keep the h1 for screen readers. The button stands at the right end of the "Section" label
+- **phone**: below 768px the line under the title is not shown (the Page guide says it); the title and the button stand on one line, a long title wraps
 
 ### Page guide
 
@@ -323,7 +327,7 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: SlideOverPanel | right, 480px, title "Page guide", with an overlay
 - **data**: the text for this page: about, guides ("How to"), terms. A page without guides or terms leaves those parts out
 - **action**: "Page guide" beside the page title opens it; X, Escape or a click outside closes it
-- **phone**: the panel covers the whole width; the button moves to the right of the "Section" label
+- **phone**: the panel covers the whole width
 
 ### How to
 

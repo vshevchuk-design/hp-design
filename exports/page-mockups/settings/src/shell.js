@@ -87,3 +87,25 @@
     box.classList.add("sf"); box.appendChild(b); sync();
   });
 })();
+/* the line under "Settings" opens only when it is cut */
+(function () {
+  var b = document.getElementById("sub-btn"), p = document.getElementById("sub-pop");
+  function fit() { b.disabled = b.scrollWidth <= b.clientWidth; if (b.disabled) { p.hidden = true; b.setAttribute("aria-expanded", "false"); } }
+  window.addEventListener("resize", fit); if (document.fonts) document.fonts.ready.then(fit); fit();
+})();
+/* below 1024px: the side menu as a panel */
+(function () {
+  var n = document.getElementById("snav"), b = document.getElementById("nav-btn"), s = document.querySelector(".snav__scrim"), rest = document.querySelectorAll(".topbar, .smain"), wide = matchMedia("(min-width: 1024px)");
+  function show(on, quiet) {
+    n.classList.toggle("is-open", on); s.hidden = !on; b.setAttribute("aria-expanded", String(on)); document.documentElement.style.overflow = on ? "hidden" : ""; Array.prototype.forEach.call(rest, function (r) { r.inert = on; });
+    if (on) { n.setAttribute("role", "dialog"); n.setAttribute("aria-modal", "true"); var c = n.querySelector('[aria-current="page"]'); if (c) n.scrollTop += c.getBoundingClientRect().top - n.getBoundingClientRect().top - n.clientHeight / 2; n.querySelector("[data-nav-x]").focus({ preventScroll: true }); } else { n.removeAttribute("role"); n.removeAttribute("aria-modal"); if (!quiet) b.focus({ preventScroll: true }); }
+  }
+  b.addEventListener("click", function () { show(true); });
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-nav-x]")) show(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && n.classList.contains("is-open")) show(false); });
+  wide.addEventListener("change", function () { if (n.classList.contains("is-open")) show(false, true); });
+  // phone: the explaining line of a form moves from its fixed bar to the top of the form
+  var ph = matchMedia("(max-width: 767px)"), leads = Array.prototype.map.call(document.querySelectorAll(".sheet__head .sheet__lead"), function (p) { return { p: p, home: p.parentNode, body: p.closest(".sheet").querySelector(".sheet__body") }; });
+  function place() { leads.forEach(function (x) { if (!x.body) return; if (ph.matches) x.body.insertBefore(x.p, x.body.firstChild); else x.home.appendChild(x.p); }); }
+  ph.addEventListener("change", place); place();
+})();

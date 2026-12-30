@@ -2252,3 +2252,9 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - User: the search covers the tabs instead of opening under them. The field takes the place of the tabs on the same row, so the list no longer moves; the X brings the tabs back.
 
 - User: on a wide screen the status tabs stand before the search too, as on a phone. Every list in Settings: tabs (or the status select), search, then other filters; Note Categories starts with Department. Moved in the markup, so the Tab key follows the same order.
+
+## 2026-12-30 — Settings below 1024px: page title back, sections in a side panel
+
+- User: on a phone the page name was only in the Section dropdown, and a big header takes height; "let it be with the header". The title is visible again (20px, Page guide beside it) and the Section select is gone: a menu button in the top bar opens the same side menu as on a desktop, as a panel from the left. The first card starts 48px higher than before. Below 768px the line under the title is not shown, the Page guide says it.
+- User: the line under "Settings" is cut in one place while a form's line takes two. Rule: a line that names a place stays on one line and is cut, and a tap on a cut line shows all of it (user's idea); a line that explains is never cut. In a form on a phone it moves from the fixed bar to the top of the form and scrolls away.
+- Removing the old rule that hid titles also brought back the date and the day's summary on the advisor's Today page on a phone. They were hidden by accident.
