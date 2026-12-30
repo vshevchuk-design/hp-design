@@ -53,3 +53,5 @@ Each page's guide also has its "about" text in `help.json`; the button is `#help
 - Form line that explains: `<p class="t2 sheet__lead">` in `.sheet__head`; on a phone `shell.js` moves it to the top of the form. A line that names the place (department, person) stays in the head without the class.
 - Footer of a side panel or a dialog: Cancel first, then the main button, both at the right. Below 768px they share the full width and the panel has 16px sides. It is in `shell.css`; pages don't restyle it.
 - List cards below 1024px: name and row menu on the first line, facts under them. Below 560px each fact is one line, label then value right after it in one column (`--lw`), never at the far right edge. In `shell.css`.
+- Card header below 768px: title and button on the first line, description under both across the full width (`shell.css`).
+- Tablet cards: no line between the name and the facts, only 12px of space.
