@@ -463,6 +463,21 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 .sheet .sheet__foot { justify-content: flex-end; }
 @media (max-width: 767px) { .sheet .sheet__head, .sheet .sheet__body, .sheet .sheet__foot { padding: 16px; } .sheet .sheet__foot > .btn, .dlg .dlg__foot > .btn { flex: 1 1 0; } .dlg .dlg__foot--3 > .btn { flex: none; } }
 
+/* lists as cards (user, 2026-12-31). Tablet: name and menu always fill the first line, the facts start on the next one. Phone: the value stands right after its label, in one column, not at the far edge */
+@media (min-width: 560px) and (max-width: 1023px) { .mcards tr:not(.mc-group):has(> td.mc-top)::after { content: ""; order: -1; flex: 0 0 100%; height: 0; } }
+@media (max-width: 559px) {
+  .mcards { --lw: 104px; } .mcards:has([data-label="Appointment hours"], [data-label="Already scheduled"]) { --lw: 124px; }
+  .mcards td[data-label] { justify-content: flex-start; align-items: baseline; text-align: left; }
+  .mcards td[data-label]::before { flex: 0 0 var(--lw); margin-right: 0; padding-right: 12px; }
+  .mcards td[data-label] > * { min-width: 0; } .mcards td[data-label] > .badge { flex: none; }
+  .mcards td[data-label] .two, .mcards td[data-label] .resp { justify-content: flex-start; } .mcards td[data-label] .capn { align-items: flex-start; }
+}
+/* the row menu sits on the name's line in every card list */
+@media (max-width: 1023px) { .mcards td.mc-top.mc-top .iconbtn.iconbtn { margin: -6px -6px -6px 0; } }
+/* phone: when a card title wraps, its info button stays with the last word: the title keeps 28px free after it, the button stands there */
+.scard__head .popover { font-size: 14px; line-height: 20px; }
+@media (max-width: 767px) { .scard__head .hrow, .scard__head h2:has(> .pos) { display: block; } .scard__head .hrow > h2, .scard__head h2:has(> .pos) > span:first-child { display: inline; padding-right: 28px; } .scard__head .hrow > .pos, .scard__head h2 > .pos { display: inline-block !important; margin-left: -24px; vertical-align: bottom; } }
+
 /* small things base.css doesn't have */
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .seg--sm .tab { height: 32px; }

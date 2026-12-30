@@ -460,6 +460,21 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 .sheet .sheet__foot { justify-content: flex-end; }
 @media (max-width: 767px) { .sheet .sheet__head, .sheet .sheet__body, .sheet .sheet__foot { padding: 16px; } .sheet .sheet__foot > .btn, .dlg .dlg__foot > .btn { flex: 1 1 0; } .dlg .dlg__foot--3 > .btn { flex: none; } }
 
+/* lists as cards (user, 2026-12-31). Tablet: name and menu always fill the first line, the facts start on the next one. Phone: the value stands right after its label, in one column, not at the far edge */
+@media (min-width: 560px) and (max-width: 1023px) { .mcards tr:not(.mc-group):has(> td.mc-top)::after { content: ""; order: -1; flex: 0 0 100%; height: 0; } }
+@media (max-width: 559px) {
+  .mcards { --lw: 104px; } .mcards:has([data-label="Appointment hours"], [data-label="Already scheduled"]) { --lw: 124px; }
+  .mcards td[data-label] { justify-content: flex-start; align-items: baseline; text-align: left; }
+  .mcards td[data-label]::before { flex: 0 0 var(--lw); margin-right: 0; padding-right: 12px; }
+  .mcards td[data-label] > * { min-width: 0; } .mcards td[data-label] > .badge { flex: none; }
+  .mcards td[data-label] .two, .mcards td[data-label] .resp { justify-content: flex-start; } .mcards td[data-label] .capn { align-items: flex-start; }
+}
+/* the row menu sits on the name's line in every card list */
+@media (max-width: 1023px) { .mcards td.mc-top.mc-top .iconbtn.iconbtn { margin: -6px -6px -6px 0; } }
+/* phone: when a card title wraps, its info button stays with the last word: the title keeps 28px free after it, the button stands there */
+.scard__head .popover { font-size: 14px; line-height: 20px; }
+@media (max-width: 767px) { .scard__head .hrow, .scard__head h2:has(> .pos) { display: block; } .scard__head .hrow > h2, .scard__head h2:has(> .pos) > span:first-child { display: inline; padding-right: 28px; } .scard__head .hrow > .pos, .scard__head h2 > .pos { display: inline-block !important; margin-left: -24px; vertical-align: bottom; } }
+
 .btn--danger { border: 0; background: var(--danger-fill); color: #fff; } .btn--danger:hover { background: var(--danger-text); }
 .rowact { width: 32px; height: 32px; background: var(--surface); } .rowmenu { display: inline-flex; vertical-align: middle; } .rowmenu .menu { min-width: 180px; text-align: left; } td.right .rowmenu { text-align: left; }
 .lbsearch { display: flex; align-items: center; gap: 8px; position: sticky; top: -4px; z-index: 1; height: 40px; margin: -4px -4px 4px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); } .lbsearch input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 14px; } .lbsearch svg { color: var(--icon-2); }
@@ -575,7 +590,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       <!-- data: activity codes, POST or GET /scheduling/activity-codes/search (seen on the live page; method not checked) -->
       <section class="card" id="activity-codes" aria-labelledby="ac-h">
         <!-- ui-next: InfoButton | after the heading; opens a Popover with a longer explanation. Saves nothing -->
-        <div class="scard__head"><div><h2 id="ac-h" class="h2i">Activity codes<span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Activity codes" aria-expanded="false" aria-controls="i-ac"><i data-ic="info"></i></button><span class="popover" id="i-ac" style="top:28px;left:-160px;font-weight:400" hidden>The kind of activity, used when contacts are reported to the state (MIS). It isn't the appointment's subject (Topics) or the reason for it (Reason Codes).</span></span></h2><p class="t2">Codes advisors use on their calendar. Billable codes count toward contracted pay.</p></div>
+        <div class="scard__head"><div><h2 id="ac-h" class="h2i"><span>Activity codes</span><span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Activity codes" aria-expanded="false" aria-controls="i-ac"><i data-ic="info"></i></button><span class="popover" id="i-ac" style="top:28px;left:-160px;font-weight:400" hidden>The kind of activity, used when contacts are reported to the state (MIS). It isn't the appointment's subject (Topics) or the reason for it (Reason Codes).</span></span></h2><p class="t2">Codes advisors use on their calendar. Billable codes count toward contracted pay.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
           <!-- action: opens the Sheet for a new entry, empty -->
           <button class="btn btn--sm" type="button" data-add="ac"><i data-ic="plus"></i>Add activity code</button></div>
@@ -636,7 +651,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       <!-- data: service purposes, GET /scheduling/service-purposes (seen on the live page) -->
       <section class="card" id="service-purposes" aria-labelledby="sp-h">
         <!-- ui-next: InfoButton | after the heading; opens a Popover with a longer explanation. Saves nothing -->
-        <div class="scard__head"><div><h2 id="sp-h" class="h2i">Service purposes<span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Service purposes" aria-expanded="false" aria-controls="i-sp"><i data-ic="info"></i></button><span class="popover" id="i-sp" style="top:28px;left:-160px;font-weight:400" hidden>The CCC MIS SS report counts each contact under the purpose of its service. Connect purposes to state report codes in Report mapping.</span></span></h2><p class="t2">The kind of student service a meeting delivers. Each department picks one for a service, on the service's Departments tab.</p></div>
+        <div class="scard__head"><div><h2 id="sp-h" class="h2i"><span>Service purposes</span><span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Service purposes" aria-expanded="false" aria-controls="i-sp"><i data-ic="info"></i></button><span class="popover" id="i-sp" style="top:28px;left:-160px;font-weight:400" hidden>The CCC MIS SS report counts each contact under the purpose of its service. Connect purposes to state report codes in Report mapping.</span></span></h2><p class="t2">The kind of student service a meeting delivers. Each department picks one for a service, on the service's Departments tab.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
           <!-- action: opens the Sheet for a new entry, empty -->
           <button class="btn btn--sm" type="button" data-add="sp"><i data-ic="plus"></i>Add purpose</button></div>
@@ -666,7 +681,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       <!-- data: contact requirements, GET /scheduling/contact-requirements (seen on the live page, which had none) -->
       <section class="card" id="contact-requirements" aria-labelledby="cr-h">
         <!-- ui-next: InfoButton | after the heading; opens a Popover with a longer explanation. Saves nothing -->
-        <div class="scard__head"><div><h2 id="cr-h" class="h2i">Contact requirements<span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Contact requirements" aria-expanded="false" aria-controls="i-cr"><i data-ic="info"></i></button><span class="popover" id="i-cr" style="top:28px;left:-160px;font-weight:400" hidden>A contact counts when its offering matches the rule and it falls in the terms being measured.</span></span></h2><p class="t2">How many contacts students in groups such as EOPS, CalWORKs and DSPS must have. Advisors see progress on their caseload.</p></div>
+        <div class="scard__head"><div><h2 id="cr-h" class="h2i"><span>Contact requirements</span><span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Contact requirements" aria-expanded="false" aria-controls="i-cr"><i data-ic="info"></i></button><span class="popover" id="i-cr" style="top:28px;left:-160px;font-weight:400" hidden>A contact counts when its offering matches the rule and it falls in the terms being measured.</span></span></h2><p class="t2">How many contacts students in groups such as EOPS, CalWORKs and DSPS must have. Advisors see progress on their caseload.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
           <!-- action: opens the Sheet for a new entry, empty -->
           <button class="btn btn--sm" type="button" data-add="cr"><i data-ic="plus"></i>Add requirement</button></div>
@@ -693,7 +708,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       <!-- data: mappings, GET /scheduling/report-crosswalk (seen on the live page) -->
       <section class="card" id="report-mapping" aria-labelledby="rm-h">
         <!-- ui-next: InfoButton | after the heading; opens a Popover with a longer explanation. Saves nothing -->
-        <div class="scard__head"><div><h2 id="rm-h" class="h2i">Report mapping<span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Report mapping" aria-expanded="false" aria-controls="i-rm"><i data-ic="info"></i></button><span class="popover" id="i-rm" style="top:28px;left:-160px;font-weight:400" hidden>The export reads these mappings. For example, an orientation purpose counts as SS06, and a comprehensive education plan outcome as SS09 with value C.</span></span></h2><p class="t2">Which state report code (CCC MIS SS06 to SS11) each of your purposes and outcomes counts as.</p></div>
+        <div class="scard__head"><div><h2 id="rm-h" class="h2i"><span>Report mapping</span><span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About Report mapping" aria-expanded="false" aria-controls="i-rm"><i data-ic="info"></i></button><span class="popover" id="i-rm" style="top:28px;left:-160px;font-weight:400" hidden>The export reads these mappings. For example, an orientation purpose counts as SS06, and a comprehensive education plan outcome as SS09 with value C.</span></span></h2><p class="t2">Which state report code (CCC MIS SS06 to SS11) each of your purposes and outcomes counts as.</p></div>
           <!-- ui-next: Button | variant="outline", size="sm", plus icon -->
           <!-- action: opens the Sheet for a new entry, empty -->
           <button class="btn btn--sm" type="button" data-add="rm"><i data-ic="plus"></i>Add mapping</button></div>
@@ -726,7 +741,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       <!-- data: the MIS-SS profile, GET /scheduling/reports/mis-ss/profile (seen on the live page) -->
       <section class="card" id="mis-ss" data-save aria-labelledby="ms-h">
         <!-- ui-next: InfoButton | after the heading; opens a Popover with a longer explanation. Saves nothing -->
-        <div class="scard__head"><div><h2 id="ms-h" class="h2i">MIS-SS<span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About MIS-SS" aria-expanded="false" aria-controls="i-ms"><i data-ic="info"></i></button><span class="popover" id="i-ms" style="top:28px;left:-160px;font-weight:400" hidden>Sets how the CCC MIS Student Success export fills its PeopleSoft fields: the report identity, noncredit careers, and the value maps for course of study (SS02, SS12), matriculation exemptions (SS03 to SS05) and assessment (SS07). Contact elements (SS06, SS08 to SS11) are set in Report mapping.</span></span></h2><p class="t2">Setup for the Student Success (SS) file.</p></div></div>
+        <div class="scard__head"><div><h2 id="ms-h" class="h2i"><span>MIS-SS</span><span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About MIS-SS" aria-expanded="false" aria-controls="i-ms"><i data-ic="info"></i></button><span class="popover" id="i-ms" style="top:28px;left:-160px;font-weight:400" hidden>Sets how the CCC MIS Student Success export fills its PeopleSoft fields: the report identity, noncredit careers, and the value maps for course of study (SS02, SS12), matriculation exemptions (SS03 to SS05) and assessment (SS07). Contact elements (SS06, SS08 to SS11) are set in Report mapping.</span></span></h2><p class="t2">Setup for the Student Success (SS) file.</p></div></div>
         <!-- ui-next: Alert | tone="warning" -->
         <!-- state: while no District-College ID is saved (every state except "MIS-SS saved") -->
         <div class="blk" data-hide="profile-saved"><div class="alert alert--warn"><i data-ic="warn"></i><div><p><b>No District-College ID yet.</b> The file goes out with a blank header, and the state rejects it.</p></div></div></div>
@@ -780,7 +795,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       <!-- rule: everything in this card is one form. Adding or deleting a row changes only the page until "Save VAR" -->
       <section class="card" id="var" data-save aria-labelledby="vr-h">
         <!-- ui-next: InfoButton | after the heading; opens a Popover with a longer explanation. Saves nothing -->
-        <div class="scard__head"><div><h2 id="vr-h" class="h2i">VAR<span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About VAR" aria-expanded="false" aria-controls="i-vr"><i data-ic="info"></i></button><span class="popover" id="i-vr" style="top:28px;left:-160px;font-weight:400" hidden>The department that delivered a contact gives its program, and the service gives its service type. ARM counts Counseling, Outreach and Student Support Services. Direct Aid (dollars and hours) is Financial Aid data and isn't included.</span></span></h2><p class="t2">Setup for the Vision-Aligned Reporting (VR) file.</p></div></div>
+        <div class="scard__head"><div><h2 id="vr-h" class="h2i"><span>VAR</span><span class="pos" style="display:inline-flex"><button class="infobtn" type="button" aria-label="About VAR" aria-expanded="false" aria-controls="i-vr"><i data-ic="info"></i></button><span class="popover" id="i-vr" style="top:28px;left:-160px;font-weight:400" hidden>The department that delivered a contact gives its program, and the service gives its service type. ARM counts Counseling, Outreach and Student Support Services. Direct Aid (dollars and hours) is Financial Aid data and isn't included.</span></span></h2><p class="t2">Setup for the Vision-Aligned Reporting (VR) file.</p></div></div>
         <div class="blk form"><h3>Report identity</h3>
           <!-- ui-next: TextInput | label "District-College ID (GI01)" -->
           <!-- rule: exactly 3 characters; otherwise "Enter the 3-character code." Without it ARM doesn't create the submission file. The same ID is asked for in MIS-SS: OPEN QUESTIONS 1 -->
