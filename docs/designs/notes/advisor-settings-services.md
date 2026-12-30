@@ -199,9 +199,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Button | variant="outline", size="sm", plus icon
 - **action**: opens the "Add service" Sheet (State "Add service")
 
-### Search name, description, tag
+### Active
 
-- **ui-next**: Toolbar | SearchField, SelectField filters, SegmentedTabs Active / Inactive / All
+- **ui-next**: Toolbar | SegmentedTabs Active / Inactive / All, SearchField, SelectField filters
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
@@ -233,9 +233,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Button | variant="outline", size="sm", plus icon
 - **action**: opens the "Add topic" Sheet (State "Add topic")
 
-### Search topics
+### Active
 
-- **ui-next**: Toolbar | SearchField, SelectField filters, SegmentedTabs Active / Inactive / All
+- **ui-next**: Toolbar | SegmentedTabs Active / Inactive / All, SearchField, SelectField filters
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
 - **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
@@ -264,9 +264,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Button | variant="outline", size="sm", plus icon
 - **action**: opens the "Add form" Sheet (State "Add form")
 
-### Search forms
+### Active
 
-- **ui-next**: Toolbar | SearchField, SelectField filters, SegmentedTabs Active / Inactive / All
+- **ui-next**: Toolbar | SegmentedTabs Active / Inactive / All, SearchField, SelectField filters
 - **action**: each one filters the list right away (search: after typing stops) and goes back to page 1. Nothing is saved
 - **rule**: no visible labels on the search field and the filters, on purpose; they keep accessible labels
 - **phone**: a select, if there is one, takes the first row; the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged

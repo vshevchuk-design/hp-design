@@ -131,7 +131,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Reason codes
 
-- **ui-next**: Card | the same card for all five lists: title with an InfoButton, one line of help, the add button, search and status filter, the list, pagination
+- **ui-next**: Card | the same card for all five lists: title with an InfoButton, one line of help, the add button, status tabs and search, the list, pagination
 - **data**: the institution's reason codes, GET /scheduling/reason-codes
 
 ### Reason codes
@@ -143,17 +143,17 @@ In the order of the page. The title of a group is the first text of the part it 
 - **ui-next**: Button | variant="outline", size="sm", plus icon
 - **action**: opens the "Add reason code" Sheet with empty fields
 
-### Search reason codes
-
-- **ui-next**: SearchField | placeholder "Search code or name", a clear button once there is text
-- **rule**: no visible label on purpose; it has a screen-reader label. Filters this list by code or name as you type, not case-sensitive, and goes back to page 1
-- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
-
 ### Active
 
 - **ui-next**: SegmentedTabs | Active, Inactive, All; Active is chosen at first
 - **action**: filters this list only. "All" adds the Status column
 - **phone**: full width, three equal parts
+
+### Search reason codes
+
+- **ui-next**: SearchField | placeholder "Search code or name", a clear button once there is text
+- **rule**: no visible label on purpose; it has a screen-reader label. Filters this list by code or name as you type, not case-sensitive, and goes back to page 1
+- **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Outcome codes
 

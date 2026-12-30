@@ -138,21 +138,21 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: opens the empty "Add department" Sheet
 - **rule**: only for administrators of every department (State "Department administrator" is without it)
 
-### Filter departments
+### Active
 
-- **ui-next**: Toolbar | search and status on one row
+- **ui-next**: Toolbar | status and search on one row
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
+
+### Active
+
+- **ui-next**: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status"
+- **action**: changes which rows are listed, at once. Not kept in the address
 
 ### Filter departments
 
 - **ui-next**: SearchField | placeholder "Filter departments"
 - **action**: filters the rows as you type, by name and description; the X clears it
 - **rule**: no visible label on purpose (agreed exception for search); accessible label "Filter departments"
-
-### Active
-
-- **ui-next**: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status"
-- **action**: changes which rows are listed, at once. Not kept in the address
 
 ### Add department
 

@@ -155,21 +155,21 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: opens the empty "Add type" Sheet
 - **rule**: only for users who may create types (State "Can't edit" is without it)
 
-### Filter types
+### Active
 
-- **ui-next**: Toolbar | search and status on one row
+- **ui-next**: Toolbar | status and search on one row
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
+
+### Active
+
+- **ui-next**: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status"
+- **action**: changes which rows are listed, at once. Not kept in the address
 
 ### Filter types
 
 - **ui-next**: SearchField | placeholder "Filter types"
 - **action**: filters the rows as you type, by type name and by who items go to; the X clears it
 - **rule**: no visible label on purpose (agreed exception for search); accessible label "Filter types"
-
-### Active
-
-- **ui-next**: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status"
-- **action**: changes which rows are listed, at once. Not kept in the address
 
 ### Outcomes
 
@@ -193,9 +193,9 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: opens the empty "Add outcome" Sheet
 - **rule**: only for users who may create outcomes
 
-### Filter outcomes
+### Active
 
-- **ui-next**: Toolbar | SearchField "Filter outcomes" (by name) and SegmentedTabs Active, Inactive, All; they work as in Types
+- **ui-next**: Toolbar | SegmentedTabs Active, Inactive, All, then SearchField "Filter outcomes" (by name); they work as in Types
 - **rule**: the search field has no visible label on purpose
 - **phone**: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 

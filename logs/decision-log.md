@@ -2250,3 +2250,5 @@ User asked for skills that fit our design process (mobile QA, consistency, UX). 
 - Tabs beside a search field are 40px high everywhere in Settings (some were 48). Badges and chips in tablet cards are 12px again (they became 14).
 
 - User: the search covers the tabs instead of opening under them. The field takes the place of the tabs on the same row, so the list no longer moves; the X brings the tabs back.
+
+- User: on a wide screen the status tabs stand before the search too, as on a phone. Every list in Settings: tabs (or the status select), search, then other filters; Note Categories starts with Department. Moved in the markup, so the Tab key follows the same order.

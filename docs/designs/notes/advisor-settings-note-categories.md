@@ -142,7 +142,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Department
 
-- **ui-next**: Toolbar | department, search and status on one row
+- **ui-next**: Toolbar | department, status and search on one row
 - **phone**: Department takes the first row; in the second one the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged
 
 ### Department
@@ -152,16 +152,16 @@ In the order of the page. The title of a group is the first text of the part it 
 - **action**: loads that department's categories; search and status stay. While loading, SkeletonLine rows replace the table
 - **rule**: only one department: its name as plain text instead of the field
 
+### Active
+
+- **ui-next**: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status"
+- **action**: changes which rows are listed, at once. Not kept in the address
+
 ### Filter categories
 
 - **ui-next**: SearchField | placeholder "Filter categories"
 - **action**: filters the rows as you type, by category name and topic; the X clears it
 - **rule**: no visible label on purpose (agreed exception for search); accessible label "Filter categories"
-
-### Active
-
-- **ui-next**: SegmentedTabs | "Active" (default), "Inactive", "All"; accessible label "Status"
-- **action**: changes which rows are listed, at once. Not kept in the address
 
 ### There are no departments you can open yet
 
