@@ -55,3 +55,4 @@ Each page's guide also has its "about" text in `help.json`; the button is `#help
 - List cards below 1024px: name and row menu on the first line, facts under them. Below 560px each fact is one line, label then value right after it in one column (`--lw`), never at the far right edge. In `shell.css`.
 - Card header below 768px: title and button on the first line, description under both across the full width (`shell.css`).
 - Tablet cards: no line between the name and the facts, only 12px of space.
+- Inactive rows: a red Badge "Inactive" right after the name, on every tab. No Status column and no "Active" badge in any list.

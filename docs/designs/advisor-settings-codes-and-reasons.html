@@ -19,7 +19,7 @@ ITEMS:
   - Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, status, row menu.
   - Outcome code: code, name, how many services use it, status, row menu.
   - Cancellation or removal reason: the reason text, status, row menu.
-  - Status is a Badge "Active" / "Inactive" and is shown only while the "All" filter is chosen.
+  - An inactive item has a red Badge "Inactive" right after its name; active items have no badge and there is no Status column.
 OPEN QUESTIONS:
   1. Which roles can change these lists, and does anyone see them read-only?
   2. The menu of an inactive item: the live system has no inactive items here, so "Reactivate" is taken from the Eligibility page.
@@ -482,6 +482,9 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 }
 /* tablet: no line inside a card, only between cards; space separates the name from the facts (user, 2026-12-31) */
 @media (min-width: 560px) and (max-width: 1023px) { .mcards tr td[data-label][data-label] { border-top: 0; padding-top: 0; } }
+/* "Inactive" after a row's name: 8px away, on the name's own line, the name itself doesn't move */
+td > .badge.b-danger { margin-left: 4px; vertical-align: top; }
+tr[data-off] td:not(:last-child) { color: var(--text-2); }
 
 .hrow { position: relative; display: flex; align-items: center; gap: 4px; } .hrow > .pos { position: static; } .hrow .popover { top: calc(100% + 4px); left: 0; font-weight: 400; } .popover p { color: var(--text); }
 .scard__head h3 { font-size: 16px; font-weight: 600; margin: 0; }
@@ -590,7 +593,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
           <button class="btn btn--sm" type="button" data-add="rc"><i data-ic="plus"></i>Add reason</button></div>
         <div class="scard__tools"><div class="toolbar">
           <!-- ui-next: SegmentedTabs | Active, Inactive, All; Active is chosen at first -->
-          <!-- action: filters this list only. "All" adds the Status column -->
+          <!-- action: filters this list only. "All" lists both; inactive rows carry the red Badge "Inactive" after the name -->
           <!-- phone: full width, three equal parts -->
           <div class="seg" role="tablist" aria-label="Reason code status"><button class="tab" type="button" role="tab" data-tab="active" data-key="rc" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" data-key="rc" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" data-key="rc" aria-selected="false">All</button></div>
           <!-- ui-next: SearchField | placeholder "Search code or name", a clear button once there is text -->
@@ -598,7 +601,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
           <!-- rule: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays -->
           <!-- phone: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged -->
           <label class="search"><i data-ic="search"></i><span class="vh">Search reason codes</span><input type="search" placeholder="Search code or name" data-q="rc" /></label></div></div>
-        <!-- ui-next: Table | columns Code, Name, Who can pick, Used by, Status (only with "All"), row menu (header "Actions" for screen readers); sorted by code, headers don't sort -->
+        <!-- ui-next: Table | columns Code, Name, Who can pick, Used by, row menu (header "Actions" for screen readers); sorted by code, headers don't sort -->
         <!-- data: one row per code; "Used by" is the number of services that offer it, "1 service" / "13 services"; "—" when none do -->
         <!-- ui-next: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the name. Active item: Edit, Deactivate (red). Inactive item: Edit, Reactivate -->
         <!-- action: Edit opens the item's Sheet filled in; Deactivate opens the ConfirmDialog; Reactivate saves at once: toast variant="success" "[Name] is active again" -->
@@ -612,7 +615,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       </section>
 
       <!-- ui-next: Card | as Reason codes -->
-      <!-- data: the institution's outcome codes, GET /scheduling/outcome-codes. Columns Code, Name, Used by, Status (only with "All"), row menu -->
+      <!-- data: the institution's outcome codes, GET /scheduling/outcome-codes. Columns Code, Name, Used by, row menu -->
       <section class="card" id="outcome-codes" aria-labelledby="oc-h">
         <div class="scard__head"><div><div class="hrow"><h2 id="oc-h">Outcome codes</h2><span class="pos"><button class="infobtn" type="button" aria-label="About outcome codes" aria-expanded="false" aria-controls="pop-oc"><i data-ic="info"></i></button><span class="popover" id="pop-oc" hidden><p>The result recorded when a meeting is closed, such as “Ed Plan Filed” or “Referred”. Institutions that submit state reports map outcomes to report codes (for example CCC MIS SS06–SS11) in Report Mapping.</p></span></span></div>
             <p class="t2">What a meeting achieved, picked when it is closed. Choose which outcomes a service offers on its edit page.</p></div>
@@ -625,7 +628,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
       </section>
 
       <!-- ui-next: Card | as Reason codes -->
-      <!-- data: reasons a student can choose from when cancelling, GET /scheduling/cancel-reasons. Columns Reason, Status (only with "All"), row menu -->
+      <!-- data: reasons a student can choose from when cancelling, GET /scheduling/cancel-reasons. Columns Reason, row menu -->
       <!-- state: with nothing in it: EmptyState "No reasons yet. Students cancel without giving one." -->
       <section class="card" id="student-cancellation" aria-labelledby="sc-h">
         <div class="scard__head"><div><div class="hrow"><h2 id="sc-h">Student cancellation reasons</h2><span class="pos"><button class="infobtn" type="button" aria-label="About student cancellation reasons" aria-expanded="false" aria-controls="pop-sc"><i data-ic="info"></i></button><span class="popover" id="pop-sc" hidden><p>Late cancellations use this list too. The chosen reason shows on the appointment for the student and for staff.</p></span></span></div>
@@ -882,9 +885,9 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     var q = s.q.trim().toLowerCase(), rows = D[k].map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return (all || x.r.off === (s.tab === "inactive")) && (!q || ((x.r.code || "") + " " + x.r.name).toLowerCase().indexOf(q) >= 0); });
     if (!rows.length) { el.innerHTML = empty(!D[k].length || (!q && s.tab === "active") ? NONE[k] : "No " + NAMES[k] + " match"); return; }
     var total = rows.length; s.page = Math.min(s.page, Math.ceil(total / s.rpp)); rows = rows.slice((s.page - 1) * s.rpp, s.page * s.rpp);
-    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup>' + (codes ? '<col style="width:140px">' : "") + "<col>" + (k === "rc" ? '<col style="width:140px">' : "") + (codes ? '<col style="width:130px">' : "") + (all ? '<col style="width:120px">' : "") + '<col style="width:72px"></colgroup><thead><tr>' + (codes ? '<th scope="col">Code</th><th scope="col">Name</th>' : '<th scope="col">Reason</th>') + (k === "rc" ? '<th scope="col">Who can pick</th>' : "") + (codes ? '<th scope="col">Used by</th>' : "") + (all ? '<th scope="col">Status</th>' : "") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (x) {
+    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup>' + (codes ? '<col style="width:140px">' : "") + "<col>" + (k === "rc" ? '<col style="width:140px">' : "") + (codes ? '<col style="width:130px">' : "") + '<col style="width:72px"></colgroup><thead><tr>' + (codes ? '<th scope="col">Code</th><th scope="col">Name</th>' : '<th scope="col">Reason</th>') + (k === "rc" ? '<th scope="col">Who can pick</th>' : "") + (codes ? '<th scope="col">Used by</th>' : "") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (x) {
       var r = x.r, m = rowMenu(r.name, k + ":" + x.i, r.off ? [["edit", "Edit"], ["on", "Reactivate"]] : [["edit", "Edit"], ["off", "Deactivate", 1]]);
-      return "<tr" + (r.off ? ' class="is-off"' : "") + ">" + (codes ? '<td data-label="Code"><span class="num">' + esc(r.code) + '</span></td><td class="mc-main"><b class="t1">' + esc(r.name) + "</b></td>" : '<td><span class="t1">' + esc(r.name) + "</span></td>") + (k === "rc" ? '<td data-label="Who can pick">' + (r.staff ? "Staff only" : "Anyone") + "</td>" : "") + (codes ? '<td data-label="Used by">' + services(r.used) + "</td>" : "") + (all ? '<td data-label="Status"><span class="badge ' + (r.off ? 'b-danger">Inactive' : 'b-success">Active') + "</span></td>" : "") + '<td class="mc-top right">' + m + "</td></tr>";
+      return "<tr" + (r.off ? ' class="is-off"' : "") + ">" + (codes ? '<td data-label="Code"><span class="num">' + esc(r.code) + '</span></td><td class="mc-main"><b class="t1">' + esc(r.name) + "</b>" + (r.off ? ' <span class="badge b-danger">Inactive</span>' : "") + "</td>" : '<td><span class="t1">' + esc(r.name) + "</span>" + (r.off ? ' <span class="badge b-danger">Inactive</span>' : "") + "</td>") + (k === "rc" ? '<td data-label="Who can pick">' + (r.staff ? "Staff only" : "Anyone") + "</td>" : "") + (codes ? '<td data-label="Used by">' + services(r.used) + "</td>" : "") + '<td class="mc-top right">' + m + "</td></tr>";
     }).join("") + "</tbody></table></div>" + foot(s, total, k);
   }
   function drawAll() { Object.keys(NAMES).forEach(function (k) { $('[data-q="' + k + '"]').value = L[k].q; $$('[data-tab][data-key="' + k + '"]').forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-tab") === L[k].tab)); }); draw(k); }); }

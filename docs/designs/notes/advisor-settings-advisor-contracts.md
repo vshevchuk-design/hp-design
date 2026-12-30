@@ -146,7 +146,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Active
 
 - **ui-next**: SegmentedTabs | Active, Inactive, All; Active is chosen at first
-- **action**: filters this list only. "All" adds the Status column
+- **action**: filters this list only. "All" lists both; inactive rows carry the red Badge "Inactive" after the name
 - **phone**: full width, three equal parts
 
 ### Search contracts by advisor
@@ -158,7 +158,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Weekly coverage
 
-- **ui-next**: Table | columns Advisor, Required, Target, Maximum (hours, right-aligned), Dates, Status (only with "All"), row menu (header "Actions" for screen readers); headers don't sort
+- **ui-next**: Table | columns Advisor, Required, Target, Maximum (hours, right-aligned), Dates, row menu (header "Actions" for screen readers); headers don't sort
 - **data**: one row per contract; hours are per week
 - **ui-next**: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the advisor and dates: Edit, Deactivate (red)
 - **rule**: an inactive contract has no menu: it is kept as history and can't be reactivated

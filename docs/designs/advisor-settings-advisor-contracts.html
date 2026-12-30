@@ -484,6 +484,9 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 }
 /* tablet: no line inside a card, only between cards; space separates the name from the facts (user, 2026-12-31) */
 @media (min-width: 560px) and (max-width: 1023px) { .mcards tr td[data-label][data-label] { border-top: 0; padding-top: 0; } }
+/* "Inactive" after a row's name: 8px away, on the name's own line, the name itself doesn't move */
+td > .badge.b-danger { margin-left: 4px; vertical-align: top; }
+tr[data-off] td:not(:last-child) { color: var(--text-2); }
 
 .hrow { position: relative; display: flex; align-items: center; gap: 4px; } .hrow > .pos { position: static; } .hrow .popover { top: calc(100% + 4px); left: 0; font-weight: 400; } .popover p { color: var(--text); }
 .scard__head h3 { font-size: 16px; font-weight: 600; margin: 0; }
@@ -596,7 +599,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
           <button class="btn btn--sm" type="button" data-add><i data-ic="plus"></i>Add contract</button></div>
         <div class="scard__tools"><div class="toolbar">
           <!-- ui-next: SegmentedTabs | Active, Inactive, All; Active is chosen at first -->
-          <!-- action: filters this list only. "All" adds the Status column -->
+          <!-- action: filters this list only. "All" lists both; inactive rows carry the red Badge "Inactive" after the name -->
           <!-- phone: full width, three equal parts -->
           <div class="seg" role="tablist" aria-label="Contract status"><button class="tab" type="button" role="tab" data-tab="active" aria-selected="true">Active</button><button class="tab" type="button" role="tab" data-tab="inactive" aria-selected="false">Inactive</button><button class="tab" type="button" role="tab" data-tab="all" aria-selected="false">All</button></div>
           <!-- ui-next: SearchField | placeholder "Search advisors", a clear button once there is text -->
@@ -604,7 +607,7 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
           <!-- rule: search looks through every row, whatever the status is: typing in the field moves the status to "All" (deactivated rows carry a red Badge), clearing it brings the earlier status back. Choosing a status while searching narrows the results and stays -->
           <!-- phone: the tabs fill the row and an IconButton (variant="outline", 40px, search icon, aria-label = the search field's label, aria-expanded) stands to their right. It opens the SearchField in place of the tabs, on the same row, and puts the cursor in it; the icon turns into an X, which clears the search, closes the field and brings the tabs back. The field stays open while it has text. 768px and up unchanged -->
           <label class="search"><i data-ic="search"></i><span class="vh">Search contracts by advisor</span><input type="search" placeholder="Search advisors" id="cq" /></label></div></div>
-        <!-- ui-next: Table | columns Advisor, Required, Target, Maximum (hours, right-aligned), Dates, Status (only with "All"), row menu (header "Actions" for screen readers); headers don't sort -->
+        <!-- ui-next: Table | columns Advisor, Required, Target, Maximum (hours, right-aligned), Dates, row menu (header "Actions" for screen readers); headers don't sort -->
         <!-- data: one row per contract; hours are per week -->
         <!-- ui-next: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the advisor and dates: Edit, Deactivate (red) -->
         <!-- rule: an inactive contract has no menu: it is kept as history and can't be reactivated -->
@@ -862,8 +865,8 @@ var SM_ICONS = {"plus":"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z","chev":"M10 6L8.59 
     var q = L.q.trim().toLowerCase(), rows = C.map(function (r, i) { return { r: r, i: i }; }).filter(function (o) { return (all || o.r.off === (L.tab === "inactive")) && o.r.n.toLowerCase().indexOf(q) >= 0; }), total = rows.length;
     if (!total) { el.innerHTML = empty(!q && (L.tab === "active" || !C.length) ? "No contracts yet" : "No contracts match"); return; }
     L.page = Math.min(L.page, Math.ceil(total / L.rpp)); rows = rows.slice((L.page - 1) * L.rpp, L.page * L.rpp);
-    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup><col><col style="width:100px"><col style="width:90px"><col style="width:140px"><col style="width:' + (all ? 230 : 260) + 'px">' + (all ? '<col style="width:110px">' : "") + '<col style="width:72px"></colgroup><thead><tr><th scope="col">Advisor</th><th scope="col" class="right">Required</th><th scope="col" class="right">Target</th><th scope="col" class="right">Maximum</th><th scope="col">Dates</th>' + (all ? '<th scope="col">Status</th>' : "") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (o) {
-      var r = o.r; return "<tr" + (r.off ? ' class="is-off"' : "") + '><td><b class="t1">' + esc(r.n) + '</b></td><td class="right num" data-label="Required">' + h(r.req) + '</td><td class="right num" data-label="Target">' + h(r.tar) + '</td><td class="right num" data-label="Maximum"><span class="capn">' + h(r.max) + (r.stop ? '<span class="t2">Stops booking</span>' : "") + '</span></td><td data-label="Dates">' + dates(r) + "</td>" + (all ? '<td data-label="Status"><span class="badge ' + (r.off ? 'b-danger">Inactive' : 'b-success">Active') + "</span></td>" : "") + '<td class="mc-top right">' + (r.off ? "" : rowMenu(r.n + ", " + dates(r), o.i, [["edit", "Edit"], ["off", "Deactivate", 1]])) + "</td></tr>";
+    el.innerHTML = '<div class="tablewrap mcards"><table><colgroup><col><col style="width:100px"><col style="width:90px"><col style="width:140px"><col style="width:260px"><col style="width:72px"></colgroup><thead><tr><th scope="col">Advisor</th><th scope="col" class="right">Required</th><th scope="col" class="right">Target</th><th scope="col" class="right">Maximum</th><th scope="col">Dates</th>' + '<th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody>' + rows.map(function (o) {
+      var r = o.r; return "<tr" + (r.off ? ' class="is-off"' : "") + '><td><b class="t1">' + esc(r.n) + "</b>" + (r.off ? ' <span class="badge b-danger">Inactive</span>' : "") + '</td><td class="right num" data-label="Required">' + h(r.req) + '</td><td class="right num" data-label="Target">' + h(r.tar) + '</td><td class="right num" data-label="Maximum"><span class="capn">' + h(r.max) + (r.stop ? '<span class="t2">Stops booking</span>' : "") + '</span></td><td data-label="Dates">' + dates(r) + "</td>" + '<td class="mc-top right">' + (r.off ? "" : rowMenu(r.n + ", " + dates(r), o.i, [["edit", "Edit"], ["off", "Deactivate", 1]])) + "</td></tr>";
     }).join("") + "</tbody></table></div>" + foot(L, total, "c");
   }
   function mon() { return new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + week * 7); }

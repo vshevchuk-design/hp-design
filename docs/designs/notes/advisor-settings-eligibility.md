@@ -197,9 +197,9 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Offering
 
-- **ui-next**: Table | columns Rule, Details, Set for, Status, row menu (header "Actions" for screen readers); headers don't sort. The same table is used by every rule list on this page
+- **ui-next**: Table | columns Rule, Details, Set for, row menu (header "Actions" for screen readers); headers don't sort. The same table is used by every rule list on this page
 - **rule**: "Set for" only in "All departments" and "All services" (the department, or the service and department) and for one service (This offering / This cohort, Service, Department or Institution: where the rule comes from)
-- **ui-next**: Badge | tone="success" "Active", tone="danger" "Inactive"; next to the details amber "Term-specific" and tone="danger" "Invalid: blocks everyone until fixed"
+- **ui-next**: Badge | tone="danger" "Inactive" right after the rule name, on inactive rules only (no Status column); next to the details amber "Term-specific" and tone="danger" "Invalid: blocks everyone until fixed"
 - **ui-next**: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the rule and its details. Active rule: Edit, Deactivate (red). Inactive rule: Reactivate
 - **action**: Edit opens the Sheet filled in; Deactivate opens the ConfirmDialog; Reactivate saves at once: toast variant="success" "Rule is active again", failed: toast variant="destructive" "Couldn't reactivate the rule. Try again."
 - **phone**: below 1024px each row is a card: rule and menu on top; tablet: the facts in columns, label above value; phone: label left, value right

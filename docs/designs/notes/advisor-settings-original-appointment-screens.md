@@ -259,7 +259,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Student cancellation reasons
 
 - **ui-next**: Text as="h3" with "5 of 7 active" under it; CheckboxRow "Show deactivated"; Button variant="outline", size="sm", plus icon, "Add reason"; Table. The same for students and for staff
-- **rule**: "Show deactivated" is off when the page opens and isn't saved. On: inactive reasons join the list and a Status column appears (State "Deactivated shown")
+- **rule**: "Show deactivated" is off when the page opens and isn't saved. On: inactive reasons join the list, each with a red Badge "Inactive" right after its name (State "Deactivated shown")
 - **action**: "Add reason" opens the reason window. A row's IconButton (more icon, aria-label "Actions for &lt;reason>") opens a DropdownMenu: Edit opens the same window filled in; Deactivate asks first (ConfirmDialog below); Reactivate works at once, toast "&lt;reason> reactivated"
 - **ui-next**: EmptyState | "No cancellation reasons yet"; when all are inactive and hidden: "No active reasons"
 - **phone**: each row stays one line: the reason, its Badge and the menu

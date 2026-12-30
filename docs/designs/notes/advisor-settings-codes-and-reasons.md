@@ -70,7 +70,7 @@ search and filter each list; add, edit, deactivate and reactivate an item; read 
 - Reason code: code, name, who can pick it ("Anyone" or "Staff only"), how many services use it, status, row menu.
 - Outcome code: code, name, how many services use it, status, row menu.
 - Cancellation or removal reason: the reason text, status, row menu.
-- Status is a Badge "Active" / "Inactive" and is shown only while the "All" filter is chosen.
+- An inactive item has a red Badge "Inactive" right after its name; active items have no badge and there is no Status column.
 
 ## Open questions
 
@@ -148,7 +148,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Active
 
 - **ui-next**: SegmentedTabs | Active, Inactive, All; Active is chosen at first
-- **action**: filters this list only. "All" adds the Status column
+- **action**: filters this list only. "All" lists both; inactive rows carry the red Badge "Inactive" after the name
 - **phone**: full width, three equal parts
 
 ### Search reason codes
@@ -160,7 +160,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Outcome codes
 
-- **ui-next**: Table | columns Code, Name, Who can pick, Used by, Status (only with "All"), row menu (header "Actions" for screen readers); sorted by code, headers don't sort
+- **ui-next**: Table | columns Code, Name, Who can pick, Used by, row menu (header "Actions" for screen readers); sorted by code, headers don't sort
 - **data**: one row per code; "Used by" is the number of services that offer it, "1 service" / "13 services"; "—" when none do
 - **ui-next**: DropdownMenu | on an IconButton variant="ghost", icon more, aria-label "Actions for" plus the name. Active item: Edit, Deactivate (red). Inactive item: Edit, Reactivate
 - **action**: Edit opens the item's Sheet filled in; Deactivate opens the ConfirmDialog; Reactivate saves at once: toast variant="success" "[Name] is active again"
@@ -174,7 +174,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Outcome codes
 
 - **ui-next**: Card | as Reason codes
-- **data**: the institution's outcome codes, GET /scheduling/outcome-codes. Columns Code, Name, Used by, Status (only with "All"), row menu
+- **data**: the institution's outcome codes, GET /scheduling/outcome-codes. Columns Code, Name, Used by, row menu
 
 ### Add outcome
 
@@ -184,7 +184,7 @@ In the order of the page. The title of a group is the first text of the part it 
 ### Student cancellation reasons
 
 - **ui-next**: Card | as Reason codes
-- **data**: reasons a student can choose from when cancelling, GET /scheduling/cancel-reasons. Columns Reason, Status (only with "All"), row menu
+- **data**: reasons a student can choose from when cancelling, GET /scheduling/cancel-reasons. Columns Reason, row menu
 - **state**: with nothing in it: EmptyState "No reasons yet. Students cancel without giving one."
 
 ### Add reason

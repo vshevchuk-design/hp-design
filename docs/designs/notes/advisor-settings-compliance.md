@@ -211,8 +211,8 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Code
 
-- **ui-next**: Table | columns Code, Name, Status, and an unnamed one for the row menu; in code order, no sorting
-- **ui-next**: StatusBadge | "Active" green, "Inactive" red
+- **ui-next**: Table | columns Code, Name, and an unnamed one for the row menu; in code order, no sorting
+- **ui-next**: Badge | tone="danger" "Inactive", right after the name, on inactive rows only, whichever tab is open; active rows carry no badge and there is no Status column
 - **ui-next**: DropdownMenu | "Edit", "Deactivate" (red)
 - **phone**: below 1024px (tablet and phone) each row becomes a card: the first column as its title, row menu top right, the other columns as label and value
 
@@ -244,7 +244,7 @@ In the order of the page. The title of a group is the first text of the part it 
 
 ### Student group
 
-- **ui-next**: Table | columns Student group, Counts, Measured over, Minimum, Status, and an unnamed one for the row menu
+- **ui-next**: Table | columns Student group, Counts, Measured over, Minimum, and an unnamed one for the row menu
 - **data**: Counts is "Service tag:" and the tag, or "Offering:" with the department and offering
 - **ui-next**: DropdownMenu | "Edit", "Deactivate" (red); assumed from the other lists, because the live list was empty: OPEN QUESTIONS 5
 - **phone**: below 1024px (tablet and phone) each row becomes a card: the first column as its title, row menu top right, the other columns as label and value
