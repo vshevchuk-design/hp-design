@@ -480,14 +480,14 @@ main .card :is(.srow, .fbody, .cgroup, .sub) { padding-top: 4px; } main .card .s
 .dl--in { padding: 0; } .half { max-width: 360px; } .acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; } .acts.is-dirty [data-dis] { display: none; } .txt-danger { color: var(--danger-text); } .muted2 { color: var(--text-2); }
 .scopes { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); } .scopes li { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-top: 1px solid var(--border); } .scopes li:first-child { border-top: 0; } .scopes li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .scopes .badge { flex: none; }
 .testrow { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; gap: 8px 12px; align-items: start; } .testrow > .btn { margin-top: 28px; }
-.stdl { align-items: baseline; } .stdl dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 400; } .stdl .full { flex: 0 0 100%; }
+.stdl { align-items: baseline; } .stdl dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 400; } .stdl .stnote { grid-column: 2; gap: 12px; margin-top: -4px; }
 .codebox { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-dim); } .codebox__h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--border); } .codebox pre { margin: 0; padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 20px; }
 .nlist { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; } .c1 { overflow-wrap: anywhere; } .cgrid { display: flex; flex-direction: column; gap: 20px; max-width: 640px; } .step p { max-width: 720px; }
 .stsync { display: flex; flex-direction: column; gap: 12px; padding: 0 24px 20px; } .stsync__r { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; } .lmsnote { padding: 0; }
 @media (max-width: 767px) {
   .sub, .prov, .steps { padding-left: 16px; padding-right: 16px; } .omwarn { padding: 0 16px 16px; } .half { max-width: none; } .testrow { grid-template-columns: minmax(0, 1fr); } .stsync { padding: 0 16px 16px; } .testrow > .btn { margin-top: 0; }
   .provseg { width: 100%; } .provseg .tab { flex: 1 1 0; flex-direction: column; justify-content: flex-start; gap: 4px; height: auto; padding: 8px 4px; font-size: 12px; white-space: normal; } .provseg .badge { padding: 0 6px; font-size: 11px; }
-  .acts { justify-content: flex-start; } .acts .btn { flex: 1 1 0; } .acts .badge { flex: none; margin-right: calc(100% - 128px); } .scopes li { flex-direction: column; align-items: flex-start; } .stdl dd { justify-content: flex-end; } .scard__acts .btn { flex: none; }
+  .stdl { grid-template-columns: 96px minmax(0, 1fr); } .stdl dt { white-space: nowrap; }  .acts { justify-content: flex-start; } .acts .btn { flex: 1 1 0; } .acts .badge { flex: none; margin-right: calc(100% - 128px); } .scopes li { flex-direction: column; align-items: flex-start; } .stdl dd { justify-content: flex-end; } .stdl .stnote { grid-column: 1 / -1; flex-wrap: nowrap; justify-content: space-between; text-align: left; margin: 0 0 8px; } .stnote .btn { flex: none; } .scard__acts .btn { flex: none; }
 }
 </style>
 </head>
@@ -792,14 +792,15 @@ Grant-CsApplicationAccessPolicy -PolicyName ARM-Scheduling-Policy -Global</pre><
         <div class="scard__head"><div><h2 id="st-h">Connection status</h2><p class="t2">Which provider is active, and whether email and texting are connected.</p></div></div>
         <!-- ui-next: DefinitionList | name, value, and a StatusBadge: "Active" / "Configured" green, "Optional" grey -->
         <!-- rule: account numbers show only their last four characters -->
-        <!-- phone: name on the left, value on the right, the Badge under the value -->
+        <!-- phone: name on the left, value on the right, the Badge after the value; it goes under the value only when they do not fit on one line -->
         <dl class="dl stdl"><dt>Calendar connection</dt><dd data-hide="nothing student-sync student-removing forget"><span>Google Meet</span><span class="badge b-success">Active</span></dd><dd data-show="student-sync student-removing forget"><span>Microsoft Teams</span><span class="badge b-success">Active</span></dd><dd data-show="nothing"><span>Not connected</span></dd>
           <dt>Zoom</dt><dd><span>Not connected</span><span class="badge b-neutral">Optional</span></dd>
           <dt>Email sending</dt><dd><span>Platform SMTP</span></dd>
-          <dt>SMTP server</dt><dd><span>mail.psu.example</span><span class="badge b-success">Configured</span>
+          <dt>SMTP server</dt><dd><span>mail.psu.example</span><span class="badge b-success">Configured</span></dd>
             <!-- ui-next: Button | variant="outline", size="sm", "Verify" -->
             <!-- action: checks that ARM can reach the mail server. What exactly it does and what the user sees afterwards: OPEN QUESTIONS 6 -->
-            <button class="btn btn--sm" type="button" aria-label="Verify SMTP server" data-toast="Result of Verify: not designed here">Verify</button><span class="t2 full">Set in the PeopleSoft app server's SMTP settings (psappsrv.cfg).</span></dd>
+            <!-- phone: this line takes the full width under the row, text at the left, "Verify" at the right -->
+            <dd class="stnote"><span class="t2">Set in the PeopleSoft app server's SMTP settings (psappsrv.cfg).</span><button class="btn btn--sm" type="button" aria-label="Verify SMTP server" data-toast="Result of Verify: not designed here">Verify</button></dd>
           <dt>Text sending</dt><dd><span>Twilio (…4f21)</span><span class="badge b-success">Configured</span></dd></dl>
       </section>
     </div>

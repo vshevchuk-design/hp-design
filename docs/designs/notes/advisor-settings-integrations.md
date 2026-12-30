@@ -369,12 +369,13 @@ In the order of the page. The title of a group is the first text of the part it 
 
 - **ui-next**: DefinitionList | name, value, and a StatusBadge: "Active" / "Configured" green, "Optional" grey
 - **rule**: account numbers show only their last four characters
-- **phone**: name on the left, value on the right, the Badge under the value
+- **phone**: name on the left, value on the right, the Badge after the value; it goes under the value only when they do not fit on one line
 
-### Verify
+### Set in the PeopleSoft app server's SMTP settings (psappsrv.cfg).
 
 - **ui-next**: Button | variant="outline", size="sm", "Verify"
 - **action**: checks that ARM can reach the mail server. What exactly it does and what the user sees afterwards: OPEN QUESTIONS 6
+- **phone**: this line takes the full width under the row, text at the left, "Verify" at the right
 
 ### Connect D2L Brightspace
 
