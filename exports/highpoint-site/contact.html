@@ -139,12 +139,25 @@ fieldset.fld{border:0;margin:0 0 20px;padding:0;min-width:0}
   .fprog{display:flex}
 }
 @media (max-width:760px){ .routes{grid-template-columns:minmax(0,1fr)} }
-@media (max-width:600px){
-  .contact{padding-top:12px}
-  .cx-band{padding:32px 12px 12px;border-radius:28px}
-  .cx-left{padding:0 12px}
-  .frow{grid-template-columns:1fr;gap:0}
-  .fpanel{padding:24px 16px;border-radius:20px}
+.pick-all{display:none}
+@media (max-width:600px){ .frow{grid-template-columns:1fr;gap:0} }
+/* phones: a short navy header edge to edge, then the form is a plain white sheet, not a card inside a card */
+@media (max-width:759px){
+  .contact,.contact>.wrap{padding:0}
+  .cx-band{padding:0;border-radius:0;gap:0;background:#fff}
+  .cx-band::before,.cx-band::after{display:none}
+  .cx-left{padding:40px 24px 56px;background:radial-gradient(420px 320px at 100% 0,color-mix(in srgb,var(--primary) 60%,transparent),transparent 70%),var(--band)}
+  .cx-left .eyebrow{margin-bottom:12px}
+  .cx-left h1{font-size:36px;text-wrap:balance}
+  .cx-left .lead{margin-top:12px;font-size:16px}
+  .cx-left .lead .xtra{display:none}
+  .fpanel{position:relative;margin-top:-28px;padding:28px 24px 8px;border-radius:28px 28px 0 0;box-shadow:none}
+  .fpanel h2{font-size:24px}
+  .fpanel .note{margin-bottom:20px}
+  .pick:not(.all) label:nth-of-type(n+6){display:none}
+  .pick span,.pick-all{height:36px;font-size:14px}
+  .pick:not(.all) .pick-all{display:inline-flex;align-items:center;padding:0 12px;border:1px dashed var(--border-2);border-radius:999px;background:none;font-family:var(--font-b);font-weight:600;color:var(--primary);cursor:pointer}
+  .routes{margin:32px 24px 0;gap:12px}
 }
 </style>
 </head>
@@ -172,7 +185,7 @@ fieldset.fld{border:0;margin:0 0 20px;padding:0;min-width:0}
     <div class="cx-left">
       <span class="eyebrow rv">Contact us</span>
       <h1 class="rv d1">Let's look at your PeopleSoft setup together</h1>
-      <p class="lead rv d2">Tell us a little about your institution and what you're working on. Our team is happy to meet with you and your colleagues on a live call or in person to talk through your goals and walk you through our solutions.</p>
+      <p class="lead rv d2">Tell us a little about your institution and what you're working on.<span class="xtra"> Our team is happy to meet with you and your colleagues on a live call or in person to talk through your goals and walk you through our solutions.</span></p>
 
       <div class="cx-climb rv d3" id="climb">
         <div class="cx-top"><b id="cx-msg" aria-live="polite">Four steps up</b><button class="cx-next" id="cx-next" type="button"><span>Start with your name</span><i aria-hidden="true">→</i></button></div>
@@ -214,6 +227,7 @@ fieldset.fld{border:0;margin:0 0 20px;padding:0;min-width:0}
             <label><input type="checkbox" name="product" value="checklist-forms"><span>Checklist Forms</span></label>
             <label><input type="checkbox" name="product" value="sis-automation"><span>SIS Automation</span></label>
             <label><input type="checkbox" name="product" value="workflow-and-forms-builder"><span>Workflow and Forms Builder</span></label>
+            <button class="pick-all" id="pick-all" type="button">+ 6 more</button>
           </div>
         </fieldset>
         <div class="frow">
@@ -335,6 +349,15 @@ fieldset.fld{border:0;margin:0 0 20px;padding:0;min-width:0}
     panel.classList.add('done');
     var top = panel.getBoundingClientRect().top; if(top < 80 || top > innerHeight * .6) panel.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start'});
   });
+})();
+</script>
+<script>
+/* phones show five products first; the rest open on tap, or by themselves when one of them is already picked */
+(function(){
+  var p = document.getElementById('pick'), b = document.getElementById('pick-all');
+  function open(){ p.classList.add('all'); }
+  b.addEventListener('click', function(){ open(); p.querySelectorAll('input')[5].focus({preventScroll:true}); });
+  if([].slice.call(p.querySelectorAll('input'), 5).some(function(i){ return i.checked; })) open();
 })();
 </script>
 </body>
